@@ -15,9 +15,9 @@ tetap aturan PERILAKU agent. Lokasi playbook: di kit = root kit; di proyek targe
 `docs/standards/SOFTWARE_ENGINEERING_PLAYBOOK_ver.claude.md`.
 
 1. Playbook TIDAK dibaca utuh di awal sesi. Baca blok yang relevan saat task menyentuhnya
-   (Playbook 0.6), lewat berkas per bagian di folder `playbook/` di sebelah playbook (`playbook/INDEKS.md`, mis. blok H =
-   `block-h.md`; dibuat ulang dengan `tools/pecah_playbook.py`, dicek `--cek`). Task HIGH/CRITICAL, Specialist Security, dan Independent Reviewer membaca blok
-   terkait secara utuh.
+   (Playbook 0.6): daftar isi di awal berkas, cari judul `# BLOCK <huruf>` dengan pencarian teks (grep -n), lalu baca dari
+   judul itu sampai judul BLOCK berikutnya (Read dengan offset dan limit), bukan seluruh berkas. Task HIGH/CRITICAL,
+   Specialist Security, dan Independent Reviewer membaca blok terkait secara utuh.
 2. Bila playbook dan `AGENTS.md` bertentangan: aturan yang lebih ketat berlaku sementara, konflik
    dilaporkan ke User, User memutuskan (Playbook 0.4).
 3. Playbook tidak membenarkan over-engineering: kontrol kondisional (Playbook AI.2) hanya dipakai

@@ -16,7 +16,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 DIPERIKSA = ["*.md", "*.txt", ".agents/**/*.md", ".claude/**/*.md", "templates/**/*.md"]
 LEWATI = {"CHANGELOG.md", "RESOURCES.md"}  # riwayat dan katalog boleh menyebut berkas lama/luar
-AWALAN = (".agents/", ".claude/", "tools/", "templates/", "playbook/")
+AWALAN = (".agents/", ".claude/", "tools/", "templates/")
 ROOT_BERKAS = re.compile(r"^[A-Z][A-Z_]+(_ver\.claude)?\.(md|txt)$")
 # Jalur di PROYEK yang setara berkas kit (PROMPT_PROYEK_BARU.txt, KIT_UPDATE.md).
 ALIAS = {"docs/standards/": "", ".agents/HANDOVER_PROTOCOL.md": "HANDOVER_PROTOCOL.md",
@@ -55,7 +55,7 @@ def ada(t: str) -> bool | None:
 def main() -> int:
     rusak = []
     berkas = sorted({p for pola in DIPERIKSA for p in ROOT.glob(pola)
-                     if p.is_file() and p.name not in LEWATI and "playbook" not in p.relative_to(ROOT).parts[:1]})
+                     if p.is_file() and p.name not in LEWATI})
     for p in berkas:
         teks = p.read_text(encoding="utf-8", errors="replace")
         for t in sorted(set(kandidat(teks))):

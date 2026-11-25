@@ -139,7 +139,6 @@ Buka `GLOSSARY.md`. Semua istilah dijelaskan dengan analogi sederhana.
 ├── ESSENTIAL_STACK.md         <- (AgentForge 1.0) daftar alat wajib inti + bersyarat (di proyek: docs/standards/)
 ├── KIT_UPDATE.md              <- (AgentForge 1.0) jalur pembaruan proyek berjalan + daftar kepemilikan berkas
 ├── CARA_PAKAI.md              <- (AgentForge 1.1) contekan satu halaman untuk User (di proyek: docs/standards/)
-├── playbook/                  <- (AgentForge 1.1) playbook terpecah per bagian + INDEKS (dibuat tools/pecah_playbook.py)
 ├── .agentforge-version        <- (AgentForge 1.1) penanda versi kit
 ├── .github/workflows/         <- (AgentForge 1.1) uji otomatis repo kit (tidak disalin ke proyek)
 ├── CLAUDE.md / GEMINI.md ...  <- Adapter tipis, hanya bila platform tidak membaca AGENTS.md (Claude Code: wajib)

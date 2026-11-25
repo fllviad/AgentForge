@@ -29,7 +29,6 @@ jobs:
         working-directory: kit
         run: |
           python3 tools/sinkron_adapter.py --cek
-          python3 tools/pecah_playbook.py --cek
           python3 tools/cek_rujukan.py
       - name: Alat kit
         working-directory: kit

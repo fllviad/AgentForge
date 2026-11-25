@@ -42,7 +42,7 @@ PETA_ROOT = {
     ".agentforge-version": ".agentforge-version",
 }
 # Folder kit yang dipetakan ke lokasi lain di proyek.
-FOLDER_PETA = {"playbook": "docs/standards/playbook"}
+FOLDER_PETA: dict[str, str] = {}
 # Folder kit yang disalin dengan jalur sama.
 FOLDER_SAMA = [".agents", ".claude", "tools"]
 # Tidak pernah dibandingkan (milik kit acuan saja, atau templat dokumen proyek yang sudah diisi).
@@ -58,7 +58,7 @@ KELAS = [
     # Milik kit, dihasilkan/ditulis kit saja: timpa setelah laporan + ACC.
     ("TIMPA", [".agents/skills/*", ".agents/agents/*", ".claude/skills/*", ".claude/agents/*", ".agents/prompts/*",
                "tools/sinkron_adapter.py", "tools/cek_proteksi_branch.py", "tools/perintah-cek.contoh",
-               "tools/banding_kit.py", "tools/buka_tautan.py", "tools/pecah_playbook.py", ".agentforge-version",
+               "tools/banding_kit.py", "tools/buka_tautan.py", ".agentforge-version",
                ".claude/hooks/run_hook.sh", ".claude/hooks/stop_check.py", ".claude/hooks/catat_sesi.py",
                ".agents/hooks/stop_antigravity.py", "docs/standards/*"]),
     # Milik kit tetapi sering disesuaikan proyek: bandingkan dulu, gabungkan, jangan timpa buta.
@@ -193,6 +193,10 @@ def temuan_warisan(proyek: Path, kit: Path | None = None) -> list[str]:
                  "guard_bash.py proyek belum (perintah jarak jauh, termasuk `-i <kunci>`, bisa lolos). Setelah "
                  "digabung, perintah jarak jauh akan ditanyakan: ini disengaja (keputusan User 24 Nov 2026), bukan "
                  "regresi. Lolos otomatis baca-saja hanya lewat `pagar_proyek.py`.")
+    if (proyek / "docs" / "standards" / "playbook").is_dir() or (proyek / "tools" / "pecah_playbook.py").is_file():
+        t.append("Playbook terpecah (`docs/standards/playbook/`) dan `tools/pecah_playbook.py` sudah TIDAK dipakai di kit: "
+                 "playbook kini satu berkas utuh `docs/standards/SOFTWARE_ENGINEERING_PLAYBOOK_ver.claude.md`. Hapus "
+                 "folder dan alat itu setelah ACC (satu sumber, tanpa duplikat); aturan 46 membaca blok lewat daftar isi.")
     agents_md = proyek / "AGENTS.md"
     if agents_md.is_file() and len(agents_md.read_bytes()) > 24000:
         t.append("`AGENTS.md` > 24.000 byte (tidak dipecah): sah bila GEMINI.md mewajibkan membaca \"SAMPAI HABIS\"; "
@@ -254,7 +258,7 @@ def uji() -> int:
         for p, isi in {"AGENTS.md": "kit\n", "tools/cek_gerbang_push.py": "baru\n", ".agents/skills/a/SKILL.md": "s\n",
                        "ESSENTIAL_STACK.md": "e\n", "RESOURCES.md": "r\n", ".claude/hooks/guard_bash.py": "g\n",
                        "GLOSSARY.md": "istilah kit\n", "templates/pagar_proyek.contoh.py": "t\n",
-                       ".agentforge-version": "9.9\n", "playbook/INDEKS.md": "i\n", "tools/cek_rujukan.py": "c\n", ".claude/agents/independent-reviewer.md": "r\n",
+                       ".agentforge-version": "9.9\n", "tools/cek_rujukan.py": "c\n", ".claude/agents/independent-reviewer.md": "r\n",
                        ".claude/hooks/stop_check.py": "# AgentForge 1.0\nx = 1\n", "tools/sinkron_adapter.py": "y = 2\n"}.items():
             (kit / p).parent.mkdir(parents=True, exist_ok=True)
             (kit / p).write_text(isi, encoding="utf-8")
@@ -289,8 +293,6 @@ def uji() -> int:
             ("ESSENTIAL_STACK dipetakan ke docs/standards", b.get("docs/standards/ESSENTIAL_STACK.md") == ("TIMPA", "BARU")),
             ("versi kit tercatat dan dibandingkan", any("Versi kit proyek: tidak tercatat; versi kit acuan: 9.9" in w
                                                         for w in warisan)),
-            ("playbook terpecah dipetakan ke docs/standards/playbook",
-             b.get("docs/standards/playbook/INDEKS.md") == ("TIMPA", "BARU")),
             ("cek_rujukan.py tidak dibawa ke proyek", "tools/cek_rujukan.py" not in b),
             ("templat pagar_proyek ikut didistribusikan (TIMPA)",
              b.get("docs/standards/pagar_proyek.contoh.py") == ("TIMPA", "BARU")),

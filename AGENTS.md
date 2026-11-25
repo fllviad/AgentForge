@@ -36,7 +36,7 @@ berkas lain merujuk (`tools/cek_rujukan.py` menjaga rujukan).
 Alat wajib (inti + bersyarat): `ESSENTIAL_STACK.md`. Pembaruan proyek berjalan: `KIT_UPDATE.md` (pemicu User:
 `<jalur kit> baca semua dan implementasikan`). Butuh alat lain: katalog `RESOURCES.md` di folder kit acuan (tidak
 masuk repo; patuhi label [BAHAYA]). Standar mutu rekayasa: playbook di `docs/standards/` (di kit: root), dibaca per
-bagian lewat `docs/standards/playbook/INDEKS.md` (peta di modul `standar-rekayasa.md` 46). Laporan: `templates/laporan.md`.
+blok lewat daftar isinya (peta di modul `standar-rekayasa.md` 46). Laporan: `templates/laporan.md`.
 Contekan User: `CARA_PAKAI.md`.
 
 Bagian INTI (selalu berlaku): 1-13 di berkas ini, 14-19F dan 22B-45 di dua berkas `inti-*` (dibaca utuh di awal
