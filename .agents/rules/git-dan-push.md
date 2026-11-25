@@ -1,0 +1,168 @@
+---
+trigger: model_decision
+description: 'GIT, CABANG, WORKTREE, DAN ALUR KATA "PUSH". Wajib dibaca bila: Mau membuat cabang/worktree, menggabungkan cabang, atau User mengetik "push".'
+---
+# GIT, CABANG, WORKTREE, DAN ALUR KATA "PUSH"
+# Modul aturan DevAgentCore 1.7 (dipindah dari AGENTS.md; isi diubah 14 Nov 2026 sebelum penerimaan, lihat CHANGELOG). Nomor bagian dipertahankan.
+# Aturan inti `AGENTS.md` menang bila bertentangan. Wajib dibaca bila: Mau membuat cabang/worktree, menggabungkan cabang, atau User mengetik "push".
+
+# ============================================================
+# 32. HYBRID GIT WORKFLOW & KEAMANAN BRANCH
+# ============================================================
+
+Proyek menggunakan **Hybrid Git Workflow** untuk menjaga stabilitas repositori:
+
+1. **Sprint Branch sebagai Cabang Utama Sprint**:
+   - Seluruh pekerjaan dalam satu Sprint berpusat pada sebuah Sprint Branch
+     (misalnya `sprint/<nomor-sprint>` atau nama sprint branch yang disepakati).
+2. **Setiap Task di Worktree Sendiri** (keputusan User 25 Nov 2026):
+   - SETIAP task, termasuk yang dikerjakan Main Agent, dikerjakan pada task branch terpisah
+     (`task/<id>-<deskripsi-singkat>`) di `git worktree` terpisah. Sprint Branch hanya menerima hasil gabungan.
+   - Task yang tidak bentrok dikerjakan PARALEL secara bawaan (modul delegasi, bagian 43).
+3. **Worktree Regresi**:
+   - Regression test penuh dijalankan di worktree tersendiri pada ujung Sprint Branch yang sudah digabung
+     (`git worktree add --detach <folder-regresi> <sprint-branch>`; perbarui dengan `git -C <folder-regresi>
+     checkout --detach <sprint-branch>`), supaya tidak bentrok dengan task yang sedang berjalan.
+   - DILARANG menggunakan satu branch yang sama pada beberapa worktree secara bersamaan.
+4. **Integrasi Cabang**:
+   - Main Agent bertanggung jawab penuh atas penggabungan (merge) task branch
+     kembali ke Sprint Branch dan memvalidasi hasil integrasi.
+5. **Dilarang Menyentuh Default Branch**:
+   - DILARANG melakukan pekerjaan langsung atau push langsung ke default branch (nama yang
+     tercatat di `docs/PROJECT.md`, mis. `main` atau `master`).
+     Satu-satunya pengecualian: commit awal KOSONG di default branch saat inisialisasi
+     Git (repositori baru, atau proyek existing yang belum memakai Git; atas ACC User,
+     `PROMPT_PROYEK_BARU.txt` Langkah 5). Push pertama
+     default branch ke remote dilakukan User sendiri, SEBELUM cabang lain di-push (berlaku juga bila remote baru
+     dibuat di tengah proyek; lihat gerbang Bagian 36B).
+
+
+# ============================================================
+# 33. ATURAN PERPINDAHAN BRANCH & PENGELOLAAN WORKTREE
+# ============================================================
+
+Jangan pernah diam-diam berpindah branch.
+
+Sebelum berpindah branch:
+1. periksa branch saat ini (`git branch --show-current`)
+2. periksa status repositori (`git status`)
+3. periksa apakah ada perubahan yang belum di-commit
+4. jelaskan perpindahan branch yang dimaksud ketika konsekuensial
+
+Jika ada uncommitted changes yang berisiko hilang atau tertimpa:
+BERHENTI dan peringatkan user.
+
+Pengelolaan Worktree:
+- Buat worktree terisolasi: `git worktree add --no-track -b <task-branch> <folder-worktree> <basis-sprint>`
+- Setelah task selesai, diverifikasi, dan diintegrasikan oleh Main Agent, bersihkan
+  worktree: `git worktree remove <folder-worktree>`.
+- Worktree atau cabang lokal yang tertinggal (sudah digabung tetapi belum
+  dibersihkan) dicatat, lalu dibersihkan di task bersih-bersih akhir sprint
+  (bagian 43B G). Menghapus cabang tetap mengikuti bagian 35.
+- `git worktree remove` untuk worktree yang bersih dan sudah digabung boleh dilakukan Main
+  Agent. Menghapus cabangnya tetap butuh ACC, dan `git branch -d` yang menolak (cabang belum
+  digabung) JANGAN diakali dengan `-D`.
+
+
+# ============================================================
+# 36B. ATURAN KATA "push" = PUSH SPRINT BRANCH + LOG PR + BUKA TAUTAN
+# ============================================================
+
+Aturan ini memfasilitasi integrasi rilis yang aman dan nyaman bagi User:
+
+1. **Pemicu Eksplisit**:
+   - Push remote HANYA dijalankan ketika User secara eksplisit mengetik atau
+     menginstruksikan kata "push".
+   - Kata tersebut merupakan izin push untuk Sprint Branch atau cabang rilis
+     yang telah disiapkan oleh Main Agent.
+   - Jika cabang yang dimaksud ambigu, tanyakan kepada User terlebih dahulu.
+   - PUSH TIDAK PERNAH BERJALAN OTOMATIS tanpa pemicu eksplisit ini.
+   - Agent boleh MENGUSULKAN push bila tumpukan komit lokal sudah besar atau lama, atau ada
+     tenggat; usulan tetap menunggu kata "push" dari User.
+   - Memasang ATAU login ke alat baru (mis. `gh`) butuh ACC terpisah; kata "push" tidak
+     mencakupnya.
+
+2. **Gerbang Wajib Sebelum Push (Quality Gates)**:
+   Semua poin wajib lolos; jika ada yang gagal, BERHENTI dan lapor, DILARANG push:
+   - Cabang yang akan di-push adalah Sprint Branch / release branch, BUKAN default branch.
+   - Cakupan file dan `git diff` sudah diperiksa bersih dari file sampah/sementara.
+   - Seluruh pengujian regresi yang relevan berstatus hijau (pass).
+   - Pemindaian secret pada diff bersih (tidak ada token, key, atau password). Cakupan
+     pemindaian: `.env`, kunci API, token, URL webhook, ID chat, string koneksi database,
+     dan sandi.
+   - Akhir baris (line endings) sesuai dengan `.gitattributes`. Hitung CR/LF
+     pada level byte dengan alat deterministik (mis. Python); `grep -c $'\r'` lewat shell tidak andal
+     (mencocokkan semua baris).
+   - SEMUA berkas .md proyek sinkron dengan keadaan repo. Tawaran push wajib
+     melampirkan bukti: hasil pencarian kalimat usang yang bersih (`git grep` per
+     fitur yang berubah), SHA komit dokumen, dan hasil regresi pada pohon yang sama.
+     Deskripsi UI di dokumentasi mengikuti aplikasi yang berjalan, bukan rencana.
+     Tanpa bukti ini agent TIDAK menawarkan push, dan bila dokumen belum sinkron
+     gerbang ini gagal.
+   - Pemeriksaan `git merge-tree` terhadap default branch bersih tanpa konflik.
+   - Default branch proyek sudah ada di remote dan sesuai catatan: nama default branch
+     proyek tercatat di `docs/PROJECT.md` (proyek baru dari kit = `main`; proyek lama =
+     dikonfirmasi User SEKALI saat kit diterapkan, mis. `main` atau `master`). Bandingkan
+     dengan `git ls-remote --symref origin HEAD`:
+     - Remote belum punya default branch (mis. remote baru dibuat di tengah proyek):
+       BERHENTI; berikan User perintah untuk mem-push default branch lebih dulu. Agent
+       tidak pernah mem-push default branch.
+     - Remote menunjuk cabang LAIN dari catatan di `docs/PROJECT.md` (mis. cabang sprint
+       terlanjur jadi default): BERHENTI, jangan push. Jelaskan ke User dan minta User
+       mengganti default branch di pengaturan repositori platform (mis. GitHub Settings →
+       Default branch). Agent tidak mengubah pengaturan repositori.
+     - Belum ada catatan default branch di `docs/PROJECT.md`: BERHENTI dan tanya User,
+       catat jawabannya di `docs/PROJECT.md`, commit catatan itu (pathspec), lalu ulangi
+       seluruh gerbang ini dari awal.
+
+3. **Eksekusi Push**:
+   - Jalankan: `git push origin <sprint-branch>`.
+   - DILARANG memakai `--force` atau `--force-with-lease`.
+   - DILARANG push ke default branch.
+
+4. **Pembuatan Log PR HTML** (contoh; sesuaikan dengan peramban/forge/platform proyek: GitHub dan `logs/buka_pr_<id>.html` hanya contoh):
+   - Buat file `logs/buka_pr_<id>.html` (pastikan folder `logs/` diabaikan oleh Git).
+   - File berisi tautan compare GitHub dengan judul dan deskripsi PR yang sudah terisi otomatis:
+     `https://github.com/<owner>/<repo>/compare/<default>...<sprint-branch>?expand=1&title=...&body=...`
+   - Judul PR maksimal 72 karakter.
+   - Deskripsi: ringkasan fitur, daftar file yang diubah, bukti hasil pengujian,
+     dan hal-hal yang perlu dicek manual oleh User. TANPA rahasia atau log mentah.
+
+5. **Membuka Tautan di Browser User**:
+   - Tulis URL compare ke `logs/pr_url_<id>.txt`, lalu buka dengan `python tools/buka_tautan.py logs/pr_url_<id>.txt`
+     (hanya membuka tautan compare/PR forge yang dikenal; diizinkan di `.claude/settings.json` sehingga tidak
+     tersendat pengklasifikasi izin mode otomatis Claude Code; laporan Pochi, 25 Nov 2026).
+   - Bila tetap ditolak/gagal: JANGAN mencoba ulang dan JANGAN memanggil peramban langsung; beri User jalur
+     `logs/buka_pr_<id>.html` dan tautan polos di chat, lalu lanjutkan butir 6.
+   - Buka satu tab per rilis. DILARANG memanggil binary browser langsung atau mematikan proses browser.
+
+6. **Laporan Instruksi ke User**:
+   - Laporkan ke User: nama branch, SHA commit terakhir, jumlah commit dan file,
+     path file log PR, serta 3 langkah bagi User di antarmuka GitHub:
+     (a) Periksa status "Able to merge" dan diff file.
+     (b) Klik "Create pull request".
+     (c) Lakukan review dan klik "Merge pull request".
+
+7. **Batasan Ketat Agent**:
+   - Agent DILARANG membuat PR via API/CLI secara diam-diam, DILARANG me-merge PR sendiri,
+     DILARANG menutup PR, dan DILARANG menghapus remote branch tanpa persetujuan eksplisit User.
+
+8. **Sinkronisasi Pasca-Merge**:
+   - Setelah User mengonfirmasi merge selesai di GitHub:
+     `git fetch origin`
+     `git checkout <default-branch>`
+     `git pull --ff-only origin <default-branch>`
+   - Perbarui dokumen proyek (`TASKS.md`, `PROJECT.md`, `SPRINT_LOG.md`) dengan mencatat
+     status selesai dan SHA merge rilis tersebut.
+
+9. **Berlaku untuk SEMUA remote (11 Nov 2026, ACC User)**:
+   - Alur butir 4 sampai 7 berlaku sama untuk remote mana pun (mis. remote pribadi
+     maupun origin): setelah push, Agent membuat log PR HTML yang judul dan
+     deskripsinya sudah terisi, membuka tautannya di browser User, lalu User sendiri
+     yang menekan Create pull request dan Merge pull request.
+   - Compare memakai repositori dan default branch milik remote yang di-push
+     (bukan remote lain). Agent tidak pernah membuat atau me-merge PR sendiri.
+   - Sebut judul (maks 72 karakter) dan deskripsi PR juga di chat, supaya User bisa
+     menempelnya bila tautan terlalu panjang.
+   - Setelah User mengabarkan merge selesai: ikuti butir 8, lalu majukan default
+     branch lokal dengan `git fetch <remote> <default>:<default>` (tanpa pindah cabang).

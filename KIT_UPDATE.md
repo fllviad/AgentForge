@@ -1,0 +1,124 @@
+# KIT UPDATE: jalur pembaruan proyek berjalan
+
+Cara memperbarui proyek yang SUDAH berjalan (mis. Pochi, Databeat) ke versi AgentForge yang lebih baru tanpa
+menghapus aturan milik proyek dan tanpa melonggarkan pagar. Proyek baru tetap memakai `PROMPT_PROYEK_BARU.txt`.
+Di proyek, berkas ini disalin ke `docs/standards/KIT_UPDATE.md`.
+
+Setiap platform mengurus dirinya sendiri: agent Claude Code tidak mengecek, memasang, atau menguji hal khusus
+Antigravity (`agy`, `~/.gemini/`, `test_antigravity.py`, `ESSENTIAL_STACK.md` 3G), dan sebaliknya. Berkas
+`.agents/` di repo tetap ikut disalin karena repo dipakai bersama.
+
+Pemicu satu kalimat dari User di sesi agent proyek: `<jalur folder AgentForge> baca semua dan implementasikan`.
+Agent lalu menjalankan `PROMPT_PERBARUI_PROYEK.txt` di folder kit: baca SEMUA berkas kit (termasuk yang sudah
+diterapkan), langkah 1-10 di bawah, dan satu laporan akhir berisi titik ACC yang terkumpul.
+
+Prinsip: **bandingkan -> laporkan -> timpa hanya atas ACC User.** Perbaikan lokal proyek dibawa ke kit DULU,
+baru proyek diperbarui, supaya berkas kit bisa disalin utuh tanpa pengecualian.
+
+## 1. Daftar kepemilikan berkas
+
+| Kelas | Arti | Berkas (jalur di proyek) |
+|---|---|---|
+| **TIMPA** | Milik kit, ditulis/dihasilkan kit saja. Ditimpa dari kit setelah laporan + ACC | `.agents/skills/`, `.agents/agents/`, `.claude/skills/`, `.claude/agents/`, `.agents/prompts/`, `tools/sinkron_adapter.py`, `tools/cek_proteksi_branch.py`, `tools/banding_kit.py`, `tools/perintah-cek.contoh`, `.claude/hooks/run_hook.sh`, `.claude/hooks/stop_check.py`, `.agents/hooks/stop_antigravity.py`, `tools/buka_tautan.py`, `tools/pecah_playbook.py`, `.claude/hooks/catat_sesi.py`, `.agentforge-version`, `docs/standards/` (playbook + `playbook/`, `ESSENTIAL_STACK.md`, `KIT_UPDATE.md`, `CARA_PAKAI.md`, `laporan.md`, `pagar_proyek.contoh.py`) |
+| **BANDING** | Milik kit, tetapi sering disesuaikan proyek. Bandingkan isi, gabungkan; JANGAN timpa buta | `AGENTS.md` (bagian kit; bagian milik proyek dipertahankan), `CLAUDE.md`, `.agents/rules/` (modul kit yang diperluas proyek), `.agents/HANDOVER_PROTOCOL.md`, `.agents/init_prompt.txt`, `.claude/hooks/guard_*.py` dan `test_guards.py`, `.agents/hooks/` dan `.agents/hooks.json`, `.claude/settings.json`, `.gitattributes`, `tools/*.py` lainnya (`daftar_rahasia.py`, `pindai_rahasia.py`, `cek_*.py`, `bukti_review.py`), `tools/git-hooks/` |
+| **PROYEK** | Milik proyek. Tidak pernah ditimpa | `docs/` (kecuali `docs/standards/`), `GLOSSARY.md` (berisi istilah domain proyek; istilah kit baru ditambahkan manual), `README.md`, `PRD.md`, `APP_FLOW.md`, `DESIGN_SYSTEM.md`, `ARCHITECTURE.md`, `docs/TASKS.md`, `GEMINI.md`, `.claude/settings.local.json`, `.claude/hooks/pagar_proyek.py` dan `pagar_proyek_*`, `tools/perintah-cek`, `tools/default-branch`, modul `.agents/rules/` tambahan proyek, subagen/skill tambahan proyek, `logs/`, kode aplikasi |
+
+Berkas kit yang tidak dibawa ke proyek: `RESOURCES.md` (katalog alat milik User; dibaca dari folder kit acuan,
+lokasinya dicatat di `docs/PROJECT.md`), `PROMPT_PROYEK_BARU.txt`, `CHANGELOG.md`,
+`TUGAS_USER_*.md`, `templates/` (diambil per kebutuhan).
+
+## 2. Prosedur
+
+1. **Siapkan.** Ekstrak paket AgentForge baru di LUAR repo proyek. Pastikan pohon kerja proyek bersih
+   (`git status`) dan berada di cabang kerja, bukan default branch.
+2. **Bandingkan (baca-saja).** Dari root proyek:
+   `python tools/banding_kit.py --kit <folder AgentForge baru>`
+   (bila proyek belum punya alat ini, jalankan salinan dari folder kit: `python <kit>/tools/banding_kit.py --kit <kit> --proyek .`).
+   Status: `SAMA`; `BEDA-NAMA` (isi sama setelah nama kit dinormalkan, aman diambil dari kit); `BEDA-ISI` (isi
+   berbeda: TINJAU, mungkin perbaikan lokal, termasuk untuk kelas TIMPA); `BARU`; `GANTI-NAMA` (padanan nama
+   lama, mis. subagen `reviewer-independen` vs `independent-reviewer`); `HANYA-PROYEK`.
+3. **Laporkan.** Sajikan laporan ke User: tabel berkas BEDA/BARU per kelas, berkas HANYA-PROYEK, dan temuan
+   warisan. Untuk setiap berkas BANDING yang BEDA, sebutkan apakah perbedaannya perbaikan lokal proyek
+   (dibawa ke kit dulu), penyesuaian khusus proyek (dipertahankan), atau versi kit yang lebih baru (diambil).
+4. **ACC.** User memilih per berkas atau per kelas. Tanpa ACC, tidak ada yang ditimpa.
+5. **Terapkan.** Timpa berkas TIMPA yang di-ACC; gabungkan berkas BANDING baris demi baris (perbaikan proyek +
+   perubahan kit). Jangan pernah menyalin kit di atas berkas PROYEK.
+6. **Uji.** Templat `docs/standards/pagar_proyek.contoh.py` ikut disalin (kelas TIMPA; dipakai `test_guards.py`).
+   Skill pihak ketiga di `.agents/skills/` dilaporkan `sinkron_adapter.py` sebagai INFO, bukan kegagalan.
+   `python .claude/hooks/test_guards.py`, `python tools/git-hooks/test_git_hooks.py`, dan
+   `python tools/sinkron_adapter.py --cek`. `python .agents/hooks/test_antigravity.py` dijalankan oleh agent
+   ANTIGRAVITY (saat proyek dibuka di Antigravity), bukan oleh agent Claude Code.
+   Semua WAJIB lulus. Pagar yang gagal diuji = pembaruan belum selesai.
+7. **Catat dan commit.** Versi kit baru dan lokasi folder kit acuan (tempat `RESOURCES.md`) di `docs/PROJECT.md`,
+   ringkasan di session log. Semua berkas kit WAJIB
+   masuk repo proyek (commit di cabang kerja, staging per berkas; push mengikuti gerbang 36B): hook pagar hanya
+   jalan bila berkasnya ada, dan setiap sesi/agen/perangkat harus membaca aturan yang sama. Yang tidak masuk
+   repo: `.claude/settings.local.json`, `logs/`, `.env` dan berkas rahasia lain.
+8. **Pasang Essential Stack.** Jalankan `/mulai-sesi`: agen menyajikan alat wajib inti + bersyarat sesuai jenis
+   proyek (`ESSENTIAL_STACK.md` bagian 1-2; skill UI blok E TIDAK dipasang agent karena terpasang di Claude
+   Design oleh User, cukup diingatkan), memasang langsung tanpa ACC per alat (daftar sudah di-ACC), mematok
+   versi, mencatat `ASAL-PEMASANGAN.txt`, lalu melaporkan.
+9. **Audit kepatuhan playbook.** Kit yang tersalin belum berarti proyek mematuhi playbook. Agen memeriksa proyek
+   terhadap setiap bagian `docs/standards/SOFTWARE_ENGINEERING_PLAYBOOK_ver.claude.md` yang relevan dengan jenis
+   proyeknya (keamanan, rahasia dan gitleaks, rate limit, backup, CI, tes termasuk E2E, observabilitas,
+   dokumentasi, UI bila ber-UI), membaca kode dan konfigurasi nyata (bukan menebak), lalu:
+   1. Menyajikan SATU daftar celah: bagian playbook, kondisi proyek sekarang (dengan bukti jalur berkas), risiko,
+      dan usulan perbaikan. Bagian yang tidak relevan ditulis "tidak berlaku" beserta alasannya.
+   2. Setelah ACC User, setiap celah menjadi tugas di `docs/TASKS.md`, diurutkan dari risiko tertinggi.
+   3. Perbaikan dikerjakan per sprint lewat alur kerja biasa (spesifikasi, review independen, gerbang push),
+      bukan sekaligus. Hasil audit disimpan di `docs/audit/kepatuhan-playbook-<tanggal>.md`.
+10. **Rekomendasi dari `RESOURCES.md`.** Kebutuhan tiap proyek berbeda. Agen membaca SELURUH `RESOURCES.md` di
+    folder kit acuan (tidak masuk repo) dan mencocokkannya dengan proyek: stack (`ARCHITECTURE.md`), jenis
+    proyek, tugas berjalan (`docs/TASKS.md`), dan celah audit langkah 9. Lalu:
+    1. Menyajikan daftar terpilih (utamakan sedikit tapi tepat): nama, URL, label status dari katalog, manfaat
+       KONKRET untuk proyek ini, biaya/risiko, tumpang tindih dengan Essential Stack. Alat berlabel [BAHAYA] atau
+       di daftar dilarang `ESSENTIAL_STACK.md` bagian 6 tidak pernah diusulkan.
+    2. Setelah ACC User per alat: pindai SkillSpector, patok versi, catat `ASAL-PEMASANGAN.txt`, lalu catat di
+       `docs/PROJECT.md` bagian "Alat tambahan proyek" beserta alasannya. Alat ini bukan bagian Essential Stack
+       kecuali User memintanya.
+    3. Tidak ada yang cocok = tulis "tidak ada rekomendasi" beserta alasan singkat.
+
+## 3. Kasus khusus
+
+- **KEAMANAN SEGERA: perintah PowerShell tidak terjaga.** Proyek dari DevAgentCore 1.8 atau lebih lama
+  (terbukti: Pochi, Databeat) memakai matcher hook `Bash` saja dan/atau `guard_bash.py` yang hanya memeriksa
+  alat `Bash`; perintah lewat alat PowerShell lolos tanpa pagar kit. `banding_kit.py` melaporkannya sebagai
+  "KEAMANAN SEGERA". Perbaiki LEBIH DULU walau bagian lain kit ditunda, atas ACC User:
+  1. Bila `guard_bash.py` proyek BEDA-ISI (ada perbaikan/pengecualian lokal): JANGAN timpa utuh. Gabungkan
+     perubahan minimal saja: baris `if data.get("tool_name") not in (None, "Bash", "PowerShell"):` di `main()`.
+     Bila BEDA-NAMA atau SAMA: boleh ambil berkas kit utuh.
+  2. Di `.claude/settings.json`, ubah matcher hook guard_bash menjadi `Bash|PowerShell` (entri lain dipertahankan).
+  3. Tambahkan kasus uji PowerShell ke `test_guards.py` proyek (salin blok "alat PowerShell ikut diperiksa" dari
+     kit) dan jalankan: semua kasus lama proyek DAN kasus PowerShell WAJIB lulus.
+  4. Commit di cabang kerja; catat di session log. Pembaruan penuh guard_bash.py (ssh = ASK, kontrak
+     `pagar_proyek`) dilakukan kemudian lewat prosedur bagian 2.
+- **Pengecualian lokal di berkas pagar kit** (`guard_bash.py`, `guard_files.py`, dll.) yang tidak ada di kit:
+  bawa ke kit dulu bila umum (contoh: `rm -rf logs/<sub>` dari Databeat sudah masuk kit), atau pindahkan ke
+  `pagar_proyek.py` bila khusus proyek dan berupa LARANGAN tambahan. Pelonggaran khusus proyek tidak bisa
+  dipindah ke `pagar_proyek.py` (kontrak hanya melonggarkan ASK ssh/scp/sftp); laporkan ke User untuk diputuskan.
+- **Perubahan perilaku yang disengaja setelah pembaruan:** `ssh`/`scp`/`sftp` (termasuk `-i <kunci>`) kini ASK,
+  bukan allow. Ini keputusan User 24 Nov 2026, bukan regresi; `banding_kit.py` melaporkannya di temuan warisan.
+- **Pagar tambahan lama `pagar.py`** (Databeat): pindahkan ke `.claude/hooks/pagar_proyek.py`, sesuaikan ke
+  kontrak di modul `platform-claude-code.md` ("Pagar tambahan proyek"), dan hapus pemanggilan terpisahnya dari
+  `.claude/settings.json` serta `.agents/hooks/guard_antigravity.py` (pagar proyek kini dijalankan oleh
+  `guard_bash.py`). Lolos otomatis `ssh` baca-saja hanya lewat penanda `allow-ssh-bacasaja`.
+  Uji regresi sebelum `pagar.py` dihapus:
+  1. Kumpulkan kasus uji lama `pagar.py` (perintah + harapan).
+  2. Terjemahkan kontraknya: keputusan "deny" lama = exit 2 atau `{"tambah": [{"jenis": "deny", ...}]}`; "ask"
+     lama = `{"tambah": [{"jenis": "ask", ...}]}`; "allow" lama hanya mungkin untuk ASK ssh/scp/sftp (penanda),
+     kasus allow lain tidak bisa dipertahankan dan dilaporkan ke User.
+  3. Jalankan semua kasus lama lewat `guard_bash.py` (dengan `pagar_proyek.py` terpasang) dan bandingkan hasilnya;
+     selisih dilaporkan. Baru setelah semua sesuai, `pagar.py` dan pemanggilannya dihapus (ACC).
+  4. Perilaku gagal: `pagar_proyek.py` yang galat, gagal diimpor (sintaks/modul hilang), waktu habis, atau
+     keluarannya tidak sah = perintah DITOLAK (fail-closed). Diuji di `test_guards.py` (kontrak pagar_proyek).
+- **Nama lama:** hook Antigravity `devagentcore-*` menjadi `agentforge-*`; pesan "PAGAR DevAgentCore" menjadi
+  "PAGAR AgentForge" (ikut bila berkas pagar diperbarui).
+- **Nama subagen berbeda** (mis. `reviewer-independen` vs `independent-reviewer`): laporkan; User memilih satu
+  nama, rujukan di skill/aturan disesuaikan.
+- **`AGENTS.md` tidak dipecah** (mis. demi Cursor): sah. Syaratnya `GEMINI.md` mewajibkan membaca `AGENTS.md`
+  "SAMPAI HABIS"; `test_antigravity.py` menerima mitigasi ini. Bagian kit diperbarui di dalam berkas utuh itu.
+- **Daftar rahasia diperluas proyek:** gabungkan, jangan pilih salah satu. Folder rahasia khusus proyek diisi di
+  `POLA_FOLDER_RAHASIA` (`tools/daftar_rahasia.py`); izin `deny` tambahan di `.claude/settings.json` dipertahankan.
+- **Hook bentuk exec `python`:** kembali ke `sh run_hook.sh` kecuali `sh` benar-benar tidak tersedia
+  (modul `platform-claude-code.md`, "Bentuk hook dan matcher").
+- **Alat Essential Stack:** setelah pembaruan, `/mulai-sesi` mengecek wajib inti + bersyarat sesuai jenis proyek.

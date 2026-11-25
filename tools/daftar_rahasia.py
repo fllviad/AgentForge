@@ -1,0 +1,170 @@
+"""Daftar pola berkas & isi rahasia - SATU sumber teknis untuk semua kunci kit.
+
+Sumber kebijakan tetap `AGENTS.md` bagian 19C (Daftar Rahasia). Berkas ini adalah
+salinan TEKNIS daftar itu yang dipakai bersama oleh:
+  - .claude/hooks/guard_files.py   (kunci baca/tulis Claude Code)
+  - .claude/hooks/guard_bash.py    (kunci perintah shell Claude Code)
+  - tools/pindai_rahasia.py        (pemindai isi diff / berkas)
+  - tools/git-hooks/pre-commit     (kunci level Git, berlaku untuk SEMUA platform agent)
+
+Aturan paritas (AGENTS.md 19C butir 2-3): bila daftar di 19C berubah, ubah berkas ini
+dalam task yang sama, lalu jalankan `python .claude/hooks/test_guards.py`.
+
+Hanya pustaka standar Python 3.8+. Tidak membaca isi berkas apa pun.
+"""
+from __future__ import annotations
+
+import fnmatch
+import re
+from pathlib import PurePosixPath
+
+# --- Pola NAMA berkas rahasia (19C daftar bawaan) -----------------------------
+# Dicocokkan ke nama berkas (basename), tidak peka huruf besar/kecil.
+POLA_BERKAS_RAHASIA = [
+    ".env",
+    ".env.*",
+    "*.pem",
+    "*.key",
+    "id_rsa*",
+    "id_ed25519*",
+    "credentials.json",
+    "service-account*.json",
+    ".npmrc",
+    ".pypirc",
+    # Keystore & kredensial mesin (masuk daftar 19C sejak DevAgentCore 1.8, ACC User 23 Nov 2026):
+    "*.p12",
+    "*.pfx",
+    "*.jks",
+    "*.keystore",
+    ".netrc",
+    # Kredensial CLI (sejak DevAgentCore 1.8, ACC User 23 Nov 2026):
+    ".git-credentials",
+    # Sejak AgentForge 1.0 (dari Databeat D7, 24 Nov 2026):
+    ".htpasswd*",
+    "*kredensial*",
+]
+
+# Folder yang SELURUH isinya rahasia, dicocokkan sebagai segmen jalur (mis. "deploy/secrets").
+# Kosong di kit; proyek mengisinya sendiri (berkas milik kit-tetapi-bandingkan, lihat KIT_UPDATE.md).
+POLA_FOLDER_RAHASIA: list = []
+
+# Pola JALUR (akhiran jalur, bukan basename) untuk berkas yang namanya terlalu umum bila berdiri sendiri,
+# mis. `config.json`. Dicocokkan ke akhir jalur yang sudah dinormalkan (huruf kecil, pemisah `/`).
+POLA_JALUR_RAHASIA = [
+    ".aws/credentials",
+    ".docker/config.json",
+]
+
+# Templat tanpa nilai asli yang BOLEH dibaca (19C butir 1-2).
+POLA_PENGECUALIAN = [
+    ".env.example", ".env.example.*",
+    ".env.sample", ".env.sample.*",
+    ".env.template", ".env.template.*",
+    ".env.dist", ".env.dist.*",
+]
+
+# --- Pola ISI rahasia (dipakai pemindai diff, bukan untuk membaca .env) -------
+# Tiap entri: (nama, regex). Regex sengaja konservatif agar false positive rendah.
+POLA_ISI_RAHASIA = [
+    ("private-key", re.compile(r"-----BEGIN (?:RSA |EC |DSA |OPENSSH |PGP |ENCRYPTED )?PRIVATE KEY-----")),
+    ("aws-access-key-id", re.compile(r"\b(?:AKIA|ASIA)[0-9A-Z]{16}\b")),
+    ("github-token", re.compile(r"\b(?:ghp|gho|ghu|ghs|ghr)_[A-Za-z0-9]{36,}\b")),
+    ("github-fine-grained", re.compile(r"\bgithub_pat_[A-Za-z0-9_]{60,}\b")),
+    ("gitlab-token", re.compile(r"\bglpat-[A-Za-z0-9_\-]{20,}\b")),
+    ("slack-token", re.compile(r"\bxox[abprs]-[A-Za-z0-9-]{10,}\b")),
+    ("slack-webhook", re.compile(r"https://hooks\.slack\.com/services/[A-Za-z0-9/_\-]{20,}")),
+    ("discord-webhook", re.compile(r"https://(?:ptb\.|canary\.)?discord(?:app)?\.com/api/webhooks/\d+/[A-Za-z0-9_\-]{20,}")),
+    ("telegram-bot-token", re.compile(r"\b\d{8,10}:AA[A-Za-z0-9_\-]{33}\b")),
+    ("google-api-key", re.compile(r"\bAIza[0-9A-Za-z_\-]{35}\b")),
+    ("stripe-secret", re.compile(r"\b(?:sk|rk)_live_[0-9A-Za-z]{20,}\b")),
+    ("openai-key", re.compile(r"\bsk-(?:proj-)?[A-Za-z0-9_\-]{32,}\b")),
+    ("anthropic-key", re.compile(r"\bsk-ant-[A-Za-z0-9_\-]{32,}\b")),
+    ("jwt", re.compile(r"\beyJ[A-Za-z0-9_\-]{10,}\.eyJ[A-Za-z0-9_\-]{10,}\.[A-Za-z0-9_\-]{10,}\b")),
+    # DSN dengan password: skema://user:password@host  (password bukan placeholder)
+    ("dsn-with-password", re.compile(
+        r"\b(?:postgres(?:ql)?|mysql|mariadb|mongodb(?:\+srv)?|redis|rediss|amqps?|mssql|sqlserver)://"
+        r"[^\s:/@]+:(?!\*|<|\$\{|\{\{|password\b|changeme\b|xxx)[^\s@/]{3,}@",
+        re.IGNORECASE)),
+    # Penugasan generik BERKUTIP: API_KEY = "nilai-panjang"  (abaikan placeholder)  pindai-rahasia: abaikan
+    ("generic-assignment", re.compile(
+        r"(?i)\b[A-Z0-9_]*(?:SECRET|TOKEN|PASSWORD|PASSWD|API_?KEY|PRIVATE_?KEY|ACCESS_?KEY)[A-Z0-9_]*"
+        r"\s*[:=]\s*['\"](?!<|\$\{|\{\{|changeme|your[_-]|xxx|placeholder|example|dummy|redacted)[^'\"\s]{12,}['\"]")),
+    # Penugasan generik TANPA kutip (.env, YAML, properties): nilai >= 12, campuran huruf & angka
+    ("generic-assignment-unquoted", re.compile(
+        r"(?i)\b[A-Z0-9_]*(?:SECRET|TOKEN|PASSWORD|PASSWD|API_?KEY|PRIVATE_?KEY|ACCESS_?KEY)[A-Z0-9_]*"
+        r"\s*[:=]\s*(?![\'\"<$\{])(?!changeme|your[_-]|xxx|placeholder|example|dummy|redacted|null|none|true|false)"
+        r"(?=[^\s#]*\d)(?=[^\s#]*[A-Za-z])[^\s#'\"]{12,}")),
+    # ID chat Telegram/Discord sebagai nilai rahasia (36B butir 2 menyebut "ID chat")
+    ("chat-id", re.compile(r"(?i)\b[A-Z0-9_]*CHAT_?ID[A-Z0-9_]*\s*[:=]\s*['\"]?-?\d{6,}")),
+    # Kredensial di URL http(s): https://user:pass@host
+    ("url-userinfo", re.compile(
+        r"https?://[^\s:/@'\"]+:(?!\*|<|\$\{|\{\{|password\b|pass\b|changeme\b|xxx)[^\s@/'\"]{3,}@", re.IGNORECASE)),
+]
+
+
+def _nama(path: str) -> str:
+    """Ambil basename dari jalur Windows atau POSIX."""
+    p = str(path).strip().strip("'\"").replace("\\", "/")
+    while p.endswith("/"):
+        p = p[:-1]
+    return PurePosixPath(p).name.lower() if p else ""
+
+
+def _jalur(path: str) -> str:
+    p = str(path).strip().strip("'\"").replace("\\", "/").lower()
+    while p.endswith("/"):
+        p = p[:-1]
+    return p
+
+
+def adalah_berkas_rahasia(path: str) -> bool:
+    """True bila NAMA berkas cocok daftar rahasia (atau akhiran JALUR cocok POLA_JALUR_RAHASIA)
+    dan bukan templat pengecualian."""
+    nama = _nama(path)
+    if not nama:
+        return False
+    jalur = _jalur(path)
+    if any(jalur == pola or jalur.endswith("/" + pola) for pola in POLA_JALUR_RAHASIA):
+        return True
+    if any(("/" + pola.strip("/") + "/") in ("/" + jalur) for pola in POLA_FOLDER_RAHASIA):
+        return True
+    if any(fnmatch.fnmatchcase(nama, pola) for pola in POLA_PENGECUALIAN):
+        return False
+    return any(fnmatch.fnmatchcase(nama, pola) for pola in POLA_BERKAS_RAHASIA)
+
+
+_CONTOH_NAMA_RAHASIA = [".env", ".env.local", ".env.production", "id_rsa", "id_ed25519", "server.pem",
+                        "server.key", "credentials.json", "service-account.json", ".npmrc", ".pypirc",
+                        "app.p12", "app.pfx", "app.jks", "release.keystore", ".netrc", ".git-credentials"]
+_PETUNJUK_GLOB = ("env", "key", "pem", "rsa", "ed25519", "cred", "secret", "netrc", "npmrc", "pypirc",
+                  "p12", "pfx", "jks", "keystore", "service-account")
+
+
+def glob_menyasar_rahasia(token: str) -> bool:
+    """True bila token berupa glob (*, ?, [) yang SENGAJA menyasar berkas rahasia, mis. `.env*`, `.en?`,
+    `*.key`, `.*`. Glob umum seperti `*` atau `src/*.ts` tidak dihitung (mengurangi false positive)."""
+    nama = _nama(token)
+    if not nama or not any(ch in nama for ch in "*?["):
+        return False
+    if not (nama.startswith(".") or any(p in nama for p in _PETUNJUK_GLOB)):
+        return False
+    return any(fnmatch.fnmatchcase(contoh, nama) for contoh in _CONTOH_NAMA_RAHASIA)
+
+
+def menyebut_berkas_rahasia(teks: str) -> list[str]:
+    """Cari token di teks perintah yang menunjuk berkas rahasia. Mengembalikan daftar token."""
+    hasil = []
+    for token in re.split(r"[\s;|&<>()=,'\"`]+", teks):
+        if token and adalah_berkas_rahasia(token):
+            hasil.append(token)
+    return hasil
+
+
+def pindai_isi(teks: str) -> list[tuple[str, int]]:
+    """Pindai teks (mis. diff). Kembalikan [(nama_pola, nomor_baris)] TANPA menampilkan nilainya."""
+    temuan = []
+    for nomor, baris in enumerate(teks.splitlines(), 1):
+        for nama, pola in POLA_ISI_RAHASIA:
+            if pola.search(baris):
+                temuan.append((nama, nomor))
+    return temuan

@@ -1,0 +1,523 @@
+# CHANGELOG — AgentForge
+
+Berkas ini adalah sumber resmi nomor versi kit. Proyek mencatat versi kit yang dipakai saat bootstrap di `docs/PROJECT.md`.
+
+---
+
+## AgentForge 1.1 — 25 November 2026
+
+Status: **Menunggu penerimaan User.** Naik versi karena AgentForge 1.0 sudah diterapkan di Pochi dan Databeat
+(keputusan User 25 Nov 2026), sehingga `banding_kit.py` perlu membedakan versi lama dan baru.
+
+**Lebih sedikit ACC, agent memutuskan sendiri (keputusan User 25 Nov 2026):**
+- `AGENTS.md` bagian 11 ditulis ulang: ACC HANYA untuk push, merge default branch, git destruktif, migrasi/ubah data
+  penting, deploy/produksi/server/layanan berbayar, rahasia dan `ssh`/`scp`/`sftp`, mengubah pagar/aturan agent,
+  alat di luar Essential Stack, ganti stack/library inti/upgrade mayor. Selain itu agent memutuskan dan melaporkan.
+- Bagian 7: task HIGH dikerjakan mandiri dengan analisis dampak + review independen wajib; hanya CRITICAL yang
+  berhenti minta ACC (rincian contoh dipindah ke modul `siklus-task-dan-prioritas.md`). Bagian 8, 12, 13 selaras.
+- Dependensi: `guard_bash.py` meloloskan pemasangan paket di FOLDER PROYEK (npm/pnpm/yarn/bun add, uv/poetry add,
+  cargo add, pip di `.venv`). Tetap ASK: global/sistem (`-g`, `cargo install`, `go install`, `uv tool install`,
+  `gem install`, winget/brew/...), `pip install` di luar virtualenv, `npx -y`/`dlx`/`uvx`. Bagian 14 dan 46D:
+  cek rantai pasok wajib sebelum memasang, dicatat di laporan; mencurigakan = baru bertanya. 21 kasus uji baru.
+- Essential Stack dipasang langsung tanpa ACC per alat (daftarnya sudah di-ACC); laporan pemasangan menggantikan
+  daftar ACC (`ESSENTIAL_STACK.md`, `/mulai-sesi`, `KIT_UPDATE.md`, `PROMPT_PERBARUI_PROYEK.txt`, TUGAS).
+- Anti-gesekan (bagian 12): jangan berhenti menunggu tanpa ACC yang dibutuhkan, cek fakta sendiri sebelum bertanya,
+  laporan ringkas, ingatkan `/clear` lebih awal.
+
+**Model per peran:** Opus HANYA untuk setup (proyek baru, pembaruan kit, `/mulai-sesi` pertama) dan keamanan
+(Specialist Security, review yang menyentuh auth/rahasia/payment/data pribadi). `independent-reviewer` dan
+`worker-kuat` sekarang Sonnet effort high; aturan "akhir pekan naik satu tingkat" dihapus. Prompt setup dan
+`/mulai-sesi` memperingatkan bila sesi tidak memakai Opus.
+
+**Kerja paralel dan worktree (keputusan User 25 Nov 2026):** PARALEL jadi bawaan untuk task yang tidak bentrok
+(Main Agent 1 task + 1 subagen per task lain; plafon MUTLAK 10 subagen, jumlah dipilih agent dan umumnya jauh di
+bawah 10, menimbang bentrok, beban review/penggabungan, sumber daya komputer, dan batas kecepatan). SETIAP task, termasuk milik Main Agent, di worktree sendiri; regression penuh di WORKTREE REGRESI terpisah
+pada ujung Sprint Branch yang sudah digabung (modul delegasi 43/44, `git-dan-push.md` 32, skill `/delegasi`).
+
+**Alur push (laporan Pochi 25 Nov 2026):** `tools/buka_tautan.py` (BARU) membuka hanya tautan compare/PR forge
+dikenal, diizinkan di `.claude/settings.json` (satu-satunya aturan allow), sehingga tidak tersendat pengklasifikasi
+mode otomatis; bila tetap gagal agent berhenti dan memberi berkas HTML + tautan polos (36B butir 5, `/gerbang-push`).
+`curl ... | python -m json.tool` / `| python -c '<kode literal>'` diloloskan untuk membaca JSON (kode berisi
+exec/eval/system/ekspansi tetap ditolak); pengecualian commit penutup merge di bagian 34; catatan heredoc.
+
+**Perbaikan struktur (butir 1-11):** repo git kit + `.github/workflows/uji-kit.yml` (tanpa action pihak ketiga);
+`.agentforge-version` dibaca `banding_kit.py`; `tools/cek_rujukan.py` (rujukan berkas antardokumen, prinsip satu
+aturan satu tempat); `AGENTS.md` dirampingkan 22,4 KB -> sekitar 16,8 KB (rincian bagian 7, 9, 10 ke modul,
+bagian 1-6 dan indeks dipadatkan); playbook dipecah per bagian (`playbook/` + `INDEKS.md`, `tools/pecah_playbook.py`
+dengan `--cek`); panduan sandbox dan proteksi server (modul platform, TUGAS 6 dan 8); hook `SessionEnd`
+`catat_sesi.py` menulis jejak sesi ke `logs/sesi/`; templat laporan `templates/laporan.md` (bagian 8B); contekan
+User `CARA_PAKAI.md`; metrik sprint di `SPRINT_LOG.md` (modul sprint). `banding_kit.py` memetakan berkas baru
+(playbook terpecah, laporan, contekan, penanda versi) dan tidak menyalin `cek_rujukan.py`.
+
+---
+
+## AgentForge 1.0 — 24 November 2026
+
+> **PERINGATAN KEAMANAN untuk proyek berjalan (DevAgentCore 1.8 atau lebih lama, terbukti Pochi dan Databeat):**
+> perintah lewat alat PowerShell TIDAK terjaga pagar kit (matcher hook `Bash` saja dan/atau `guard_bash.py` yang
+> hanya memeriksa alat `Bash`). Perbarui `.claude/hooks/guard_bash.py` + matcher `Bash|PowerShell` di
+> `.claude/settings.json` SEGERA, walau bagian lain kit ditunda: langkah minimal di `KIT_UPDATE.md` bagian 3.
+
+Status: **Digantikan AgentForge 1.1 sebelum diterima** (sudah diterapkan di Pochi dan Databeat). Versi pertama dengan nama AgentForge (ACC User 24 Nov 2026: "kita mulai dari awal 1.0"). Isinya adalah lanjutan langsung DevAgentCore 1.8 (semua perubahan di bagian DevAgentCore 1.8 di bawah, termasuk restrukturisasi `RESOURCES.md` dan `ESSENTIAL_STACK.md`). Nomor versi dimulai ulang: folder `AgentForge_1.0`, paket `AgentForge_1.0_paket.zip`, `TUGAS_USER_AGENTFORGE_1.0.md`. Rujukan "kit 1.x" lama di dokumen ditulis ulang menjadi "DevAgentCore 1.x" (riwayat), rujukan versi berjalan menjadi "AgentForge 1.0". Bagian di bawah ini adalah riwayat DevAgentCore dan tidak diubah isinya.
+- **Ganti nama kit (24 Nov 2026, ACC User)**: DevAgentCore menjadi **AgentForge** (folder `AgentForge_1.0`, paket `AgentForge_1.0_paket.zip`, pesan pagar "PAGAR AgentForge", nama hook Antigravity `agentforge-pagar`/`agentforge-cek-selesai`). Penyebutan "DevAgentCore" di entri CHANGELOG lama dibiarkan sebagai riwayat.
+
+**Perbaikan sebelum penerimaan, 24 Nov 2026** (laporan proyek Pochi dan Databeat; keputusan final User atas 6 butir; tetap versi 1.0 karena belum dipakai proyek mana pun):
+- **Bug alat (dari Pochi, baris perbaikan saja)**: `bukti_review.py` memakai rentang tiga titik untuk diff/daftar/pindai (`git log` tetap dua titik), sama dengan `cek_akhir_baris.py`/`cek_gerbang_push.py`; `pindai_rahasia.py` mengenali header diff hanya sampai `@@`, sehingga baris isi berawalan `++` ikut dipindai, plus `core.quotePath=false`; `cek_akhir_baris.py` menangani nama non-ASCII dan mencatat berkas yang gagal dibaca (tidak dilewati diam-diam); `cek_gerbang_push.py` memakai `--diff-filter=ACMR` (berkas dihapus tidak dihitung mencurigakan) dan nama non-ASCII; `daftar_rahasia.py` dan `test_git_hooks.py` tidak lagi memicu pemindai kit sendiri (penanda `pindai-rahasia: abaikan`, DSN uji dirakit dari potongan).
+- **Pagar (dari Databeat)**: `guard_bash.py` membolehkan `rm -rf logs/<sub>` (fullmatch, tanpa ekspansi; `logs` sendiri tetap ditolak); kunci `-i <kunci>` pada ssh/scp/sftp tidak lagi DENY (hanya berkas berbentuk kunci; tetap ditolak bila kunci ikut disalin). `daftar_rahasia.py`: `.htpasswd*`, `*kredensial*`, mekanisme `POLA_FOLDER_RAHASIA` (kosong di kit, diisi proyek). `.gitattributes`: gambar, zip, pem = biner (jalur vendor sebagai contoh). `test_antigravity.py`: jalur keluar untuk proyek yang tidak memecah `AGENTS.md` (mitigasi GEMINI.md "SAMPAI HABIS").
+- **ssh/scp/sftp = ASK** (keputusan 3): bawaan kit menanyakan ketiganya. Lolos otomatis baca-saja hanya lewat pagar proyek.
+- **Kontrak `.claude/hooks/pagar_proyek.py`** (keputusan 3d-3e, 6): dijalankan oleh `guard_bash.py` (jadi juga di Antigravity); DENY kit selalu menang; pagar proyek boleh menambah deny/ask dan hanya boleh mengubah ASK berkode `jarak-jauh` menjadi allow lewat penanda `allow-ssh-bacasaja`; galat/keluaran tidak sah = ditahan. `pagar_proyek*` masuk berkas pagar (Edit/Write = ACC, tulis lewat shell = tolak). Templat `templates/pagar_proyek.contoh.py` (cocok persis dengan daftar putih). Panduan celah daftar putih dari Databeat di `platform-claude-code.md`. 17 kasus uji kontrak (13 Claude Code + 4 templat) dan 4 kasus Antigravity.
+- **Alat PowerShell ikut diperiksa**: matcher `Bash|PowerShell`, dan `guard_bash.py` kini memeriksa `tool_name` PowerShell (sebelumnya dilewati; salinan Databeat juga melewatinya).
+- **Hook tetap `sh run_hook.sh`** (keputusan 5); bentuk exec hanya alternatif Windows dengan peringatan (python3 di macOS/Linux; galat non-exit-2 dapat membuat pagar terbuka).
+- **`.env.*` di `settings.json`** (keputusan 4b): deny Read untuk varian umum (`.env.local`, `.production`, `.staging`, `.test`, dll., `.env.*.local`, `.htpasswd*`) tanpa pola penangkap semua, sehingga `.env.example` (hanya nama variabel) tetap terbaca; jaminan penuhnya tetap `guard_files.py`. Pesan penolakan `.env` dibuat netral.
+- **B2**: riwayat bertanggal 23 Nov yang terganti jadi "sejak AgentForge 1.0" dikembalikan menjadi "sejak DevAgentCore 1.8" (32 baris di 17 berkas, mis. `AGENTS.md` bagian 9-10, 19C, 19F, 25, `daftar_rahasia.py`).
+- **B3 + B4 di `ESSENTIAL_STACK.md`**: wajib inti (Superpowers, Ponytail, I Have ADHD, gitleaks, SkillSpector) dan wajib bersyarat (Graphify + Context7: proyek besar/banyak library; skill UI + Playwright: ber-UI; Semgrep + Cloudflare security-audit + Strix: web/backend/deploy; Agent Reach: perlu membaca web; Claude Code Setup + find-skills: menyiapkan proyek/mencari alat). Bagian 0B: versi/commit dipatok + `ASAL-PEMASANGAN.txt` (14B), `@latest` dihapus. Superpowers dipasang utuh, tiga skill bentrok (`finishing-a-development-branch`, `using-git-worktrees`, `subagent-driven-development`) tidak dipakai; "satu repo utuh" berlaku untuk semua alat. Matt Pocock Skills dan Playwright MCP: boleh bila proyek mencatat alasannya.
+- **B5 `KIT_UPDATE.md` (BARU)** + `tools/banding_kit.py` (BARU, baca-saja, `--uji` 11 kasus): daftar kepemilikan berkas (TIMPA / BANDING / PROYEK), prosedur bandingkan -> laporkan -> timpa atas ACC, kasus khusus (pagar.py lama, nama lama, nama subagen, AGENTS.md utuh, daftar rahasia gabungan, hook exec). Disambungkan ke `AGENTS.md`, `README.md`, `bootstrap-dan-kit.md`, `PROMPT_PROYEK_BARU.txt`, `GLOSSARY.md`, `TUGAS_USER_AGENTFORGE_1.0.md`.
+- **B6** (rujukan `TUGAS_USER_KIT_1.8.md`) sudah benar sebelum laporan; tidak ada perubahan.
+
+**Perbaikan putaran 2, 24 Nov 2026** (laporan cacat gabungan Pochi + Databeat atas hasil `banding_kit.py`):
+- `banding_kit.py`: `GLOSSARY.md` dipindah ke kelas PROYEK (berisi istilah domain proyek); status `BEDA` dipecah jadi `BEDA-NAMA` (isi sama setelah nama/versi kit dinormalkan) dan `BEDA-ISI` (tinjau dulu, juga untuk kelas TIMPA); status `GANTI-NAMA` untuk padanan nama subagen (`reviewer-independen`/`independent-reviewer`, `spesialis-keamanan`/`specialist-security`), sehingga tidak ada dua reviewer berdampingan; temuan warisan baru: matcher tanpa PowerShell dan `guard_bash.py` yang hanya memeriksa Bash (ditandai "KEAMANAN SEGERA"), serta daftar deny `.env` yang belum lengkap. Uji mandiri 18 kasus.
+- `KIT_UPDATE.md`: penjelasan status, kasus khusus "KEAMANAN SEGERA: perintah PowerShell tidak terjaga" dengan 4 langkah minimal, dan uji regresi migrasi `pagar.py` -> `pagar_proyek.py` (terjemahan kontrak, jalankan kasus lama, perilaku gagal = ditolak).
+- Kontrak `pagar_proyek`: 2 kasus uji baru (gagal diimpor karena sintaks rusak / modul hilang = ditolak).
+- `.env.*`: 19C dan modul platform menyatakan `guard_files.py`/`guard_bash.py` penjamin utama semua varian kecuali templat; `permissions.deny` lapis kedua dan sengaja tanpa `.env.*` (keputusan User 4b tetap). 3 kasus uji varian bebas (`.env.cadangan`, `.env.xyz`).
+- Aturan izin `Bash(...)` dicatat sebagai lapis kedua khusus Bash; untuk PowerShell satu-satunya lapis `guard_bash.py` (sintaks izin PowerShell belum diverifikasi, tidak ditambahkan).
+- `sh` di Windows: `test_guards.py` mencetak PERINGATAN bila `sh` tidak ada di PATH; `/mulai-sesi` langkah 10 mengeceknya (keputusan User 5 tetap: `run_hook.sh` bawaan).
+- Temuan uji kit sendiri: penanda `allow-ssh-bacasaja` kini hanya berlaku untuk SATU perintah utuh. Sebelumnya `ssh host uptime && <perintah lain yang lolos kit>` bisa ikut lolos bila pagar proyek hanya memeriksa awalan. 3 kasus uji baru.
+- Putaran 3 (laporan Databeat atas putaran 2): temuan "KEAMANAN SEGERA" PowerShell kini menyarankan MENGGABUNGKAN perbaikan minimal (penerimaan `tool_name` PowerShell + matcher), bukan menimpa `guard_bash.py` utuh bila BEDA-ISI; `KIT_UPDATE.md` 3 memuat langkah gabung minimal + kasus uji, cara menangani pengecualian lokal di berkas pagar, dan catatan perubahan perilaku disengaja (ssh/scp/sftp kini ASK). `banding_kit.py` melaporkan perubahan perilaku itu sebagai temuan warisan. Uji mandiri 20 kasus.
+- Putaran 4 (laporan implementasi Pochi): (1) `test_guards.py` gagal di proyek karena `templates/pagar_proyek.contoh.py` tidak ikut tersalin: templat kini dipetakan ke `docs/standards/pagar_proyek.contoh.py` (kelas TIMPA) dan uji mencarinya di `templates/` atau `docs/standards/`, dengan PERINGATAN dan 4 kasus dilewati bila tidak ada; (2) `sinkron_adapter.py --cek` gagal karena skill pihak ketiga: kini hanya salinan berkepala "DIBUAT OTOMATIS ... sinkron_adapter.py" yang dianggap yatim, skill pihak ketiga dilaporkan INFO; (3) `guard_bash.py` positif palsu pada skrip sed/awk (`s|/.*||` dianggap glob rahasia): skrip sed/awk kini hanya diperiksa terhadap nama berkas rahasia literal (`sed 'r .env'`, `getline < ".env"` tetap ditolak), argumen berkas tetap diperiksa penuh; 13 kasus uji. Baru: `banding_kit.py --uji-salin` menyalin kit ke proyek sementara sesuai peta (plus skill pihak ketiga) lalu menjalankan keempat uji wajib di sana: 4/4 lulus.
+- Putaran 5 (keputusan User 24 Nov 2026): AgentForge diterapkan PENUH ke proyek. `RESOURCES.md` (katalog alat milik User) TIDAK masuk repo proyek: tetap di folder kit acuan, lokasinya dicatat di `docs/PROJECT.md`, dan menjadi tempat pertama mencari skill/alat di luar daftar wajib (`AGENTS.md`, `PROMPT_PROYEK_BARU.txt`, `ESSENTIAL_STACK.md`). `KIT_UPDATE.md` langkah 7 menegaskan semua berkas kit wajib di-commit ke repo proyek; langkah 8 pasang Essential Stack; langkah 9 audit kepatuhan playbook (daftar celah berbukti -> `docs/TASKS.md` setelah ACC -> dikerjakan per sprint; hasil di `docs/audit/`).
+- Putaran 6 (keputusan User 24 Nov 2026): `PROMPT_PERBARUI_PROYEK.txt` (BARU) dengan pemicu satu kalimat `<jalur folder AgentForge> baca semua dan implementasikan`: agent proyek membaca SEMUA berkas kit (termasuk yang sudah diterapkan), menjalankan `KIT_UPDATE.md` langkah 1-10, dan memberi satu laporan akhir dengan titik ACC terkumpul. `KIT_UPDATE.md` langkah 10 (BARU): rekomendasi alat dari seluruh `RESOURCES.md` sesuai kebutuhan proyek (tanpa [BAHAYA]; ACC per alat, SkillSpector, versi dipatok, dicatat di `docs/PROJECT.md`). Disambungkan ke `PROMPT_PROYEK_BARU.txt`, `bootstrap-dan-kit.md`, `README.md`, `TUGAS_USER_AGENTFORGE_1.0.md`; `banding_kit.py` tidak menyalin prompt ini ke proyek.
+- Putaran 7 (koreksi User saat implementasi di 2 proyek): skill blok E (Anti-Slop, ui-ux-pro-max, Emil Kowalski, Modern Web Guidance, Avoid AI Writing) HANYA di Claude Design dan dipasang User; agent proyek tidak memasangnya di Claude Code/Antigravity, cukup mengingatkan. Playwright tetap dipasang agent per proyek. Diperbarui: `ESSENTIAL_STACK.md` (bagian 1, 2, E, 3G, 5), `ui-desain-dan-visual.md`, `/mulai-sesi` langkah 10, `KIT_UPDATE.md` langkah 8.
+- Putaran 8 (koreksi User): setiap platform mengurus dirinya sendiri. Agent Claude Code tidak lagi mengecek/memasang/menguji hal khusus Antigravity (`agy`, `~/.gemini/`, `test_antigravity.py`, ESSENTIAL_STACK 3G); itu dikerjakan agent Antigravity (Gemini), dan sebaliknya. Berkas `.agents/`/`.claude/` di repo tetap disalin keduanya. Diperbarui: `ESSENTIAL_STACK.md` bagian 1, `KIT_UPDATE.md` (prinsip + langkah 6), `PROMPT_PERBARUI_PROYEK.txt`, `/mulai-sesi` langkah 10.
+- `ESSENTIAL_STACK.md`: Avoid AI Writing menjadi wajib bersyarat sendiri ("proyek yang menerbitkan tulisan panjang"). Asumsi Claude Code Setup + find-skills sebagai wajib bersyarat dikonfirmasi User.
+
+---
+
+## DevAgentCore 1.8 (ver.claude) — 23 November 2026
+
+Status: **Menunggu penerimaan User.** Disusun di folder baru `DevAgentCore_1.8` (sebelumnya bernama `DevAgentCore_ver.claude`; diganti nama 23 Nov 2026 karena kini melayani Claude Code DAN Antigravity); folder `DevAgentCore` 1.7 tidak diubah. Sifat perubahan: **PERLUASAN**, bukan perombakan. Alur dasar (Main Agent, Independent Reviewer sesi baru, larangan staging massal, aturan kata "push" + 8 gerbang, Sprint 0 tanpa kode, Sprint N Hardening) tidak diubah. Tidak ada nomor bagian lama yang bergeser; bagian baru memakai nomor 19F dan 46-50. Pasangan: playbook `SOFTWARE_ENGINEERING_PLAYBOOK_ver.claude.md` **v4.0** (berkas mandiri; salinan di root kit identik byte-per-byte; di proyek disalin ke `docs/standards/`).
+
+**Restrukturisasi `RESOURCES.md` + playbook (24 Nov 2026, instruksi User "resources.md aku mau jadiin pure isi nya skill, plugin, rules, mcp"; putaran pertama, bahan berikutnya menyusul):**
+- `RESOURCES.md` menjadi katalog murni: skill, plugin, MCP, rules, alat, pustaka, layanan, situs referensi. Ditambah sekitar 100 entri dari 168 unggahan Instagram User (URL + penjelasan + label status + sumber), BLOK A 1.3 penghemat token dan router model, BLOK F daftar BAHAYA, BLOK G di luar pengembangan software, BLOK I indeks 168 unggahan beserta lokasi tiap isinya. Entri lama dipertahankan utuh; AnyPS5 dan karakter 3D desktop dipindah ke BLOK G.
+- Checklist, tips, konsep, istilah, dan prompt dipindah ke playbook dan digabung dengan isi unggahan (duplikat digabung): D.7 kualitas UI, E.4 pola backend + ide otomasi, I.7 sampai I.10 checklist keamanan gabungan, J.4 rate limit/DDoS, L.3 istilah sistem, M.3 hardening SSH, R.3 peluncuran/SEO/GEO + 5 prompt pra-rilis, AD.3 padanan dokumen populer, AF.6 sampai AF.10 praktik kerja agen (butir 1 sampai 15 lama utuh + 16 sampai 23 baru), prompt, multi-agen, alur ide-rilis, istilah AI, AI.4 pola over-engineering, AK.6 memeriksa skill sebelum dipasang, AL.4 peta control plane. Kedua salinan playbook identik.
+- Rujukan diperbarui: `DESIGN_SYSTEM.md` (tanda vibecoded ke playbook D.7.2), modul `bootstrap-dan-kit.md` (control plane ke playbook AL.4), `HANDOVER_PROTOCOL.md` 6.1 dan 6.4 (pembagian katalog vs playbook).
+- Tidak ada aturan `AGENTS.md` yang berubah.
+- **Bahan kedua (24 Nov 2026, "nih tambahan ... masukin ke resources.md semuanya")**: 112 unggahan Threads/TikTok diproses. `RESOURCES.md`: sekitar 150 entri/pembaruan dengan label sumber "B2-#n" di BLOK A, A 1.2, A 1.3, B, C, D, E 9, F, G, dan BLOK J (indeks 112 unggahan). Pembaruan entri lama: Security Audit Skill Cloudflare, FigCraft (URL ditemukan), Konoha (laporan pengguna menghapus riwayat Antigravity), REA, Archify, Anatomy, HyperFrames, Impeccable, Taste, angka RTK. Playbook: AF.6 butir 24 sampai 32, J.4 algoritma rate limiter, AF.10 istilah tambahan, D.7.6 memilih font, R.3.3 profil Google Maps, I.7 butir 29 Dependabot.
+- **`ESSENTIAL_STACK.md` (BARU, 24 Nov 2026, ACC User)**: daftar alat wajib setiap proyek, satu repo utuh per alat, dipanggil otomatis. Blok: perilaku agen (Superpowers, Ponytail, I Have ADHD), memori (Graphify, Context7), browser/tes (Agent Reach, Playwright sebagai library tes), keamanan (Cloudflare security-audit-skill, Semgrep, gitleaks, SkillSpector, Strix sebelum deploy), UI di Claude Design (Anti-Slop, ui-ux-pro-max, Emil Kowalski, Modern Web Guidance, Avoid AI Writing), perkakas (Claude Code Setup, find-skills). Hasil adu bentrok: Matt Pocock dan Karpathy dicoret (Superpowers dan inti kit menutup fungsinya), Huashu Design dicoret, aturan kit menang atas alur merge/PR Superpowers. Disambungkan ke `AGENTS.md`, `CLAUDE.md`, `/mulai-sesi` langkah 10, `HANDOVER_PROTOCOL.md` 2.2 langkah 10, `bootstrap-dan-kit.md`, `platform-claude-code.md` (hook plugin pihak ketiga, Graphify `--strict` dilarang), `ui-desain-dan-visual.md` (urutan prioritas skill UI), `README.md`, `TUGAS_USER_KIT_1.8.md` bagian 5, `GLOSSARY.md`, playbook C (E2E) dan AF.6 butir 29, `RESOURCES.md` (UI UX Pro Max, I Have ADHD, Graphify, Karpathy diperbarui). Antigravity: bagian 3G (cara pasang tiap alat di Antigravity, Ponytail selalu-aktif lewat modul `.agents/rules/ponytail.md` tanpa menimpa `AGENTS.md` kit, Claude Code Setup khusus Claude Code) dan catatan di `platform-antigravity.md`. Anti-Slop dipasang lewat plugin, bukan `npx antislop-ai`.
+- **Verifikasi ulang (24 Nov 2026)**: 16 entri yang sebelumnya belum pasti dicek lagi; 14 kini `PARTIALLY VERIFIED` dengan URL resmi (Godogen, Huashu Design, tapflow, Ruflo, gbrain, T3 Code, Wondel.ai Skills, Thermos, Serena, Bklit UI, AnyModelBot, ai-employees, Avoid AI Writing, Teardown, awesome-reverse-engineered). Koreksi: Godogen mendukung Babylon.js (bukan three.js), pemilik Teardown "elvarofficial". Tetap tidak ditemukan: Safe-Anything, The Kitchen (diberi padanan terverifikasi).
+
+**Perubahan teks lama (selain penambahan) — semuanya ber-ACC User 23 Nov 2026:**
+- `AGENTS.md`: bagian 12 tiga label otonomi tanpa ikon emoji; 19C daftar rahasia ditambah `*.p12`, `*.pfx`, `*.jks`, `*.keystore`, `.netrc` + kalimat salinan teknis; daftar "Bagian yang tetap di inti" ditambah 19F. *Analisis risiko*: tidak ada aturan yang dilonggarkan; 19C dan 19F hanya menambah larangan. Risiko: agent menolak instruksi sah di berkas pihak ketiga; mitigasi: 19F butir 1 menegaskan dokumen tata kelola proyek tetap sumber kebenaran (bagian 5).
+- Modul `delegasi-dan-subagen.md` (43, 44): ikon emoji diganti teks (`TARGET:` tanpa ikon; "berhenti & lapor"), kepala modul mencatat perubahan. Makna aturan sama.
+- `RESOURCES.md` (katalog): penanda peringatan emoji diganti teks `PERINGATAN`/`[BAHAYA]` (bagian dari instruksi User "update semuanya"; dapat dikembalikan bila User tidak menghendaki).
+- Baris yang diperpanjang/diperbarui: contoh versi README 1.7 -> 1.8, daftar fase README (+ LIVE - Maintenance), dua baris pohon folder README, kriteria T014 dan T011 di `TASKS.md`.
+
+**Tambahan pada berkas lama:** `AGENTS.md` (5 baris indeks modul 46-50, rujukan playbook, bagian 19F), `README.md` (navigator + pohon), `PROMPT_PROYEK_BARU.txt` (FILE WAJIB/SKIP + langkah salin), `TASKS.md` (Fase FM Maintenance), `HANDOVER_PROTOCOL.md` (2.2 fase Maintenance, 4.4 rujukan pagar), `init_prompt.txt` (butir 7-8, C2 Maintenance), `GLOSSARY.md` (15 istilah di bagian tambahan).
+
+**Berkas baru (38; 2 terakhir dari tambahan hasil riset):**
+- 5 modul `.agents/rules/`: `standar-rekayasa.md` (46 peta task->blok playbook, 46B baseline keamanan per task, 46C data pribadi UU PDP + PP 33/2026, 46D anti-slopsquatting), `keamanan-agent-dan-konteks.md` (47, 47B), `platform-claude-code.md` (48-48C), `fitur-ai-dalam-produk.md` (49), `siklus-hidup-proyek.md` (50: peran User sebagai vibe software engineer, peta fase ide->maintenance, CI minimum, infra minimum, Mode Maintenance bulanan, insiden & hotfix, kalender perawatan).
+- `CLAUDE.md` (adapter `@AGENTS.md`; Claude Code tidak membaca AGENTS.md otomatis menurut dokumentasi resmi).
+- `.claude/`: `settings.json`; `hooks/run_hook.sh` (peluncur lintas OS: python3/python/py, tahan bila Python tidak ada), `guard_bash.py`, `guard_files.py`, `test_guards.py`; 5 subagen (`independent-reviewer`, `worker`, `worker-kuat`, `specialist-security`, `pencari`); 6 skill (`/mulai-sesi`, `/tutup-sesi`, `/gerbang-push`, `/review-independen`, `/delegasi`, `/audit-kembali`).
+- `tools/`: `daftar_rahasia.py`, `pindai_rahasia.py`, `cek_akhir_baris.py`, `bukti_review.py`, `cek_gerbang_push.py`, `git-hooks/pre-commit`, `git-hooks/pre-push`, `git-hooks/test_git_hooks.py`.
+- `.agents/prompts/` (3 templat), `templates/OPERATIONS.md` (runbook + kalender perawatan), `.gitignore`, playbook v4.0.
+
+**Tambahan hasil riset (ACC User 23 Nov 2026, "kalau memang ini membuat lebih bagus aku acc"):** ide diambil lalu ditulis ulang, tanpa menyalin teks pihak ketiga.
+- `AGENTS.md` bagian 9 (+4 butir: tanpa fleksibilitas tak diminta, tanpa abstraksi sekali-pakai, tanpa penanganan error mustahil, uji "engineer senior"), bagian 10 (+blok "Perubahan bedah": tiap baris terlacak ke permintaan, ikuti gaya berkas, kode mati tak terkait dilaporkan bukan dihapus, bersihkan sisa akibat perubahan sendiri, rencana `[Langkah] -> cek:`), bagian 25 (+debugging sistematis: satu hipotesis per kali, tes reproduksi dulu, berhenti setelah 3 percobaan gagal). Sumber ide: pedoman perilaku coding Karpathy (repo multica-ai/andrej-karpathy-skills), obra/superpowers (MIT: systematic-debugging, verification-before-completion).
+- Skill baru `/cek-spesifikasi` (baca-saja): pindai ambiguitas maks 10 pertanyaan dengan rekomendasi bawaan, konsistensi PRD/APP_FLOW/DESIGN_SYSTEM/ARCHITECTURE/TASKS berperingkat, checklist mutu requirement. Sumber ide: GitHub Spec Kit (MIT: clarify, analyze, checklist).
+- Hook `Stop` baru `.claude/hooks/stop_check.py` + berkas opsional `tools/perintah-cek` (ubah lewat Edit/Write = ask; tulis lewat shell = ditolak): agent tidak bisa mengakhiri giliran selama perintah cek proyek gagal. Sumber: dokumentasi resmi Claude Code "Best practices" (code.claude.com/docs/en/best-practices). Uji `test_guards.py` +5 kasus (333).
+- Playbook AM.1/AM.2 dan modul 48 diperbarui untuk hal di atas.
+
+**Dukungan Antigravity (Gemini), satu kit untuk dua platform (User: "Antigravity", "Satu kit", 23 Nov 2026):**
+- **Temuan (berlaku juga untuk kit 1.7):** Antigravity membuang berkas `.agents/rules/*.md` tanpa frontmatter `trigger:` dan memotong berkas aturan di atas 24.000 byte. `AGENTS.md` 1.7/1.8 sekitar 54 KB, sehingga di Antigravity bagian 19B ke bawah (termasuk 19C rahasia dan 34-36 Git) tidak termuat otomatis, dan semua modul tidak termuat.
+- **Perbaikan:** bagian 14-19F dan 22B-45 dipindah APA ADANYA (diverifikasi baris per baris) ke `.agents/rules/inti-keamanan-dan-operasional.md` dan `inti-verifikasi-git-dan-perilaku.md` (`trigger: always_on`, status INTI, nomor bagian tetap); `AGENTS.md` kini sekitar 22 KB. 43C-43E dipindah ke `siklus-task-dan-prioritas.md`. Semua modul diberi frontmatter (`model_decision` + `description`). `CLAUDE.md` meng-import kedua berkas inti; `init_prompt.txt` dan `/mulai-sesi` mewajibkan membacanya.
+- **Adapter Antigravity:** `.agents/hooks.json` + `.agents/hooks/guard_antigravity.py` (memakai mesin pagar `.claude/hooks/` yang sama; setiap `git push` = `force_ask`) + `stop_antigravity.py` (maks 3 kali lanjut) + `test_antigravity.py`; `.agents/skills/` dan `.agents/agents/` dibuat otomatis oleh `tools/sinkron_adapter.py` (sumber tunggal `.claude/`; `--cek` di uji); `templates/antigravity-izin.json`; modul baru `platform-antigravity.md` (bagian 51). Pagar berkas/perintah juga menjaga `.agents/hooks*`, `.agents/skills/`, `.agents/agents/`, `tools/sinkron_adapter.py`.
+- Dokumen: indeks `AGENTS.md`, README, PROMPT_PROYEK_BARU (FILE WAJIB + langkah salin), HANDOVER 4.4, T014, modul bootstrap (opsi (a) 1D tidak cocok untuk Antigravity), playbook AM.4, GLOSSARY, TUGAS_USER.
+
+**Review independen putaran 4 (reviewer baru, 23 Nov 2026; lingkup: pemecahan AGENTS.md + adapter Antigravity): TIDAK LULUS (3 TINGGI, 5 SEDANG, 10 RENDAH). Pemecahan AGENTS.md dinyatakan bersih (0 baris hilang/ganda). Semua temuan diperbaiki:**
+- TINGGI: sambungan baris (`\` atau backtick PowerShell + baris baru) melewati pagar shell (ada sejak sebelumnya) -> digabung sebelum diperiksa; `manage_task` send_input (perintah ke terminal persisten) kini diperiksa seperti `run_command`; perintah hook `python` polos (tidak ada di macOS/Linux bawaan) -> rantai `python3 || python || py -3`, uji memeriksa interpreter ada di PATH, uji langsung per komputer.
+- SEDANG: mesin pagar & `tools/perintah-cek` selalu dari proyek tempat skrip berada (bukan `workspacePaths[0]`); `~/.gemini/`, `GEMINI.md`, `.agents/workflows/` dijaga; hook Stop hanya bertindak bila `fullyIdle` dan selesai normal, batas waktu total 280 detik; anggaran token inti dinyatakan sebagai perkiraan + uji batas 60.000 byte; `cek_proteksi_branch.py` kini mewajibkan tanpa jalan pintas admin (`enforce_admins` / `current_user_can_bypass: never`) dan TUGAS_USER meminta Bypass list kosong.
+- RENDAH: `sinkron_adapter.py` mengurangi `disallowedTools`, menolak frontmatter multi-baris, pesan jelas bila `name` hilang; deteksi push Antigravity memakai pengurai token guard_bash (`DEVAGENT_PLATFORM=antigravity`, hanya memperketat); pola `hooks.json`/`stop_*.py` dijangkarkan ke folder hook (tidak salah tolak `src/hooks.json`); argumen URL (`file://`) dan bertingkat dipindai; klaim modul 51 yang tidak tertulis di dokumentasi ditandai pengamatan; keterbatasan templat izin ditulis; `.stop_state.json` masuk langkah `.gitignore`; description modul sprint diperbaiki. Uji: `test_guards.py` 356, `test_antigravity.py` 91, `cek_proteksi_branch.py --uji` 12.
+
+**Review independen putaran 5 (reviewer baru, 23 Nov 2026; lingkup: perbaikan putaran 4): TIDAK LULUS (2 TINGGI regresi, 2 SEDANG, 4 RENDAH). Terverifikasi tuntas: T2, T3, S1, S2, S3, S4, R1, R2. Semua temuan diperbaiki:**
+- TINGGI N1 (regresi T1): penggabungan sambungan baris yang naif menyembunyikan perintah sesudah heredoc berpagar markdown, `\\` genap, dan komentar -> heredoc dibuang lebih dulu (operator heredoc ikut dibuang agar pemrosesan ulang tidak menelan perintah), penggabungan paham kutip/komentar/backslash genap, pemecah segmen membuang komentar, dan perintah diperiksa dalam DUA bentuk (digabung dan apa adanya; tolak menang).
+- TINGGI N2 (regresi R3): berkas pagar bisa ditimpa lewat jalur relatif setelah `cd` atau dari cwd lain, serta lewat `//` / `./` -> target dinormalkan dan dicocokkan terhadap semua folder kerja yang mungkin (cwd + setiap tujuan `cd`).
+- SEDANG: `cek_proteksi_branch.py` menilai ruleset dan proteksi klasik terpisah dan menolak memberi LULUS bila detail ruleset gagal dibaca (logika dipisah ke `evaluasi()` dan diuji dengan API palsu); `manage_task` memperlakukan cwd terminal sebagai tidak pasti (nama berkas pagar polos ditolak).
+- RENDAH: percent-encoding URL didekode; `max_steps_exceeded` tidak memaksa lanjut; uji interpreter benar-benar menjalankan Python >= 3.8; `guard_files.py` menormalkan jalur. Uji: `test_guards.py` 374, `test_antigravity.py` 105, `cek_proteksi_branch.py --uji` 18.
+
+**Review independen putaran 6 (reviewer baru, 23 Nov 2026; lingkup: perbaikan putaran 5): TIDAK LULUS tanpa TINGGI (6 SEDANG, 4 RENDAH). N3-N8 terverifikasi tuntas. Semua temuan diperbaiki:**
+- SEDANG B1 (regresi): pembuang komentar `#` menyembunyikan perintah bila `#` sebenarnya bukan komentar (`x\ #`, di dalam backtick, `$'...'`, cmd.exe) -> perintah diperiksa dalam TIGA bentuk (digabung, apa adanya, dan apa adanya tanpa membuang komentar dengan `\`+LF sebagai pemisah); kutip ANSI-C `$'...'` dikenali.
+- SEDANG B2: tujuan `cd` kini tanpa peka huruf (`Set-Location`, `CD`, `Push-Location`), opsi dilewati (`-P`, `--`, `-Path`), dan folder `git -C` ikut dihitung. B3: `\`+LF dihapus tanpa spasi seperti bash. B4: `guard_files.py` selalu menormalkan jalur Read/Edit/Write dan mencocokkan pola tanpa peka huruf. B5: here-string `<<<` dan `$((1 << X))` tidak lagi dianggap heredoc. B6: cmdlet PowerShell (`Remove-Item`, `del`, `Clear-Content`, `New-Item`, `Set-Content -Path`, dst.) dan jalur `\` gaya Windows dikenali.
+- RENDAH: isi heredoc yang diumpankan ke shell diperiksa sebagai perintah, ke interpreter diperiksa sebagai skrip; docstring tanpa SyntaxWarning (+uji); folder pagar utuh tidak bisa di-symlink/dipindah/dihapus, skrip interpreter yang menyebut berkas pagar ditanya; komentar blok PowerShell `<# #>` dibuang. Uji: `test_guards.py` 431, `test_antigravity.py` 108.
+
+**Review independen putaran 7 (reviewer baru, 23 Nov 2026; lingkup: perbaikan putaran 6 + korpus sekitar 110 perintah sehari-hari untuk salah tolak): TIDAK LULUS tanpa TINGGI (3 SEDANG, 7 RENDAH). B2-B9 terverifikasi. Semua temuan diperbaiki:**
+- SEDANG-1 (regresi B1, salah tolak): varian ketat membaca isi komentar akhir baris sebagai argumen (`rm -rf node_modules # reinstall` ditolak) -> di varian itu `#` dianggap komentar sampai pemisah berikutnya (`;` `&` `|` baris baru).
+- SEDANG-2: `Select-String -Path .env` kini ditolak (opsi tanpa peka huruf, nilai `-Path` = berkas). SEDANG-3: menyalin ke FOLDER pagar (`cp x .claude/`, `cp -r a/. .agents/`) dan mengekstrak arsip ke folder pagar (`tar -C`, `unzip -d`) ditolak.
+- RENDAH: `<<` di komentar, sesudah `\`, dan di `(( ))` bukan heredoc; `cat` dikeluarkan dari penggantian `\` gaya Windows; pembuangan `<# #>` jadi varian tambahan (bukan pengganti teks asli); `env -C` dihitung dan `cd $VAR` membuat cwd tidak pasti; salah tolak `rm src/settings.json` dan `cd src && rm -r tools` dihapus (folder efektif dilacak per segmen); `Copy-Item -Destination`, `Get-Item env:`, `GetEnvironmentVariables()`, `[IO.File]::ReadAllText('.env')`; here-string PowerShell `@' '@` diperlakukan sebagai data. Uji: `test_guards.py` 471, `test_antigravity.py` 108.
+
+**Penutupan butir terbuka (User: "kerjakan", 23 Nov 2026):**
+- `AGENTS.md` 19C + `tools/daftar_rahasia.py` + `settings.json` (deny Read) + `.gitignore`: `~/.aws/credentials`, `~/.git-credentials`, `~/.docker/config.json`. Pola jalur baru `POLA_JALUR_RAHASIA` supaya `config.json` / `credentials` biasa di proyek TIDAK ikut terblokir (diuji). `test_guards.py` 343 kasus saat itu.
+- `tools/perintah-cek.contoh` (contoh per stack: Node, Python, PHP/Laravel, Go); butir baru di Quality Gate Sprint 0; `/mulai-sesi` langkah 10 mengingatkan bila Sprint 1+ dan berkasnya belum ada.
+- `tools/cek_proteksi_branch.py` (baca-saja, `gh api` GET): verifikasi lapis 3 (wajib PR, blokir force push, larang hapus; status CI = saran) lewat ruleset atau proteksi klasik; `--uji` 7 kasus. Kriteria T014 ditambah bukti lapis 3.
+- **Koreksi:** modul 48C sebelumnya menyebut `git push --dry-run` sebagai bukti proteksi server; salah, karena dry-run tidak mengirim apa pun ke server. Diganti `cek_proteksi_branch.py` / tangkapan layar.
+- **Batas yang kini ditulis:** ruleset/proteksi branch GitHub untuk repo PRIVAT hanya ada di paket Pro/Team/Enterprise (repo publik: tersedia di Free). Repo privat di paket Free = risiko terbuka yang diputuskan User dan dicatat di ADR (48C, playbook AM.3, skrip melaporkannya).
+
+**Review independen putaran 1 (reviewer baru, baca-saja, 23 Nov 2026): TIDAK LULUS (3 TINGGI, 13 SEDANG, 9 RENDAH). Semua temuan diperbaiki:**
+- TINGGI: push ke default branch lewat refspec `HEAD`/`@` kini ditolak; daftar default branch selalu `main`+`master` ditambah `tools/default-branch` (env tidak dipakai; menyetel `DEVAGENT_*` dan menulis berkas pagar lewat pengalihan `>`/`tee` ditolak — perluasan ke `cp`/`mv`/`rm`/`sed -i` di putaran 2); pagar membaca stdin sebagai UTF-8 dan gagal-tertutup untuk galat apa pun.
+- SEDANG: `git -c core.hooksPath/alias.*` dan `git config alias.*` ditolak; singkatan opsi panjang (`--forc`, `--no-verif`, `--al`) dikenali; pembungkus `bash -lc`, `timeout`, `nice`, `env -u`, `xargs`, `find -exec` diperiksa; pathspec magic, substitusi perintah, `--pathspec-from-file` ditolak; keputusan dikumpulkan dari semua segmen (tolak menang atas tanya); glob/`<rev>:<path>` ke berkas rahasia ditolak dan false positive umum diperbaiki (`echo .env >> .gitignore`, pesan commit, `grep .env .gitignore`, `git rm --cached .env`, `--env-file`, `printenv VAR` = tanya); pola rahasia tanpa kutip, URL berkredensial, ID chat; G4 = PERLU-TINJAU bila berkas konfigurasi berubah; G5 membaca blob yang akan di-push; pembanding = default branch remote terbaru, cek Git >= 2.38; subagen `worker-kuat`; `/mulai-sesi` 12 langkah penuh; uji git hook memeriksa bit executable berkas asli + instruksi `git update-index --chmod=+x`; klaim CHANGELOG/LAPORAN disamakan dengan diff.
+- RENDAH: rujukan modul di playbook (46D, 46C) dan isi `settings.json` diperbaiki; flag `disable-model-invocation` skill yang dipakai Main Agent diselaraskan; skill/prompt/berkas pagar diberi ask di `guard_files.py`; `rm -rf` dengan `..` ditolak; `sudo` ditanyakan; `--default` di templat review; `--tes` lewat shell (Windows); label "Gate DoD"; `__pycache__` dibersihkan.
+
+**Review independen putaran 2 (reviewer baru): TIDAK LULUS (1 TINGGI, 9 SEDANG, 9 RENDAH). Semua temuan diperbaiki:**
+- TINGGI: push/merge ke default branch lewat perintah gabungan (`git checkout main && git push`, `cd`/`-C` lalu push, `$(...)`/`$VAR` di refspec, `feat:heads/main`) kini ditolak: pagar melacak cabang efektif antar-segmen, menolak tujuan yang tidak pasti, menolak refspec berisi variabel, dan menormalkan `refs/`/`heads/`.
+- SEDANG: `GIT_CONFIG_*`/`GIT_DIR`/`GIT_WORK_TREE` ditolak; `cp`/`mv`/`rm`/`sed -i`/`chmod -x`/`update-index --chmod=-x` ke berkas pagar ditolak; `git stage` = `git add`; pathspec massal pada `git commit` ditolak; pemecah perintah paham tanda kutip, subshell `( )`/`{ }`, kata kunci `if/then`, `&` tunggal, dan mengabaikan isi heredoc (pesan commit tidak lagi salah tolak); substitusi `$(...)` diperiksa sebagai perintah; dump env lewat pipe ditolak; `grep -r` atas root proyek ditanyakan; modul 50 & playbook AP: peringatan port Docker melewati UFW, akun migrasi terpisah dari akun runtime.
+- RENDAH: rujukan 50 D di `/mulai-sesi`; pemicu CI mencakup `maint/*`/`hotfix/*` + `fetch-depth: 0`; `maint/*`/`hotfix/*` dinyatakan "cabang rilis" 36B; ID task maintenance `M-YYYY-MM-NNN`; `rm -rf .venv` diizinkan; `.env` dibuat User sendiri (48C); Grep/Glob dengan `*.env*`/brace ditolak; pengalihan masukan `cat<.env` ditolak; `.gitignore` kit memuat semua pola 19C.
+
+**Review independen putaran 3 (reviewer baru, buru bypass): TIDAK LULUS (3 TINGGI, 6 SEDANG, beberapa RENDAH + false positive). Diperbaiki:**
+- TINGGI: edit in-place `sed -Ei/-ri/--in-place=`, `perl -pi` ke berkas pagar ditolak; tulis `.claude/settings.local.json` (dan `.husky/`, `.git/hooks/`) kini ditanyakan; `docker compose config` ditanyakan, `docker/kubectl exec|run ... env` ditolak.
+- SEDANG: refspec `*`, `-c`/`git config` untuk kunci tujuan push (`remote.*.push`, `push.default`, `branch.*.merge` dll.), `branch -u origin/<default>`, `subtree push`/`send-pack` ke default ditolak; `git rm/mv/checkout <rev>/restore --source/update-index --assume-unchanged` pada berkas pagar ditolak, `git apply`/`patch` dan skrip satu baris yang menyebut berkas pagar ditanyakan, `dd of=`, `>|`, `tee` dengan opsi apa pun ditangani; `core.hooksPath` hanya boleh ke `tools/git-hooks` (lainnya dan `--unset` ditolak); `git add/commit ..`, `$PWD`, `**`, variabel dalam loop ditolak; `pull`/`cherry-pick`/`reset --soft` di default branch, `branch -f`, `update-ref`, `fetch . x:<default>` ditolak (kecuali `pull --ff-only` pasca-merge 36B butir 8); `rg -uu/--hidden/--no-ignore` tanpa `-g '!.env*'` ditanyakan; skrip yang mencetak dotenv/seluruh environment ditolak.
+- False positive diperbaiki: `>` di dalam pesan commit, `cd <folder-literal> && git push` (cabang dihitung di folder itu), idiom `git push -u origin "$(git branch --show-current)"` (dievaluasi ke cabang sebenarnya), `cp .env.example .env.example.bak`.
+- **Keputusan desain**: pagar perintah tidak pernah bisa lengkap, jadi jaminan dibagi **tiga lapis**: pagar agent, git hook, dan **proteksi default branch di server (wajib, dipasang User begitu remote dibuat)**. Ditulis di modul 48C, modul 50 (Sprint 1), PROMPT Langkah 5, T014, playbook AM.3/AP.3. Sisa bypass yang membutuhkan niat sengaja (mis. menulis skrip ke berkas lalu menjalankannya) dinyatakan sebagai batas di 48C.
+- Belum diubah: `~/.aws/credentials`, `~/.git-credentials`, `~/.docker/config.json` disarankan reviewer masuk daftar 19C; menunggu ACC User (perubahan daftar kebijakan).
+
+**Bukti uji (23 Nov 2026, Linux, Python 3):** `test_guards.py` 328/328 sesuai harapan (semua repro putaran 1-3, encoding cp1252, masukan rusak, peluncur tanpa Python); `test_git_hooks.py` 16/16 (termasuk upaya override env dan default branch kustom). Gerbang push diuji di repo sementara (blob vs working tree, basis `origin/main`, berkas konfigurasi -> PERLU-TINJAU).
+
+**Butir terbuka:** (a) uji langsung di Claude Code Windows milik User (modul 48C butir 3) sebelum `DONE`; (b) pasang proteksi default branch di server begitu remote dibuat (48C lapis 3); (e) keputusan User atas 3 pola rahasia tambahan yang diusulkan reviewer; (c) commit perubahan kit dengan pathspec spesifik setelah diterima; (d) istilah GLOSSARY baru dipindah ke urutan alfabetis setelah diterima.
+
+---
+
+## DevAgentCore 1.7 — 11 November 2026
+
+Status: **Diterima User (User Accepted)** lewat chat, 14 November 2026 ("Terima 1.7 sekarang"). Perubahan berikutnya masuk versi 1.8. Perbaikan sebelum penerimaan masuk versi yang sama (`HANDOVER_PROTOCOL.md` 6.4 butir 4), jadi tambahan 14 Nov 2026 ada di subbagian "Tambahan sebelum penerimaan" di bawah. Awalnya struktur + satu butir 36B baru (butir 9): tidak ada aturan lain yang ditambah, dihapus, atau diubah isinya. Mengikuti pemecahan `AGENTS.md` yang sudah berjalan di sebuah proyek pembanding sejak 9 November 2026 (komit pemecahan di repositori proyek itu), versi universal tanpa bagian khusus proyek.
+- **`AGENTS.md` dipecah**: inti 1.037 baris (sebelumnya 2.298) plus 6 modul baru di `.agents/rules/`: `git-dan-push.md` (32, 33, 36B), `sprint-dan-siklus-task.md` (43B, 43C, 43D, 43E), `delegasi-dan-subagen.md` (43, 43F, 44), `dokumentasi-dan-laporan.md` (28, 29, 30, 31), `ui-desain-dan-visual.md` (20, 21, 22, 26, 27), `bootstrap-dan-kit.md` (1B, 1C, 1D). Bagian dipindah APA ADANYA, NOMOR BAGIAN tidak berubah (rujukan seperti "AGENTS.md 36B" tetap benar). Pemeriksaan otomatis: setiap baris `AGENTS.md` versi 1.6 masih ada di inti atau modul (0 baris hilang). Bagian yang tetap di inti ditulis di tabel indeks modul di bagian atas `AGENTS.md`; bila inti dan modul bertentangan, inti menang. Task HIGH/CRITICAL, Specialist Security, dan Independent Reviewer membaca inti DAN semua modul terkait (bagian 44).
+- **Satu-satunya perubahan teks di dalam bagian yang dipindah**: bagian 1B (di `bootstrap-dan-kit.md`) sebelumnya menyatakan folder `.agents/` belum ada secara fisik di kit; kini `.agents/rules/` ada dan wajib ikut disalin saat bootstrap, sementara `HANDOVER_PROTOCOL.md` dan `init_prompt.txt` tetap di root kit.
+- **Dokumen yang disesuaikan strukturnya**: `README.md` (tabel navigasi dan pohon folder), `PROMPT_PROYEK_BARU.txt` (daftar berkas wajib, langkah membaca, struktur folder, kriteria selesai), `init_prompt.txt` (urutan baca dan dokumen acuan), `HANDOVER_PROTOCOL.md` (penjelasan Layer 1 dan 6.3).
+- **Bagian 36B butir 9 baru (modul `git-dan-push.md`)**: alur push, log PR HTML, buka tautan di browser User, lalu User yang Create dan Merge berlaku untuk SEMUA remote (pribadi maupun origin); ACC User 11 Nov 2026.
+- **Sengaja TIDAK dibawa dari proyek pembanding**: modul khusus proyek (mis. `struktur-<proyek>.md`) dan blok D1 s/d D10 (aturan khusus proyek itu).
+- **`RESOURCES.md` (katalog, bukan kebijakan; 14 Nov 2026, ACC User)**: entri Emil Kowalski ditulis ulang (satu repo, 18 skill, daftar per kelompok, isi dan keamanan, cara mengemas zip untuk claude.ai dengan jalur `/`); entri RTK, CodeGraph, Headroom ditambah beserta peringatan 14B. Catatan pemasangan khusus satu proyek DIBUANG dari kit (kit bersifat umum); salinan lengkapnya disimpan di luar kit.
+- **Belum diubah (sengaja)**: isi bagian aturan lainnya. (`GLOSSARY.md` dan `TASKS.md` kemudian disentuh oleh tambahan 14 Nov 2026 di bawah.)
+- **Sinkronisasi gate 43B (review ketiga, 14 Nov 2026)**: checklist 43B di `sprint-dan-siklus-task.md` disamakan dengan gate `TASKS.md` (sub-butir 2a untuk opsi (a) dan (b)); opsi (a) mendapat prosedur 3 langkah (peta, tambah bagian yang belum ada, bukti pencarian judul); T004 Approval/Risiko diselaraskan dengan `AGENTS.md` bagian 11; pilihan (a)/(b) dicatat dulu di `SPRINT_LOG.md`, disalin ke `PROJECT.md` saat T011; `delegasi-dan-subagen.md` 44 butir 2a memakai "database tes terisolasi".
+- **Tambahan sebelum penerimaan (14 Nov 2026)**: tambahan kecil di modul dan `HANDOVER_PROTOCOL.md`, bersumber dari perbandingan kit dengan praktik nyata sebuah proyek pada 13-14 November 2026, ditambah koreksi atas audit baca-saja kit 14 Nov. Tidak ada nomor bagian atau butir lama yang bergeser.
+  - **`ui-desain-dan-visual.md` (A1-A4)**: bagian 27 butir 4 (ukur CSS global di Chrome dengan harness + tes penjaga spesifisitas) dan butir 5 (penerapan massal nilai desain lewat skrip deterministik + perbandingan byte); alat desain kanvas (cadangan, tabel penghapusan, hitung ulang dari metadata) kini butir 2 di ujung bagian 20 (bagian 20 butir 2; sebelumnya sempat ditaruh di bagian 27 butir 6, salah tempat karena bukan topik pengukuran DOM); bagian 20 ditambah tabel keputusan dan tahap terpisah untuk penerapan mockup.
+  - **`delegasi-dan-subagen.md` (B1-B5)**: reviewer tanpa shell menerima bukti berupa berkas mentah; 43F butir 4 (contoh nyata + alat cek), butir 5 (kode keluar pembungkus yang berarti slot dipegang; nilainya ditetapkan di proyek), butir 3 (nilai bawaan, perkiraan jam selesai, daftar berhenti); bagian 44 butir 2b diselaraskan dengan indeks `AGENTS.md` (inti DAN semua modul terkait).
+  - **`git-dan-push.md` (C1-C2)**: hitung CR/LF dengan Python pada byte; gerbang 36B butir 2 ditambah sinkronisasi semua .md proyek dengan bukti.
+  - **`HANDOVER_PROTOCOL.md` (D1-D2)**: bagian 4.4 (jangan akali perintah yang ditolak hook, alternatif aman); hitungan CR lewat Python pada byte.
+  - **`AGENTS.md` inti (ACC User 14 Nov 2026, risiko TINGGI karena inti)**: 23B butir 5 (perubahan hasil skrip dibuktikan dengan `cmp` byte demi byte; golden boleh menormalkan nomor versi aset dengan bukti) dan 22B (keterangan UI yang menyebut angka atau batas hanya bila angkanya dari konstanta atau data nyata). Hanya kalimat tambahan; tidak ada nomor yang bergeser.
+  - **`AGENTS.md` inti (lanjutan)**: butir baru bagian 34, 11, 19C, 16, 19E, 23B butir 3 (dikerjakan terpisah), disetujui User 14 Nov 2026; audit baca-saja oleh subagen dilakukan 14 Nov; belum ada review independen; `RESOURCES.md` berisi perubahan belum terkomit dari sesi lain dan tidak disentuh.
+  - **Kepala modul**: baris 2 modul yang diubah kini menyatakan "isi diubah 14 Nov 2026 sebelum penerimaan, lihat CHANGELOG" (sebelumnya "isi bagian TIDAK diubah").
+  - **Alur proyek existing dan gate (review kedua)**: opsi (a) tetap satu berkas dan opsi (b) pola modul diberi pengecualian eksplisit di gate Sprint 0, T004, PROMPT, dan 1B; opsi (b) mendapat prosedur tiga langkah (peta, salin dan pindah, bukti tanpa selisih) dan butir gate 2a (Tata kelola; label lama diganti karena butir 9 di 43B adalah ACC User); T004 diberi ACC sesuai bagian 11; penyalinan kit dipindah ke akhir Langkah 5 (butir baru 5); ACC borongan mode otonom tidak berlaku untuk API berbayar (17) dan pentest (19B); bagian 23B butir 2-3 diawali "bila proyek memakai database tes"; bagian 11 butir 3 dilengkapi.
+  - **`HANDOVER_PROTOCOL.md` 4.3**: daftar gerbang push yang disalin diganti satu kalimat ringkas + rujukan ke `git-dan-push.md` 36B butir 2 sebagai sumber tunggal.
+  - **`delegasi-dan-subagen.md` bagian 44**: butir 2 menyebut nomor bagian DAN nama modul; butir 3 batas jumlah task jadi maksimal 5 per prompt (satu rantai berkas yang sama maksimal 3); butir 4 dasar delegasi "ujung <cabang> saat mulai, WAJIB keturunan <SHA>; berkas sasaran tidak berbeda dari <SHA>", merah hanya bila SHA bukan leluhur ATAU berkas sasaran berbeda.
+  - **`TASKS.md` dan `PROMPT_PROYEK_BARU.txt`**: T004, T006, dan kriteria gate Sprint 0 "Tata kelola lengkap" mewajibkan penyalinan `.agents/rules/` utuh (semua modul, kecuali proyek existing opsi (a)) dan tabel indeks `AGENTS.md`; daftar butir gate tidak disalin ke PROMPT supaya checklist TASKS satu-satunya daftar resmi (tabel FILE WAJIB PROMPT tetap memuat nama keenam modul); PROMPT juga menambah butir 13 di Langkah 6, catatan jalur kit di Langkah 1, dan rujukan bagian yang ada di modul ditulis dengan nama modulnya.
+  - **`init_prompt.txt`**: penanda "(Keputusan NNN)" yang rujukannya menggantung dibuang dari judul bagian; ditambah kalimat "sebelum push atau merge, baca modul `git-dan-push.md`".
+  - **Contoh versi**: "kit 1.2" di README, PROMPT, TASKS, dan `bootstrap-dan-kit.md` menjadi "mis. 1.7"; README memberi catatan jalur `.agents/init_prompt.txt` (setelah bootstrap vs akar kit); catatan "proyek existing yang sudah punya `AGENTS.md` memilih opsi (a) tetap satu berkas tanpa menyalin modul, atau opsi (b) menyalin `.agents/rules/` dan tabel indeks" juga dicatat di PROMPT Langkah 3B butir 4 dan `bootstrap-dan-kit.md` 1D.
+  - **`git-dan-push.md`**: 36B butir 1 (agent boleh MENGUSULKAN push bila tumpukan komit besar/lama atau ada tenggat; memasang ATAU login ke alat baru butuh ACC terpisah), butir 2 (cakupan pemindaian rahasia), dan bagian 33 (`git worktree remove` untuk worktree bersih dan sudah digabung boleh oleh Main Agent; hapus cabang tetap ACC; jangan akali `git branch -d` dengan `-D`).
+  - **`dokumentasi-dan-laporan.md`**: bagian 30 butir 5-6 (cap waktu dari jam sistem; arsip bukan status aktif) dan bagian 31 (bedakan "ada di kode", "sudah digabung", "sudah dites"; tanpa klaim angka tes yang tidak dijalankan). **`GLOSSARY.md`**: entri baru cmp, Golden Test, Harness, Slot Database Tes; entri Tes Pengunci diberi sebutan "locked test".
+  - **`ui-desain-dan-visual.md` bagian 27 butir 6-7**: tempel ringkasan stderr pembungkus di laporan sebelum log dihapus, screenshot bukti tidak ikut terhapus; jebakan `<details>` tertutup (`::details-content` dengan `content-visibility:hidden`) lolos dari pengukuran DOM biasa.
+- **Catatan untuk proyek yang sudah memakai kit**: dua opsi. (a) Tetap satu berkas: modul `.agents/rules/` tidak disalin dan `AGENTS.md` proyek tidak memakai tabel indeks modul. (b) Pola modul: salin `.agents/rules/` dan tabel indeks DAN hapus bagian yang sama dari `AGENTS.md` proyek (atas ACC User), lalu periksa dengan alat deterministik bahwa tidak ada baris yang hilang dan tidak ada aturan ganda.
+
+---
+
+## DevAgentCore 1.6 — 9 November 2026
+
+Status: **Diterima User (User Accepted)** lewat chat, 9 November 2026 ("terima 1.6"). Perubahan berikutnya masuk versi 1.7. `RESOURCES.md` (katalog referensi, bukan kebijakan) berubah menyeluruh; `AGENTS.md` hanya diubah pada bagian 44 (dua butir di bawah, ACC User 9 Nov 2026 atas dua usulan penggabungan di `RESOURCES.md` tips butir 15), berkas lain TIDAK diubah. Catatan jujur: teks bagian 44 ditulis SESUDAH User mengetik "terima", jadi dapat ditinjau ulang oleh User. Bahan berasal dari kumpulan unggahan komunitas yang ditempel User. Pada hari yang sama halaman publik tiap entri dibaca lewat pembaca web (README, lisensi, bintang, advisory) dan dokumentasi resmi Claude Code dicocokkan: entri naik ke `PARTIALLY VERIFIED`, kecuali yang tidak ditemukan atau hanya dari hasil pencarian (`UNVERIFIED`). Kode internal TIDAK diaudit, SKILL.md mentah belum dibaca, dan tanggal komit terakhir tidak tampil.
+- **`AGENTS.md` bagian 44 (Standar Prompt Eksekusi & Delegasi)**:
+  - Butir 2 diubah: sub-agent membaca `TASKS.md` dan bagian `AGENTS.md` yang relevan (nomor bagian disebut di prompt), TIDAK wajib seluruh berkas, dengan pengaman: (a) setiap prompt memuat Blok Aturan Keras Baku (rahasia, database, API berbayar, push dan staging massal, daftar berkas yang boleh disentuh); (b) task HIGH/CRITICAL, Specialist Security, dan Independent Reviewer tetap membaca `AGENTS.md` utuh; (c) situasi di luar brief = berhenti dan lapor, bukan menebak.
+  - Butir 10 baru: setiap task memuat baris `Selesai bila:` berisi cek yang dapat dijalankan atau dilihat; eksekutor melampirkan keluarannya dan Main Agent menjalankan ulang cek yang menentukan sebelum menerima hasil.
+- **Koreksi atas klaim lama/unggahan hasil verifikasi**: Anti-Slop sekarang 40 aturan (bukan 38); Konoha BUKAN skill anti-halusinasi tetapi orkestrasi multi-agen MCP berbendera bahaya (jangan dipasang); Scion hanya SEBAGIAN benar (internal Anthropic, tidak dirilis); TurboJet dan ui.knowns.dev tidak ditemukan; Agentic Bug Hunter ternyata punya mode serang aktif dan password spray, dan klaim `/scope` tidak terbukti; Dokploy dan Coolify keduanya punya banyak advisory serius Jun s/d Jul 2026; Chrome DevTools MCP telemetri hidup bawaan dan bisa menyambung ke Chrome yang berjalan; claude-mem, context-mode, dan beads mengubah konfigurasi agen atau merekam percakapan di luar repositori (beads bahkan mengubah `AGENTS.md`).
+- **Cocok dengan dokumentasi resmi Claude Code**: `CLAUDE_CODE_AUTO_COMPACT_WINDOW` ada (100000 s/d 1000000); `--dangerously-skip-permissions` = `bypassPermissions` (deny tetap ditegakkan, hook tidak dinyatakan eksplisit); model dan effort per subagen bisa dipatok di frontmatter.
+
+- **`RESOURCES.md` BLOK A 1.1**: entri baru unslop, replica, Superior Skills, Konoha, RYUX Design Intelligence, resep UI UX Pro Max + Taste Skills, dan Spec Kit, masing-masing dengan perbandingan terhadap entri/aturan yang sudah ada. Entri lama Anti-Slop, Impeccable, Taste Skill, dan Superpowers DIPERTAHANKAN (lebih rinci dan berlabel).
+- **BLOK A 1.2**: peringatan baru pada Chrome DevTools MCP (bentrok dengan aturan verifikasi visual headless; berdasarkan keputusan proyek pembanding 18 dan 27 Okt 2026); entri figma-console-mcp (dengan peringatan unggah ke layanan publik) dan entri memori antar sesi (claude-mem, context-mode, beads) dibandingkan dengan pendekatan berkas kit (`HANDOVER.md`, `TASKS.md`), yang dipertahankan.
+- **BLOK A 2 (tips)**: butir 9 s/d 13: pembagian model per peran (tabel `AGENTS.md` 43 dipertahankan karena lebih tepat), batas auto-compact, pecah tugas + skrip loop, PERINGATAN terhadap `--dangerously-skip-permissions`, konteks/arah desain yang jelas, model/effort per subagen (butir 14), dan pola "Omega" orkestrator + subagen murah (butir 15; sebagian dipinjam, sebagian bentrok dengan `AGENTS.md` 43).
+- **BLOK C 1**: Agentic Bug Hunter (alat uji serang, dengan guardrail isolasi yang sama seperti Strix; Strix dipertahankan sebagai pilihan pertama) dan AiSOC.
+- **BLOK D 2**: Dokploy sebagai pembanding Coolify, catatan advisory keamanan keduanya dan anti over-engineering; TurboJet dicatat sebagai tidak ditemukan.
+- **BLOK E 7 (baru)**: Antrean Tinjau untuk tautan yang belum dinilai (Vintrix, Be Ambitious, Agent Graph Component, Scion, auth-pddikti dengan peringatan data pribadi).
+- **BLOK F**: tabel padanan "6 dokumen vibe coding" populer (PRD, TRD, AFD, DBD, BSD, IPD) dengan dokumen kit; struktur kit dipertahankan. Daftar isi diperbarui (termasuk koreksi label "Peta 6 Dokumen" yang sebelumnya tidak sesuai isinya).
+- **BLOK H (baru): Matriks Ringkas Bahan Komunitas**: satu baris per bahan (jenis, label, penilaian Cocok/Opsional/Hati-hati/Tidak cocok/Belum bisa dinilai, alasan, lokasi detail). Bahan yang tidak cocok TETAP dicatat agar keputusannya jelas dan tidak dinilai ulang dari nol. Tips butir 15 (pola Omega) kini berisi tabel perbandingan efisiensi terhadap aturan kit, kesimpulan, dan usulan penggabungan (usulan, bukan aturan; masuk `AGENTS.md` hanya dengan ACC User).
+- **Belum diubah (sengaja)**: `AGENTS.md` di luar bagian 44 (butir tips hanya merujuk bagian yang sudah ada), `GLOSSARY.md` (istilah baru seperti "auto-compact" bisa menyusul), `README.md`, `HANDOVER_PROTOCOL.md`, `PROMPT_PROYEK_BARU.txt`, `TASKS.md`.
+
+---
+
+## DevAgentCore 1.5 — 3 November 2026
+
+Status: **Diterima User (User Accepted)** — ACC User 3 November 2026 lewat chat, setelah ringkasan isi dibaca. Perubahan berikutnya masuk versi 1.6. Menjalankan rencana 1.5: pelajaran nyata dari proyek yang sudah memakai kit, ditulis umum tanpa data kantor (tanpa nama klien, URL internal, ID, kunci, isi database). Hanya `AGENTS.md` yang berubah; tidak ada berkas baru dan tidak ada aturan lama yang diubah atau dinomori ulang.
+
+- **`AGENTS.md` 19E (baru): Pelajaran operasional database, keamanan & perubahan berbiaya**
+  - Akun aplikasi sengaja tanpa hak membuat database; hak dan sandi administrator dikerjakan pemilik, agent hanya memverifikasi dengan SELECT.
+  - Reset sandi administrator: satu perintah per langkah, ditutup dengan verifikasi isi berkas konfigurasi login terhadap cadangannya.
+  - Migrasi ke database utama: cadangan dulu, satu transaksi, idempoten, verifikasi sesudahnya.
+  - Saklar fitur berbiaya bawaan mati dan langsung aktif saat layanan dijalankan.
+  - Perubahan kebijakan keamanan peramban (CSP): host dari data nyata, wildcard sebatas satu domain CDN.
+  - Sisa data uji: fixture try/finally; penghapusan sisa lama butuh ACC.
+- **`AGENTS.md` 23B (baru): Pelajaran pengujian**
+  - Regresi kapan saja dengan pohon dibekukan; kode keluar dibaca dari berkas hasil.
+  - Slot database tes paralel: skema semua slot HARUS identik dengan slot referensi sebelum dipakai (sidik jari skema).
+  - Tes tidak memuat literal nama lingkungan/versi; golden test direkam ulang hanya dengan bukti; merah-lalu-hijau dengan log mentah; cari pengunci tersembunyi.
+- **`AGENTS.md` 43F (baru): Pelajaran kerja paralel & subagen**
+  - Dilarang `git stash` di repositori ber-worktree paralel; satu pemegang berkas panas; satu task berisiko tinggi per waktu.
+  - Mode otonom: catat blocker dan lanjut; ACC dikumpulkan di depan.
+  - Laporan subagen bukan bukti; notifikasi "menunggu" bukan laporan akhir; konflik dokumen disatukan, bukan dipilih satu sisi.
+  - Panduan langkah antarmuka grafis untuk pemilik pemula.
+- **Belum diubah (sengaja)**: `PROMPT_PROYEK_BARU.txt`, `HANDOVER_PROTOCOL.md`, `TASKS.md`, `GLOSSARY.md`, `README.md`. Entri glosarium untuk istilah baru ("Slot Database Tes", "Golden Test") bisa masuk 1.6 bila diinginkan.
+
+---
+
+## DevAgentCore 1.4 — 2 November 2026
+
+Menjalankan rencana 1.4 (semua sudah di-ACC User 2 November 2026) KECUALI "pelajaran proyek pembanding", yang dipindah ke rencana 1.5. Urutan diubah atas permintaan User 2 November 2026: kit 1.4 dikerjakan SEBELUM adopsi ke proyek pembanding (rencana awal: sesudahnya), supaya proyek pembanding langsung memakai 1.4.
+
+Status: **Diterima User (User Accepted)** — ACC User 2 November 2026 lewat chat, setelah audit sempit 1.4-d PASS. Perubahan berikutnya masuk versi 1.5.
+
+- **Alur konsolidasi dokumen** (`AGENTS.md` 29 E baru; `PROMPT_PROYEK_BARU.txt` Langkah 3B butir 4; `README.md` peta + struktur folder `docs/arsip/`; `GLOSSARY.md` entri "Konsolidasi Dokumen"):
+  - Satukan md yang tumpang-tindih ke SATU md, md lama ke `docs/arsip/` apa adanya, arahkan rujukan, hapus hanya setelah tidak dirujuk + ACC User. Berlaku untuk semua jenis md, kecuali session log.
+  - Pemindahan banyak berkas sekaligus diusulkan dulu; penghapusan lewat pemeriksaan bagian 18.
+- **Adapter platform hanya bila perlu** (`AGENTS.md` 1B, 1C, 43B C dan gate; `TASKS.md` T004, T011, gate; `PROMPT_PROYEK_BARU.txt` FILE WAJIB, Langkah 6 butir 7 dan 11, Langkah 8; `HANDOVER_PROTOCOL.md` 2.1 butir 5 baru; `README.md`; `GLOSSARY.md` Thin Adapter):
+  - Adapter dibuat hanya untuk platform yang TIDAK membaca `AGENTS.md` otomatis.
+  - Cara tahu: (a) `init_prompt.txt` di sesi pertama mewajibkan membaca `AGENTS.md`; (b) agent lama memeriksa dokumentasi resmi platform tujuan dan menyiapkan adapter SEBELUM pindah, ragu = buat; (c) uji tanya-aturan di sesi KEDUA tanpa `init_prompt.txt` (keputusan User 2 November 2026 atas temuan audit: di sesi pertama uji ini tidak membuktikan apa-apa).
+  - Tabel Platform (berkas yang dibaca otomatis, adapter, kunci rahasia) di `docs/PROJECT.md`.
+- **Paritas kunci rahasia** (`AGENTS.md` 19C subbagian baru, 43B C dan gate; `TASKS.md` T014 + gate; `HANDOVER_PROTOCOL.md` 2.1 butir 5 dan 4.4; `GLOSSARY.md` entri "Paritas Kunci Rahasia"):
+  - Daftar pola rahasia ditulis SEKALI di `AGENTS.md` 19C (daftar bawaan: `.env*` kecuali `.env.example`, kunci privat, berkas kredensial layanan, berkas konfigurasi bertoken).
+  - Setiap platform wajib punya kunci teknis yang menutup seluruh daftar; daftar berubah = semua kunci diperbarui dan diuji; platform tanpa kunci tidak boleh diberi akses repo; teks aturan platform yang menduplikasi dibuang lewat alur 29 E (arsip + ACC User).
+  - T014 kini mewajibkan kunci baca rahasia di setiap platform (sebelumnya hook "opsional").
+  - Aturan transisi bootstrap (keputusan User 2 November 2026 atas temuan audit): proyek existing memasang/memverifikasi kunci baca platform yang sedang dipakai SEBELUM audit isi repo (`PROMPT_PROYEK_BARU.txt` Langkah 3B butir 0, `AGENTS.md` 19C Daftar Rahasia butir 4), diuji singkat di tempat sebelum audit (`HANDOVER_PROTOCOL.md` 4.4 pengecualian; uji lengkap di T014) dan ikut commit pertama `sprint/sprint-0`; proyek baru cukup di T014.
+- **Model & effort per peran** (`AGENTS.md` 43 subbagian baru; `TASKS.md` T011 dan `PROMPT_PROYEK_BARU.txt` Langkah 6 butir 7: pemetaan tingkat → nama model di `docs/PROJECT.md`; `GLOSSARY.md` entri "Effort"): tabel per tingkat murah/sedang/kuat, aturan hari kerja/akhir pekan, effort sangat tinggi hanya setelah cek kuota, keamanan/DB/payment/deploy minimal high, jangan mengganti model semua subagen sekaligus.
+- **Pola pakai subagen** (`AGENTS.md` 43 subbagian baru; `HANDOVER_PROTOCOL.md` 2.4): reviewer independen selalu BARU per review; pekerja 1 subagen baru per task, dilanjutkan hanya untuk task yang sama; subagen bernama hanya bila perlu pembatasan alat.
+- **Peringatan /clear** (`AGENTS.md` 43 subbagian baru; `HANDOVER_PROTOCOL.md` 2.5 baru; `GLOSSARY.md` entri "Clear Konteks" + catatan di "Context Window"): pemicu dan 4 syarat; membersihkan konteks tetap keputusan User.
+- **Ritme bersih-bersih kode usang** (`AGENTS.md` 43B G baru, 43B D cakupan Hardening, 33 worktree; `TASKS.md` bagian Tech Debt + Fase FN):
+  - Temuan saat kerja → task `[DEBT]`, tidak dihapus di tengah task lain.
+  - Akhir tiap sprint satu task bersih-bersih ringan (±10% kapasitas), termasuk worktree/cabang/skrip sekali-pakai.
+  - Audit besar kode usang di Hardening & Go Live.
+- **Pemeriksaan sebelum menghapus** (`AGENTS.md` 18; tambahan di luar rencana yang dibutuhkan butir ritme dan konsolidasi, ACC User 2 November 2026): cari semua rujukan (termasuk pemakaian dinamis), utamakan alat deterministik, tabel `Nama | Alasan | Aman 100%? | Menunggu ACC` + ACC User, lalu tes. Cabang dan worktree tetap mengikuti bagian 33 dan 35.
+- **Penyelarasan ikutan** (hasil audit 1.4 pertama): larangan membaca isi di `AGENTS.md` 19C butir 3 dan `init_prompt.txt` bagian 4 kini mencakup seluruh daftar rahasia; konsolidasi 29 E tidak berlaku untuk session log; teks aturan platform dibuang lewat alur 29 E (arsip + ACC); `init_prompt.txt` menegaskan `AGENTS.md` WAJIB dibaca di awal setiap sesi (dasar butir adapter (a)); baris T011, 43B C, dan ringkasan gate Langkah 8 menyebut tabel Platform.
+- Audit independen 1.4 pertama: FAIL (7 MEDIUM, 0 HIGH) → 5 MEDIUM + LOW diperbaiki; 2 MEDIUM (uji tanya-aturan, akses repo sebelum kunci dipasang saat bootstrap) diperbaiki sesuai keputusan User 2 November 2026.
+- Audit sempit 1.4-b (reviewer baru): M1, M2, M5, M6, M7 tuntas; 3 MEDIUM sisa (butir 0 Langkah 3B bertentangan dengan pemasangan kunci sebelum Git; HANDOVER 2.1/4.4 belum merujuk transisi bootstrap; larangan baca di aturan keselamatan `PROMPT_PROYEK_BARU.txt` masih hanya `.env`) → diperbaiki, plus 3 LOW (T014 hook, penjelas akhir pekan, ringkasan CHANGELOG).
+- Audit sempit 1.4-c (reviewer baru): ketiga MEDIUM 1.4-b tuntas; 1 MEDIUM baru (kunci bootstrap dipasang tanpa uji, bertentangan dengan aturan uji hook `HANDOVER_PROTOCOL.md` 4.4) → diperbaiki: uji singkat di tempat sebelum audit + pengecualian di 4.4, uji lengkap tetap T014. Plus LOW: rujukan "19C Daftar Rahasia butir 4" dan konfigurasi kunci ikut commit pertama `sprint/sprint-0` (Langkah 5 butir 4).
+- Audit sempit 1.4-d (reviewer baru): **PASS** (0 HIGH, 0 MEDIUM). Dua LOW ikut diterapkan: uji singkat kunci memakai nama yang cocok pola tetapi bukan berkas rahasia asli (`PROMPT_PROYEK_BARU.txt` 3B butir 0, `HANDOVER_PROTOCOL.md` 4.4); uji lengkap di branch terisolasi khusus untuk kunci berbentuk hook.
+
+---
+
+## DevAgentCore 1.3 — 2 November 2026
+
+Penyempurnaan kecil: menyelesaikan 5 butir "Belum Dikerjakan (Backlog untuk 1.3)" dari versi 1.2 (keputusan User 2 November 2026).
+
+Status: **Diterima User (User Accepted)** — ACC User 2 November 2026 lewat chat, setelah audit sempit 1.3-b dan 1.3-c PASS. Perubahan berikutnya masuk versi 1.4.
+
+- **Proyek existing tanpa Git** (`PROMPT_PROYEK_BARU.txt` Langkah 3B butir 0): kasus "sudah memakai Git" dan "belum memakai Git" kini dipisah.
+  - Yang belum memakai Git tidak menjalankan perintah Git di butir 0.
+  - Git diinisialisasi (Langkah 5 butir 2) setelah butir 2 dan sebelum butir 3, yaitu butir pertama yang mengubah berkas (menulis `docs/SPRINT_LOG.md`).
+  - Cara mendeteksi: ada tidaknya folder `.git` di root proyek (tanpa perintah Git); bila ragu, tanya User.
+  - Untuk proyek yang sudah memakai Git, `sprint/sprint-0` dibuat DARI default branch (sama dengan T002).
+- Audit sempit 1.3 pertama: butir 2-5 OK; satu MEDIUM (salah menyebut butir 4 sebagai butir pertama yang mengubah berkas, padahal butir 3) → diperbaiki. Audit sempit atas perbaikan itu: PASS.
+- **Istilah kunci jadi bahasa Inggris** (keputusan User 2 November 2026; isi penjelasan tetap bahasa Indonesia):
+  - Katalog Fitur → **Feature Catalog** (tabel "FEATURE CATALOG" di `docs/PROJECT.md`).
+  - Utang Teknis → **Tech Debt** (bagian "TECH DEBT (UTANG TEKNIS)" di `docs/TASKS.md`; label task tetap `[DEBT]`).
+  - Keputusan Teknis & Trade-off → **Decision Log (ADR)** (`ARCHITECTURE.md` bagian 7).
+  - Diganti di semua berkas kit.
+  - Entri `GLOSSARY.md` dipindah sesuai abjad: "Feature Catalog (Katalog Fitur)" dan "Tech Debt (Utang Teknis)".
+  - Riwayat versi lama di berkas ini tidak diubah.
+- **T002**: menyebut kasus proyek existing yang sudah memakai Git (tidak di-init ulang; cukup membuat `sprint/sprint-0` dari default branch atas ACC User).
+- **Baris tabel T011** kini menyebut Feature Catalog, sama dengan acceptance criteria-nya.
+- **Tabel `AGENTS.md` 29 A**: label sifat `APP_FLOW.md` dan `ARCHITECTURE.md` menyebut bagian yang terus bertambah (rincian fitur rumit, catatan ADR).
+- **Contoh `[DEBT]` dan ADR** kini nyambung: contoh D001 merujuk ADR-002 baru di templat `ARCHITECTURE.md` (validasi sisi klien sebagai utang teknis).
+
+---
+
+## DevAgentCore 1.2 — 2 November 2026
+
+Dasar: keputusan User 2 November 2026 (TECH_DEBT digabung; Katalog Fitur ditambahkan) dan backlog 1.2 dari audit 1.1. (Keputusan "semua nama berkas proyek mengikuti kit" berlaku saat kit diterapkan ke proyek, bukan perubahan isi kit.)
+
+Status: **Diterima User (User Accepted)** — ACC User 2 November 2026 lewat chat, setelah audit sempit 1.2-b PASS. Perubahan berikutnya masuk versi 1.3.
+- Audit independen 1.2 pertama: TECH_DEBT dan GLOSSARY OK; tiga MEDIUM (gate TASKS belum memeriksa Katalog Fitur; `main` masih kaku untuk proyek existing tanpa Git; dua klaim CHANGELOG belum benar) → diperbaiki.
+- Audit sempit 1.2-b atas perbaikan itu: **PASS** (tidak ada HIGH/MEDIUM terbuka; riwayat di `AI_Starter_Kit_audit/AUDIT-KIT-2026-11-02.md`).
+
+### Belum Dikerjakan (Backlog untuk 1.3) — semuanya diselesaikan di versi 1.3
+- Proyek existing TANPA Git: Langkah 3B butir 0 menyuruh `git status` dan membuat `sprint/sprint-0` sebelum Langkah 5 menjalankan `git init`; urutannya perlu dibedakan untuk kasus tanpa Git.
+- T002 belum menyebut kasus proyek existing yang sudah memakai Git (Langkah 5 butir 1 sudah).
+- Baris tabel T011 belum menyebut Katalog Fitur (acceptance criteria-nya sudah).
+- Tabel 29 A masih melabeli APP_FLOW/ARCHITECTURE "jarang berubah", walau pengecualian ADR/rincian fitur sudah ditulis tepat di atasnya.
+- Contoh D001 (validasi sisi klien) merujuk ADR-001 yang contohnya "Pakai PostgreSQL"; kedua contoh belum nyambung.
+
+### Dokumen inti jadi 7 (TECH_DEBT.md dihapus dari struktur)
+- Alasan: `TECH_DEBT.md` tidak punya templat di kit, dan isinya tumpang tindih dengan `TASKS.md` (pekerjaan) dan `ARCHITECTURE.md` (alasan keputusan).
+- Pekerjaan utang teknis kini menjadi task berlabel `[DEBT]` di bagian baru "UTANG TEKNIS" `docs/TASKS.md`, dengan kolom dan status yang sama seperti task lain.
+- Alasan/trade-off-nya dicatat di bagian baru `ARCHITECTURE.md` "7. KEPUTUSAN TEKNIS & TRADE-OFF (ADR)". README kit sudah lama merujuk "bagian ADR" yang sebelumnya tidak ada.
+- T013 diubah: mengisi bagian Utang Teknis + ADR dengan kondisi awal yang jujur.
+- Disesuaikan di `AGENTS.md` (1C, 12, 29, 30, 43B), `TASKS.md`, `HANDOVER_PROTOCOL.md`, `README.md`, `PROMPT_PROYEK_BARU.txt`, dan `GLOSSARY.md` (entri baru "Utang Teknis").
+
+### Katalog Fitur (baru)
+- Checklist resmi Quality Gate Sprint 0 (`docs/TASKS.md`) dan salinannya di `AGENTS.md` 43B sama-sama memeriksa Katalog Fitur.
+- Tabel "KATALOG FITUR" di `docs/PROJECT.md`, wajib untuk SEMUA fitur. Kolomnya: Nama Fitur, Status, Deskripsi Singkat, Cara Kerja / Pemicu, Lokasi UI / Tombol, Rujukan Detail.
+- Fitur rumit mendapat rincian tambahan di `APP_FLOW.md`; Main Agent yang menilai, dan bila ragu memakai format berat.
+- Wajib diperbarui setiap task fitur `DONE`, masuk Gate 4 dan bukti DONE di `TASKS.md`, serta saat fitur diubah atau dihapus.
+- Proyek existing wajib mendata fitur yang sudah ada.
+- Aturan di `AGENTS.md` bagian 29 B2; entri baru "Katalog Fitur" di `GLOSSARY.md`.
+
+### Backlog 1.2 yang diselesaikan
+- Default branch disebut di tempat-tempat yang merinci isi `PROJECT.md`: T011 (baris + acceptance criteria), checklist gate `TASKS.md`, `AGENTS.md` 43B, tabel FILE WAJIB, dan deskripsi `PROJECT.md` di `TASKS.md` bagian 1.
+- Kalimat "(main/master)" pada aturan merge/push diganti "nama yang tercatat di `docs/PROJECT.md`, mis. `main`/`master`" (`AGENTS.md`, `HANDOVER_PROTOCOL.md`, `init_prompt.txt`, `PROMPT_PROYEK_BARU.txt`).
+- Proyek existing tanpa Git: Langkah 5 dan T002 memakai penanda `<default-branch>` (`main` untuk repositori baru, nama yang dikonfirmasi User untuk proyek existing).
+- Gerbang push, kasus "belum ada catatan": catatan di-commit dulu, lalu gerbang diulang dari awal.
+- Contoh versi diperbarui ke 1.2 (`AGENTS.md` 1D, T011, Langkah 6, `README.md`).
+- Rapi-rapi: contoh `[DEBT]` merujuk ADR-001; task `[DEBT]` yang dijadwalkan dipindah (bukan disalin) ke tabel sprint; kewajiban mendata fitur yang sudah ada ditulis juga di `AGENTS.md` 29 B2; pengecualian commit awal kosong mencakup proyek existing tanpa Git; ADR dan rincian fitur dinyatakan sebagai bagian dokumen spesifikasi yang memang terus bertambah.
+
+---
+
+## DevAgentCore 1.1 — 2 November 2026
+
+Penyempurnaan: menyelesaikan seluruh 9 butir "Belum Dikerjakan (Backlog untuk 1.1)" dari versi 1.0 (keputusan User 2 November 2026).
+
+Status: **Diterima User (User Accepted)** — ACC User 2 November 2026 lewat chat, setelah audit sempit PASS. Perubahan berikutnya masuk versi 1.2.
+- Audit independen 1.1 pertama: 8 dari 9 butir OK; satu MEDIUM (cara menentukan default branch proyek lama berputar-putar) → diperbaiki.
+- Audit sempit atas perbaikan itu: **PASS** (tidak ada HIGH/MEDIUM terbuka; 6 catatan LOW masuk backlog 1.2 di bawah).
+
+### Belum Dikerjakan (Backlog untuk 1.2)
+- Default branch belum ikut disebut di semua tempat yang merinci isi `PROJECT.md` (baris tabel T011, checklist gate, `AGENTS.md` 43B/43C, tabel FILE WAJIB `PROMPT_PROYEK_BARU.txt`).
+- Beberapa kalimat lama masih menulis "(main/master)" seolah hanya dua pilihan; gerbang 36B sudah menerima nama apa pun yang dikonfirmasi User.
+- Proyek existing tanpa Git: Langkah 5 selalu `git init -b main`, padahal Langkah 3B butir 0 menanyakan nama default branch; bila User menjawab lain, catatan dan cabang bisa tidak cocok.
+- Kasus "belum ada catatan default branch" di gerbang push meminta agent mencatat ke `PROJECT.md` di tengah gerbang; belum disebut bahwa catatan itu harus di-commit dulu sebelum gerbang diulang.
+- Contoh versi di `AGENTS.md` 1D masih "AI Starter Kit 1.0".
+
+- **Default branch `main`/`master`**: pengecualian push pertama di `AGENTS.md` bagian 32 kini menyebut "default branch (`main`, atau `master` pada repositori lama)".
+- **Default branch dicatat di `docs/PROJECT.md`**:
+  - Proyek baru = `main`; proyek lama = dikonfirmasi User sekali saat kit diterapkan.
+  - Ditambahkan ke T011, Langkah 3B butir 0, dan Langkah 6 `PROMPT_PROYEK_BARU.txt`.
+- **Gerbang push 36B** membandingkan catatan itu dengan default branch di remote:
+  - Remote belum punya default branch → berhenti; User yang mem-push.
+  - Remote menunjuk cabang lain → berhenti, jangan push; User mengganti di pengaturan repositori (agent tidak mengubah pengaturan repositori).
+  - Belum ada catatan → berhenti dan tanya User.
+  - Daftar gerbang di `HANDOVER_PROTOCOL.md` 4.3 ikut merujuk pemeriksaan ini.
+- **Force push** (`AGENTS.md` 35): alur kata "push" tidak pernah memakai `--force`. Force push hanya di luar alur itu, dengan ACC per perintah, dan tetap dilarang ke default branch.
+- **Contoh risiko HIGH vs CRITICAL** (`AGENTS.md` 7 dan 43D, `TASKS.md`):
+  - Skema database baru yang belum berisi data, serta konfigurasi keamanan aplikasi (header/CORS/aturan akses) = HIGH.
+  - Skema database aktif (berisi data), serta secret/credential/arsitektur keamanan inti = CRITICAL.
+  - Bila ragu antara dua kelas, pilih yang lebih tinggi.
+- **Bukti proporsional** (`TASKS.md` 7): daftar bukti per jenis task berlaku penuh untuk risiko MEDIUM ke atas; task LOW boleh membawa bukti yang proporsional asalkan nyata.
+- **Kapasitas sprint** (keputusan 008; `AGENTS.md` 43E, `TASKS.md` 4):
+  - Total estimasi dibandingkan dengan durasi sprint dan hasil sprint sebelumnya.
+  - Bila melebihi: kurangi lingkup atau tanya User.
+  - Task yang tidak selesai dicatat di `SPRINT_LOG.md` dan dibawa ke sprint berikutnya (*carry-over*).
+- **`HANDOVER_PROTOCOL.md` 4.5 (baru)**: ringkasan aturan insiden keamanan, berkas asing, dan layanan eksternal, merujuk `AGENTS.md` 19C/19D. Bagian 4.4 kini merinci cara uji hook (perintah yang harus ditolak/lolos + diperiksa Reviewer).
+- **"Tidak berlaku: <alasan>"** kini tertulis di aturan pengisian `PRD.md`, `APP_FLOW.md`, `DESIGN_SYSTEM.md`, dan `ARCHITECTURE.md`.
+- **Label `ARCHITECTURE.md`**: `[Undecided]` diganti `[OPEN]` (terhubung ke bagian 6); daftar label lengkap memuat `[NOT IMPLEMENTED]` dan `[OPEN]`.
+- **`GLOSSARY.md`**: tiga entri dipindah ke urutan abjad yang benar (Core Web Vitals sebelum CORS, PAT sebelum Path Traversal, Tail Latency sebelum TCP vs UDP).
+- Rapi-rapi kecil:
+  - Label `[OPEN]` ditambahkan ke daftar label di `PROMPT_PROYEK_BARU.txt`.
+  - Nama bagian 6 `ARCHITECTURE.md` disamakan.
+  - Aturan *carry-over* di `TASKS.md` disamakan dengan `AGENTS.md`, plus catatan bahwa estimasi XS–XL dibandingkan kasar, bukan dikonversi ke jam.
+  - Baris kosong ganda di `GLOSSARY.md` dihapus.
+
+---
+
+## DevAgentCore 1.0 — 2 November 2026
+
+Rilis besar pertama dengan penomoran resmi. Penomoran lama ("v2.1"/"v2.3" di laporan-laporan sebelumnya) tidak dipakai lagi.
+
+Dasar perubahan:
+- Audit independen 2 November 2026 (`AI_Starter_Kit_audit/AUDIT-KIT-2026-11-02.md`, di luar folder kit): status FAILED dengan 9 temuan HIGH dan 24 MEDIUM.
+- Keputusan User 2 November 2026, butir 1–10.
+
+Status: **Diterima User (User Accepted)** — ACC User 2 November 2026 lewat chat, setelah audit sempit 7 PASS (tidak ada temuan HIGH/MEDIUM terbuka). Perubahan berikutnya masuk versi 1.1 (`HANDOVER_PROTOCOL.md` 6.4).
+
+Riwayat audit (ringkasan di `AI_Starter_Kit_audit/AUDIT-KIT-2026-11-02.md`, di luar folder kit):
+- Audit ulang 1 (2 pemeriksa baca-saja) atas perbaikan pertama: semua HIGH lolos, ada temuan baru → diperbaiki di putaran 2.
+- Audit ulang 2 (1 pemeriksa baca-saja) atas putaran 2: lima temuan MEDIUM baru → diperbaiki di putaran 3.
+- Audit akhir 3 (1 pemeriksa baca-saja, aturan berhenti: hanya HIGH/MEDIUM) atas putaran 3: butir A, B, C, E OK; butir D (kebenaran CHANGELOG) gagal karena 2 klaim tidak akurat; dua MEDIUM baru (daftar T014 tanpa `git add *`, repo baru tanpa cabang `main`) → diperbaiki di putaran 4.
+- Audit sempit 4 atas putaran 4: T014 dan klaim staging OK; dua MEDIUM tersisa soal cabang `main` (`git init` bisa menghasilkan `master`; siapa yang push `main` pertama ke remote) → diperbaiki di putaran 5.
+- Audit sempit 5 atas putaran 5: dua MEDIUM sisa di skenario pinggiran (baris `git init` polos masih ada; remote yang dibuat di tengah proyek) → diperbaiki di putaran 6.
+- Audit sempit 6 atas putaran 6: butir 1-4 OK; satu MEDIUM (gerbang push menulis `main` secara kaku, padahal repositori lama bisa memakai `master`) → diperbaiki di putaran 7.
+- Audit sempit 7 atas putaran 7: **PASS** (tidak ada HIGH/MEDIUM terbuka; 4 catatan LOW/INFO masuk backlog 1.1).
+
+### Keamanan
+- **Prosedur insiden (Contain → Protect → Analyze → Report → Remediate with Approval)**: dibuat non-destruktif.
+  - Disamakan di `AGENTS.md`, `ARCHITECTURE.md`, `init_prompt.txt`, dan `GLOSSARY.md`. `RESOURCES.md` hanya memuat aturan rotasi kunci.
+  - Agent tidak lagi mencabut/merotasi kunci, mematikan layanan, atau membuat backup tanpa ACC User.
+- **Larangan staging massal**: kelima bentuk (`git add .`, `-A`, `-u`, `-f`, `git commit -a`) ada di semua berkas yang memuat larangan, dan ditambahkan ke `PROMPT_PROYEK_BARU.txt`.
+  - Bentuk panjang (`--all`, `--update`, `--force`, `git add *`, `git commit -am`) dirinci di `AGENTS.md` (acuan), daftar hook `HANDOVER_PROTOCOL.md` 4.4, dan T014; berkas lain cukup menyebut lima bentuk singkat.
+- **Satu kebijakan `.env`**: agent hanya boleh mengecek keberadaan berkas dan NAMA variabel. Membaca ISI hanya dengan ACC User per kejadian.
+  - Disamakan di `AGENTS.md`, `init_prompt.txt`, `PROMPT_PROYEK_BARU.txt`, `GLOSSARY.md`, dan daftar hook `HANDOVER_PROTOCOL.md`.
+- **Merge ke default branch**: agent TIDAK PERNAH me-merge, meski disetujui; merge hanya dilakukan User lewat Pull Request. Disamakan di daftar ACC semua berkas.
+  - Proyek tanpa remote: `sprint/sprint-1` dibuat dari ujung `sprint/sprint-0` atas ACC User.
+- Templat `ARCHITECTURE.md` tidak lagi menandai `.gitignore`/`.env.example` sebagai `[IMPLEMENTED]` sebelum ada buktinya.
+- Isi minimal `.gitignore` dan `.gitattributes` dirinci.
+
+### Bootstrap & Sprint 0
+- **Urutan langkah `PROMPT_PROYEK_BARU.txt`**: setup Git kini Langkah 5, sebelum dokumen ditulis. Dokumentasi 6, Sprint Calendar 7, Quality Gate 8, transisi 9.
+- **Semua dokumen proyek WAJIB ada dan WAJIB berisi** (keputusan User 2). Tabel "file pertimbangkan" dihapus. Quality Gate memeriksa isi, bukan hanya keberadaan berkas.
+- **Checklist resmi Quality Gate Sprint 0** (9 butir) ada di `docs/TASKS.md`.
+  - `AGENTS.md` 43B memuat salinan RINGKAS 9 butir yang sama (rincian seperti isi minimal `.gitignore` dan aturan "Tidak berlaku" hanya di `docs/TASKS.md`); keduanya wajib disinkronkan bila salah satunya diubah.
+  - `HANDOVER_PROTOCOL.md` dan `PROMPT_PROYEK_BARU.txt` hanya memuat ringkasan + rujukan.
+  - *Placeholder* (teks contoh templat) didefinisikan terpisah dari label resmi seperti `[OPEN]`/`[PLANNED]`, supaya dokumen yang benar tidak gagal gate.
+- Sprint 0 kini punya task menyusun 4 dokumen fondasi (T001: Main Agent menyusun, User ACC); sebelumnya tidak ada task penulisnya.
+- Templat `DESIGN_SYSTEM.md` dan `ARCHITECTURE.md` mendapat bagian PERTANYAAN/OPEN.
+- Struktur minimal `PROJECT.md`, `SPRINT_LOG.md`, dan `TECH_DEBT.md` ditetapkan di acceptance criteria T011–T013.
+- Task Sprint 0 tidak memakai aturan REVIEW/TESTING berbasis risiko; penggantinya Quality Gate Sprint 0 + ACC User.
+  - Pengecualian: T014 (hook keamanan) tetap wajib diuji (perintah yang harus ditolak dan yang harus lolos) dan diperiksa Independent Reviewer.
+- Repositori tanpa Git (baru, atau proyek existing yang belum memakai Git): `git init -b main` + commit awal kosong di `main` (atas ACC User) dibuat sebelum `sprint/sprint-0`, supaya cabang default `main` ada. Ada cara alternatif untuk Git versi lama; identitas Git diisi User sendiri.
+  - Bila ada remote, push pertama `main` dilakukan User sendiri sebelum cabang lain di-push; agent tidak pernah push ke `main`.
+  - Gerbang push (`AGENTS.md` 36B) memeriksa default branch proyek (`main`, atau `master` pada repositori lama) sudah ada di remote, termasuk bila remote baru dibuat di tengah proyek. Remote dibuat kosong (tanpa README bawaan).
+- Proyek existing: Git diamankan dulu (cabang `sprint/sprint-0`) sebelum berkas apa pun diubah.
+  - Folder kosong diberi `.gitkeep`.
+  - `.gitignore`/`.env.example` diperbarui setelah tech stack final.
+  - Sesi bootstrap menulis session log pertama.
+- `.env.example`, adapter platform tipis (mis. `CLAUDE.md`), dan struktur `sessions/<platform>/` masuk langkah bootstrap.
+- **T002 (git init / remote)** kini butuh ACC User. Status awal task Sprint 0 disesuaikan: hanya task tanpa dependensi yang `READY`.
+- **Versi kit dicatat** di `docs/PROJECT.md` (T011) dan di Navigator `README.md`.
+
+### Peran & Serah Terima
+- **Peran "Final Auditor = Claude Code" dihapus.** Penggantinya aturan **Audit Kembali** (keputusan User 4): platform utama yang kembali aktif wajib mengaudit pekerjaan platform pengganti sebelum mengambil task baru.
+  - Ditulis di `HANDOVER_PROTOCOL.md` 2.4, `AGENTS.md` 43, `init_prompt.txt`, dan `GLOSSARY.md`.
+  - Status tambahan "PENDING ..." dihapus.
+  - Task yang belum `DONE` diaudit dengan `REVIEW`. Task yang sudah `DONE` tetap `DONE`; temuannya dijadikan task perbaikan baru.
+  - Prosedur takeover (`HANDOVER_PROTOCOL.md` 2.2) kini punya langkah membuka session log dan mengecek Audit Kembali.
+- Contoh di `README.md` tidak lagi memisahkan platform Main Agent dan Independent Reviewer.
+- Aturan pindah platform bersama kini juga tertulis di `AGENTS.md` (Layer 1).
+- Isi folder `.agents/` dan isi minimal adapter platform didefinisikan di `AGENTS.md` 1B. Istilah "Layer" di `RESOURCES.md` diganti "Lapisan A–E" supaya tidak bentrok.
+
+### Siklus Task & Quality Gates
+- **REVIEW/TESTING adaptif** (keputusan User 3), disamakan di `AGENTS.md` 43C dan `HANDOVER_PROTOCOL.md` 5.1/5.3:
+  - LOW: verifikasi mandiri + bukti.
+  - MEDIUM: minimal salah satu dari REVIEW atau TESTING.
+  - HIGH/CRITICAL: keduanya.
+- Regresi penuh wajib sebelum push/rilis dan setelah menggabungkan task HIGH/CRITICAL, bukan setelah setiap integrasi.
+- **`DONE` ≠ diterima User** didefinisikan di `TASKS.md` dan `AGENTS.md` 43C.
+- `HANDOVER.md` hanya mencatat ID task yang perlu perhatian, tidak menyalin status.
+- Format pencatatan `BLOCKED` ditetapkan di kolom Bukti.
+
+### Dokumentasi & Konsistensi
+- **Session log WAJIB** (keputusan User 6), tidak boleh dihapus/ditimpa, dan masuk daftar tindakan mandiri agent.
+- **Status sprint** dipisah dari status task: `BELUM MULAI` / `AKTIF` / `SELESAI`.
+  - Sumber utama Sprint Calendar adalah `docs/TASKS.md`; `README.md` hanya salinan ringkas.
+- Durasi sprint Hardening & Go Live: minimal 1 minggu (5 hari kerja), disarankan 2 minggu.
+- Rujukan mati ke `KAMUS.md` di `PRD.md`, `APP_FLOW.md`, dan `DESIGN_SYSTEM.md` diganti ke `GLOSSARY.md`.
+- Klaim keliru dikoreksi:
+  - `AGENTS.md` mengklaim berkas pelacak ada di root kit.
+  - `init_prompt.txt` merujuk berkas yang tidak dibawa ke proyek.
+  - Daftar ACC di `init_prompt.txt` dilengkapi; `AGENTS.md` 11 tetap acuan.
+- `README.md` dinormalisasi ke akhir baris LF.
+
+### Dipindahkan Keluar dari Kit (keputusan User 7, 8)
+- `MEGA_REPORT_AI_STARTER_KIT.md`, `AI_STARTER_KIT_COMPARISON_REPORT.md`, dan `Claude prompt.md` dipindah ke `AI_Starter_Kit_audit/arsip-sebelum-1.0/`.
+  - Angka dan rujukan baris di kedua laporan tidak diverifikasi. Berkas ini menggantikannya sebagai catatan perubahan.
+
+### Perbaikan Putaran 2 (hasil audit ulang independen, 2 Nov 2026)
+
+Selain yang sudah tercantum di bagian-bagian di atas:
+- **L6**: otonomi MEDIUM diperjelas. Boleh diputuskan sendiri hanya bila tidak memengaruhi fungsionalitas yang ada.
+- **L16**: Sprint Goal dibaca dari `docs/TASKS.md`.
+- **L3**: Reviewer tidak lagi tercatat sebagai aktor pembaruan dokumen atau penerima laporan Specialist.
+- **L4**: prinsip lama "Prompt Bukan Kode" diganti "Pelaksana Wajib Memverifikasi".
+- **L12**: baris contoh di templat `ARCHITECTURE.md` (tech stack dan integrasi) tidak lagi diawali `[IMPLEMENTED]`.
+- **L23**: `init_prompt.txt` punya baris identitas proyek; idempotensi disebut di Langkah 5.
+- **L29**: larangan Sprint 0 memakai "kode aplikasi/fitur" atau "kode aplikasi apa pun" (maknanya sama), ditambah penegasan bahwa setup teknis bukan coding.
+- Rujukan `RESOURCES.md` di berkas proyek dijelaskan sebagai katalog milik kit acuan.
+- Wording "pilih yang relevan" diselaraskan dengan keputusan dokumen wajib.
+- Pola versi `MAYOR.MINOR` ditetapkan; `HANDOVER_PROTOCOL.md` 6.4 mewajibkan entri `CHANGELOG.md` + audit independen untuk tiap perubahan kit.
+
+### Belum Dikerjakan (Backlog untuk 1.1)
+- **Push pertama default branch**: `AGENTS.md` bagian 32 (pengecualian commit awal) masih menulis "push pertama `main`"; untuk repositori lama ber-`master` seharusnya "default branch".
+- **Gerbang push 36B**: belum ada langkah khusus bila remote sudah punya default branch yang SALAH (mis. cabang sprint terlanjur jadi default); belum dijelaskan cara agent menentukan default branch proyek (`main` atau `master`).
+- **L11**: `HANDOVER_PROTOCOL.md` tidak memuat SOP insiden/berkas asing sendiri; tetap merujuk `AGENTS.md`.
+- **L20**: contoh risiko HIGH vs CRITICAL masih tumpang tindih (skema database, konfigurasi keamanan).
+- **L24**: jenis bukti per tipe task masih kaku, belum disesuaikan tingkat risiko.
+- **Kapasitas sprint (keputusan 008)**: belum ada aturan yang menghubungkan estimasi dengan kapasitas sprint.
+- **Force push**: `AGENTS.md` 35 (boleh dengan ACC) vs 36B (alur kata "push" tidak pernah memakai `--force`). Tidak bertentangan langsung, tetapi bisa diperjelas.
+- **GLOSSARY**: tiga entri lama belum urut alfabet (CORS/Core Web Vitals, PAT/Postmortem, Tail Latency/Throughput).
+- **Bagian yang tidak berlaku**: aturan "Tidak berlaku: <alasan>" baru tertulis di checklist gate `docs/TASKS.md`, belum di tiap templat dokumen.

@@ -1,0 +1,139 @@
+#!/usr/bin/env python3
+"""Hook PreToolUse (matcher: Read|Edit|Write|MultiEdit|NotebookEdit|Grep|Glob) - pagar berkas.
+
+Menegakkan:
+  AGENTS.md 19C   : DILARANG membaca/mengubah isi berkas di Daftar Rahasia (kecuali templat
+                    seperti .env.example). Kunci ini adalah "kunci teknis" platform Claude Code.
+  AGENTS.md 11    : mengubah AGENTS.md / modul .agents/rules/ butuh ACC User  -> ask
+  HANDOVER 4.4    : mengubah hook/konfigurasi agent butuh ACC User          -> ask
+  Integritas Git  : agent tidak menulis langsung ke folder .git/            -> deny
+
+Keputusan: deny = exit 2 + stderr; ask = JSON permissionDecision "ask"; lolos = exit 0.
+Uji: python .claude/hooks/test_guards.py
+"""
+from __future__ import annotations
+
+import json
+import posixpath
+import os
+import re
+import sys
+from pathlib import Path
+
+root = os.environ.get("CLAUDE_PROJECT_DIR") or str(Path(__file__).resolve().parents[2])
+sys.path.insert(0, str(Path(root) / "tools"))
+try:
+    import daftar_rahasia as DR  # noqa: N812
+except Exception:
+    DR = None
+
+TULIS = {"Edit", "Write", "MultiEdit", "NotebookEdit"}
+
+# Berkas yang mengubahnya = mengubah aturan atau pagar (butuh ACC User)
+POLA_KONFIG_AGENT = [
+    r"(^|/)AGENTS\.md$",
+    r"(^|/)CLAUDE\.md$",
+    r"(^|/)\.agents/rules/[^/]+\.md$",
+    r"(^|/)\.agents/rules\.json$",
+    r"(^|/)\.agents/hooks\.json$",
+    r"(^|/)\.agents/(hooks|agents|skills|workflows)/",
+    # Konfigurasi global Antigravity/Gemini (hook, izin CLI, aturan global) - paritas dengan ~/.claude (review 4, S2)
+    r"(^|/)\.gemini/",
+    r"(^|/)GEMINI\.md$",
+    r"(^|/)\.claude/settings(\.local)?\.json$",
+    r"(^|/)\.husky/",
+    r"(^|/)\.git/hooks/",
+    r"(^|/)\.claude/hooks/",
+    r"(^|/)\.claude/agents/",
+    r"(^|/)tools/git-hooks/",
+    r"(^|/)tools/daftar_rahasia\.py$",
+    r"(^|/)\.mcp\.json$",
+    r"(^|/)\.claude/skills/",
+    r"(^|/)\.claude/hooks/",
+    r"(^|/)\.agents/prompts/",
+    r"(^|/)tools/default-branch$",
+    r"(^|/)tools/perintah-cek$",
+    r"(^|/)tools/(cek_|pindai_|bukti_review|run_hook|sinkron_adapter)",
+]
+
+
+def keluar_tolak(alasan: str) -> int:
+    print(f"DITOLAK PAGAR AgentForge: {alasan} Jangan mengakali pagar ini; berhenti dan lapor.", file=sys.stderr)
+    return 2
+
+
+def keluar_tanya(alasan: str) -> int:
+    print(json.dumps({
+        "hookSpecificOutput": {
+            "hookEventName": "PreToolUse",
+            "permissionDecision": "ask",
+            "permissionDecisionReason": f"PAGAR AgentForge (butuh ACC): {alasan}",
+        }
+    }, ensure_ascii=False))
+    return 0
+
+
+def kumpulkan_jalur(tool: str, inp: dict) -> list[str]:
+    jalur = []
+    for kunci in ("file_path", "notebook_path", "path"):
+        v = inp.get(kunci)
+        if isinstance(v, str) and v:
+            jalur.append(v)
+    # Glob: field "pattern" adalah pola jalur. Grep: field "glob" adalah penyaring jalur
+    # (field "pattern" milik Grep adalah regex isi, bukan jalur, jadi tidak diperiksa).
+    kunci_pola = "pattern" if tool == "Glob" else "glob" if tool == "Grep" else None
+    if kunci_pola:
+        v = inp.get(kunci_pola)
+        if isinstance(v, str) and v:
+            jalur.append(v)
+    return jalur
+
+
+def main() -> int:
+    data = json.loads(sys.stdin.buffer.read().decode("utf-8"))  # UTF-8 eksplisit (Windows: bukan cp1252)
+    tool = data.get("tool_name") or ""
+    inp = data.get("tool_input") or {}
+    if DR is None:
+        return keluar_tolak("tools/daftar_rahasia.py tidak ditemukan; pagar berkas tidak bisa memeriksa. "
+                            "Perbaiki pagar dulu (lapor ke User).")
+
+    for p in kumpulkan_jalur(tool, inp):
+        norm = p.replace("\\", "/")
+        if norm and (tool not in ("Glob", "Grep") or not any(ch in norm for ch in "*?[{")):
+            # Read/Edit/Write: SELALU dinormalkan (jalur berkarakter glob pun; review 6, B4)
+            norm = posixpath.normpath(norm)  # `.agents/./hooks.json`, `.agents//hooks.json` (review 5, N8)
+        if DR.adalah_berkas_rahasia(norm):
+            return keluar_tolak(
+                f"`{Path(norm).name}` ada di Daftar Rahasia (AGENTS.md 19C). Agent tidak membaca maupun "
+                "mengubah isinya. Untuk mengetahui NAMA variabel, baca `.env.example` (templat: hanya nama variabel, "
+                "tanpa nilai asli), atau dokumentasi konfigurasi proyek bila proyek menutup `.env.example`.")
+        # Pola glob yang sengaja menyasar rahasia: "**/.env*", "*.env*", "*.key", "{.env,x}"
+        if tool in ("Glob", "Grep"):
+            calon = [norm]
+            m = re.search(r"\{([^{}]*)\}", norm)
+            if m:
+                calon += [norm[:m.start()] + alt + norm[m.end():] for alt in m.group(1).split(",")]
+            for c in calon:
+                if DR.adalah_berkas_rahasia(c) or DR.glob_menyasar_rahasia(c) or \
+                        re.search(r"(^|/)\*?\.env(\*|\.\*|$)|\*\.(pem|key|p12|pfx|jks|keystore)$", c, re.I):
+                    return keluar_tolak("Pola pencarian menyasar berkas rahasia (AGENTS.md 19C).")
+        if tool in TULIS:
+            if re.search(r"(^|/)\.git/", norm):
+                return keluar_tolak("Menulis langsung ke folder `.git/` dilarang; gunakan perintah Git yang sah.")
+            for pola in POLA_KONFIG_AGENT:
+                if re.search(pola, norm, re.IGNORECASE):  # Windows/macOS tidak peka huruf (review 6, B4)
+                    return keluar_tanya(
+                        f"Mengubah `{norm}` = mengubah aturan atau pagar agent. Butuh ACC User beserta analisis "
+                        "risiko (AGENTS.md 11; HANDOVER_PROTOCOL 4.4). Setelah diubah, jalankan "
+                        "`python .claude/hooks/test_guards.py`.")
+    return 0
+
+
+if __name__ == "__main__":
+    try:
+        sys.exit(main())
+    except SystemExit:
+        raise
+    except BaseException as e:  # fail-closed: galat pagar = alat ditahan
+        print(f"PAGAR AgentForge galat ({type(e).__name__}); alat ditahan. Lapor ke User.", file=sys.stderr)
+        sys.exit(2)

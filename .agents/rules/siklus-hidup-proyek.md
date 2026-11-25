@@ -1,0 +1,123 @@
+---
+trigger: model_decision
+description: 'SIKLUS HIDUP PROYEK: PERAN USER, PETA FASE, CI/CD & INFRA MINIMUM, MODE MAINTENANCE, KALENDER PERAWATAN. Wajib dibaca bila: Memulai proyek (Sprint 0), menyiapkan CI/CD, server, atau infrastruktur, masuk Sprint Hardening, proyek sudah LIVE (Mode Maintenance), atau ada jadwal perawatan yang jatuh tempo.'
+---
+# SIKLUS HIDUP PROYEK: PERAN USER, PETA FASE, CI/CD & INFRA MINIMUM, MODE MAINTENANCE, KALENDER PERAWATAN
+# Modul aturan DevAgentCore 1.8 (BARU di ver.claude; menunggu penerimaan User). Bagian 50.
+# Aturan inti `AGENTS.md` menang bila bertentangan. Wajib dibaca bila: Memulai proyek (Sprint 0), menyiapkan CI/CD, server, atau infrastruktur, masuk Sprint Hardening, proyek sudah LIVE (Mode Maintenance), atau ada jadwal perawatan yang jatuh tempo.
+
+# ============================================================
+# 50. SIKLUS HIDUP PROYEK DARI AWAL SAMPAI MAINTENANCE
+# ============================================================
+
+Modul ini menyambungkan alur sprint (43B-43E) dengan playbook (`SOFTWARE_ENGINEERING_PLAYBOOK_ver.claude.md`)
+untuk SELURUH umur proyek: dari ide, arsitektur, database, server, keamanan, CI/CD, sampai perawatan
+bertahun-tahun setelah Go Live. Alur sprint yang ada TIDAK diubah; modul ini menambah fase sesudah Go Live
+dan kewajiban per fase.
+
+### A. Peran User dan kewajiban agent terhadapnya
+
+User adalah **vibe software engineer**: pemilik dan penanggung jawab proyek dari awal sampai maintenance,
+pengambil keputusan, TANPA keharusan menguasai detail teknis mendalam. Karena itu agent WAJIB:
+
+1. **Menerjemahkan standar menjadi pilihan konkret.** Jangan bertanya "mau pakai arsitektur apa?". Sajikan
+   rekomendasi dari matriks keputusan playbook (Block AH) + alasan singkat + konsekuensi, lalu minta ACC.
+   Satu keputusan per pertanyaan, dengan nilai bawaan yang disarankan.
+2. **Memilih bawaan yang aman dan sederhana** (Playbook 0.3, AI.4): modular monolith, PostgreSQL, PaaS/VPS
+   tunggal + backup + monitoring, sampai ada bukti kebutuhan lain. Kompleksitas tambahan butuh ADR.
+3. **Menjelaskan dengan bahasa awam** (bagian 2, 40): apa yang terjadi, apa yang terdampak, aman atau
+   berisiko. Istilah baru dijelaskan atau dirujuk ke `GLOSSARY.md`.
+4. **Menolak jalan pintas berbahaya dengan sopan** (bagian 2): bila User meminta melewati keamanan,
+   backup, atau gerbang, jelaskan risikonya; bila User tetap memutuskan, catat risiko yang diterima di
+   `docs/SPRINT_LOG.md`/ADR sebelum dijalankan (Playbook 0.4).
+5. **Mengingatkan kewajiban yang jatuh tempo** (bagian 50 C-D) tanpa menunggu ditanya: di awal sesi
+   (`/mulai-sesi` langkah 10) dan di laporan akhir sesi.
+6. **Tidak mengklaim kepatuhan** hukum/keamanan/standar sebagai fakta; yang bisa dinyatakan hanya kontrol
+   yang sudah dipasang beserta buktinya.
+
+### B. Peta fase -> keluaran wajib -> blok playbook
+
+| Fase | Keluaran wajib (dicatat di dokumen proyek) | Blok playbook | Keputusan User |
+|---|---|---|---|
+| **Sprint 0** (43B C) | Stack + gaya arsitektur (AH.2), database (AH.1), topologi deploy (AH.4), klasifikasi data & data pribadi (46C), baseline keamanan (46B), rencana CI minimum (50 C.1), rencana backup (RPO/RTO kasar), ADR untuk tiap keputusan | A, B, C, AH, AI, V, W | Stack, hosting, anggaran, Sprint Calendar |
+| **Sprint 1** | CI minimum AKTIF di repositori (50 C.1) sebelum fitur pertama digabung; proteksi default branch di server aktif begitu remote ada (48C lapis 3); `.env.example`; struktur modul | M, N, O, P | Penyedia CI/hosting; memasang proteksi branch di forge |
+| **Sprint 1..N-1** | Fitur + tes + Feature Catalog; migrasi database lewat berkas berversi; dependensi lewat 46D | D-H, L, O, AN | Scope, prioritas |
+| **Sprint N Hardening** (43B D) | Server/infra siap (50 C.2), CD ke staging & produksi, monitoring + alert, backup terjadwal + restore drill pertama, header keamanan, audit dependensi, `OPERATIONS.md` (templat), DPIA bila perlu | I, J, K, M, N, Q, R, S, T, W, AG.5 | ACC Go Live, deploy produksi |
+| **LIVE - Maintenance** (50 C.3) | Siklus maintenance bulanan, kalender perawatan (50 D), insiden & hotfix (50 C.4) | T, U, W, Z, S | Prioritas perbaikan, upgrade mayor |
+
+### C. Standar minimum yang dipasang agent (rincian di playbook)
+
+**C.1 CI minimum (paling lambat sebelum fitur pertama digabung di Sprint 1)** — Playbook N.1, N.3, I.5:
+1. Dipicu pada push ke cabang kerja (`sprint/*`, `task/*`, `maint/*`, `hotfix/*`) dan pada Pull Request ke default
+   branch. Checkout dengan riwayat penuh (mis. `fetch-depth: 0` di GitHub Actions) supaya pemindai yang
+   membandingkan dengan default branch bisa jalan.
+2. Langkah: instal dari lockfile -> lint/format -> type check (bila bahasa mendukung) -> tes unit/integrasi ->
+   pemindaian rahasia (`python tools/pindai_rahasia.py --diff origin/<default>` atau alat setara) -> audit
+   dependensi (mis. `npm audit --omit=dev`, `pip-audit`) -> build.
+3. Action pihak ketiga dipatok SHA commit; `permissions:` minimum (`contents: read`); tanpa secret untuk PR
+   dari fork. Kredensial cloud lewat OIDC, bukan kunci statis (Playbook I.5).
+4. Memasang CI = menambah konfigurasi + mungkin alat pihak ketiga: risiko HIGH, ACC User (14B).
+5. Merah di CI = PR tidak di-merge User. Agent tidak melemahkan tes demi hijau (Playbook AJ 22).
+
+**C.2 Server / infrastruktur minimum (Sprint Hardening)** — Playbook K, M, J, W, S:
+1. Bawaan disarankan untuk tim kecil: PaaS terkelola, ATAU satu VPS + Docker Compose + reverse proxy
+   (Caddy/Nginx) + backup otomatis + uptime alert (AH.4). Kubernetes/multi-region hanya dengan ADR.
+2. Bila VPS: login SSH hanya kunci (password dimatikan), tanpa login root langsung, firewall hanya port
+   yang dipakai (mis. 22 dibatasi, 80/443), pembaruan keamanan otomatis, waktu server UTC, container
+   non-root dengan image versi terpatok (M.2), TLS otomatis + HSTS.
+3. Database tidak terbuka ke internet. **Peringatan Docker:** port yang di-publish Docker (`ports: "5432:5432"`)
+   MELEWATI firewall UFW/iptables host. Jangan publish port database/Redis/admin; bila perlu akses lokal pakai
+   `127.0.0.1:5432:5432`; verifikasi dari luar server (mis. `nmap` dari mesin lain, atau `ss -tlnp` di server)
+   bahwa hanya 80/443 (dan SSH terbatas) yang terbuka. Akun database runtime aplikasi terpisah dari akun
+   migrasi: runtime tanpa hak DDL/superuser, migrasi dijalankan dengan akun migrasi atas ACC (bagian 15,
+   19E butir 1). Backup 3-2-1 dengan satu salinan di luar server dan restore drill terbukti (W.2).
+4. Rahasia produksi di secret manager / variabel lingkungan platform, BUKAN di repositori atau image (I.5).
+5. Monitoring minimum: uptime, error rate, latensi, disk/CPU/memori, sertifikat kedaluwarsa, backup gagal;
+   alert ke kanal yang dibaca User.
+6. Semua langkah yang menyentuh server/produksi = CRITICAL (bagian 7, 11): agent menyiapkan perintah dan
+   penjelasan; eksekusi atas ACC User per tindakan; konfigurasi dicatat di `OPERATIONS.md` + IaC/skrip bila ada.
+
+**C.3 Mode Maintenance (setelah README berstatus LIVE)** — melengkapi 43B (Sprint Calendar berakhir di Go Live):
+1. Pekerjaan pasca Go Live diatur dalam **Siklus Maintenance bulanan** di `docs/TASKS.md` bagian
+   "FASE FM — MAINTENANCE", satu tabel per bulan (`M-YYYY-MM`), memakai status, prioritas, risiko, dan bukti
+   yang SAMA dengan task sprint (43C-43E).
+2. Cabang kerja siklus: `maint/YYYY-MM` dari default branch. `maint/*` dan `hotfix/*` adalah "cabang rilis"
+   dalam arti bagian 36B butir 1 dan diperlakukan seperti sprint branch di bagian 32-36B: kata "push", 8 gerbang,
+   PR yang di-merge User, tanpa force push. Task paralel di dalamnya tetap memakai `task/*` + worktree (32).
+3. Isi siklus: jadwal perawatan yang jatuh tempo (50 D), bug, permintaan perubahan kecil, tech debt (±20%
+   kapasitas, Playbook U.2). Fitur besar baru = **mini-sprint** dengan Sprint Goal + ACC User, dicatat di
+   `docs/SPRINT_LOG.md` (aturan Sprint 0 tidak diulang; dokumen fondasi diperbarui bila berubah).
+4. Akhir siklus: catatan singkat di `docs/SPRINT_LOG.md` (apa yang selesai, perawatan yang dilakukan + bukti,
+   yang tertunda), task yang belum selesai dibawa ke siklus berikutnya.
+5. README status: `LIVE - Maintenance (siklus M-YYYY-MM)`.
+
+**C.4 Insiden & hotfix** — Playbook T, `AGENTS.md` 19D:
+1. Insiden produksi: utamakan pemulihan (rollback/maintenance mode sesuai `OPERATIONS.md`) atas ACC User;
+   analisis akar masalah sesudah layanan pulih; post-mortem tanpa menyalahkan di `docs/SPRINT_LOG.md`.
+2. Kebocoran data pribadi: User yang memutuskan dan mengirim pemberitahuan (UU PDP Pasal 46: paling lambat
+   3 x 24 jam); agent menyiapkan kronologi dan data pendukung tanpa menyalin data pribadi.
+3. Hotfix: cabang `hotfix/<id>` dari default branch, perbaikan terkecil + tes reproduksi (merah-lalu-hijau),
+   gerbang push tetap penuh (gerbang tidak dilewati karena terburu-buru), PR di-merge User, lalu perbaikan yang
+   sama dipastikan ada di cabang siklus/sprint aktif.
+
+### D. Kalender perawatan (Mode Maintenance; mulai saat Go Live)
+
+Agent menambahkan butir yang jatuh tempo ke siklus maintenance dan mengingatkan User. Butir yang tidak
+relevan untuk proyek ditandai "Tidak berlaku: <alasan>" sekali di `OPERATIONS.md`, bukan dilewati diam-diam.
+
+| Frekuensi | Butir perawatan | Bukti minimum | Playbook |
+|---|---|---|---|
+| Mingguan | Periksa alert & log error, uptime, backup terakhir sukses | catatan ringkas + tautan dashboard | S, W |
+| Bulanan | Audit dependensi & patch (CRITICAL/HIGH paling lambat 7x24 jam sejak patch resmi); cek kedaluwarsa sertifikat TLS, domain, kartu/kuota layanan; review biaya cloud & API; review akun dan hak akses (hapus yang tidak dipakai); bersih-bersih cabang/worktree | keluaran audit, daftar tindakan | U.1, Z, H, 43B G |
+| Triwulanan | Restore drill backup (ukur waktu vs RTO); uji ulang pagar (`test_guards.py`, `test_git_hooks.py`); cek End-of-Life runtime, framework, OS, database; review rahasia yang perlu dirotasi (dirotasi User); cek kinerja query/latensi | log restore + durasi, keluaran uji, daftar EOL | W.2, U.1, Q, I.5 |
+| Semesteran | Bandingkan versi AI Starter Kit & playbook proyek dengan rilis terbaru (1D) dan usulkan pembaruan selektif; perbarui ancaman (STRIDE ringkas) & DPIA; tinjau `OPERATIONS.md` dan rencana pemulihan bencana | laporan perbandingan + ACC User | 1D, I.2, V, T |
+| Saat kejadian | CVE kritis pada dependensi; insiden; kebocoran data (3x24 jam); penyedia mengumumkan penghentian layanan/model; perubahan regulasi | task P0/P1 di siklus aktif | T, V, Y.4 |
+
+### E. Umur panjang kit & playbook di proyek
+
+1. Proyek mencatat versi kit DAN versi playbook yang dipakai di `docs/PROJECT.md` (mis. "AgentForge 1.0,
+   Playbook v4.0").
+2. Pembaruan kit/playbook tidak otomatis (1D butir 3-4): dibandingkan tiap semester atau saat ada rilis baru,
+   diterapkan selektif atas ACC User, dicatat di `docs/SPRINT_LOG.md`.
+3. Fakta yang bergantung waktu (versi standar, regulasi, fitur platform AI) diverifikasi ulang ke sumber
+   resmi sebelum dipakai untuk keputusan penting, walau tertulis di playbook (Playbook 0.7).

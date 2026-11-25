@@ -1,0 +1,53 @@
+#!/bin/sh
+# AgentForge 1.0 - git hook pre-push (AGENTS.md 35, 36; modul git-dan-push 36B).
+# Menolak: push ke default branch, penghapusan cabang remote, dan force push (non-fast-forward).
+# Berlaku untuk agent di platform mana pun DAN untuk manusia, karena dijalankan oleh Git.
+# Pengecualian sah: push PERTAMA default branch oleh User saat remote baru dibuat (PROMPT_PROYEK_BARU
+# Langkah 5 butir 3). Untuk itu User menjalankan sekali: DEVAGENT_PUSH_DEFAULT_OLEH_USER=1 git push -u origin main
+# Agent DILARANG memakai variabel itu.
+# Default branch yang dilindungi: SELALU "main master" DITAMBAH isi tools/default-branch (bukan pengganti).
+# Variabel lingkungan sengaja TIDAK dipakai supaya tidak bisa diganti dari perintah push.
+
+ROOT=$(git rev-parse --show-toplevel) || exit 1
+DEFAULTS="main master"
+if [ -f "$ROOT/tools/default-branch" ]; then
+  EXTRA=$(head -n 1 "$ROOT/tools/default-branch" | tr -d ' \r\n')
+  [ -n "$EXTRA" ] && DEFAULTS="$DEFAULTS $EXTRA"
+fi
+
+ZERO=0000000000000000000000000000000000000000
+gagal=0
+while read -r local_ref local_sha remote_ref remote_sha; do
+  [ -z "$remote_ref" ] && continue
+  cabang=${remote_ref#refs/heads/}
+
+  if [ "$local_sha" = "$ZERO" ]; then
+    echo "pre-push AgentForge: DITOLAK menghapus cabang remote '$cabang' (AGENTS.md 35)." >&2
+    gagal=1; continue
+  fi
+
+  for d in $DEFAULTS; do
+    if [ "$cabang" = "$d" ]; then
+      if [ "${DEVAGENT_PUSH_DEFAULT_OLEH_USER:-}" = "1" ] && [ "$remote_sha" = "$ZERO" ]; then
+        echo "pre-push AgentForge: push pertama default branch '$d' oleh User diizinkan." >&2
+      else
+        echo "pre-push AgentForge: DITOLAK push ke default branch '$d'. Promosi hanya lewat Pull Request yang di-merge User (AGENTS.md 36)." >&2
+        gagal=1
+      fi
+    fi
+  done
+
+  if [ "$remote_sha" != "$ZERO" ]; then
+    if git cat-file -e "$remote_sha^{commit}" 2>/dev/null; then
+      if ! git merge-base --is-ancestor "$remote_sha" "$local_sha"; then
+        echo "pre-push AgentForge: DITOLAK force push ke '$cabang' (bukan fast-forward; AGENTS.md 35)." >&2
+        gagal=1
+      fi
+    else
+      echo "pre-push AgentForge: DITOLAK - komit remote '$cabang' belum ada di lokal. Jalankan 'git fetch' dulu; jangan force push." >&2
+      gagal=1
+    fi
+  fi
+done
+
+exit $gagal

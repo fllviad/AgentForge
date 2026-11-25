@@ -1,0 +1,30 @@
+# Contoh isi tools/perintah-cek (dibaca hook Stop .claude/hooks/stop_check.py; AgentForge 1.0)
+#
+# Cara pakai: salin berkas ini menjadi `tools/perintah-cek` (tanpa .contoh), hapus tanda # pada SATU blok
+# yang sesuai stack proyek, lalu commit. Mengisi/mengubah berkas itu = ACC User (pagar menanyakan).
+# Aturan: satu perintah per baris; baris diawali # diabaikan; pilih perintah CEPAT (total < 1-2 menit).
+# Regresi penuh, e2e, dan build produksi TIDAK di sini; itu tugas CI (modul siklus-hidup-proyek.md 50 C.1).
+# Berkas `tools/perintah-cek` tidak ada = hook Stop diam.
+
+# --- Node / TypeScript (pnpm) ---
+# pnpm tsc --noEmit
+# pnpm lint
+# pnpm vitest run --changed
+
+# --- Node / TypeScript (npm) ---
+# npx tsc --noEmit
+# npm run lint
+# npm test -- --run
+
+# --- Python ---
+# python -m ruff check .
+# python -m mypy src
+# python -m pytest -q -x tests/unit
+
+# --- PHP / Laravel ---
+# php artisan test --stop-on-failure
+# vendor/bin/phpstan analyse --no-progress
+
+# --- Go ---
+# go vet ./...
+# go test ./...

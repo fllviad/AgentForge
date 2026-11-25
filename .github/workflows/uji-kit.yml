@@ -1,0 +1,40 @@
+# Uji kit AgentForge setiap push/PR. Tanpa action pihak ketiga (46D butir 4): checkout memakai git + token bawaan.
+name: Uji kit AgentForge
+on:
+  push:
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  uji:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Ambil kode
+        env:
+          TOKEN: ${{ github.token }}
+        run: |
+          git clone --no-checkout "https://x-access-token:${TOKEN}@github.com/${GITHUB_REPOSITORY}.git" kit
+          cd kit && git checkout --quiet "${GITHUB_SHA}"
+      - name: Uji pagar Claude Code
+        working-directory: kit
+        run: python3 .claude/hooks/test_guards.py
+      - name: Uji git hooks
+        working-directory: kit
+        run: python3 tools/git-hooks/test_git_hooks.py
+      - name: Uji pagar Antigravity
+        working-directory: kit
+        run: python3 .agents/hooks/test_antigravity.py
+      - name: Sinkron adapter, playbook, rujukan
+        working-directory: kit
+        run: |
+          python3 tools/sinkron_adapter.py --cek
+          python3 tools/pecah_playbook.py --cek
+          python3 tools/cek_rujukan.py
+      - name: Alat kit
+        working-directory: kit
+        run: |
+          python3 tools/banding_kit.py --uji
+          python3 tools/buka_tautan.py --uji
+          python3 tools/cek_proteksi_branch.py --uji
+          python3 tools/banding_kit.py --uji-salin

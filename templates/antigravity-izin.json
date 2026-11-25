@@ -1,0 +1,35 @@
+{
+  "_catatan": "Contoh AgentForge 1.0 untuk izin Antigravity. Sintaks izin tidak mendukung glob (*.pem, *.key) dan kecocokan jalur relatif belum terverifikasi; kunci utama tetap hook .agents/hooks.json. Lihat modul platform-antigravity.md 51 C.1.",
+  "permissions": {
+    "deny": [
+      "read_file(.env)",
+      "read_file(.env.local)",
+      "read_file(.env.development)",
+      "read_file(.env.production)",
+      "read_file(.env.staging)",
+      "read_file(.env.test)",
+      "read_file(secrets)",
+      "write_file(.git/)",
+      "command(git push --force)",
+      "command(git push -f)",
+      "command(git push --force-with-lease)",
+      "command(git reset --hard)",
+      "command(git add .)",
+      "command(git add -A)",
+      "command(git add --all)",
+      "command(git commit -a)",
+      "command(git commit -am)",
+      "command(gh pr create)",
+      "command(gh pr merge)"
+    ],
+    "ask": [
+      "command(git push)",
+      "command(sudo)",
+      "command(npm install)",
+      "command(pnpm add)",
+      "command(pip install)",
+      "command(composer require)"
+    ],
+    "allow": []
+  }
+}

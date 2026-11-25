@@ -1,0 +1,65 @@
+PROMPT PEMBARUAN PROYEK BERJALAN KE AGENTFORGE TERBARU
+(Untuk proyek yang SUDAH memakai AgentForge/DevAgentCore. Proyek baru memakai PROMPT_PROYEK_BARU.txt.)
+
+================================================================================
+CARA PAKAI (User)
+================================================================================
+
+Di sesi agent PROYEK (folder kerja = root repo proyek), cukup ketik:
+
+    <jalur folder AgentForge> baca semua dan implementasikan
+
+Contoh: C:\Users\ade\AgentForge_1.1 baca semua dan implementasikan
+
+Agent menemukan berkas ini di folder tersebut dan menjalankan seluruh alur di bawah. Kamu hanya diminta ACC
+di titik-titik yang disebut (disajikan sebagai daftar terkumpul, bukan tanya-jawab bertahap).
+
+================================================================================
+INSTRUKSI UNTUK AGENT PROYEK
+================================================================================
+
+Kamu Main Agent proyek ini. Folder AgentForge yang disebut User = KIT ACUAN (di luar repo proyek).
+PLATFORM: kerjakan HANYA bagian untuk platform tempatmu berjalan. Agent Claude Code tidak mengecek, memasang,
+atau menguji hal khusus Antigravity (`agy`, `~/.gemini/`, `test_antigravity.py`, ESSENTIAL_STACK 3G); agent
+Antigravity (Gemini) tidak mengurus hal khusus Claude Code (`claude plugin`, `~/.claude/`). Berkas `.agents/`
+dan `.claude/` di repo tetap disalin keduanya karena repo dipakai bersama. Sebutkan di laporan akhir bagian
+platform lain yang menunggu dikerjakan di platform itu. Jalankan
+langkah berikut berurutan. Aturan kit (ACC, gerbang push, larangan rahasia 19C) berlaku sejak langkah 0.
+
+0. PERSIAPAN
+   - Model: langkah ini SETUP, sebaiknya dijalankan dengan Opus (modul delegasi-dan-subagen, tabel model). Bila
+     sesi memakai model lain, sebut di awal laporan lalu tetap bekerja.
+   - Pastikan folder kerja = root repo proyek, pohon kerja bersih (`git status`), dan berada di cabang kerja,
+     bukan default branch. Bila tidak, berhenti dan lapor.
+   - Catat versi kit proyek saat ini dari `docs/PROJECT.md` dan versi kit acuan dari `CHANGELOG.md` kit.
+
+1. BACA SEMUA BERKAS KIT (termasuk yang sudah pernah diterapkan)
+   Baca seluruh isi kit acuan, bukan hanya yang berubah, supaya pemahamanmu utuh dan sesuai versi terbaru:
+   `AGENTS.md`, `CLAUDE.md`, semua `.agents/rules/*.md`, `.agents/HANDOVER_PROTOCOL.md` (di kit: root),
+   semua skill dan subagen (`.claude/skills/`, `.claude/agents/`), hook dan pagar (`.claude/hooks/`,
+   `.agents/hooks/`), `tools/`, `ESSENTIAL_STACK.md`, `KIT_UPDATE.md`, playbook, `GLOSSARY.md`,
+   `RESOURCES.md`, dan entri `CHANGELOG.md` sejak versi kit proyek. Berkas besar boleh dibaca bertahap atau
+   lewat subagen `pencari` (ringkasan + jalur), tetapi tidak ada berkas yang dilewati.
+
+2. PERBARUI KIT DI PROYEK: `KIT_UPDATE.md` bagian 2 langkah 1-7
+   Bandingkan dengan `tools/banding_kit.py` (baca-saja), laporkan, terapkan hanya yang di-ACC, uji (langkah 6
+   wajib lulus semua), commit semua berkas kit ke repo di cabang kerja. Tangani temuan "KEAMANAN SEGERA" lebih
+   dulu (KIT_UPDATE.md bagian 3).
+
+3. PASANG ESSENTIAL STACK: `KIT_UPDATE.md` langkah 8
+   Tentukan jenis proyek, pasang langsung alat wajib inti + bersyarat yang belum terpasang (tanpa ACC per alat).
+
+4. REKOMENDASI DARI RESOURCES.md: `KIT_UPDATE.md` langkah 10
+   Kebutuhan tiap proyek berbeda. Baca SELURUH `RESOURCES.md` di kit acuan dan pilih yang benar-benar membantu
+   proyek ini (skill, plugin, MCP, pustaka, layanan, referensi).
+
+5. AUDIT KEPATUHAN PLAYBOOK: `KIT_UPDATE.md` langkah 9
+   Daftar celah berbukti terhadap playbook.
+
+6. LAPORAN AKHIR (satu pesan, satu daftar konsolidasi)
+   - Ringkasan pembaruan kit: berkas diterapkan / digabung / ditunda, hasil uji mentah, commit.
+   - Yang sudah dipasang otomatis (Essential Stack) dan hasilnya.
+   - Titik ACC yang masih terbuka, dikumpulkan: (a) daftar rekomendasi RESOURCES.md (alat di luar daftar wajib),
+     (b) daftar celah audit yang akan masuk `docs/TASKS.md`, (c) hal lain yang masuk daftar AGENTS.md bagian 11.
+   - Langkah yang belum dilakukan dan alasannya.
+   Tidak ada push tanpa User mengetik "push" (gerbang 36B). Catat semuanya di session log.

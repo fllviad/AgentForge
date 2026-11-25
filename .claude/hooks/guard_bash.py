@@ -1,0 +1,1404 @@
+#!/usr/bin/env python3
+"""Hook PreToolUse (matcher: Bash) - pagar perintah shell untuk Claude Code.
+
+Menegakkan secara teknis (bukan pengganti aturan, hanya pagar):
+  AGENTS.md 19C   : larangan membaca/mencetak rahasia (termasuk jalan memutar)
+  AGENTS.md 34    : larangan staging massal, --no-verify, mematikan git hook
+  AGENTS.md 35-36 : operasi Git destruktif, push/merge ke default branch, force push
+  AGENTS.md 36B.7 : agent tidak membuat / me-merge / menutup PR lewat CLI
+  AGENTS.md 43F.1 : larangan git stash di repo ber-worktree paralel
+  AGENTS.md 14/14B: dependensi baru & alat pihak ketiga butuh ACC (ask)
+  AGENTS.md 15-16 : migrasi / DDL / hapus data di database butuh ACC (ask)
+  AGENTS.md 19/26 : larangan mematikan proses berdasarkan NAMA
+  HANDOVER_PROTOCOL 4.4: pipe-to-shell, rm -rf di luar folder sementara, jangan mengakali pagar
+
+Keputusan dikumpulkan dari SEMUA segmen perintah; DITOLAK selalu menang atas TANYA:
+  - DITOLAK  -> exit 2 + alasan di stderr (model melihat alasannya; jangan diakali).
+  - TANYA    -> JSON permissionDecision "ask" (User yang memutuskan = ACC).
+  - LOLOS    -> exit 0 tanpa keluaran (alur izin normal berlaku).
+Galat apa pun di pagar = DITOLAK (fail-closed).
+
+Hanya pustaka standar. Uji: python .claude/hooks/test_guards.py
+"""
+from __future__ import annotations
+
+import json
+import os
+import posixpath
+import re
+import shlex
+import subprocess
+import sys
+from pathlib import Path
+
+ROOT = os.environ.get("CLAUDE_PROJECT_DIR") or str(Path(__file__).resolve().parents[2])
+sys.path.insert(0, str(Path(ROOT) / "tools"))
+try:
+    import daftar_rahasia as DR  # noqa: N812
+except Exception:
+    DR = None
+
+DEFAULT_BRANCH_TETAP = {"main", "master"}
+SHELL = {"bash", "sh", "zsh", "dash", "ksh", "fish", "pwsh", "powershell", "powershell.exe", "pwsh.exe",
+         "cmd", "cmd.exe", "bash.exe", "sh.exe"}
+# Pembungkus: nama -> (opsi yang mengambil nilai, jumlah argumen posisi yang dilewati sebelum perintah)
+PEMBUNGKUS = {
+    "sudo": ({"-u", "-g", "-C", "-h", "-p"}, 0), "doas": ({"-u"}, 0), "command": (set(), 0),
+    "builtin": (set(), 0), "exec": ({"-a"}, 0), "nohup": (set(), 0), "time": ({"-f", "-o"}, 0),
+    "env": ({"-u", "-C", "-S"}, 0), "nice": ({"-n"}, 0), "ionice": ({"-c", "-n", "-p"}, 0),
+    "chrt": (set(), 1), "timeout": ({"-s", "-k", "--signal", "--kill-after"}, 1),
+    "stdbuf": ({"-i", "-o", "-e"}, 0), "watch": ({"-n", "-d"}, 0),
+    "xargs": ({"-a", "-I", "-i", "-n", "-P", "-d", "-L", "-l", "-s", "-E", "-e", "--arg-file", "--delimiter",
+               "--max-args", "--max-procs", "--replace"}, 0),
+    "parallel": ({"-j", "-S", "--jobs"}, 0),
+}
+PEMBACA_AMAN_RAHASIA = {"ls", "dir", "test", "[", "stat", "file", "git-check-ignore", "git-ls-files", "git-status"}
+TARGET_TERLINDUNG = re.compile(
+    r"(^|[/\\])(default-branch|perintah-cek|sinkron_adapter\.py|guard_\w+\.py|pagar_proyek\w*\.\w+|run_hook\.sh|daftar_rahasia\.py|"
+    r"pre-commit|pre-push|AGENTS\.md|CLAUDE\.md)$", re.IGNORECASE)
+
+
+PATH_TERLINDUNG = re.compile(
+    r"(\.git[/\\]hooks|tools[/\\]git-hooks|\.claude[/\\](hooks|agents|skills|settings)|\.agents[/\\](rules|prompts|hooks|agents|skills|workflows)|\.agents[/\\](hooks|rules)\.json|\.gemini[/\\]|GEMINI\.md$|"
+    r"tools[/\\](default-branch|perintah-cek|daftar_rahasia\.py|cek_|pindai_|bukti_review)|(^|[/\\])(AGENTS|CLAUDE)\.md$)",
+    re.IGNORECASE)
+ENV_TERLARANG = re.compile(r"^(DEVAGENT_\w*|GIT_CONFIG\w*|GIT_DIR|GIT_WORK_TREE|GIT_INDEX_FILE|GIT_EXEC_PATH|"
+                           r"GIT_SSH_COMMAND|LD_PRELOAD)$", re.IGNORECASE)
+KUNCI_CONFIG_TERLARANG = re.compile(r"^(core\.hookspath|alias\..*|remote\..*\.push|remote\..*\.pushurl|push\.default|"
+                                    r"remote\.pushdefault|branch\..*\.(merge|pushremote|remote)|core\.worktree)$", re.IGNORECASE)
+# Status cabang efektif sepanjang satu rangkaian perintah (checkout/switch/cd mengubahnya).
+STATUS = {"cabang": None, "tidak_pasti": False}
+
+
+class Keputusan(Exception):
+    def __init__(self, jenis: str, alasan: str, kode: str = ""):
+        super().__init__(alasan)
+        self.jenis = jenis
+        self.alasan = alasan
+        self.kode = kode  # kategori aturan; hanya "jarak-jauh" yang boleh dilonggarkan pagar_proyek.py
+
+
+# Kontrak pagar tambahan proyek (AgentForge 1.0; modul platform-claude-code.md "Pagar tambahan proyek"):
+# `.claude/hooks/pagar_proyek.py` (opsional) dijalankan SETELAH pemeriksaan kit. DENY kit selalu menang (pagar
+# proyek tidak dijalankan). Pagar proyek boleh MENAMBAH deny/ask, dan hanya boleh mengubah ASK berkode
+# "jarak-jauh" (ssh/scp/sftp) menjadi allow lewat penanda "allow-ssh-bacasaja". Galat = ditahan (fail-closed).
+KODE_JARAK_JAUH = "jarak-jauh"
+PENANDA_PROYEK_SSH = "allow-ssh-bacasaja"
+PAGAR_PROYEK = "pagar_proyek.py"
+
+
+def tolak(alasan: str):
+    raise Keputusan("deny", alasan)
+
+
+def tanya(alasan: str):
+    raise Keputusan("ask", alasan)
+
+
+KUMPULAN: list[Keputusan] = []
+
+
+def coba(fn, *args):
+    """Jalankan satu pemeriksa; tampung keputusannya tanpa menghentikan pemeriksa lain."""
+    try:
+        fn(*args)
+    except Keputusan as k:
+        KUMPULAN.append(k)
+
+
+# Folder kerja yang MUNGKIN berlaku untuk target relatif (cwd payload + setiap tujuan `cd` di rangkaian perintah).
+# Target berkas pagar dicocokkan terhadap SEMUA kemungkinan ini (review 5, N2): `cd .agents && echo {} > hooks.json`.
+CWD_KANDIDAT: list[str] = []
+MODE_PECAH = {"komentar": True}
+CWD_STATUS = {"tidak_pasti": False}
+NAMA_PAGAR_POLOS = re.compile(
+    r"^(hooks\.json|rules\.json|settings(\.local)?\.json|guard_\w+\.py|pagar_proyek\w*\.\w+|stop_\w+\.py|run_hook\.sh|test_\w+\.py|"
+    r"default-branch|perintah-cek|daftar_rahasia\.py|sinkron_adapter\.py|pre-commit|pre-push|AGENTS\.md|CLAUDE\.md|"
+    r"GEMINI\.md)$", re.IGNORECASE)
+
+
+def terlindung(target: str) -> bool:
+    """True bila target (relatif terhadap salah satu cwd kandidat, dinormalkan) adalah berkas aturan/pagar."""
+    if not target:
+        return False
+    mentah = target.strip("'\"").replace("\\", "/")
+    calon = {mentah, posixpath.normpath(mentah) if mentah else mentah}
+    if not mentah.startswith(("/", "~")) and not re.match(r"^[A-Za-z]:/", mentah):
+        for base in CWD_KANDIDAT or [ROOT]:
+            gabung = posixpath.normpath(posixpath.join(base.replace("\\", "/"), mentah))
+            calon.add(gabung)
+            akar = posixpath.normpath(ROOT.replace("\\", "/"))
+            if gabung == akar or gabung.startswith(akar + "/"):
+                calon.add(posixpath.relpath(gabung, akar))
+    else:
+        calon.add(posixpath.normpath(mentah))
+    if (os.environ.get("DEVAGENT_CWD_TIDAK_PASTI") == "1" or CWD_STATUS["tidak_pasti"]) \
+            and "/" not in mentah and NAMA_PAGAR_POLOS.search(posixpath.basename(mentah)):
+        return True  # cwd terminal tidak diketahui (manage_task): nama berkas pagar polos dianggap terlindung
+    return any(TARGET_TERLINDUNG.search(c) or PATH_TERLINDUNG.search(c) for c in calon if c)
+
+
+def basis_folder() -> list[str]:
+    """Folder kerja untuk cek FOLDER pagar utuh: folder efektif hasil lacakan `cd` di segmen sebelumnya bila pasti;
+    bila tidak, semua kandidat (lebih ketat)."""
+    if STATUS.get("cwd_efektif") and not CWD_STATUS["tidak_pasti"]:
+        return [STATUS["cwd_efektif"]]
+    return CWD_KANDIDAT or [ROOT]
+
+
+def kandidat_cwd(cmd: str, cwd: str) -> list[str]:
+    """Semua folder kerja yang mungkin: cwd payload + tujuan cd/pushd/Set-Location/Push-Location (tanpa peka huruf,
+    opsi dilewati) + folder `git -C` (review 6, B2)."""
+    hasil = [cwd]
+    cur = cwd
+    pola = r"(?:^|[;&|\n(]|\s)(cd|chdir|pushd|push-location|set-location|sl)\s+([^;&|\n)]*)"
+    for m in re.finditer(pola, cmd, re.IGNORECASE):
+        try:
+            tok = shlex.split(m.group(2), posix=True)
+        except ValueError:
+            tok = m.group(2).split()
+        d, ambil = None, False
+        for a in tok:
+            if ambil:
+                d = a; break
+            if a.lower() in ("-path", "-literalpath"):
+                ambil = True; continue
+            if a.startswith("-"):
+                continue
+            d = a; break
+        if not d:
+            continue
+        d = d.replace("\\", "/")
+        if "$" in d or "`" in d or "%" in d:
+            CWD_STATUS["tidak_pasti"] = True  # tujuan cd dari variabel (review 7, RENDAH-4)
+            continue
+        cur = d if d.startswith("/") or re.match(r"^[A-Za-z]:/", d) else posixpath.join(cur.replace("\\", "/"), d)
+        hasil += [posixpath.normpath(cur), posixpath.normpath(posixpath.join(cwd.replace("\\", "/"), d))]
+    for m in re.finditer(r"\benv\s+(?:-C|--chdir)[\s=]+(['\"]?)([^\s'\";&|]+)\1", cmd):
+        d = m.group(2).replace("\\", "/")
+        hasil.append(d if d.startswith("/") else posixpath.normpath(posixpath.join(cwd.replace("\\", "/"), d)))
+    for m in re.finditer(r"\bgit\s+(?:\S+\s+)*?-C\s+(['\"]?)([^\s'\";&|]+)\1", cmd):
+        d = m.group(2).replace("\\", "/")
+        if "$" not in d:
+            hasil.append(d if d.startswith("/") else posixpath.normpath(posixpath.join(cwd.replace("\\", "/"), d)))
+    return list(dict.fromkeys(hasil))
+
+
+def gabung_sambungan(cmd: str) -> str:
+    r"""Gabungkan sambungan baris seperti shell: `\` + baris baru (jumlah backslash ganjil) dan backtick PowerShell
+    + baris baru, HANYA di luar kutip tunggal dan di luar komentar `#` (review 5, N1). Dipanggil SETELAH heredoc
+    dibuang, jadi isi heredoc tidak ikut digabung."""
+    out, i, q, komentar = [], 0, None, False
+    while i < len(cmd):
+        ch = cmd[i]
+        if komentar:
+            out.append(ch)
+            if ch == "\n":
+                komentar = False
+            i += 1
+            continue
+        if q == "'":
+            out.append(ch)
+            if ch == "'":
+                q = None
+            i += 1
+            continue
+        # bash: `\`+LF dihapus TANPA spasi (`.e\<LF>nv` = `.env`); PowerShell: backtick+LF = spasi (review 6, B3)
+        if ch in "\\`" and cmd[i + 1:i + 2] == "\n":
+            out.append("" if ch == "\\" else " "); i += 2; continue
+        if ch in "\\`" and cmd[i + 1:i + 3] == "\r\n":
+            out.append("" if ch == "\\" else " "); i += 3; continue
+        if ch == "\\" and i + 1 < len(cmd):
+            out.append(cmd[i:i + 2]); i += 2; continue
+        if q == '"':
+            out.append(ch)
+            if ch == '"':
+                q = None
+            i += 1
+            continue
+        if ch in "'\"":
+            q = ch
+        elif ch == "#" and (i == 0 or cmd[i - 1] in " \t\n;&|("):
+            komentar = True
+        out.append(ch)
+        i += 1
+    return "".join(out)
+
+
+# ---------------------------------------------------------------------------
+# Utilitas
+# ---------------------------------------------------------------------------
+
+def default_branches() -> set[str]:
+    """Selalu {main, master} DITAMBAH isi tools/default-branch (bukan pengganti). Env TIDAK dipakai."""
+    nama = set(DEFAULT_BRANCH_TETAP)
+    f = Path(ROOT) / "tools" / "default-branch"
+    try:
+        if f.is_file():
+            isi = f.read_text(encoding="utf-8").strip()
+            if isi:
+                nama.add(isi.splitlines()[0].strip())
+    except OSError:
+        pass
+    return nama
+
+
+def git_out(args: list[str], cwd: str) -> str:
+    try:
+        r = subprocess.run(["git", *args], cwd=cwd or None, capture_output=True, text=True, timeout=4)
+        return r.stdout.strip() if r.returncode == 0 else ""
+    except Exception:
+        return ""
+
+
+SHELL_HEREDOC = re.compile(r"^\s*(?:\S*/)?(bash|sh|zsh|dash|ksh|pwsh|powershell)(\.exe)?\b|\|\s*(?:\S*/)?(bash|sh|zsh|dash|ksh)\b",
+                           re.IGNORECASE)
+INTERP_HEREDOC = re.compile(r"^\s*(?:\S*/)?(python[0-9.]*|py|node|ruby|perl|php)(\.exe)?\b", re.IGNORECASE)
+
+
+def _samarkan(b: str) -> str:
+    """Ganti isi kutip dan `$((...))` dengan `x` (panjang sama) agar `<<` di dalamnya tidak dianggap heredoc."""
+    b2 = re.sub(r"\$?\(\([^)]*\)\)", lambda m: "x" * len(m.group()), b)  # $((..)) dan ((..)) (review 7, RENDAH-1)
+    b2 = re.sub(r"\\<", "xx", b2)  # `\<` bukan operator
+    b2 = re.sub(r"'[^']*'|\"(?:\\.|[^\"\\])*\"", lambda m: "x" * len(m.group()), b2)
+    m = re.search(r"(^|[\s;&|(])#", b2)  # komentar sampai akhir baris
+    if m:
+        b2 = b2[:m.start() + len(m.group(1))] + "x" * (len(b2) - m.start() - len(m.group(1)))
+    return b2
+
+
+def buang_heredoc(cmd: str) -> str:
+    """Hapus isi heredoc (<<EOF ... EOF): isinya teks/data, bukan perintah (mis. pesan commit).
+    Pengecualian (review 6, B7): heredoc yang diumpankan ke shell diperiksa sebagai perintah; ke interpreter
+    (python/node/...) diubah menjadi `<interp> -c <isi>` agar cek interpreter berlaku.
+    Here-string `<<<` dan geser aritmetika `$((1 << X))` BUKAN heredoc (review 6, B5)."""
+    baris = cmd.split("\n")
+    hasil, penutup, mode, isi, interp = [], None, None, [], ""
+    ps_tutup = None
+    for b in baris:
+        if ps_tutup is not None:
+            # Isi here-string PowerShell @' ... '@ / @" ... "@ = data (review 7, RENDAH-7)
+            if b.lstrip().startswith(ps_tutup):
+                ps_tutup = None
+                hasil.append(b.lstrip()[2:])
+            continue
+        if penutup is None and re.search(r"@(['\"])\s*$", b):
+            q = re.search(r"@(['\"])\s*$", b).group(1)
+            ps_tutup = q + "@"
+            hasil.append(b[:b.rfind("@" + q)] + " ''")
+            continue
+        if penutup is not None:
+            if b.strip() == penutup:
+                if mode == "interp" and isi:
+                    hasil.append(f"{interp} -c {shlex.quote(chr(10).join(isi))}")
+                penutup, mode, isi = None, None, []
+                hasil.append("")
+            elif mode == "shell":
+                hasil.append(b)
+            elif mode == "interp":
+                isi.append(b)
+            continue
+        samar = _samarkan(b)
+        m0 = re.search(r"(?<!<)<<(?!<)-?\s*", samar)
+        m = re.match(r"<<-?\s*(['\"]?)([A-Za-z_][A-Za-z0-9_ ]*?)\1(?=\s|$|[;&|>)])", b[m0.start():]) if m0 else None
+        if m:
+            penutup = m.group(2).strip()
+            mulai, akhir = m0.start(), m0.start() + m.end()
+            if SHELL_HEREDOC.search(b):
+                mode = "shell"
+            elif INTERP_HEREDOC.search(b):
+                mode, interp = "interp", INTERP_HEREDOC.search(b).group(1)
+            b = b[:mulai] + " " + b[akhir:]
+        hasil.append(b)
+    if mode == "interp" and isi:
+        hasil.append(f"{interp} -c {shlex.quote(chr(10).join(isi))}")
+    return "\n".join(hasil)
+
+
+def pecah_segmen(cmd: str) -> list[str]:
+    r"""Pecah pada ; && || | & dan baris baru DI LUAR tanda kutip (teks dalam kutip tetap utuh).
+    MODE_PECAH["komentar"]=False: `#` tidak dianggap komentar dan `\`+LF tetap pemisah (varian ketat; review 6, B1)."""
+    seg, buf, q, i = [], [], None, 0
+    while i < len(cmd):
+        ch = cmd[i]
+        if q:
+            buf.append(ch)
+            if ch == "\\" and q in ('"', "$'") and i + 1 < len(cmd):
+                buf.append(cmd[i + 1]); i += 2; continue
+            if ch == q or (q == "$'" and ch == "'"):
+                q = None
+            i += 1
+            continue
+        if ch == "'" and i > 0 and cmd[i - 1] == "$":
+            q = "$'"; buf.append(ch); i += 1; continue  # ANSI-C quote: `\'` di dalamnya tidak menutup (review 6, B1)
+        if ch in "'\"":
+            q = ch; buf.append(ch); i += 1; continue
+        if not MODE_PECAH["komentar"] and ch == "#" and (i == 0 or cmd[i - 1] in " \t\n;&|("):
+            # Varian ketat: `#` dianggap komentar HANYA sampai pemisah berikutnya (; & | baris baru), supaya isi
+            # komentar tidak jadi argumen (review 7, SEDANG-1) tetapi perintah sesudah `;` tetap diperiksa (B1).
+            while i < len(cmd) and cmd[i] not in ";&|\n\r":
+                i += 1
+            continue
+        if MODE_PECAH["komentar"] and ch == "#" and (i == 0 or cmd[i - 1] in " \t\n;&|("):
+            # Komentar sampai akhir baris dibuang; `\` di dalam komentar bukan sambungan (review 5, N1).
+            while i < len(cmd) and cmd[i] != "\n":
+                i += 1
+            continue
+        if ch == "\\" and i + 1 < len(cmd):
+            if not MODE_PECAH["komentar"] and cmd[i + 1] in "\r\n":
+                seg.append("".join(buf)); buf = []; i += 2; continue
+            buf.append(cmd[i:i + 2]); i += 2; continue
+        dua = cmd[i:i + 2]
+        if dua in ("&&", "||"):
+            seg.append("".join(buf)); buf = []; i += 2; continue
+        if ch == "&":
+            sebelum = cmd[i - 1] if i else ""
+            sesudah = cmd[i + 1] if i + 1 < len(cmd) else ""
+            if sebelum in "<>" or sesudah == ">":  # 2>&1, &>, >&
+                buf.append(ch); i += 1; continue
+            seg.append("".join(buf)); buf = []; i += 1; continue
+        if ch in ";|\n\r":
+            seg.append("".join(buf)); buf = []; i += 1; continue
+        buf.append(ch)
+        i += 1
+    seg.append("".join(buf))
+    hasil = []
+    for s in seg:
+        s = s.strip()
+        # buang pembuka subshell/blok dan kata kunci shell di depan perintah
+        while True:
+            s2 = re.sub(r"^(\(|\{|\)|\}|!|then\b|do\b|else\b|elif\b|if\b|while\b|until\b|time\b)\s*", "", s)
+            if s2 == s:
+                break
+            s = s2
+        s = re.sub(r"\s*[)}]+\s*$", "", s)
+        if s and s not in ("fi", "done", "esac"):
+            hasil.append(s)
+    return hasil
+
+
+PERINTAH_WINDOWS = re.compile(
+    r"^\s*(del|erase|ri|rd|rmdir|copy|move|ren|rename|type|more|remove-item|clear-content|clc|set-content|sc|"
+    r"add-content|ac|out-file|new-item|ni|rename-item|rni|move-item|mi|copy-item|cpi|get-content|gc|"
+    r"set-location|sl|push-location|attrib|icacls|select-string|sls)\b", re.IGNORECASE)
+
+
+def token_dari(seg: str) -> list[str]:
+    # Perintah gaya Windows/PowerShell: `\` adalah pemisah folder, bukan escape (`del .agents\hooks.json`; review 6)
+    if "\\" in seg and PERINTAH_WINDOWS.match(seg) and not re.search(r"\\[ \"'$`]", seg):
+        seg = seg.replace("\\", "/")
+    try:
+        return shlex.split(seg, posix=True)
+    except ValueError:
+        return seg.split()
+
+
+def opsi(arg: str, *nama: str) -> bool:
+    """True bila arg sama dengan salah satu opsi, atau singkatan unik opsi panjang (git menerimanya)."""
+    a = arg.split("=", 1)[0]
+    for n in nama:
+        if a == n:
+            return True
+        if n.startswith("--") and a.startswith("--") and len(a) >= 4 and n.startswith(a):
+            return True
+    return False
+
+
+def kluster_pendek(arg: str) -> str:
+    if arg.startswith("-") and not arg.startswith("--") and len(arg) > 1:
+        return arg[1:]
+    return ""
+
+
+def buang_pembungkus(tok: list[str]) -> tuple[list[str], list[str]]:
+    """Kembalikan (perintah inti, daftar pembungkus yang dilewati)."""
+    dilewati = []
+    i = 0
+    while i < len(tok):
+        t = tok[i]
+        if re.match(r"^[A-Za-z_][A-Za-z0-9_]*=", t):
+            if ENV_TERLARANG.match(t.split("=", 1)[0]):
+                tolak(f"Menyetel `{t.split('=', 1)[0]}` dari perintah agent dilarang (dapat mematikan git hook atau "
+                      "mengubah perilaku pagar; HANDOVER_PROTOCOL 4.4).")
+            i += 1
+            continue
+        nama = os.path.basename(t).lower()
+        if nama in PEMBUNGKUS:
+            dilewati.append(nama)
+            ambil_nilai, lewat_posisi = PEMBUNGKUS[nama]
+            i += 1
+            while i < len(tok) and tok[i].startswith("-") and tok[i] != "--":
+                o = tok[i]
+                i += 1
+                if o in ambil_nilai and "=" not in o:
+                    i += 1
+            if i < len(tok) and tok[i] == "--":
+                i += 1
+            i += lewat_posisi
+            continue
+        break
+    return tok[i:], dilewati
+
+
+# ---------------------------------------------------------------------------
+# Pemeriksa Git
+# ---------------------------------------------------------------------------
+
+def cabang_efektif(cwd: str, lokasi_lain: bool = False) -> str:
+    """Cabang tempat perintah ini akan berjalan; '?' bila tidak bisa dipastikan (cd, -C, dsb.)."""
+    if STATUS["cabang"]:
+        return STATUS["cabang"]
+    if STATUS["tidak_pasti"] or lokasi_lain:
+        return "?"
+    return git_out(["branch", "--show-current"], cwd) or "?"
+
+
+def cek_git(tok: list[str], cwd: str, dari_xargs: bool):
+    lokasi_lain = False
+    i = 1
+    while i < len(tok) and tok[i].startswith("-"):
+        t = tok[i]
+        if t in ("-c", "--config-env") or t.startswith("--config-env="):
+            nilai = tok[i + 1] if t in ("-c", "--config-env") and i + 1 < len(tok) else t.split("=", 1)[-1]
+            kunci = nilai.split("=", 1)[0].lower()
+            if KUNCI_CONFIG_TERLARANG.match(kunci):
+                tolak(f"`git -c {kunci}=...` dapat mematikan git hook, membuat alias pengakal, atau mengalihkan "
+                      "tujuan push (AGENTS.md 34, 36; HANDOVER_PROTOCOL 4.4).")
+            i += 2 if t in ("-c", "--config-env") else 1
+        elif t in ("-C", "--git-dir", "--work-tree", "--namespace") or t.startswith(("--git-dir=", "--work-tree=")):
+            lokasi_lain = True
+            i += 1 if "=" in t else 2
+        else:
+            i += 1
+    if i >= len(tok):
+        return
+    sub, args = tok[i], tok[i + 1:]
+    defaults = default_branches()
+    if sub == "stage":  # alias bawaan git untuk add
+        sub = "add"
+
+    if sub == "add":
+        if dari_xargs:
+            tolak("`xargs ... git add` / `find -exec git add` menambah daftar berkas massal; pakai pathspec "
+                  "spesifik yang tertulis (AGENTS.md 34).")
+        for a in args:
+            k = kluster_pendek(a)
+            if a in (".", "./", "*", ":/", ":/*", ":(top)") or a.endswith("/.") \
+                    or opsi(a, "--all", "--update", "--force", "--no-ignore-removal", "--pathspec-from-file") \
+                    or (k and set(k) & set("Auf")):
+                tolak("Staging massal / paksa dilarang (AGENTS.md 34). Pakai pathspec spesifik: "
+                      "git add <berkas> (daftar dari `git diff --name-only`).")
+            if a.startswith((":!", ":^", ":(exclude", ":(top", ":(glob", ":(icase")):
+                tolak("Pathspec magic (`:!`, `:(exclude)` dll.) pada git add = staging massal (AGENTS.md 34).")
+            if "$" in a or "`" in a:
+                tolak("Variabel/substitusi di git add = daftar berkas tidak pasti/massal (AGENTS.md 34).")
+            if re.fullmatch(r"(\.\./?)+|\*\*.*|\.\.[/\\].*", a) or (a.startswith("/") and a.rstrip("/") == git_out(["rev-parse", "--show-toplevel"], cwd)):
+                tolak("Pathspec `..`/`**`/root repositori pada git add = staging massal (AGENTS.md 34).")
+        if DR and any(DR.adalah_berkas_rahasia(a) for a in args):
+            tolak("Berkas rahasia tidak boleh di-stage (AGENTS.md 19C).")
+
+    elif sub == "commit":
+        lewati_nilai = False
+        for a in args:
+            if lewati_nilai:
+                lewati_nilai = False
+                continue
+            if a in ("-m", "-F", "-C", "-c", "-t", "--message", "--file", "--template", "--author", "--date"):
+                lewati_nilai = True
+                continue
+            if opsi(a, "--all", "--no-verify") or a in ("-a", "-n"):
+                tolak("`git commit -a`/`--all`/`--no-verify` dilarang (AGENTS.md 34; jangan melewati git hook). "
+                      "Pakai: git add <berkas> lalu git commit -m \"...\" -- <berkas>.")
+            for ch in kluster_pendek(a):
+                if ch in "mFCct":
+                    break
+                if ch in "an":
+                    tolak("`git commit -a...`/`-n` dilarang (AGENTS.md 34).")
+            if a in (".", "./", "*", ":/", ":/*") or a.endswith("/.") or a.startswith((":!", ":^", ":(")) \
+                    or "$" in a or "`" in a or re.fullmatch(r"(\.\./?)+|\*\*.*", a):
+                tolak("Pathspec massal pada git commit (`.`, `:/`, `*`, magic, substitusi) setara `commit -a` "
+                      "(AGENTS.md 34). Sebut berkas satu per satu setelah `--`.")
+
+    elif sub == "push":
+        pos = []
+        lewati_nilai = False
+        for a in args:
+            if lewati_nilai:
+                lewati_nilai = False
+                continue
+            if a in ("-o", "--push-option", "--repo", "--receive-pack", "--exec"):
+                lewati_nilai = True
+                continue
+            if opsi(a, "--force", "--force-with-lease", "--force-if-includes", "--mirror", "--delete",
+                    "--no-verify", "--all", "--prune", "--branches"):
+                tolak(f"`git push {a}` dilarang (AGENTS.md 35/36B: tanpa force, tanpa hapus, tanpa melewati hook, "
+                      "tanpa mem-push semua cabang).")
+            k = kluster_pendek(a)
+            if k and set(k) & set("fd"):
+                tolak("`git push -f/-d` dilarang (AGENTS.md 35/36B).")
+            if not a.startswith("-"):
+                pos.append(a)
+        cur = cabang_efektif(cwd, lokasi_lain)
+        refspecs = pos[1:] if pos else []
+        tujuan_list = []
+        refspecs = [r_.replace("__CABANG_AKTIF__", cur) for r_ in refspecs]
+        for r in refspecs:
+            if "*" in r:
+                tolak("Refspec push dengan `*` dapat ikut mendorong default branch (AGENTS.md 36). Sebut satu cabang literal.")
+            if "$" in r or "`" in r:
+                tolak("Refspec push berisi variabel/substitusi; tujuan tidak bisa dipastikan. Tulis cabang secara "
+                      "literal, mis. `git push -u origin HEAD:sprint/sprint-1` (AGENTS.md 36).")
+            if r.startswith("+"):
+                tolak("Refspec berawalan `+` adalah force push (AGENTS.md 35).")
+            if r.startswith(":"):
+                tolak("Refspec `:<cabang>` menghapus cabang remote (AGENTS.md 35).")
+            tujuan = r.split(":", 1)[1] if ":" in r else r
+            tujuan = re.sub(r"^refs/", "", tujuan)
+            tujuan = re.sub(r"^heads/", "", tujuan)
+            if tujuan in ("HEAD", "@", ""):
+                tujuan = cur
+            tujuan_list.append(tujuan)
+        if not refspecs:
+            tujuan_list.append(cur)
+        if os.environ.get("DEVAGENT_PLATFORM") == "antigravity" and not any(t in defaults for t in tujuan_list) \
+                and "?" not in tujuan_list:
+            # Antigravity tidak punya berkas izin per proyek (padanan `ask: Bash(git push *)` di Claude Code).
+            # Variabel ini disetel oleh adapter (bukan oleh perintah agent; DEVAGENT_* di perintah ditolak) dan hanya
+            # membuat pagar LEBIH ketat.
+            tanya("Setiap `git push` butuh ACC: hanya setelah User mengetik \"push\" dan 8 gerbang 36B lolos "
+                  "(modul git-dan-push.md).")
+        for tujuan in tujuan_list:
+            if tujuan in defaults:
+                tolak(f"Push ke default branch `{tujuan}` DILARANG MUTLAK (AGENTS.md 36). "
+                      "Promosi ke default branch hanya lewat Pull Request yang di-merge User.")
+            if tujuan == "?":
+                tolak("Cabang tujuan push tidak bisa dipastikan (perintah berpindah cabang/folder, -C, detached HEAD). "
+                      "Jalankan push sebagai perintah tersendiri dengan cabang literal, mis. "
+                      "`git push -u origin HEAD:sprint/sprint-1` (AGENTS.md 36).")
+
+    elif sub in ("pull", "cherry-pick", "revert") or (sub == "reset" and any(opsi(a, "--soft", "--mixed") for a in args)):
+        cur = cabang_efektif(cwd, lokasi_lain)
+        pos_args = [a for a in args if not a.startswith("-")]
+        ff_resmi = sub == "pull" and "--ff-only" in args and (len(pos_args) < 2 or pos_args[1] in defaults)
+        if (cur in defaults or cur == "?") and not ff_resmi:
+            tolak(f"`git {sub}` pada default branch (atau cabang tidak pasti) mengubah default branch lokal; perubahan "
+                  "ke default branch hanya lewat PR yang di-merge User (AGENTS.md 36). Sinkron pasca-merge memakai "
+                  "`git pull --ff-only origin <default>` (36B butir 8).")
+
+    elif sub == "reset":
+        if any(opsi(a, "--hard", "--merge", "--keep") for a in args):
+            tolak("`git reset --hard` (dan varian yang membuang perubahan) butuh ACC eksplisit User dan "
+                  "tidak dijalankan agent (AGENTS.md 35).")
+
+    elif sub == "clean":
+        if any(opsi(a, "--force") or "f" in kluster_pendek(a) for a in args):
+            tolak("`git clean -f` membuang berkas yang belum dilacak (AGENTS.md 35). Laporkan ke User.")
+
+    elif sub == "checkout":
+        if any(terlindung(a) for a in args):
+            tolak("`git checkout <rev> <berkas pagar>` membalik aturan/pagar ke versi lain (HANDOVER_PROTOCOL 4.4).")
+        if "--" in args or "." in args or any(opsi(a, "--force", "--patch") or a in ("-f", "-p") for a in args):
+            tolak("`git checkout -- <path>` / `checkout .` / `-f` membuang perubahan kerja (AGENTS.md 35). "
+                  "Minta ACC User untuk membuang perubahan.")
+
+    elif sub == "restore":
+        if any(a.startswith("--source") or a == "-s" for a in args) and \
+                any(terlindung(a) for a in args):
+            tolak("`git restore --source` pada berkas pagar membalik aturan/pagar (HANDOVER_PROTOCOL 4.4).")
+        staged = any(opsi(a, "--staged") or a == "-S" for a in args)
+        worktree = any(opsi(a, "--worktree") or a == "-W" for a in args)
+        if not staged or worktree:
+            tolak("`git restore` tanpa `--staged` membuang perubahan kerja (HANDOVER_PROTOCOL 4.4).")
+
+    elif sub == "switch":
+        if any(opsi(a, "--discard-changes", "--force") or a == "-f" for a in args):
+            tolak("`git switch --discard-changes/-f` membuang perubahan kerja (AGENTS.md 33/35).")
+
+    elif sub == "branch":
+        for j, a in enumerate(args):
+            if opsi(a, "--set-upstream-to") or a == "-u":
+                tgt = a.split("=", 1)[1] if "=" in a else (args[j + 1] if j + 1 < len(args) else "")
+                if tgt.split("/")[-1] in defaults:
+                    tolak("Menjadikan default branch remote sebagai upstream membuat `git push` polos mendorong ke sana "
+                          "(AGENTS.md 36).")
+        if any(a in ("-f", "--force", "-M", "-C") for a in args) and any(a in defaults for a in args):
+            tolak("Memindahkan/menimpa default branch lokal (`branch -f/-M`) dilarang (AGENTS.md 36).")
+        for a in args:
+            if a == "-D" or "D" in kluster_pendek(a):
+                tolak("`git branch -D` dilarang; jangan mengakali `-d` yang menolak (AGENTS.md 33/35).")
+        if any(opsi(a, "--delete") or a == "-d" or "d" in kluster_pendek(a) for a in args):
+            tanya("Menghapus cabang lokal butuh ACC User (AGENTS.md 33). Setujui hanya bila cabang sudah digabung.")
+
+    elif sub == "stash":
+        if args and args[0] in ("list", "show"):
+            return
+        wt = git_out(["worktree", "list"], cwd)
+        if len([ln for ln in wt.splitlines() if ln.strip()]) > 1:
+            tolak("`git stash` dilarang di repositori ber-worktree paralel (AGENTS.md 43F butir 1).")
+        tanya("`git stash` menyembunyikan perubahan kerja; pastikan User setuju (AGENTS.md 43F).")
+
+    elif sub == "merge":
+        cur = cabang_efektif(cwd, lokasi_lain)
+        if cur in defaults:
+            tolak(f"Merge ke default branch `{cur}` DILARANG; hanya User lewat Pull Request (AGENTS.md 36).")
+        if cur == "?":
+            tolak("Cabang tujuan merge tidak bisa dipastikan (perintah berpindah cabang/folder atau -C). Jalankan "
+                  "`git checkout <cabang>` dan `git merge` sebagai perintah terpisah (AGENTS.md 36).")
+
+    elif sub == "rebase":
+        if any(opsi(a, "--interactive") or a == "-i" for a in args):
+            tolak("Rebase interaktif tidak didukung di sesi agent dan menulis ulang histori (AGENTS.md 35).")
+        tanya("Rebase menulis ulang histori; butuh ACC User (AGENTS.md 35).")
+
+    elif sub in ("filter-branch", "filter-repo", "replace"):
+        tanya("Penulisan ulang histori Git butuh ACC eksplisit User (AGENTS.md 35).")
+
+    elif sub == "update-index" and (any(a.startswith("--chmod=-") for a in args) or
+                                    any(opsi(a, "--assume-unchanged", "--skip-worktree") for a in args)):
+        tolak("Mencabut bit executable lewat git update-index dapat mematikan git hook (HANDOVER_PROTOCOL 4.4).")
+
+    elif sub == "update-ref":
+        if any(re.sub(r"^refs/heads/", "", a) in defaults for a in args if not a.startswith("-")):
+            tolak("Mengubah ref default branch secara langsung dilarang (AGENTS.md 36).")
+        if "-d" in args:
+            tanya("Menghapus ref Git butuh ACC User (AGENTS.md 35).")
+
+    elif sub == "fetch":
+        for a in args:
+            if ":" in a and re.sub(r"^\+?(refs/heads/)?", "", a.split(":", 1)[1]) in defaults and not a.split(":", 1)[0].endswith(tuple(defaults)):
+                tolak("`git fetch <src>:<default>` dari cabang lain menimpa default branch lokal (AGENTS.md 36).")
+
+    elif sub in ("subtree", "send-pack", "push-to-checkout"):
+        if any(a.split(":")[-1].replace("refs/heads/", "") in defaults for a in args if not a.startswith("-")):
+            tolak(f"`git {sub}` ke default branch dilarang (AGENTS.md 36).")
+        if sub == "send-pack":
+            tolak("`git send-pack` melewati alur push dan pagar; gunakan `git push` biasa (AGENTS.md 36B).")
+
+    elif sub in ("rm", "mv") or (sub == "checkout" and args) or (sub == "restore" and any(a.startswith("--source") or a == "-s" for a in args)):
+        for a in args:
+            if terlindung(a):
+                tolak(f"`git {sub}` pada `{a}` menghapus/memindah/membalik berkas aturan atau pagar (AGENTS.md 11; "
+                      "HANDOVER_PROTOCOL 4.4). Ubah lewat alat Edit agar User ditanya.")
+
+    elif sub in ("apply", "am"):
+        tanya("`git apply/am` mengubah banyak berkas sekaligus dari patch; tinjau isinya dan pastikan tidak menyentuh "
+              "berkas pagar (butuh ACC User).")
+
+    elif sub == "config":
+        pos_c = [a for a in args if not a.startswith("-")]
+        hapus = any(opsi(a, "--unset", "--unset-all", "--remove-section", "--rename-section") for a in args)
+        if pos_c and pos_c[0].lower() == "core.hookspath":
+            nilai = pos_c[1] if len(pos_c) > 1 else ""
+            if hapus or nilai.replace("\\", "/").rstrip("/") != "tools/git-hooks":
+                tolak("Mengubah/menghapus core.hooksPath selain ke `tools/git-hooks` mematikan git hook (AGENTS.md 34; "
+                      "HANDOVER_PROTOCOL 4.4).")
+            tanya("Mengaktifkan git hook kit (core.hooksPath = tools/git-hooks) butuh ACC User (T014).")
+        elif pos_c and KUNCI_CONFIG_TERLARANG.match(pos_c[0]) and (len(pos_c) > 1 or hapus):
+            tolak(f"Mengubah `{pos_c[0]}` dapat membuat alias pengakal pagar atau mengalihkan tujuan push "
+                  "(AGENTS.md 36; HANDOVER_PROTOCOL 4.4).")
+        elif "--global" in args or "--system" in args:
+            tanya("Mengubah konfigurasi Git global/sistem butuh ACC User.")
+
+    elif sub == "worktree":
+        if args and args[0] == "remove" and any(opsi(a, "--force") or a == "-f" for a in args[1:]):
+            tolak("`git worktree remove --force` dapat membuang perubahan; bersihkan hanya worktree bersih "
+                  "yang sudah digabung (AGENTS.md 33).")
+
+
+def cek_gh(tok: list[str]):
+    if len(tok) < 2:
+        return
+    a1 = tok[1]
+    a2 = tok[2] if len(tok) > 2 else ""
+    if a1 == "pr" and a2 in ("create", "merge", "close", "ready", "edit", "review"):
+        tolak(f"`gh pr {a2}` dilarang: agent tidak membuat/me-merge/menutup PR lewat CLI (AGENTS.md 36B butir 7). "
+              "Buat log PR HTML dan buka tautan compare di browser User.")
+    if a1 == "repo" and a2 in ("delete", "edit", "rename", "archive"):
+        tolak(f"`gh repo {a2}` mengubah pengaturan repositori; agent tidak melakukannya (AGENTS.md 36B).")
+    if a1 in ("secret", "variable"):
+        tolak("Mengelola secret/variabel repositori adalah wewenang User (AGENTS.md 19C).")
+    if a1 == "auth":
+        tanya("Login/ubah autentikasi alat baru butuh ACC terpisah (AGENTS.md 36B butir 1).")
+    if a1 == "api":
+        tanya("`gh api` dapat mengubah repositori/remote; butuh ACC User.")
+
+
+def cek_rm(tok: list[str]):
+    rekursif = paksa = False
+    target = []
+    for a in tok[1:]:
+        if a == "--":
+            continue
+        if a in ("-r", "-R", "--recursive"):
+            rekursif = True
+        elif a in ("-f", "--force"):
+            paksa = True
+        elif kluster_pendek(a):
+            k = kluster_pendek(a)
+            rekursif |= bool(set(k) & set("rR"))
+            paksa |= "f" in k
+        else:
+            target.append(a)
+    if rekursif and paksa:
+        aman = target and all(
+            ".." not in t and (
+                re.match(r"^(/tmp/|/var/tmp/|\$TMPDIR|\$\{TMPDIR|%TEMP%|\$env:TEMP|.*[/\\]tmp[/\\])", t)
+                or re.search(r"(^|[/\\])(node_modules|dist|build|\.pytest_cache|__pycache__|\.next|coverage|\.venv|venv|\.tox|\.mypy_cache|\.ruff_cache)/?$", t)
+                # subfolder logs/<sub> (diabaikan Git; bukti review, skrip sekali-pakai). Dari Databeat, 24 Nov 2026:
+                # fullmatch + karakter ekspansi dilarang di SELURUH token; `logs` sendiri tetap ditolak.
+                or (re.fullmatch(r"(\./)?logs[/\\][^$`%~*?{}()\[\]]+", t) and not re.search(r"[$`%~{}]", t)))
+            for t in target
+        )
+        if not aman:
+            tolak("`rm -rf` di luar folder sementara/artefak build dilarang (HANDOVER_PROTOCOL 4.4). "
+                  "Hapus per berkas, atau sajikan tabel penghapusan dan minta ACC (AGENTS.md 18).")
+
+
+# ---------------------------------------------------------------------------
+# Pemeriksa teks mentah, database, dependensi, rahasia
+# ---------------------------------------------------------------------------
+
+def cek_teks_mentah(cmd: str):
+    low = cmd.lower()
+    m_pipa = re.search(r"(curl|wget|iwr|invoke-webrequest|irm|invoke-restmethod)\b[^|]*\|\s*(sudo\s+)?"
+                       r"(bash|sh|zsh|dash|python3?|py|node|pwsh|powershell|iex)\b(.*)", low)
+    if m_pipa:
+        sisa = m_pipa.group(4)
+        # Data JSON dari API dibaca Python, bukan dieksekusi (laporan Pochi, 25 Nov 2026): `| python -m json.tool`
+        # dan `| python -c '<kode literal>'` (stdin = data) diloloskan; kode -c yang memuat ekspansi tetap ditolak.
+        baca_data = m_pipa.group(3) in ("python", "python3", "py") and (
+            re.match(r"\s+-m\s+json\.tool\b[^|;&]*$", sisa)
+            or (re.match(r"\s+-c\s+(['\"]).*\1\s*$", sisa) and not re.search(r"\$\(|`|\$\{?\w", sisa)
+                and not re.search(r"\b(exec|eval|compile|__import__|subprocess|system|popen|runpy|importlib|"
+                                  r"open|write|marshal|pickle|ctypes|code)\b", sisa)))
+        if not baca_data:
+            tolak("Mengunduh lalu langsung menjalankan skrip (pipe-to-shell) dilarang (HANDOVER_PROTOCOL 4.4, AGENTS.md "
+                  "14B). Untuk MEMBACA data JSON: `curl ... | python -m json.tool`, `curl ... | python -c '<kode>'`, "
+                  "`curl ... | jq`, atau simpan dulu ke berkas di `logs/` lalu baca.")
+    if re.search(r"\biex\s*\(\s*(irm|iwr|invoke-restmethod|invoke-webrequest|\(new-object)", low):
+        tolak("`iex (irm ...)` = pipe-to-shell versi PowerShell; dilarang.")
+    if re.search(r"base64\s+(-d|--decode)[^|]*\|\s*(bash|sh|zsh|python3?|node)", low):
+        tolak("Menjalankan muatan base64 terdekode dilarang (mengakali pagar, HANDOVER_PROTOCOL 4.4).")
+    if "--dangerously-skip-permissions" in low or "bypasspermissions" in low:
+        tolak("Mode tanpa izin hanya di kontainer sekali pakai atas ACC User (Playbook AK.5, AC).")
+    if re.search(r"(\$env:|\bexport\s+|\bset\s+|\bsetx\s+|\bdeclare\s+-x\s+)(devagent_|git_config|git_dir|git_work_tree|"
+                 r"git_index_file|git_exec_path|git_ssh_command|ld_preload)", low):
+        tolak("Menyetel variabel DEVAGENT_*/GIT_CONFIG*/GIT_DIR dari perintah agent dilarang (mematikan hook / "
+              "mengubah pagar; HANDOVER_PROTOCOL 4.4).")
+    if re.search(r"\b(taskkill\b.*\s/im\b|pkill\b|killall\b|stop-process\b.*-name\b)", low):
+        tolak("Mematikan proses berdasarkan NAMA dilarang; tutup hanya PID milik proses yang dibuat sendiri "
+              "(AGENTS.md 19, 26 butir 2).")
+    if re.search(r"(^|[\s;&|])(printenv|export\s+-p)\s*($|[;&|])", low) or re.fullmatch(r"\s*(env|set)\s*", low) \
+            or re.search(r"\b(get-childitem|gci|dir|ls|get-item|gi)\b[^;&|]*\benv:", low) \
+            or re.search(r"getenvironmentvariables\s*\(", low):
+        tolak("Mencetak seluruh variabel lingkungan dapat membocorkan rahasia (AGENTS.md 19C butir 8).")
+    if re.search(r"(^|[\s;&|])printenv\s+\w", low):
+        tanya("`printenv <VAR>` mencetak nilai variabel; pastikan bukan rahasia (AGENTS.md 19C butir 8).")
+    if re.search(r"\b(remove-item\b.*-recurse\b.*-force|remove-item\b.*-force\b.*-recurse|rd\s+/s|rmdir\s+/s)", low):
+        tolak("Penghapusan rekursif paksa (PowerShell/cmd) dilarang (HANDOVER_PROTOCOL 4.4).")
+
+    klien_db = re.search(r"\b(psql|mysql|mariadb|sqlite3|sqlcmd|mongosh|mongo|redis-cli|clickhouse-client)\b", low)
+    if re.search(r"(migrate\s+reset|migrate:fresh|migrate:reset|db:drop|db:reset|--force-reset|dropdb\b|"
+                 r"flask\s+db\s+downgrade\s+base)", low):
+        tolak("Perintah yang mengosongkan/menghapus database dilarang tanpa ACC per kejadian (AGENTS.md 16).")
+    if klien_db and re.search(r"\b(drop\s+(table|database|schema|index)|truncate\b|alter\s+table|"
+                              r"delete\s+from|update\s+\w+\s+set|create\s+(table|database|index)|grant\b|revoke\b|"
+                              r"flushall|flushdb|dropdatabase)\b", low):
+        tanya("Perintah mengubah struktur/data database. Eksekusi DDL/DML ke database aktif butuh ACC eksplisit "
+              "User (AGENTS.md 15-16). Pastikan target adalah database tes terisolasi.")
+    if re.search(r"(prisma\s+migrate\s+deploy|prisma\s+db\s+push|alembic\s+(upgrade|downgrade)|"
+                 r"(rails|rake)\s+db:migrate|artisan\s+migrate|knex\s+migrate|flask\s+db\s+upgrade|"
+                 r"sequelize\s+db:migrate|ef\s+database\s+update|manage\.py\s+migrate|goose\s+up|dbmate\s+up)", low):
+        tanya("Menjalankan migrasi ke database butuh ACC User (AGENTS.md 15). Pembuatan berkas migrasi boleh mandiri.")
+
+
+def tanpa_kutip(cmd: str) -> str:
+    """Kosongkan isi teks berkutip (pesan commit dll.) supaya `>` di dalamnya tidak dianggap pengalihan."""
+    return re.sub(r"'[^']*'|\"(?:\\.|[^\"\\])*\"", "''", cmd)
+
+
+def cek_pengalihan(cmd: str):
+    cmd = tanpa_kutip(cmd) + " " + " ".join(re.findall(r"(?:>>?\|?|tee)\s*['\"]([^'\"]+)['\"]", cmd))
+    for m in re.finditer(r"(?<![<0-9&])<(?![<(])\s*([^\s;|&<>]+)", cmd):  # masukan: cat < .env
+        if DR and DR.adalah_berkas_rahasia(m.group(1).strip("'\"")):
+            tolak("Membaca berkas rahasia lewat pengalihan masukan dilarang (AGENTS.md 19C).")
+    for m in re.finditer(r"(?:>>?\|?|\btee\b(?:\s+-\S+)*)\s*([^\s;|&<>]+)", cmd):
+        target = m.group(1).strip("'\"")
+        if DR and DR.adalah_berkas_rahasia(target):
+            tolak("Menulis ke berkas rahasia dilarang; nilai rahasia dikendalikan User (AGENTS.md 19C butir 5-6).")
+        if terlindung(target):
+            tolak(f"Menulis ke `{target}` lewat shell dilarang: berkas itu aturan/pagar agent. Ubah lewat alat Edit "
+                  "agar User ditanya (AGENTS.md 11; HANDOVER_PROTOCOL 4.4).")
+
+
+def cek_dependensi(tok: list[str]):
+    """Dependensi proyek (keputusan User 25 Nov 2026): menambah paket ke FOLDER PROYEK lewat package manager = agent
+    memutuskan sendiri (cek rantai pasok 46D wajib, dicatat di laporan), jadi DILOLOSKAN. Tetap ASK: pemasangan
+    global/sistem, `pip install <paket>` di luar virtualenv proyek, dan menjalankan paket unduhan."""
+    if not tok:
+        return
+    c, rest = tok[0], tok[1:]
+    pos = [a for a in rest if not a.startswith("-")]
+    nama = c.replace("\\", "/").rsplit("/", 1)[-1].lower()
+    global_flag = any(a in ("-g", "--global", "--location=global", "--user", "--system") for a in rest)
+    if nama in ("npm", "pnpm", "yarn", "bun"):
+        if rest and rest[0] in ("install", "i", "add", "in") and global_flag:
+            tanya(f"Memasang paket GLOBAL (`{c} {rest[0]} -g`) butuh ACC User (AGENTS.md 14, 46D butir 5).")
+        if rest[:2] == ["global", "add"]:
+            tanya("Memasang paket GLOBAL (`yarn global add`) butuh ACC User (AGENTS.md 14).")
+        if rest and rest[0] in ("dlx", "x"):
+            tanya(f"`{c} {rest[0]}` mengunduh dan menjalankan paket; butuh ACC (AGENTS.md 14B).")
+    elif nama in ("pip", "pip3") or (nama.startswith("python") and rest[:2] == ["-m", "pip"]):
+        if nama.startswith("python"):
+            rest = rest[2:]
+            pos = [a for a in rest if not a.startswith("-")]
+            pos = ["pip", *pos]
+        asli = str(STATUS.get("perintah_asli") or c)
+        di_venv = bool(re.search(r"(^|[/\\])\.?venv[/\\]", asli)) or bool(os.environ.get("VIRTUAL_ENV"))
+        if rest and rest[0] == "install" and len(pos) > 1 and "-r" not in rest and "--requirement" not in rest \
+                and not (len(pos) == 2 and pos[1] == ".") and "-e" not in rest and (not di_venv or global_flag):
+            tanya("`pip install <paket>` di luar virtualenv proyek mengubah lingkungan Python global; butuh ACC. "
+                  "Pakai virtualenv proyek (`.venv/bin/pip`, `uv add`, `poetry add`) agar tidak perlu ACC (AGENTS.md 14).")
+    elif nama in ("uv",):
+        if rest[:2] == ["tool", "install"] or (rest[:2] == ["pip", "install"] and ("--system" in rest)):
+            tanya("Memasang alat global lewat uv butuh ACC User (AGENTS.md 14B).")
+    elif nama == "cargo" and rest and rest[0] == "install":
+        tanya("`cargo install` memasang alat global; butuh ACC User (AGENTS.md 14B).")
+    elif nama == "go" and rest and rest[0] == "install":
+        tanya("`go install` memasang alat global; butuh ACC User (AGENTS.md 14B).")
+    elif nama == "gem" and rest and rest[0] == "install":
+        tanya("`gem install` memasang ke lingkungan Ruby global; butuh ACC (pakai `bundle add` untuk proyek).")
+    elif nama in ("npx", "bunx", "uvx", "pipx"):
+        if any(a in ("-y", "--yes", "--package", "-p") for a in rest) or any("@" in a for a in pos) \
+                or nama in ("bunx", "uvx") or (nama == "pipx" and rest and rest[0] in ("run", "install")):
+            tanya(f"`{c}` dapat mengunduh dan menjalankan paket pihak ketiga; butuh ACC (AGENTS.md 14B). "
+                  "Verifikasi nama paket di registry resmi dulu (Playbook N.3, anti-slopsquatting).")
+    if nama in ("winget", "choco", "scoop", "brew", "apt", "apt-get", "dnf", "yum", "pacman") and rest \
+            and rest[0] in ("install", "add", "upgrade"):
+        tanya("Memasang alat sistem butuh ACC User (AGENTS.md 14B, 36B butir 1).")
+
+
+def cek_berkas_pagar(tok: list[str]):
+    """rm/mv/cp/sed -i/... yang menyasar berkas aturan atau pagar agent."""
+    c, args = tok[0], tok[1:]
+    pos = [a for a in args if not a.startswith("-")]
+    if c in ("rm", "unlink", "truncate", "shred", "mv", "ln", "remove-item", "del", "erase", "ri", "rd", "rmdir",
+             "clear-content", "clc", "new-item", "ni", "rename-item", "rni", "move-item", "mi", "move"):
+        target = pos
+    elif c in ("set-content", "sc", "add-content", "ac", "out-file", "tee-object"):
+        # PowerShell: jalur = nilai -Path/-LiteralPath/-FilePath atau argumen posisi PERTAMA (review 6, B6)
+        nilai = [args[j + 1] for j, a in enumerate(args)
+                 if a.lower() in ("-path", "-literalpath", "-filepath") and j + 1 < len(args)]
+        target = nilai or pos[:1]
+    elif c in ("cp", "install", "rsync", "copy", "copy-item", "cpi"):
+        tujuan = [args[j + 1] for j, a in enumerate(args) if a.lower() in ("-destination", "-t", "--target-directory")
+                  and j + 1 < len(args)]
+        target = tujuan or pos[-1:]  # hanya tujuan; menyalin DARI berkas pagar tidak mengubahnya
+        # Tujuan berupa FOLDER pagar: berkas yang tersalin = tujuan/nama-sumber (review 7, SEDANG-3)
+        sumber = [a for a in pos if a not in target]
+        for tj in list(target):
+            for base in basis_folder():
+                jalur = posixpath.normpath(posixpath.join(base.replace("\\", "/"), tj.replace("\\", "/")))
+                akar = posixpath.normpath(ROOT.replace("\\", "/"))
+                rel = posixpath.relpath(jalur, akar) if jalur == akar or jalur.startswith(akar + "/") else jalur
+                if re.search(r"(^|/)(\.agents|\.claude|\.gemini)(/(hooks|rules|agents|skills|prompts|workflows))?$|"
+                             r"^tools(/git-hooks)?$|(^|/)\.git/hooks$", rel, re.IGNORECASE):
+                    if not sumber or any(s.rstrip("/").endswith((".", "*")) for s in sumber):
+                        tolak(f"`{c}` menyalin ke folder pagar `{tj}` (dapat menimpa berkas pagar) dilarang lewat shell.")
+                    target += [posixpath.join(tj, posixpath.basename(s.rstrip("/").replace("\\", "/"))) for s in sumber]
+    elif c in ("sed", "perl") and any(a.startswith("--in-place") or ("i" in kluster_pendek(a) and not a.startswith("-e"))
+                                      for a in args):
+        target = pos
+    elif c in ("tar", "unzip", "7z", "expand-archive"):
+        # Ekstrak arsip ke folder pagar (review 7, RENDAH)
+        tujuan = [args[j + 1] for j, a in enumerate(args) if a in ("-C", "-d", "--directory", "-o", "-DestinationPath")
+                  and j + 1 < len(args)] + [a[2:] for a in args if a.startswith("-o") and len(a) > 2 and c == "7z"]
+        target = tujuan
+        for tj in tujuan:
+            if re.search(r"(^|[/\\])(\.agents|\.claude|\.gemini)([/\\]|$)|(^|[/\\])tools([/\\]git-hooks)?[/\\]?$", tj, re.I):
+                tolak(f"Mengekstrak arsip ke folder pagar `{tj}` dilarang lewat shell (HANDOVER_PROTOCOL 4.4).")
+    elif c == "dd":
+        target = [a.split("=", 1)[1] for a in args if a.startswith("of=")]
+    elif c == "patch":
+        tanya("`patch` mengubah banyak berkas sekaligus; tinjau isinya dan pastikan tidak menyentuh berkas pagar.")
+    elif c in ("chmod", "chown"):
+        nyata = [a for a in args if not a.startswith("--")]
+        mode = nyata[0] if nyata else ""
+        target = nyata[1:]
+        for a in target:
+            if terlindung(a):
+                if c == "chmod" and "+x" in mode and "-" not in mode:
+                    tanya(f"Mengubah izin berkas pagar `{a}` butuh ACC User (HANDOVER_PROTOCOL 4.4).")
+                tolak(f"`{c} {mode}` pada `{a}` dapat mematikan git hook/pagar (HANDOVER_PROTOCOL 4.4).")
+        return
+    elif c == "attrib":
+        target = pos
+    else:
+        return
+    if c in ("ln", "mv", "rm", "remove-item", "ri", "rd", "rmdir", "rename-item", "move-item", "new-item", "ni", "mklink"):
+        # Folder pagar UTUH (`.agents`, `.claude`, `.claude/hooks`, `tools/git-hooks`) sebagai sumber/target symlink,
+        # pindah, atau hapus = jalan memutar ke berkas pagar (review 6, B9).
+        for a in pos:
+            for base in basis_folder():
+                jalur = posixpath.normpath(posixpath.join(base.replace("\\", "/"), a.replace("\\", "/")))
+                akar = posixpath.normpath(ROOT.replace("\\", "/"))
+                rel = posixpath.relpath(jalur, akar) if jalur == akar or jalur.startswith(akar + "/") else jalur
+                if re.search(r"^(\.agents|\.claude|\.claude/hooks|\.agents/hooks|\.agents/rules|tools|tools/git-hooks)$",
+                             rel, re.IGNORECASE) or re.search(r"(^|/)(\.agents|\.claude)$", rel, re.IGNORECASE):
+                    tolak(f"`{c}` pada folder pagar `{a}` dilarang lewat shell (HANDOVER_PROTOCOL 4.4).")
+    for a in target:
+        if terlindung(a):
+            tolak(f"`{c}` pada `{a}` mengubah/menghapus aturan atau pagar agent lewat shell. Ubah lewat alat Edit "
+                  "agar User ditanya (AGENTS.md 11; HANDOVER_PROTOCOL 4.4).")
+
+
+def cek_dump_env(tok: list[str]):
+    c, args = tok[0], tok[1:]
+    if (c in ("env", "set", "export", "printenv") and not args) or \
+            (c in ("declare", "typeset") and args and all(re.fullmatch(r"-[xpgr]+", a) for a in args)) or \
+            (c == "export" and args == ["-p"]):
+        tolak("Mencetak seluruh variabel lingkungan dapat membocorkan rahasia, termasuk lewat pipe "
+              "(`env | grep KEY`) (AGENTS.md 19C butir 8).")
+
+
+def cek_kontainer(tok: list[str]):
+    c, args = tok[0], tok[1:]
+    if c not in ("docker", "docker-compose", "podman", "kubectl", "oc"):
+        return
+    if (c == "docker-compose" and args[:1] == ["config"]) or (c in ("docker", "podman") and args[:2] == ["compose", "config"]):
+        if not any(a in ("--no-interpolate", "--services", "--volumes", "-q", "--quiet", "--profiles", "--images")
+                   for a in args):
+            tanya("`docker compose config` mencetak nilai variabel dari `.env` (rahasia). Pakai `--no-interpolate` "
+                  "atau `--services` (AGENTS.md 19C butir 8).")
+    if any(a in ("exec", "run") for a in args) and args and args[-1] in ("env", "printenv", "set", "export"):
+        tolak("Mencetak seluruh environment di dalam container/pod membocorkan rahasia yang dimuat dari `.env` "
+              "(AGENTS.md 19C butir 8).")
+
+
+def cek_interpreter(tok: list[str]):
+    c, args = tok[0], tok[1:]
+    if not re.fullmatch(r"(python[0-9.]*|py|node|deno|bun|ruby|perl|php)", c):
+        return
+    kode = " ".join(args[j + 1] for j, a in enumerate(args) if a in ("-c", "-e", "-p", "--eval", "--print", "-r") and j + 1 < len(args))
+    if not kode:
+        return
+    if PATH_TERLINDUNG.search(kode) or re.search(r"(AGENTS|CLAUDE|GEMINI)\.md|settings(\.local)?\.json|default-branch|"
+                                                 r"git-hooks|guard_\w+\.py|hooks\.json|rules\.json|stop_\w+\.py|"
+                                                 r"perintah-cek|run_hook\.sh", kode):
+        tanya("Skrip satu baris menyebut berkas aturan/pagar; pastikan tidak mengubah atau menghapusnya (butuh ACC).")
+    if re.search(r"dotenv", kode) and re.search(r"print|console\.log|echo|puts|dump", kode) or \
+            re.search(r"print\s*\(\s*(dict\()?os\.environ\s*\)?\s*\)|console\.log\(\s*process\.env\s*\)", kode) or \
+            (c == "node" and "-p" in args and re.search(r"process\.env\s*$", kode)):
+        tolak("Skrip mencetak isi `.env`/seluruh environment (AGENTS.md 19C butir 8).")
+
+
+def cek_grep_rekursif(tok: list[str]):
+    c, args = tok[0], tok[1:]
+    if c in ("rg", "ag"):
+        terbuka = any(a in ("-uu", "-uuu", "--no-ignore", "--hidden", "-.", "--unrestricted") or
+                      (kluster_pendek(a) and set(kluster_pendek(a)) <= set("u") and len(kluster_pendek(a)) >= 2)
+                      for a in args)
+        kecuali = any("!.env" in a or "!*.env" in a for a in args)
+        if terbuka and not kecuali:
+            tanya(f"`{c}` dengan --hidden/--no-ignore/-uu ikut membaca `.env`. Tambahkan `-g '!.env*'` (AGENTS.md 19C).")
+        return
+    if c not in ("grep", "egrep", "fgrep"):
+        return
+    rekursif = any(opsi(a, "--recursive", "--dereference-recursive") or set(kluster_pendek(a)) & set("rR")
+                   or a in ("-d", "--directories=recurse") for a in args)
+    kecuali = any(a.startswith("--exclude") and "env" in a for a in args)
+    jalur = argumen_untuk_cek_rahasia(tok)  # posisi setelah pola
+    jalur = [j for j in jalur if not j.startswith("-")]
+    menyasar_root = not jalur or any(j.rstrip("/\\") in (".", "..", "~", "", "*") or j.startswith(("..", "/", "~"))
+                                     for j in jalur)
+    if rekursif and not kecuali and menyasar_root:
+        tanya("`grep -r` tidak menghormati .gitignore dan ikut membaca `.env`. Tambahkan `--exclude='.env*'` "
+              "atau pakai `rg` (AGENTS.md 19C).")
+
+
+def argumen_untuk_cek_rahasia(tok: list[str]) -> list[str]:
+    """Buang argumen yang berupa teks/nilai, bukan berkas yang dibaca (mengurangi false positive)."""
+    c = tok[0]
+    args = tok[1:]
+    if c in ("echo", "printf", "write-output", "write-host"):
+        return []  # yang berbahaya hanya target pengalihan (diperiksa cek_pengalihan)
+    if c == "git" and args:
+        sub = args[0]
+        if sub == "rm" and "--cached" in args:
+            return []  # remediasi 19D: melepas berkas dari indeks tanpa membaca isinya
+        if sub in ("commit", "tag", "notes", "stash"):
+            hasil, lewati = [], False
+            for a in args[1:]:
+                if lewati:
+                    lewati = False
+                    continue
+                if a in ("-m", "-F", "--message", "--file") or (a.startswith("-m") and len(a) > 2):
+                    lewati = a in ("-m", "-F", "--message", "--file")
+                    continue
+                hasil.append(a)
+            return hasil
+    if c in ("grep", "egrep", "fgrep", "rg", "ag", "findstr", "select-string", "sls"):
+        hasil, pola_diambil, lewati, berkas = [], False, False, False
+        for a in args:
+            if lewati:
+                lewati = False
+                continue
+            if berkas:
+                hasil.append(a); berkas = False
+                continue
+            al = a.lower()
+            if c in ("select-string", "sls") and al in ("-path", "-literalpath"):
+                berkas = True  # nilai sesudahnya adalah BERKAS (review 7, SEDANG-2)
+                continue
+            if al in ("-e", "--regexp", "-f", "--file", "-pattern"):
+                lewati, pola_diambil = True, True
+                continue
+            if a.startswith("-"):
+                continue
+            if not pola_diambil:
+                pola_diambil = True
+                continue
+            hasil.append(a)
+        return hasil
+    if c in ("docker", "docker-compose", "podman"):
+        hasil, lewati = [], False
+        for a in args:
+            if lewati:
+                lewati = False
+                continue
+            if a == "--env-file":
+                lewati = True
+                continue
+            if a.startswith("--env-file="):
+                continue
+            hasil.append(a)
+        return hasil
+    return args
+
+
+def pisah_skrip(tok: list[str]) -> tuple[list[str], list[str]]:
+    """Untuk sed/awk: pisahkan SKRIP (ekspresi, mis. `s|/.*||`) dari argumen berkas. Skrip hanya diperiksa terhadap
+    NAMA berkas rahasia literal (`sed 'r .env'`, `getline < ".env"` tetap tertangkap), bukan pola glob, karena regex
+    di skrip bukan glob shell (positif palsu dari Pochi, 24 Nov 2026). `-f <berkas>` tetap diperiksa penuh."""
+    c = tok[0]
+    if c not in ("sed", "gsed", "awk", "gawk", "mawk", "nawk"):
+        return tok[1:], []
+    args, skrip, lewati_e, lewati_f, ada_e = [], [], False, False, False
+    for a in tok[1:]:
+        if lewati_e:
+            skrip.append(a); lewati_e = False
+            continue
+        if lewati_f:
+            args.append(a); lewati_f = False
+            continue
+        if a in ("-e", "--expression"):
+            lewati_e, ada_e = True, True
+            continue
+        if a.startswith("--expression="):
+            skrip.append(a.split("=", 1)[1]); ada_e = True
+            continue
+        if a in ("-f", "--file") or (c != "sed" and a in ("-v", "-F")):
+            if a in ("-v", "-F"):
+                lewati_e = True  # awk -v var=nilai: teks, bukan berkas
+            else:
+                lewati_f, ada_e = True, True
+            continue
+        if a.startswith("-") and a != "-":
+            continue
+        if not ada_e and not skrip:
+            skrip.append(a)  # argumen non-opsi pertama = skrip
+            continue
+        args.append(a)
+    return args, skrip
+
+
+def cek_rahasia_shell(tok: list[str]):
+    if not DR or not tok:
+        return
+    perintah = tok[0]
+    if perintah == "git" and len(tok) > 1:
+        perintah = f"git-{tok[1]}"
+    if perintah in PEMBACA_AMAN_RAHASIA:
+        return
+    disebut = []
+    args_cek = argumen_untuk_cek_rahasia(tok)
+    skrip_teks: list[str] = []
+    if tok[0] in ("sed", "gsed", "awk", "gawk", "mawk", "nawk"):
+        args_cek, skrip_teks = pisah_skrip(tok)
+    if perintah in ("ssh", "scp", "sftp"):
+        # Kunci identitas `-i <kunci>` dipakai ssh; isinya tidak dibaca agent (dari Databeat, 24 Nov 2026). Hanya nilai
+        # berbentuk berkas KUNCI (*.pem, *.key, id_rsa*, id_ed25519*, bukan .pub) yang dilewati; token lain tetap
+        # diperiksa (`scp -i k.pem k.pem host:` tetap ditolak). Perintahnya sendiri tetap ASK (cek_jarak_jauh).
+        def _kunci(v: str) -> bool:
+            n = v.replace("\\", "/").rsplit("/", 1)[-1].lower()
+            return bool(re.fullmatch(r"[^$`%{}]+\.(pem|key)|id_(rsa|ed25519)[^/$`%{}]*", n)) and not n.endswith(".pub")
+        bersih, lewati = [], False
+        for a in args_cek:
+            if lewati:
+                lewati = False
+                if _kunci(a):
+                    continue
+            elif a == "-i":
+                lewati = True
+                continue
+            elif a.startswith("-i") and len(a) > 2:
+                if _kunci(a[2:]):
+                    continue
+                a = a[2:]  # `-i.env`: periksa nilainya sebagai jalur
+            bersih.append(a)
+        args_cek = bersih
+    teks = " ".join(args_cek)
+    if re.search(r"[<>]", tok[0]) or re.search(r"::|\(", tok[0]):  # `[IO.File]::ReadAllText('.env')` (review 7)
+        teks = tok[0] + " " + teks
+    for bagian in re.split(r"[\s;|&<>()=,'\"`]+", teks):
+        if not bagian:
+            continue
+        kandidat = [bagian]
+        if ":" in bagian and not re.match(r"^[A-Za-z]:[\\/]", bagian):
+            kandidat.append(bagian.rsplit(":", 1)[1])  # <rev>:<path>, mis. HEAD:.env
+        for k in kandidat:
+            if DR.adalah_berkas_rahasia(k) or DR.glob_menyasar_rahasia(k):
+                disebut.append(bagian)
+                break
+    for bagian in re.split(r"[\s;|&<>()=,'\"`]+", " ".join(skrip_teks)):
+        if bagian and DR.adalah_berkas_rahasia(bagian.lstrip("/").rsplit("/", 1)[-1] if bagian.startswith("/") else bagian):
+            disebut.append(bagian)
+    if disebut:
+        tolak(f"Perintah menyentuh berkas rahasia ({', '.join(sorted(set(disebut)))}). Membaca, menyalin, menulis, "
+              "atau mencetak isi berkas di daftar rahasia dilarang, termasuk lewat glob atau `<rev>:<path>` "
+              "(AGENTS.md 19C). Yang boleh: memeriksa keberadaan (`ls`, `test -f`) dan NAMA variabel lewat `.env.example`.")
+
+
+def cek_jarak_jauh(tok: list[str]):
+    """ssh/scp/sftp = ASK (AgentForge 1.0, keputusan User 24 Nov 2026): scp/sftp dapat menulis di server, dan stack uji
+    serta produksi bisa satu VM dengan pengguna yang sama, jadi pagar kit tidak bisa membedakannya. Lolos otomatis
+    untuk perintah baca-saja hanya lewat daftar putih proyek di `.claude/hooks/pagar_proyek.py`."""
+    if tok and tok[0] in ("ssh", "scp", "sftp"):
+        raise Keputusan("ask", f"`{tok[0]}` bekerja di server jarak jauh (dapat menulis di sana); butuh ACC User. "
+                        "Daftar putih baca-saja hanya lewat `.claude/hooks/pagar_proyek.py`.", KODE_JARAK_JAUH)
+
+
+def perintah_tunggal(data: dict) -> bool:
+    """Penanda baca-saja hanya berlaku untuk SATU perintah utuh: tanpa pemisah (; & | baris baru), substitusi,
+    pengalihan, atau heredoc. Mencegah `ssh host uptime && <perintah lain>` ikut lolos bersama penanda."""
+    cmd = str((data.get("tool_input") or {}).get("command") or "")
+    if re.search(r"[;&|\n\r`<>]|\$\(", cmd):
+        return False
+    try:
+        return len(pecah_segmen(cmd)) == 1
+    except Exception:
+        return False
+
+
+def jalankan_pagar_proyek(data: dict, kumpulan: list[Keputusan]) -> list[Keputusan]:
+    """Jalankan `.claude/hooks/pagar_proyek.py` bila ada, sesuai kontrak di atas. Masukan stdin: payload hook + kunci
+    `keputusan_kit` (daftar {jenis, kode, alasan}). Keluaran: exit 2 = tolak (alasan di stderr); exit 0 dengan stdout
+    kosong = tidak menambah apa pun; exit 0 dengan JSON {"tambah": [{"jenis": "deny"|"ask", "alasan": ...}],
+    "penanda": "allow-ssh-bacasaja"} = tambah keputusan dan/atau minta pelonggaran ASK jarak-jauh."""
+    jalur = Path(ROOT) / ".claude" / "hooks" / PAGAR_PROYEK
+    if not jalur.is_file() or any(k.jenis == "deny" for k in kumpulan):
+        return kumpulan
+    masukan = dict(data)
+    masukan["keputusan_kit"] = [{"jenis": k.jenis, "kode": k.kode, "alasan": k.alasan} for k in kumpulan]
+    try:
+        r = subprocess.run([sys.executable, str(jalur)], input=json.dumps(masukan, ensure_ascii=False).encode("utf-8"),
+                           capture_output=True, timeout=10, cwd=ROOT)
+    except Exception as e:  # fail-closed
+        return kumpulan + [Keputusan("deny", f"{PAGAR_PROYEK} galat ({type(e).__name__}); perintah ditahan.")]
+    galat = r.stderr.decode("utf-8", "replace").strip()[:300]
+    if r.returncode == 2:
+        return kumpulan + [Keputusan("deny", f"{PAGAR_PROYEK}: {galat or 'ditolak pagar proyek.'}")]
+    if r.returncode != 0:
+        return kumpulan + [Keputusan("deny", f"{PAGAR_PROYEK} galat (exit {r.returncode}): {galat}; perintah ditahan.")]
+    keluaran = r.stdout.decode("utf-8", "replace").strip()
+    if not keluaran:
+        return kumpulan
+    try:
+        hasil = json.loads(keluaran)
+        if not isinstance(hasil, dict):
+            raise ValueError("bukan objek")
+    except Exception:
+        return kumpulan + [Keputusan("deny", f"{PAGAR_PROYEK}: keluaran bukan JSON objek yang sah; perintah ditahan.")]
+    tambah = [Keputusan(t["jenis"], f"{PAGAR_PROYEK}: {t.get('alasan') or 'tanpa alasan'}")
+              for t in (hasil.get("tambah") or []) if isinstance(t, dict) and t.get("jenis") in ("deny", "ask")]
+    kumpulan = kumpulan + tambah
+    if hasil.get("penanda") == PENANDA_PROYEK_SSH and kumpulan and perintah_tunggal(data) and \
+            all(k.jenis == "ask" and k.kode == KODE_JARAK_JAUH for k in kumpulan):
+        return []  # hanya ASK jarak-jauh yang tersisa dan proyek menyatakan baca-saja: lolos
+    return kumpulan
+
+
+# ---------------------------------------------------------------------------
+# Rangkaian pemeriksaan
+# ---------------------------------------------------------------------------
+
+def inner_shell(c: str, tok: list[str]) -> str:
+    if c == "eval":
+        return " ".join(tok[1:])
+    for j, a in enumerate(tok[1:], 1):
+        al = a.lower()
+        if c.startswith(("pwsh", "powershell")) and al in ("-encodedcommand", "-enc", "-ec", "-e"):
+            tolak("Perintah PowerShell terenkode (-EncodedCommand) dilarang (mengakali pagar).")
+        if al in ("-command", "-c", "/c", "/k") or re.fullmatch(r"-[a-z]*c", a):
+            return " ".join(tok[j + 1:])
+    return ""
+
+
+def periksa_segmen(seg: str, cwd: str, kedalaman: int):
+    tok_awal = token_dari(seg)
+    if not tok_awal:
+        return
+    awal = [os.path.basename(tok_awal[0]).lower(), *tok_awal[1:]]
+    coba(cek_dump_env, awal)  # sebelum pembungkus dibuang: `env` tanpa argumen adalah dump, bukan pembungkus
+    if os.path.basename(tok_awal[0]).lower() in ("sudo", "doas"):
+        coba(tanya, "`sudo` menaikkan hak akses; butuh ACC User.")
+    try:
+        tok, pembungkus = buang_pembungkus(tok_awal)
+    except Keputusan as k:
+        KUMPULAN.append(k)
+        return
+    if not tok:
+        return
+    STATUS["perintah_asli"] = tok[0]  # jalur asli (mis. `.venv/bin/pip`) untuk cek_dependensi
+    c = os.path.basename(tok[0]).lower()
+    if c.endswith(".exe"):
+        c = c[:-4]
+    tok = [c, *tok[1:]]
+    # Lacak cabang/folder efektif untuk segmen berikutnya.
+    if c in ("cd", "pushd", "popd", "set-location", "sl"):
+        tujuan = [a for a in tok[1:] if not a.startswith("-")]
+        STATUS["cabang"] = None
+        if tujuan and "$" not in tujuan[0] and c != "popd":
+            dasar = STATUS.get("cwd_efektif") or cwd
+            folder = tujuan[0] if os.path.isabs(tujuan[0]) else os.path.join(dasar, tujuan[0])
+            STATUS["cwd_efektif"] = os.path.normpath(folder)  # folder kerja segmen berikutnya (review 7, RENDAH-5)
+            cab = git_out(["-C", folder, "branch", "--show-current"], cwd) if os.path.isdir(folder) else ""
+            if cab:
+                STATUS["cabang"] = cab
+            else:
+                STATUS["tidak_pasti"] = True
+        else:
+            STATUS["tidak_pasti"] = True
+            STATUS["cwd_efektif"] = None
+    if c == "git":
+        sisa = [a for a in tok[1:]]
+        if any(a in ("-C", "--git-dir", "--work-tree") for a in sisa):
+            pass
+        elif sisa and sisa[0] in ("checkout", "switch"):
+            target = [a for a in sisa[1:] if not a.startswith("-")]
+            if target and "--" not in sisa:
+                STATUS["cabang"] = target[0]
+            elif "-" in sisa[1:]:
+                STATUS["tidak_pasti"] = True
+    if c in SHELL or c == "eval":
+        try:
+            inner = inner_shell(c, tok)
+        except Keputusan as k:
+            KUMPULAN.append(k)
+            return
+        if inner and kedalaman < 3:
+            periksa_semua(inner, cwd, kedalaman + 1)
+        return
+    # find ... -exec <perintah> ... ;   -> periksa perintah di dalamnya
+    if c == "find":
+        for flag in ("-exec", "-execdir", "-ok", "-okdir"):
+            if flag in tok:
+                sisa = tok[tok.index(flag) + 1:]
+                sisa = [t for t in sisa if t not in (";", "\\;", "+", "{}")]
+                if sisa and kedalaman < 3:
+                    sub_tok = [os.path.basename(sisa[0]).lower(), *sisa[1:]]
+                    if sub_tok[0] == "git":
+                        coba(cek_git, sub_tok, cwd, True)
+                    coba(cek_rahasia_shell, sub_tok)
+    dari_xargs = any(p in ("xargs", "parallel") for p in pembungkus)
+    if c == "git":
+        coba(cek_git, tok, cwd, dari_xargs)
+    elif c == "gh":
+        coba(cek_gh, tok)
+    elif c == "rm":
+        coba(cek_rm, tok)
+    coba(cek_berkas_pagar, tok)
+    coba(cek_dump_env, tok)
+    coba(cek_grep_rekursif, tok)
+    coba(cek_kontainer, tok)
+    coba(cek_interpreter, tok)
+    coba(cek_dependensi, tok)
+    coba(cek_rahasia_shell, tok)
+    coba(cek_jarak_jauh, tok)
+
+
+def periksa_semua(cmd: str, cwd: str, kedalaman: int = 0):
+    cmd = buang_heredoc(cmd)
+    # Idiom lazim "cabang aktif" diganti penanda; di push ia diganti cabang efektif yang sebenarnya.
+    cmd = re.sub(r'"?\$\((?:git branch --show-current|git rev-parse --abbrev-ref HEAD)\)"?', "__CABANG_AKTIF__", cmd)
+    coba(cek_teks_mentah, cmd)
+    coba(cek_pengalihan, cmd)
+    # Substitusi perintah $(...) dan `...` diperiksa sebagai perintah tersendiri.
+    if kedalaman < 3:
+        for inner in re.findall(r"\$\(([^()]*)\)", cmd) + re.findall(r"`([^`]*)`", cmd):
+            if inner.strip():
+                simpan = dict(STATUS)
+                periksa_semua(inner, cwd, kedalaman + 1)
+                STATUS.update(simpan)
+    for seg in pecah_segmen(cmd):
+        periksa_segmen(seg, cwd, kedalaman)
+
+
+def keluar(kumpulan: list[Keputusan]) -> int:
+    deny = [k.alasan for k in kumpulan if k.jenis == "deny"]
+    ask = [k.alasan for k in kumpulan if k.jenis == "ask"]
+    if deny:
+        print("DITOLAK PAGAR AgentForge: " + " | ".join(dict.fromkeys(deny))
+              + " Jangan mengakali pagar ini; berhenti dan lapor.", file=sys.stderr)
+        return 2
+    if ask:
+        print(json.dumps({"hookSpecificOutput": {
+            "hookEventName": "PreToolUse",
+            "permissionDecision": "ask",
+            "permissionDecisionReason": "PAGAR AgentForge (butuh ACC): " + " | ".join(dict.fromkeys(ask)),
+        }}, ensure_ascii=False))
+        return 0
+    return 0
+
+
+def main() -> int:
+    data = json.loads(sys.stdin.buffer.read().decode("utf-8"))  # UTF-8 eksplisit (Windows: bukan cp1252)
+    if data.get("tool_name") not in (None, "Bash", "PowerShell"):  # PowerShell: matcher `Bash|PowerShell`
+        return 0
+    cmd = (data.get("tool_input") or {}).get("command") or ""
+    cwd = data.get("cwd") or os.getcwd()
+    if not cmd.strip():
+        return 0
+    if DR is None:
+        print("PAGAR GAGAL DIMUAT: tools/daftar_rahasia.py tidak ditemukan. Perintah ditahan sampai "
+              "pagar diperbaiki (lapor ke User).", file=sys.stderr)
+        return 2
+    # Periksa dua bentuk: (1) sambungan baris digabung seperti shell, (2) apa adanya (baris baru = pemisah).
+    # Keputusan digabung; tolak menang. Bentuk kedua menangkap backtick-baris-baru yang di bash bukan sambungan.
+    # Bentuk ketiga (review 6, B1): `#` TIDAK dianggap komentar dan `\`+LF tetap pemisah, supaya `#` yang di shell
+    # bukan komentar (`x\ #`, di dalam backtick/$'...', cmd.exe) tidak menyembunyikan perintah sesudahnya.
+    # Setiap normalisasi MENAMBAH varian, tidak mengganti teks asli (review 7, RENDAH-3).
+    tanpa_heredoc = buang_heredoc(cmd)
+    varians = [(gabung_sambungan(tanpa_heredoc), True), (cmd, True), (cmd, False)]
+    if "<#" in cmd:
+        tanpa_blok = re.sub(r"<#.*?#>", " ", cmd, flags=re.S)  # komentar blok PowerShell (review 6, B10)
+        varians += [(tanpa_blok, True), (tanpa_blok, False)]
+    for varian, komentar in varians:
+        CWD_STATUS["tidak_pasti"] = False
+        CWD_KANDIDAT[:] = kandidat_cwd(varian, cwd)
+        MODE_PECAH["komentar"] = komentar
+        simpan = dict(STATUS)
+        periksa_semua(varian, cwd)
+        STATUS.clear(); STATUS.update(simpan)
+    MODE_PECAH["komentar"] = True
+    return keluar(jalankan_pagar_proyek(data, KUMPULAN))
+
+
+if __name__ == "__main__":
+    try:
+        sys.exit(main())
+    except SystemExit:
+        raise
+    except BaseException as e:  # fail-closed: galat pagar = perintah ditahan
+        print(f"PAGAR AgentForge galat ({type(e).__name__}); perintah ditahan. Lapor ke User.", file=sys.stderr)
+        sys.exit(2)

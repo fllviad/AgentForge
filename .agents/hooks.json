@@ -1,0 +1,27 @@
+{
+  "agentforge-pagar": {
+    "enabled": true,
+    "PreToolUse": [
+      {
+        "matcher": "*",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 .agents/hooks/guard_antigravity.py || python .agents/hooks/guard_antigravity.py || py -3 .agents/hooks/guard_antigravity.py",
+            "timeout": 30
+          }
+        ]
+      }
+    ]
+  },
+  "agentforge-cek-selesai": {
+    "enabled": true,
+    "Stop": [
+      {
+        "type": "command",
+        "command": "python3 .agents/hooks/stop_antigravity.py || python .agents/hooks/stop_antigravity.py || py -3 .agents/hooks/stop_antigravity.py",
+        "timeout": 320
+      }
+    ]
+  }
+}

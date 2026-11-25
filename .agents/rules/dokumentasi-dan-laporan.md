@@ -1,0 +1,186 @@
+---
+trigger: model_decision
+description: 'DOKUMENTASI PROYEK, PEMBARUAN DOKUMEN, DAN FORMAT LAPORAN. Wajib dibaca bila: Membuat/mengubah dokumen .md, menulis laporan, atau menyinkronkan status dokumen.'
+---
+# DOKUMENTASI PROYEK, PEMBARUAN DOKUMEN, DAN FORMAT LAPORAN
+# Modul aturan DevAgentCore 1.7 (dipindah dari AGENTS.md; isi diubah 14 Nov 2026 sebelum penerimaan, lihat CHANGELOG). Nomor bagian dipertahankan.
+# Aturan inti `AGENTS.md` menang bila bertentangan. Wajib dibaca bila: Membuat/mengubah dokumen .md, menulis laporan, atau menyinkronkan status dokumen.
+
+# ============================================================
+# 28. PEMBUATAN FILE
+# ============================================================
+
+Jangan membuat file hanya karena mungkin berguna.
+
+Sebelum membuat file baru:
+- periksa apakah file yang ada sudah memiliki tanggung jawab tersebut
+- periksa apakah fungsionalitasnya bisa ditaruh di file yang ada
+
+Jangan membuat versi duplikat dari file yang sudah ada.
+
+
+# ============================================================
+# 29. DOKUMENTASI PROYEK
+# ============================================================
+
+Struktur dokumentasi proyek terdiri dari 7 dokumen inti, dibagi dalam 2 kategori
+berdasarkan sifat dan siklus hidupnya:
+
+### A. Dokumen Spesifikasi (4 File — Umumnya di Root Proyek)
+
+Menjelaskan **APA** yang dibangun, **MENGAPA**, **BAGAIMANA ALUR**, **BAGAIMANA
+TAMPILAN**, dan **BAGAIMANA KONDISI TEKNIS**. Sifatnya "write once, rarely
+change" — ditulis di Sprint 0, diubah hanya saat ada perubahan besar.
+Pengecualian: catatan ADR (`ARCHITECTURE.md` bagian 7) dan rincian fitur rumit
+(`APP_FLOW.md`) ditambah setiap kali ada keputusan atau fitur baru.
+
+| Dokumen | Lokasi | Sifat | Fungsi |
+|---|---|---|---|
+| `PRD.md` | Root | Spesifikasi (jarang berubah) | Visi produk, persona, MVP features, non-goals |
+| `APP_FLOW.md` | Root | Spesifikasi (jarang berubah; rincian fitur rumit bertambah) | Alur navigasi layar, interaksi, states, rincian fitur rumit |
+| `DESIGN_SYSTEM.md` | Root | Spesifikasi (jarang berubah) | Standar visual, token, komponen, aksesibilitas |
+| `ARCHITECTURE.md` | Root | Spesifikasi (jarang berubah; catatan ADR bertambah) | Tech stack, schema, integrasi, security, Decision Log (ADR, bagian 7) |
+
+### B. Dokumen Pelacak (3 File — Umumnya di Folder `docs/`)
+
+Menjelaskan **STATUS TERKINI**, **FITUR YANG ADA**, dan **RIWAYAT**. Sifatnya
+"living documents" — diperbarui setiap sesi, task, atau sprint berubah.
+
+| Dokumen | Lokasi | Sifat | Fungsi |
+|---|---|---|---|
+| `PROJECT.md` | `docs/` | Pelacak (hidup) | Overview proyek, tech stack, kondisi terkini, versi kit, default branch, **Feature Catalog** |
+| `TASKS.md` | `docs/` | Pelacak (hidup) | Sumber kebenaran status task + Sprint Calendar + bagian Tech Debt |
+| `SPRINT_LOG.md` | `docs/` | Pelacak (hidup) | Riwayat resmi Sprint & evaluasi periodik |
+
+**Tech Debt (utang teknis)** (sejak DevAgentCore 1.2 tidak ada berkas `TECH_DEBT.md` terpisah): pekerjaan
+perbaikannya dicatat sebagai task berlabel `[DEBT]` di bagian "TECH DEBT"
+`docs/TASKS.md`; alasan/trade-off-nya dicatat di `ARCHITECTURE.md` bagian 7 (Decision Log / ADR).
+
+### B2. Feature Catalog (Dokumentasi Fitur Adaptif)
+
+Tujuan: User (dan atasannya) bisa memahami fitur apa yang ada, cara kerjanya, dan
+letak tombolnya TANPA harus bertanya ke agent atau membaca kode. Proyek existing
+WAJIB mendata seluruh fitur yang sudah ada saat kit diterapkan.
+
+- **Format ringan — WAJIB untuk SEMUA fitur**: satu baris di tabel "FEATURE CATALOG"
+  `docs/PROJECT.md` dengan kolom: Nama Fitur | Status | Deskripsi Singkat |
+  Cara Kerja / Pemicu (mis. otomatis tiap X jam, klik tombol Y) | Lokasi UI / Tombol
+  (mis. Menu > Halaman > Tombol) | Rujukan Detail.
+- **Format berat — HANYA untuk fitur rumit**: bila fitur punya alur banyak langkah,
+  banyak keadaan (*state*), atau logika bisnis rumit, Main Agent menambah rincian di
+  `APP_FLOW.md` dan menulis rujukannya di kolom "Rujukan Detail". Main Agent yang
+  menilai perlu atau tidaknya format berat; bila ragu, pakai format berat.
+- **Kapan diperbarui**: setiap task fitur menjadi `DONE` (bagian dari Gate 4
+  "Documentation & State Sync"), dan setiap fitur diubah atau dihapus. Status fitur
+  ditulis jujur (mis. Aktif / Sebagian / Belum Jalan / Dihentikan) dengan bahasa awam,
+  tanpa mengarang angka.
+
+### C. Catatan Lokasi File
+
+- **Di kit acuan AI_Starter_Kit**: Hanya `TASKS.md` yang tersedia sebagai
+  template (di root, untuk kesederhanaan katalog). `PROJECT.md`,
+  `SPRINT_LOG.md`, dan `HANDOVER.md` TIDAK ada di kit; semuanya dibuat baru saat
+  bootstrap (Sprint 0, T010-T012).
+
+- **Di proyek target (setelah bootstrap)**: File pelacak WAJIB ditempatkan di
+  folder `docs/`. File spesifikasi tetap di root. Struktur ini mengikuti
+  konvensi engineering standar: dokumen spesifikasi fondasi mudah diakses
+  di root, sementara dokumen pelacak & operasional dikelompokkan di `docs/`.
+
+- **Saat bootstrap**: Main Agent WAJIB menempatkan `TASKS.md` di `docs/` dan
+  membuat `PROJECT.md` dan `SPRINT_LOG.md` di `docs/`. Semua
+  dokumen WAJIB berisi (tidak kosong); hal yang belum diputuskan ditulis jujur.
+
+### C2. Dokumen Operasional Agent (Di Luar 7 Dokumen Inti)
+
+| Dokumen | Lokasi | Fungsi |
+|---|---|---|
+| `HANDOVER.md` | `docs/agent-operations/` | Snapshot kondisi aktif (bukan arsip riwayat) |
+| Session log | `docs/agent-operations/sessions/<platform>/` | Histori per sesi; TIDAK BOLEH dihapus atau ditimpa |
+| `HANDOVER_PROTOCOL.md` | `.agents/` | SOP serah terima, Git, quality gates |
+
+Sesi berstatus `CLOSED` BUKAN berarti task `DONE`, dan task `DONE` BUKAN
+berarti diterima User (lihat bagian 43C).
+
+### D. Larangan Duplikasi
+
+**DILARANG** membuat file status task alternatif yang menduplikasi atau
+menyaingi `docs/TASKS.md`. Seluruh pelacakan status pekerjaan (BACKLOG, READY,
+IN PROGRESS, REVIEW, TESTING, DONE, BLOCKED) hanya boleh berada di satu file:
+`docs/TASKS.md`.
+
+Dokumen lain (`PRD.md`, `APP_FLOW.md`, `DESIGN_SYSTEM.md`, `ARCHITECTURE.md`,
+`PROJECT.md`, `SPRINT_LOG.md`) dilarang memuat tabel status task atau daftar
+tiket sprint. (Kolom "Status" di Feature Catalog `PROJECT.md` adalah status FITUR
+bagi pengguna, bukan status task.)
+
+### E. Konsolidasi Dokumen Tumpang-Tindih (sejak DevAgentCore 1.4)
+
+Berlaku untuk SEMUA jenis berkas Markdown (dokumen inti, catatan status lama,
+laporan, aturan khusus platform), KECUALI session log di
+`docs/agent-operations/sessions/` yang tidak pernah dipindah atau dihapus
+(bagian 29 C2). Bila beberapa md isinya tumpang-tindih:
+1. Satukan isinya yang masih berlaku ke SATU md sumber kebenaran (umumnya salah
+   satu dari 7 dokumen inti).
+2. Pindahkan md lama ke `docs/arsip/` APA ADANYA (tidak diedit), supaya isinya
+   masih bisa dicek.
+3. Arahkan semua rujukan (dokumen lain, kode, konfigurasi, adapter) ke md baru.
+4. Hapus md lama dari `docs/arsip/` hanya setelah terbukti tidak dirujuk lagi
+   (pencarian di seluruh repositori) DAN ada ACC User.
+Pemindahan di langkah 2 disampaikan dalam laporan (daftar berkas + alasan);
+bila banyak berkas sekaligus (restrukturisasi besar), usulkan dulu dan tunggu
+ACC User. Penghapusan di langkah 4 mengikuti pemeriksaan sebelum menghapus di
+bagian 18 (tabel + ACC User).
+
+
+# ============================================================
+# 30. ATURAN MUTLAK UPDATE DOKUMENTASI
+# ============================================================
+
+WAJIB update file `.md` yang terdampak, tanpa menunggu user mengingatkan,
+setiap kali salah satu ini terjadi:
+- status task/sprint berubah
+- keputusan arsitektur, bisnis, atau teknis baru disepakati
+- blocker baru ditemukan atau blocker lama sudah teratasi
+- fitur yang di dokumen masih "belum dimulai" ternyata sudah terimplementasi di kode
+- skema database, rute API, dependensi, atau cara testing berubah
+- technical debt baru teridentifikasi (catat sebagai task `[DEBT]` + ADR)
+- fitur selesai, diubah, atau dihapus (perbarui Feature Catalog `docs/PROJECT.md`)
+
+Cara update yang benar:
+1. Baca dokumen terkait terlebih dahulu.
+2. Hapus catatan atau status yang sudah tidak valid (sejarah perubahan tersimpan di Git).
+   PENGECUALIAN: session log di `docs/agent-operations/sessions/` TIDAK BOLEH
+   dihapus atau ditimpa; koreksi ditulis sebagai catatan baru.
+3. Kode + bukti repo menang jika bentrok dengan teks lama.
+4. Dilarang mengarang angka tes atau mengklaim status selesai tanpa bukti verifikasi nyata.
+5. Cap waktu di log dan dokumen status memakai jam sistem (`date` atau `Get-Date`,
+   atau waktu komit), bukan tebakan.
+6. Dokumen arsip bukan status aktif dan tidak ditulis ulang tanpa permintaan.
+
+
+# ============================================================
+# 31. LAPORAN SETELAH IMPLEMENTASI
+# ============================================================
+
+Setelah membuat perubahan, berikan laporan ringkas berisi:
+
+## Yang Diubah
+File/fungsi/komponen apa yang diubah.
+
+## Alasan
+Mengapa perubahan tersebut diperlukan.
+
+## Verifikasi
+Apa yang benar-benar dijalankan atau diperiksa beserta buktinya.
+
+## Tidak Diubah
+Area penting yang sengaja tidak disentuh untuk menjaga stabilitas.
+
+## Perlu Dicek User
+Apa pun yang perlu diverifikasi secara manual oleh user.
+
+Jangan melaporkan verifikasi berhasil untuk sesuatu yang sebenarnya tidak diperiksa.
+
+Laporan membedakan tiga keadaan: "ada di kode", "sudah digabung", dan "sudah dites".
+Laporan tidak mengklaim angka tes yang tidak dijalankan di sesi itu.

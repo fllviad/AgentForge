@@ -1,0 +1,115 @@
+{
+    "$schema": "https://json.schemastore.org/claude-code-settings.json",
+    "permissions": {
+        "deny": [
+            "Read(**/.env)",
+            "Read(**/.env.local)",
+            "Read(**/.env.development)",
+            "Read(**/.env.dev)",
+            "Read(**/.env.prod)",
+            "Read(**/.env.production)",
+            "Read(**/.env.staging)",
+            "Read(**/.env.test)",
+            "Read(**/.env.ci)",
+            "Read(**/.env.docker)",
+            "Read(**/.env.old)",
+            "Read(**/.env.bak)",
+            "Read(**/.env.backup)",
+            "Read(**/.env.*.local)",
+            "Read(**/.htpasswd*)",
+            "Read(**/*.pem)",
+            "Read(**/*.key)",
+            "Read(**/id_rsa*)",
+            "Read(**/id_ed25519*)",
+            "Read(**/credentials.json)",
+            "Read(**/service-account*.json)",
+            "Read(**/.npmrc)",
+            "Read(**/.pypirc)",
+            "Read(**/*.p12)",
+            "Read(**/*.pfx)",
+            "Read(**/*.jks)",
+            "Read(**/*.keystore)",
+            "Read(**/.netrc)",
+            "Read(~/.aws/credentials)",
+            "Read(**/.aws/credentials)",
+            "Read(~/.git-credentials)",
+            "Read(**/.git-credentials)",
+            "Read(~/.docker/config.json)",
+            "Read(**/.docker/config.json)",
+            "Edit(**/.env)",
+            "Write(**/.env)",
+            "Edit(**/.env.*.local)",
+            "Write(**/.env.*.local)",
+            "Edit(**/.env.local)",
+            "Write(**/.env.local)",
+            "Edit(**/.env.production)",
+            "Write(**/.env.production)",
+            "Bash(git push --force *)",
+            "Bash(git push -f *)",
+            "Bash(git push --force-with-lease *)",
+            "Bash(git reset --hard *)",
+            "Bash(git add .)",
+            "Bash(git add -A *)",
+            "Bash(git add --all *)",
+            "Bash(git commit -a *)",
+            "Bash(git commit -am *)",
+            "Bash(gh pr create *)",
+            "Bash(gh pr merge *)"
+        ],
+        "ask": [
+            "Bash(git push *)",
+            "Bash(git push)"
+        ],
+        "allow": [
+            "Bash(python tools/buka_tautan.py:*)",
+            "Bash(python3 tools/buka_tautan.py:*)",
+            "Bash(py tools/buka_tautan.py:*)"
+        ]
+    },
+    "hooks": {
+        "PreToolUse": [
+            {
+                "matcher": "Bash|PowerShell",
+                "hooks": [
+                    {
+                        "type": "command",
+                        "command": "sh \"${CLAUDE_PROJECT_DIR}/.claude/hooks/run_hook.sh\" guard_bash.py",
+                        "timeout": 15
+                    }
+                ]
+            },
+            {
+                "matcher": "Read|Edit|Write|MultiEdit|NotebookEdit|Grep|Glob",
+                "hooks": [
+                    {
+                        "type": "command",
+                        "command": "sh \"${CLAUDE_PROJECT_DIR}/.claude/hooks/run_hook.sh\" guard_files.py",
+                        "timeout": 15
+                    }
+                ]
+            }
+        ],
+        "Stop": [
+            {
+                "hooks": [
+                    {
+                        "type": "command",
+                        "command": "sh \"${CLAUDE_PROJECT_DIR}/.claude/hooks/run_hook.sh\" stop_check.py",
+                        "timeout": 320
+                    }
+                ]
+            }
+        ],
+        "SessionEnd": [
+            {
+                "hooks": [
+                    {
+                        "type": "command",
+                        "command": "sh \"${CLAUDE_PROJECT_DIR}/.claude/hooks/run_hook.sh\" catat_sesi.py",
+                        "timeout": 30
+                    }
+                ]
+            }
+        ]
+    }
+}

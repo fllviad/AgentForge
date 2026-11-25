@@ -1,0 +1,10 @@
+* text=auto eol=lf
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.ico binary
+*.zip binary
+*.pem binary
+# Pustaka pihak ketiga (vendor) yang byte-nya WAJIB persis rilis resmi: tambahkan jalurnya per proyek, mis.
+# web/static/vendor/** -text

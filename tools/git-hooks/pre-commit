@@ -1,0 +1,25 @@
+#!/bin/sh
+# AgentForge 1.0 - git hook pre-commit (paritas kunci AGENTS.md 19C untuk SEMUA platform agent).
+# Menolak commit bila berkas yang di-stage memuat berkas rahasia atau isi yang cocok pola rahasia.
+# Aktifkan (atas ACC User, HANDOVER_PROTOCOL 4.4):  git config core.hooksPath tools/git-hooks
+# Uji: python tools/git-hooks/test_git_hooks.py
+# Jangan melewati hook ini dengan --no-verify (AGENTS.md 34; Playbook P.4).
+
+ROOT=$(git rev-parse --show-toplevel) || exit 1
+PY=""
+for c in python3 python py; do
+  # Uji benar-benar jalan (di Windows, "python3" bisa berupa stub Microsoft Store yang gagal).
+  if command -v "$c" >/dev/null 2>&1 && "$c" -c "import sys" >/dev/null 2>&1; then PY="$c"; break; fi
+done
+if [ -z "$PY" ]; then
+  echo "pre-commit AgentForge: Python tidak ditemukan; commit ditahan (pasang Python atau lapor ke User)." >&2
+  exit 1
+fi
+
+"$PY" "$ROOT/tools/pindai_rahasia.py" --staged
+status=$?
+if [ $status -ne 0 ]; then
+  echo "pre-commit AgentForge: commit DITOLAK. Keluarkan berkas/baris rahasia dari stage (git restore --staged <berkas>), lalu lapor ke User (AGENTS.md 19D)." >&2
+  exit 1
+fi
+exit 0

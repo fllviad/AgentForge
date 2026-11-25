@@ -1,0 +1,31 @@
+---
+name: gerbang-push
+description: 'Jalankan 8 gerbang push (modul git-dan-push 36B butir 2) dengan bukti mentah, TANPA mem-push. Dipakai Main Agent sebelum menawarkan push atau saat User mengetik "push"; User juga bisa memanggil /gerbang-push.'
+---
+<!-- DIBUAT OTOMATIS dari `.claude/skills/gerbang-push/SKILL.md` oleh `tools/sinkron_adapter.py`. Jangan diedit di sini;
+     edit sumbernya lalu jalankan `python tools/sinkron_adapter.py`. -->
+
+Catatan Antigravity: subagen dipanggil lewat `invoke_subagent` dengan nama di `.agents/agents/`; pagar ada di `.agents/hooks.json` (modul `platform-antigravity.md` bagian 51).
+
+Baca modul `.agents/rules/git-dan-push.md` bagian 36B utuh lebih dulu. Skill ini TIDAK mem-push.
+
+1. Tentukan default branch dari `docs/PROJECT.md`. Belum tercatat = BERHENTI dan tanya User (36B butir 2).
+2. Regresi (G3) pada pohon yang PERSIS akan di-push. Simpan keluaran ke berkas dan tulis exit code di
+   baris terakhir dengan format `[exit code: N]`, mis.:
+   `<perintah regresi proyek> > logs/regresi.txt 2>&1; echo "[exit code: $?]" >> logs/regresi.txt`
+   Jangan membaca exit code lewat pipa `tee`/`tail` (23B butir 1).
+3. Jalankan pemeriksa mesin:
+   `python tools/cek_gerbang_push.py --default <default> --remote <remote> --hasil-tes logs/regresi.txt`
+   (tambah `--cabang (teks yang User tulis setelah /gerbang-push; kosong bila tidak ada)` bila diberikan; `--offline` hanya bila jaringan tidak ada).
+4. Lengkapi G6: untuk tiap fitur yang berubah, jalankan `git grep -n "<kalimat lama/usang>"` di seluruh
+   berkas .md dan tempel hasil mentahnya; sebut SHA komit dokumen.
+5. Laporkan dalam SATU blok kode (baris pertama `UNTUK USER`): tabel G1-G8 + jalur laporan di `logs/`.
+   - Ada GAGAL: BERHENTI, jangan menawarkan push, usulkan perbaikan.
+   - PERLU-TINJAU (G4 berkas konfigurasi) / PERLU-BUKTI (G6, G8 offline): lengkapi dulu.
+   - Semua lengkap: tawarkan push dan tunggu kata "push" dari User.
+6. Setelah User mengetik "push": `git push <remote> <sprint-branch>` (tanpa `--force`), lalu langkah 36B
+   butir 4-6 dan 9: buat `logs/buka_pr_<id>.html` berisi tautan compare dengan judul (maks 72 karakter)
+   dan deskripsi terisi, buka di browser bawaan User dengan `python tools/buka_tautan.py logs/pr_url_<id>.txt`
+   (bila ditolak/gagal: jangan coba ulang, beri jalur berkas HTML + tautan polos), dan tulis di chat: judul, deskripsi, TAUTAN compare,
+   nama cabang, SHA, jumlah commit/berkas, serta 3 langkah User (cek Able to merge, Create pull request,
+   Merge pull request). Agent tidak membuat/me-merge PR lewat CLI.

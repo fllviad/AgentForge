@@ -1,0 +1,31 @@
+# AgentForge 1.0 (ver.claude) - berkas yang tidak boleh masuk Git di repositori kit
+# Rahasia (AGENTS.md 19C)
+.env
+.env.*
+!.env.example
+!.env.sample
+!.env.template
+!.env.dist
+*.pem
+*.key
+id_rsa*
+id_ed25519*
+credentials.json
+service-account*.json
+*.p12
+*.pfx
+*.jks
+*.keystore
+.netrc
+.git-credentials
+.aws/credentials
+.docker/config.json
+# Artefak kerja agent & bukti (tools/*.py menulis ke logs/)
+logs/
+# Konfigurasi pribadi Claude Code (settings.json proyek TETAP di-commit)
+.claude/settings.local.json
+CLAUDE.local.md
+# Python
+__pycache__/
+*.pyc
+.agents/hooks/.stop_state.json
