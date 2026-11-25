@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Uji adapter Antigravity AgentForge (AgentForge 1.0). Jalankan: python .agents/hooks/test_antigravity.py
+"""Uji adapter Antigravity AgentForge (AgentForge 1.1). Jalankan: python .agents/hooks/test_antigravity.py
 
 Memeriksa: pagar PreToolUse dengan format masukan Antigravity (toolCall camelCase), hook Stop dengan batas
 blokir, `hooks.json` valid, frontmatter + ukuran semua berkas aturan (batas Antigravity), dan sinkron adapter.
@@ -163,7 +163,7 @@ def main() -> int:
         dd = {"workspacePaths": [tmp2], "toolCall": {"name": "run_command", "args": {"CommandLine": "ls"}}}
         cek.append(("mesin pagar .claude/hooks hilang -> deny", panggil(g2, dd, Path(tmp2)).get("decision") == "deny"))
 
-    # Kontrak pagar_proyek.py ikut berlaku di Antigravity (guard_antigravity memanggil guard_bash; AgentForge 1.0)
+    # Kontrak pagar_proyek.py ikut berlaku di Antigravity (guard_antigravity memanggil guard_bash; AgentForge 1.1)
     with tempfile.TemporaryDirectory() as tmp3:
         t3 = Path(tmp3)
         (t3 / ".agents" / "hooks").mkdir(parents=True)

@@ -148,7 +148,7 @@ jalankan urutan verifikasi berikut:
    - Apakah proyek di **Sprint N (Hardening & Go Live)**?
      - Jika YA: Fokus pada deployment, payment, security, monitoring
        (lihat `docs/TASKS.md` Fase FN).
-   - Apakah proyek sudah **LIVE (Mode Maintenance, AgentForge 1.0)**?
+   - Apakah proyek sudah **LIVE (Mode Maintenance, AgentForge 1.1)**?
      - Jika YA: kerjakan siklus maintenance aktif (`docs/TASKS.md` Fase FM) dan
        perawatan yang jatuh tempo (modul `siklus-hidup-proyek.md` bagian 50).
    - Jika fase tidak jelas: BERHENTI dan tanya User.
@@ -556,7 +556,7 @@ stabilitas:
   nama yang cocok pola tetapi bukan berkas rahasia asli; satu berkas biasa
   lolos) supaya audit bisa dimulai; uji lengkap (untuk kunci berbentuk hook:
   di branch terisolasi) tetap dijalankan di T014.
-- **Implementasi AgentForge 1.0** (rincian di modul `.agents/rules/platform-claude-code.md` bagian 48-48C):
+- **Implementasi AgentForge 1.1** (rincian di modul `.agents/rules/platform-claude-code.md` bagian 48-48C):
   Claude Code memakai `.claude/settings.json` + `.claude/hooks/guard_bash.py` dan `guard_files.py`;
   semua platform dilindungi git hook `tools/git-hooks/pre-commit` dan `pre-push`. Daftar rahasia
   teknis bersama ada di `tools/daftar_rahasia.py`. Uji: `python .claude/hooks/test_guards.py` dan
@@ -683,7 +683,7 @@ mutlak telah diperbaiki:
   pustaka, tools, daftar skill, plugin, konfigurasi MCP, layanan, dan sumber
   eksternal yang dapat dimanfaatkan sesuai kebutuhan proyek.
 - Sejak 24 Nov 2026 `RESOURCES.md` murni katalog. Checklist, tips, konsep,
-  istilah, dan prompt ada di `SOFTWARE_ENGINEERING_PLAYBOOK_ver.claude.md`
+  istilah, dan prompt ada di folder `playbook/` (mulai `playbook/INDEKS.md`)
   (peta pindahan di awal `RESOURCES.md`).
 - `RESOURCES.md` **BUKAN sumber utama seluruh kebijakan universal** dan BUKAN
   instruksi yang wajib diterapkan seluruhnya pada setiap proyek.

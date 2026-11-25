@@ -1,5 +1,5 @@
 {
-  "_catatan": "Contoh AgentForge 1.0 untuk izin Antigravity. Sintaks izin tidak mendukung glob (*.pem, *.key) dan kecocokan jalur relatif belum terverifikasi; kunci utama tetap hook .agents/hooks.json. Lihat modul platform-antigravity.md 51 C.1.",
+  "_catatan": "Contoh AgentForge 1.1 untuk izin Antigravity. Sintaks izin tidak mendukung glob (*.pem, *.key) dan kecocokan jalur relatif belum terverifikasi; kunci utama tetap hook .agents/hooks.json. Lihat modul platform-antigravity.md 51 C.1.",
   "permissions": {
     "deny": [
       "read_file(.env)",

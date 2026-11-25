@@ -1,5 +1,5 @@
 #!/bin/sh
-# AgentForge 1.0 - peluncur hook lintas OS (Windows Git Bash, macOS, Linux).
+# AgentForge 1.1 - peluncur hook lintas OS (Windows Git Bash, macOS, Linux).
 # Pemakaian (dari .claude/settings.json):  sh "<proyek>/.claude/hooks/run_hook.sh" guard_bash.py
 # Mencari Python 3.8+ yang BENAR-BENAR jalan: python3 -> python -> py (Windows launcher).
 # Stub Microsoft Store "python3" yang gagal dilewati karena diuji dengan -c dulu.

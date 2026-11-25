@@ -10,14 +10,14 @@ description: 'STANDAR REKAYASA: RINCIAN BAGIAN 9-10 (SEDERHANA, LINGKUP BEDAH), 
 # 46. PENERAPAN PLAYBOOK REKAYASA (VER.CLAUDE)
 # ============================================================
 
-Playbook `SOFTWARE_ENGINEERING_PLAYBOOK_ver.claude.md` adalah standar MUTU rekayasa. `AGENTS.md`
-tetap aturan PERILAKU agent. Lokasi playbook: di kit = root kit; di proyek target =
-`docs/standards/SOFTWARE_ENGINEERING_PLAYBOOK_ver.claude.md`.
+Playbook (folder `playbook/`, mulai dari `playbook/INDEKS.md`) adalah standar MUTU rekayasa. `AGENTS.md`
+tetap aturan PERILAKU agent. Lokasi: di kit = `playbook/`; di proyek target = `docs/standards/playbook/`.
+Hanya ada pecahan ini (tanpa berkas utuh); master utuh disimpan User di luar kit.
 
 1. Playbook TIDAK dibaca utuh di awal sesi. Baca blok yang relevan saat task menyentuhnya
-   (Playbook 0.6): daftar isi di awal berkas, cari judul `# BLOCK <huruf>` dengan pencarian teks (grep -n), lalu baca dari
-   judul itu sampai judul BLOCK berikutnya (Read dengan offset dan limit), bukan seluruh berkas. Task HIGH/CRITICAL,
-   Specialist Security, dan Independent Reviewer membaca blok terkait secara utuh.
+   (Playbook 0.6), lewat berkas per bagian (`playbook/INDEKS.md`, mis. blok H = `block-h.md`). Pecahan hanya diubah
+   User/pemelihara kit lewat `tools/pecah_playbook.py --sumber <master>` (alat kit, tidak ikut ke proyek). Task HIGH/CRITICAL, Specialist Security, dan Independent Reviewer membaca blok
+   terkait secara utuh.
 2. Bila playbook dan `AGENTS.md` bertentangan: aturan yang lebih ketat berlaku sementara, konflik
    dilaporkan ke User, User memutuskan (Playbook 0.4).
 3. Playbook tidak membenarkan over-engineering: kontrol kondisional (Playbook AI.2) hanya dipakai

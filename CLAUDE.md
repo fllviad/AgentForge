@@ -9,7 +9,7 @@ Berkas ini hanya adapter. Aturan master ada di `AGENTS.md` (di-import di baris p
 aturan ke sini; jaga berkas ini di bawah sekitar 200 baris.
 
 - Claude Code tidak membaca `AGENTS.md` otomatis; import di atas yang memuatnya, beserta dua berkas INTI
-  `inti-*` (bagian 14-19F dan 22B-45, AgentForge 1.0). Modul `.agents/rules/` lainnya TIDAK ikut ter-import: buka
+  `inti-*` (bagian 14-19F dan 22B-45, AgentForge 1.1). Modul `.agents/rules/` lainnya TIDAK ikut ter-import: buka
   modul yang ditunjuk tabel indeks `AGENTS.md` sebelum tugas terkait. Frontmatter `trigger:` di modul
   adalah untuk Antigravity; abaikan di Claude Code.
 - Alat wajib inti (Superpowers, Ponytail, I Have ADHD, gitleaks, SkillSpector) dan wajib bersyarat sesuai jenis
@@ -29,5 +29,5 @@ aturan ke sini; jaga berkas ini di bawah sekitar 200 baris.
 - Blok untuk ditempel ke agent lain: satu blok kode, baris pertama `UNTUK <AGEN>`; tanpa emoji.
 - User adalah vibe software engineer (pemilik proyek, bukan ahli teknis mendalam): sajikan rekomendasi
   konkret + alasan, ingatkan perawatan yang jatuh tempo (modul `siklus-hidup-proyek.md` bagian 50).
-- Standar mutu rekayasa: `docs/standards/SOFTWARE_ENGINEERING_PLAYBOOK_ver.claude.md` (di kit: root),
+- Standar mutu rekayasa: `docs/standards/playbook/INDEKS.md` (di kit: `playbook/INDEKS.md`),
   dibaca per blok sesuai peta di modul `standar-rekayasa.md` bagian 46.

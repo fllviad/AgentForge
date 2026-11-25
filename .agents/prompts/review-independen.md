@@ -16,7 +16,7 @@ LINGKUP
 
 BACA UTUH SEBELUM MENILAI
 - AGENTS.md inti + modul: <daftar modul terkait>.
-- Playbook blok: <huruf blok, mis. H, F.3, AN> (docs/standards/SOFTWARE_ENGINEERING_PLAYBOOK_ver.claude.md).
+- Playbook blok: <huruf blok, mis. H, F.3, AN> (docs/standards/playbook/INDEKS.md).
 
 BUKTI (berkas mentah; baris pertama = perintah persis)
 - logs/review/<ID>/diff.patch, files.txt, log.txt, merge-base.txt, merge-tree.txt, eol.txt, secrets.txt, tests.txt

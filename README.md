@@ -54,7 +54,7 @@ Selamat datang di proyek **[NAMA PROYEK]**. File ini adalah **peta navigasi utam
 | Prompt pembuka sesi baru | `init_prompt.txt` | `.agents/` |
 | Snapshot kondisi operasional terkini | `HANDOVER.md` | `docs/agent-operations/` |
 | Riwayat aktivitas per sesi | `sessions/` | `docs/agent-operations/sessions/` |
-| Modul tambahan AgentForge 1.0: standar rekayasa, keamanan agent & konteks, platform Claude Code, fitur AI, siklus hidup & maintenance | `standar-rekayasa.md`, `keamanan-agent-dan-konteks.md`, `platform-claude-code.md`, `fitur-ai-dalam-produk.md`, `siklus-hidup-proyek.md` | `.agents/rules/` |
+| Modul tambahan AgentForge 1.1: standar rekayasa, keamanan agent & konteks, platform Claude Code, fitur AI, siklus hidup & maintenance | `standar-rekayasa.md`, `keamanan-agent-dan-konteks.md`, `platform-claude-code.md`, `fitur-ai-dalam-produk.md`, `siklus-hidup-proyek.md` | `.agents/rules/` |
 | Templat blok salin (delegasi, review, serah terima platform) | `*.md` | `.agents/prompts/` |
 | Adapter Claude Code (wajib bila memakai Claude Code: import `@AGENTS.md`) | `CLAUDE.md` | Root |
 | Konfigurasi Claude Code: izin, pagar hook, subagen bernama, skill `/mulai-sesi` dll. | `settings.json`, `hooks/`, `agents/`, `skills/` | `.claude/` |
@@ -69,7 +69,7 @@ Selamat datang di proyek **[NAMA PROYEK]**. File ini adalah **peta navigasi utam
 
 | Jika Kamu Mencari... | Buka File... | Lokasi |
 |---|---|---|
-| Standar mutu: keamanan, data, API, tes, operasi, UU PDP, keamanan agent | `SOFTWARE_ENGINEERING_PLAYBOOK_ver.claude.md` | `docs/standards/` (di kit: root) |
+| Standar mutu: keamanan, data, API, tes, operasi, UU PDP, keamanan agent | `playbook/INDEKS.md` + berkas per bagian | `docs/standards/playbook/` (di kit: `playbook/`) |
 | Runbook operasional (opsional, Sprint Hardening) | `OPERATIONS.md` | Root (templat di `templates/` kit) |
 
 ### Referensi Pendukung
@@ -139,10 +139,11 @@ Buka `GLOSSARY.md`. Semua istilah dijelaskan dengan analogi sederhana.
 ├── ESSENTIAL_STACK.md         <- (AgentForge 1.0) daftar alat wajib inti + bersyarat (di proyek: docs/standards/)
 ├── KIT_UPDATE.md              <- (AgentForge 1.0) jalur pembaruan proyek berjalan + daftar kepemilikan berkas
 ├── CARA_PAKAI.md              <- (AgentForge 1.1) contekan satu halaman untuk User (di proyek: docs/standards/)
+├── playbook/                  <- (AgentForge 1.1) playbook terpecah per bagian + INDEKS (SATU-SATUNYA salinan di kit; master utuh disimpan User di luar kit)
 ├── .agentforge-version        <- (AgentForge 1.1) penanda versi kit
 ├── .github/workflows/         <- (AgentForge 1.1) uji otomatis repo kit (tidak disalin ke proyek)
 ├── CLAUDE.md / GEMINI.md ...  <- Adapter tipis, hanya bila platform tidak membaca AGENTS.md (Claude Code: wajib)
-├── OPERATIONS.md              <- (opsional, AgentForge 1.0) runbook produksi, dibuat di Sprint Hardening
+├── OPERATIONS.md              <- (opsional, AgentForge 1.1) runbook produksi, dibuat di Sprint Hardening
 ├── .gitignore / .gitattributes / .env.example
 │
 ├── .claude/                   <- (AgentForge 1.0) konfigurasi Claude Code: settings.json, hooks/, agents/, skills/
@@ -159,7 +160,7 @@ Buka `GLOSSARY.md`. Semua istilah dijelaskan dengan analogi sederhana.
 │   ├── PROJECT.md             <- Versi kit, default branch, tabel Platform, Feature Catalog
 │   ├── TASKS.md               <- Status task + Sprint Calendar + Tech Debt
 │   ├── SPRINT_LOG.md
-│   ├── standards/             <- (AgentForge 1.0) salinan playbook rekayasa (rujukan, dibaca per blok)
+│   ├── standards/             <- (AgentForge 1.0) playbook rekayasa terpecah (rujukan, dibaca per blok)
 │   ├── arsip/                 <- md lama hasil konsolidasi (apa adanya)
 │   └── agent-operations/
 │       ├── HANDOVER.md

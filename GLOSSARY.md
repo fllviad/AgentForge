@@ -828,7 +828,7 @@ Bentuk serangan siber di mana penyerang menyisipkan skrip kode jahat ke dalam ko
 # TAMBAHAN AGENTFORGE 1.0 (VER.CLAUDE)
 # ============================================================
 
-Istilah baru dari modul 46-50 dan playbook ver.claude. Ditaruh di bagian terpisah supaya entri lama tidak bergeser; boleh dipindah ke urutan alfabetis saat AgentForge 1.0 diterima User.
+Istilah baru dari modul 46-50 dan playbook ver.claude. Ditaruh di bagian terpisah supaya entri lama tidak bergeser; boleh dipindah ke urutan alfabetis saat AgentForge 1.1 diterima User.
 
 ### Context Engineering [AI]
 Seni memilih apa yang masuk ke "ingatan kerja" (context window) agent, kapan, dan dalam bentuk apa: aturan inti kecil, modul dibuka saat perlu, bukti disimpan sebagai berkas.  
@@ -844,7 +844,7 @@ Kajian tertulis sebelum membangun fitur yang memproses data pribadi berisiko tin
 Kumpulan contoh soal beserta kriteria jawaban benar untuk menguji fitur AI setiap kali prompt atau model diganti, seperti tes otomatis untuk kode biasa.
 
 ### Git Hook [Proses Kerja] [Keamanan]
-Skrip kecil yang otomatis dijalankan Git sebelum commit atau push. Di AgentForge 1.0 dipakai untuk menahan rahasia dan push ke default branch, siapa pun yang menjalankan Git (agent mana pun maupun manusia).
+Skrip kecil yang otomatis dijalankan Git sebelum commit atau push. Di AgentForge 1.1 dipakai untuk menahan rahasia dan push ke default branch, siapa pun yang menjalankan Git (agent mana pun maupun manusia).
 
 ### Jejak Audit Append-Only [Database] [Keamanan]
 Catatan perubahan data yang hanya boleh ditambah, tidak boleh diedit atau dihapus. Koreksi dilakukan dengan menambah entri pembalik.  

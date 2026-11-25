@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Pagar AgentForge untuk Antigravity (hook PreToolUse di `.agents/hooks.json`; AgentForge 1.0).
+"""Pagar AgentForge untuk Antigravity (hook PreToolUse di `.agents/hooks.json`; AgentForge 1.1).
 
 Adapter tipis: menerjemahkan panggilan alat Antigravity ke format yang dipahami mesin pagar bersama
 `.claude/hooks/guard_bash.py` dan `.claude/hooks/guard_files.py`, lalu menerjemahkan keputusannya kembali.

@@ -78,7 +78,7 @@ class Keputusan(Exception):
         self.kode = kode  # kategori aturan; hanya "jarak-jauh" yang boleh dilonggarkan pagar_proyek.py
 
 
-# Kontrak pagar tambahan proyek (AgentForge 1.0; modul platform-claude-code.md "Pagar tambahan proyek"):
+# Kontrak pagar tambahan proyek (AgentForge 1.1; modul platform-claude-code.md "Pagar tambahan proyek"):
 # `.claude/hooks/pagar_proyek.py` (opsional) dijalankan SETELAH pemeriksaan kit. DENY kit selalu menang (pagar
 # proyek tidak dijalankan). Pagar proyek boleh MENAMBAH deny/ask, dan hanya boleh mengubah ASK berkode
 # "jarak-jauh" (ssh/scp/sftp) menjadi allow lewat penanda "allow-ssh-bacasaja". Galat = ditahan (fail-closed).
@@ -1170,7 +1170,7 @@ def cek_rahasia_shell(tok: list[str]):
 
 
 def cek_jarak_jauh(tok: list[str]):
-    """ssh/scp/sftp = ASK (AgentForge 1.0, keputusan User 24 Nov 2026): scp/sftp dapat menulis di server, dan stack uji
+    """ssh/scp/sftp = ASK (AgentForge 1.1, keputusan User 24 Nov 2026): scp/sftp dapat menulis di server, dan stack uji
     serta produksi bisa satu VM dengan pengguna yang sama, jadi pagar kit tidak bisa membedakannya. Lolos otomatis
     untuk perintah baca-saja hanya lewat daftar putih proyek di `.claude/hooks/pagar_proyek.py`."""
     if tok and tok[0] in ("ssh", "scp", "sftp"):

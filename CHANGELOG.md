@@ -6,8 +6,11 @@ Berkas ini adalah sumber resmi nomor versi kit. Proyek mencatat versi kit yang d
 
 ## AgentForge 1.1 — 25 November 2026
 
-Paket: tanpa duplikat (keputusan User 25 Nov 2026): playbook hanya satu berkas utuh; `TUGAS_USER_AGENTFORGE_1.1.md`
-dikirim terpisah di luar folder kit (dipakai sekali); laporan lama tidak ikut paket.
+Paket tanpa duplikat (keputusan User 25 Nov 2026): di kit playbook HANYA berupa pecahan `playbook/` (berkas utuh
+disimpan User di luar kit; `tools/pecah_playbook.py` jadi alat pemelihara kit, tidak ikut ke proyek, dengan `--sumber`
+dan `--tujuan`); `TUGAS_USER_AGENTFORGE_1.1.md` dikirim terpisah di luar kit; laporan lama tidak ikut. `banding_kit.py`
+melaporkan berkas utuh/alat pecah di proyek sebagai tidak dipakai lagi. Penanda versi di berkas kit disamakan ke 1.1
+(label asal-fitur "(AgentForge 1.0)" dan riwayat tetap).
 
 Status: **Menunggu penerimaan User.** Naik versi karena AgentForge 1.0 sudah diterapkan di Pochi dan Databeat
 (keputusan User 25 Nov 2026), sehingga `banding_kit.py` perlu membedakan versi lama dan baru.
@@ -46,10 +49,11 @@ exec/eval/system/ekspansi tetap ditolak); pengecualian commit penutup merge di b
 **Perbaikan struktur (butir 1-11):** repo git kit + `.github/workflows/uji-kit.yml` (tanpa action pihak ketiga);
 `.agentforge-version` dibaca `banding_kit.py`; `tools/cek_rujukan.py` (rujukan berkas antardokumen, prinsip satu
 aturan satu tempat); `AGENTS.md` dirampingkan 22,4 KB -> sekitar 16,8 KB (rincian bagian 7, 9, 10 ke modul,
-bagian 1-6 dan indeks dipadatkan); playbook tetap SATU berkas utuh (tanpa salinan terpecah; dibaca per blok lewat daftar isi); panduan sandbox dan proteksi server (modul platform, TUGAS 6 dan 8); hook `SessionEnd`
+bagian 1-6 dan indeks dipadatkan); playbook dipecah per bagian (`playbook/` + `INDEKS.md`, `tools/pecah_playbook.py`
+dengan `--cek`); panduan sandbox dan proteksi server (modul platform, TUGAS 6 dan 8); hook `SessionEnd`
 `catat_sesi.py` menulis jejak sesi ke `logs/sesi/`; templat laporan `templates/laporan.md` (bagian 8B); contekan
 User `CARA_PAKAI.md`; metrik sprint di `SPRINT_LOG.md` (modul sprint). `banding_kit.py` memetakan berkas baru
-(laporan, contekan, penanda versi) dan tidak menyalin `cek_rujukan.py`.
+(playbook terpecah, laporan, contekan, penanda versi) dan tidak menyalin `cek_rujukan.py`.
 
 ---
 

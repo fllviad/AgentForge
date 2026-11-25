@@ -6,7 +6,7 @@
 
 Isi file ini HANYA katalog: skill, plugin, MCP, rules agen, alat pengembang, pustaka, layanan, dan situs referensi,
 lengkap dengan URL dan penjelasan. Checklist, tips, konsep, istilah, dan prompt dipindah ke
-`SOFTWARE_ENGINEERING_PLAYBOOK_ver.claude.md` sejak 24 Nov 2026 (lihat "Peta pindahan" di bawah).
+folder `playbook/` (kit) sejak 24 Nov 2026 (lihat "Peta pindahan" di bawah).
 Alat yang WAJIB dipasang di setiap proyek (keputusan User) TIDAK ditentukan di sini, tetapi di `ESSENTIAL_STACK.md`.
 
 ---

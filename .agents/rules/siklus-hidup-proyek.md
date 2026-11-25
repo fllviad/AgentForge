@@ -10,7 +10,7 @@ description: 'SIKLUS HIDUP PROYEK: PERAN USER, PETA FASE, CI/CD & INFRA MINIMUM,
 # 50. SIKLUS HIDUP PROYEK DARI AWAL SAMPAI MAINTENANCE
 # ============================================================
 
-Modul ini menyambungkan alur sprint (43B-43E) dengan playbook (`SOFTWARE_ENGINEERING_PLAYBOOK_ver.claude.md`)
+Modul ini menyambungkan alur sprint (43B-43E) dengan playbook (`playbook/INDEKS.md`)
 untuk SELURUH umur proyek: dari ide, arsitektur, database, server, keamanan, CI/CD, sampai perawatan
 bertahun-tahun setelah Go Live. Alur sprint yang ada TIDAK diubah; modul ini menambah fase sesudah Go Live
 dan kewajiban per fase.

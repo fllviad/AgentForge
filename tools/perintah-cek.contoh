@@ -1,4 +1,4 @@
-# Contoh isi tools/perintah-cek (dibaca hook Stop .claude/hooks/stop_check.py; AgentForge 1.0)
+# Contoh isi tools/perintah-cek (dibaca hook Stop .claude/hooks/stop_check.py; AgentForge 1.1)
 #
 # Cara pakai: salin berkas ini menjadi `tools/perintah-cek` (tanpa .contoh), hapus tanda # pada SATU blok
 # yang sesuai stack proyek, lalu commit. Mengisi/mengubah berkas itu = ACC User (pagar menanyakan).

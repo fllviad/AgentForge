@@ -1,5 +1,5 @@
 #!/bin/sh
-# AgentForge 1.0 - git hook pre-push (AGENTS.md 35, 36; modul git-dan-push 36B).
+# AgentForge 1.1 - git hook pre-push (AGENTS.md 35, 36; modul git-dan-push 36B).
 # Menolak: push ke default branch, penghapusan cabang remote, dan force push (non-fast-forward).
 # Berlaku untuk agent di platform mana pun DAN untuk manusia, karena dijalankan oleh Git.
 # Pengecualian sah: push PERTAMA default branch oleh User saat remote baru dibuat (PROMPT_PROYEK_BARU

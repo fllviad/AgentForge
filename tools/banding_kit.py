@@ -32,7 +32,6 @@ PETA_ROOT = {
     ".gitattributes": ".gitattributes",
     "init_prompt.txt": ".agents/init_prompt.txt",
     "HANDOVER_PROTOCOL.md": ".agents/HANDOVER_PROTOCOL.md",
-    "SOFTWARE_ENGINEERING_PLAYBOOK_ver.claude.md": "docs/standards/SOFTWARE_ENGINEERING_PLAYBOOK_ver.claude.md",
     "ESSENTIAL_STACK.md": "docs/standards/ESSENTIAL_STACK.md",
     "KIT_UPDATE.md": "docs/standards/KIT_UPDATE.md",
     # Dipakai test_guards.py (kontrak pagar_proyek); ikut terdistribusi ke proyek (laporan Pochi, 24 Nov 2026).
@@ -42,13 +41,13 @@ PETA_ROOT = {
     ".agentforge-version": ".agentforge-version",
 }
 # Folder kit yang dipetakan ke lokasi lain di proyek.
-FOLDER_PETA: dict[str, str] = {}
+FOLDER_PETA = {"playbook": "docs/standards/playbook"}
 # Folder kit yang disalin dengan jalur sama.
 FOLDER_SAMA = [".agents", ".claude", "tools"]
 # Tidak pernah dibandingkan (milik kit acuan saja, atau templat dokumen proyek yang sudah diisi).
 LEWATI = ["RESOURCES.md", "PROMPT_PROYEK_BARU.txt", "PROMPT_PERBARUI_PROYEK.txt", "CHANGELOG.md", "TUGAS_USER_*.md", "README.md", "PRD.md",
           "APP_FLOW.md", "DESIGN_SYSTEM.md", "ARCHITECTURE.md", "TASKS.md", "templates/*", "*/__pycache__/*",
-          "*.pyc", ".claude/settings.local.json", "tools/cek_rujukan.py"]
+          "*.pyc", ".claude/settings.local.json", "tools/cek_rujukan.py", "tools/pecah_playbook.py"]
 
 # Kelas kepemilikan (pola pertama yang cocok menang). Jalur = jalur di PROYEK.
 KELAS = [
@@ -193,10 +192,11 @@ def temuan_warisan(proyek: Path, kit: Path | None = None) -> list[str]:
                  "guard_bash.py proyek belum (perintah jarak jauh, termasuk `-i <kunci>`, bisa lolos). Setelah "
                  "digabung, perintah jarak jauh akan ditanyakan: ini disengaja (keputusan User 24 Nov 2026), bukan "
                  "regresi. Lolos otomatis baca-saja hanya lewat `pagar_proyek.py`.")
-    if (proyek / "docs" / "standards" / "playbook").is_dir() or (proyek / "tools" / "pecah_playbook.py").is_file():
-        t.append("Playbook terpecah (`docs/standards/playbook/`) dan `tools/pecah_playbook.py` sudah TIDAK dipakai di kit: "
-                 "playbook kini satu berkas utuh `docs/standards/SOFTWARE_ENGINEERING_PLAYBOOK_ver.claude.md`. Hapus "
-                 "folder dan alat itu setelah ACC (satu sumber, tanpa duplikat); aturan 46 membaca blok lewat daftar isi.")
+    ut = proyek / "docs" / "standards" / "SOFTWARE_ENGINEERING_PLAYBOOK_ver.claude.md"
+    if ut.is_file() or (proyek / "tools" / "pecah_playbook.py").is_file():
+        t.append("Playbook di kit 1.1 hanya berupa pecahan (`docs/standards/playbook/`). Berkas utuh "
+                 "`docs/standards/SOFTWARE_ENGINEERING_PLAYBOOK_ver.claude.md` dan `tools/pecah_playbook.py` di proyek ini "
+                 "tidak dipakai lagi: hapus setelah ACC (satu sumber, tanpa duplikat, hemat token).")
     agents_md = proyek / "AGENTS.md"
     if agents_md.is_file() and len(agents_md.read_bytes()) > 24000:
         t.append("`AGENTS.md` > 24.000 byte (tidak dipecah): sah bila GEMINI.md mewajibkan membaca \"SAMPAI HABIS\"; "
@@ -258,7 +258,7 @@ def uji() -> int:
         for p, isi in {"AGENTS.md": "kit\n", "tools/cek_gerbang_push.py": "baru\n", ".agents/skills/a/SKILL.md": "s\n",
                        "ESSENTIAL_STACK.md": "e\n", "RESOURCES.md": "r\n", ".claude/hooks/guard_bash.py": "g\n",
                        "GLOSSARY.md": "istilah kit\n", "templates/pagar_proyek.contoh.py": "t\n",
-                       ".agentforge-version": "9.9\n", "tools/cek_rujukan.py": "c\n", ".claude/agents/independent-reviewer.md": "r\n",
+                       ".agentforge-version": "9.9\n", "playbook/INDEKS.md": "i\n", "tools/cek_rujukan.py": "c\n", ".claude/agents/independent-reviewer.md": "r\n",
                        ".claude/hooks/stop_check.py": "# AgentForge 1.0\nx = 1\n", "tools/sinkron_adapter.py": "y = 2\n"}.items():
             (kit / p).parent.mkdir(parents=True, exist_ok=True)
             (kit / p).write_text(isi, encoding="utf-8")
@@ -293,6 +293,8 @@ def uji() -> int:
             ("ESSENTIAL_STACK dipetakan ke docs/standards", b.get("docs/standards/ESSENTIAL_STACK.md") == ("TIMPA", "BARU")),
             ("versi kit tercatat dan dibandingkan", any("Versi kit proyek: tidak tercatat; versi kit acuan: 9.9" in w
                                                         for w in warisan)),
+            ("playbook terpecah dipetakan ke docs/standards/playbook",
+             b.get("docs/standards/playbook/INDEKS.md") == ("TIMPA", "BARU")),
             ("cek_rujukan.py tidak dibawa ke proyek", "tools/cek_rujukan.py" not in b),
             ("templat pagar_proyek ikut didistribusikan (TIMPA)",
              b.get("docs/standards/pagar_proyek.contoh.py") == ("TIMPA", "BARU")),

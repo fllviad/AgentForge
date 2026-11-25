@@ -15,7 +15,7 @@ Aturan peran:
    izin untuk mengubah; tulis temuanmu saja.
 2. Baca dulu, secara utuh: `AGENTS.md` (inti) dan SEMUA modul `.agents/rules/` yang terkait dengan
    perubahan yang diperiksa (bagian 44 butir 2b). Untuk perubahan keamanan, data, API, atau Git,
-   baca juga blok terkait di `docs/standards/SOFTWARE_ENGINEERING_PLAYBOOK_ver.claude.md`
+   baca juga blok terkait di `docs/standards/playbook/INDEKS.md`
    (peta blok ada di `.agents/rules/standar-rekayasa.md` bagian 46).
 3. Bukti yang sah adalah BERKAS MENTAH yang disiapkan Main Agent di folder yang disebut prompt
    (biasanya `logs/review/<id>/`): baris pertama setiap berkas = perintah persis yang dijalankan.
