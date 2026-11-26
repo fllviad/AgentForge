@@ -169,13 +169,20 @@ def cek_proyek(root: Path, h: Hasil) -> None:
         isi = ident.read_text(encoding="utf-8", errors="replace")
         if "[NAMA PROYEK]" in isi:
             h.gagal.append("PROYEK: proyek-identitas.md masih berisi placeholder [NAMA PROYEK]")
+        diimpor = set()
         for baris in isi.splitlines():
-            b = baris.strip()
-            if b.startswith("@"):
-                tujuan = ident.parent / b[1:].strip()
+            m_imp = re.match(r"^\s*(?:[-*]\s+)?@(\S+)\s*$", baris)  # baris import, boleh sebagai butir daftar
+            if m_imp:
+                b = "@" + m_imp.group(1)
+                tujuan = ident.parent / m_imp.group(1)
+                diimpor.add(tujuan.resolve())
                 if not tujuan.is_file():
                     h.gagal.append(f"PROYEK: import `{b}` di proyek-identitas.md tidak menunjuk berkas yang ada (jalur "
                                    "relatif terhadap .agents/rules/, mis. `@proyek-x.md`)")
+        for m in sorted(ident.parent.glob("proyek-*.md")):
+            if m.name != "proyek-identitas.md" and _always_on(m) and m.resolve() not in diimpor:
+                h.gagal.append(f"PROYEK: modul always_on `{m.name}` belum diimpor di proyek-identitas.md (tambahkan baris "
+                               f"`@{m.name}`; tanpa itu Claude Code tidak memuatnya)")
     drp = root / "tools" / "daftar_rahasia_proyek.py"
     if drp.is_file():
         try:
@@ -288,6 +295,22 @@ def uji() -> int:
         kasus.append(("import jalur dari root (salah) -> GAGAL", any("import" in x for x in jalankan(r, False).gagal)))
         (r / ".agents" / "rules" / "proyek-identitas.md").write_text("- Nama proyek: Uji\n@proyek-x.md\n", encoding="utf-8")
         kasus.append(("import jalur relatif -> LULUS", not jalankan(r, False).gagal))
+        (r / ".agents" / "rules" / "proyek-y.md").write_text("---\ntrigger: always_on\n---\nx\n", encoding="utf-8")
+        kasus.append(("modul proyek always_on tanpa import -> GAGAL", any("belum diimpor" in x for x in jalankan(r, False).gagal)))
+        (r / ".agents" / "rules" / "proyek-y.md").write_text("---\ntrigger: model_decision\n---\nx\n", encoding="utf-8")
+        kasus.append(("modul proyek model_decision tanpa import -> lolos", not jalankan(r, False).gagal))
+        (r / ".agents" / "rules" / "proyek-y.md").write_text("---\ntrigger: always_on\n---\nx\n", encoding="utf-8")
+        (r / ".agents" / "rules" / "proyek-identitas.md").write_text(
+            "- Nama proyek: Uji\n@proyek-x.md\n\nDaftar modul proyek:\n- @proyek-y.md\n", encoding="utf-8")
+        kasus.append(("import sebagai butir daftar (- @proyek-y.md) dikenali -> LULUS", not jalankan(r, False).gagal))
+        (r / "tools" / "daftar_rahasia.py").write_text(
+            (Path(__file__).resolve().parent / "daftar_rahasia.py").read_text(encoding="utf-8"), encoding="utf-8")
+        (r / "tools" / "daftar_rahasia_proyek.py").write_text('POLA_FOLDER_RAHASIA = ["deploy/secrets"]\n', encoding="utf-8")
+        hp = jalankan(r, False)
+        kasus.append(("daftar_rahasia_proyek.py sah -> LULUS + isinya ditampilkan",
+                      not hp.gagal and any("POLA_FOLDER_RAHASIA 1" in x for x in hp.lulus)))
+        (r / "tools" / "daftar_rahasia_proyek.py").write_text("import os\n", encoding="utf-8")
+        kasus.append(("daftar_rahasia_proyek.py tidak sah -> GAGAL", any("tidak sah" in x for x in jalankan(r, False).gagal)))
     gagal = 0
     for label, ok in kasus:
         gagal += not ok

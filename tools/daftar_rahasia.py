@@ -111,12 +111,18 @@ POLA_ISI_RAHASIA = [
 # docstring/komentar. Isinya hanya MENAMBAH daftar bawaan (tidak bisa menghapus atau menambah pengecualian).
 # Berkas yang tidak sah = galat = pagar menolak (fail-closed).
 NAMA_TAMBAHAN = ("POLA_BERKAS_RAHASIA", "POLA_JALUR_RAHASIA", "POLA_FOLDER_RAHASIA", "POLA_ISI_RAHASIA")
+CONTOH_FORMAT = ('POLA_FOLDER_RAHASIA = ["deploy/secrets"]  |  POLA_BERKAS_RAHASIA = ["*.kunci"]  |  '
+                 'POLA_ISI_RAHASIA = [("nama-pola", r"REGEX")]  (satu penugasan "=" per nama; tanpa +=, .extend(), import)')
+
+
+class DaftarProyekTidakSah(ValueError):
+    """tools/daftar_rahasia_proyek.py tidak sah: pagar menahan semua perintah sampai diperbaiki (fail-closed)."""
 
 
 def baca_tambahan_proyek(jalur: str) -> dict:
     """Baca daftar_rahasia_proyek.py sebagai data. Galat (ValueError/SyntaxError) bila ada yang tidak sah."""
     import ast
-    with open(jalur, encoding="utf-8") as f:
+    with open(jalur, encoding="utf-8-sig") as f:  # utf-8-sig: BOM dari editor Windows diterima
         pohon = ast.parse(f.read(), filename=jalur)
     hasil: dict = {}
     for simpul in pohon.body:
@@ -136,6 +142,8 @@ def baca_tambahan_proyek(jalur: str) -> dict:
             nilai = [(n, re.compile(rx)) for n, rx in nilai]
         elif not all(isinstance(x, str) and x.strip() for x in nilai):
             raise ValueError(f"{nama} hanya berisi string tidak kosong")
+        else:
+            nilai = [x.lower() for x in nilai]  # pencocokan jalur/nama memakai huruf kecil
         hasil.setdefault(nama, []).extend(nilai)
     return hasil
 
@@ -147,7 +155,13 @@ def _muat_tambahan_proyek() -> None:
         return
     tujuan = {"POLA_BERKAS_RAHASIA": POLA_BERKAS_RAHASIA, "POLA_JALUR_RAHASIA": POLA_JALUR_RAHASIA,
               "POLA_FOLDER_RAHASIA": POLA_FOLDER_RAHASIA, "POLA_ISI_RAHASIA": POLA_ISI_RAHASIA}
-    for nama, tambahan in baca_tambahan_proyek(jalur).items():
+    try:
+        isi = baca_tambahan_proyek(jalur)
+    except (ValueError, SyntaxError, re.error, OSError) as e:
+        raise DaftarProyekTidakSah(
+            f"tools/daftar_rahasia_proyek.py tidak sah ({type(e).__name__}: {e}). Pagar menahan semua perintah sampai "
+            f"berkas itu diperbaiki atau dihapus User. Format sah: {CONTOH_FORMAT}") from e
+    for nama, tambahan in isi.items():
         if nama == "POLA_ISI_RAHASIA":
             ada = {n for n, _ in POLA_ISI_RAHASIA}
             POLA_ISI_RAHASIA.extend(x for x in tambahan if x[0] not in ada)

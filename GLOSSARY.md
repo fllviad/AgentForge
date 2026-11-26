@@ -703,7 +703,7 @@ Sprint khusus yang dijalankan **sebelum Sprint 1 dimulai**. Fokusnya adalah memb
 **Isi Sprint 0 (WAJIB selesai semua sebelum masuk Sprint 1)**:
 - Menyusun seluruh dokumen fondasi (PRD.md, APP_FLOW.md, DESIGN_SYSTEM.md, ARCHITECTURE.md, TASKS.md)
 - Setup teknis (.gitignore, .gitattributes, .env.example, struktur folder)
-- Setup tata kelola (AGENTS.md dikustomisasi, GLOSSARY.md di-copy, init_prompt.txt diadaptasi)
+- Setup tata kelola (AGENTS.md dan init_prompt.txt disalin utuh, proyek-identitas.md diisi, GLOSSARY.md di-copy)
 - Menyusun Sprint Calendar (dari Sprint 0 sampai Hardening & Go Live)
 - Membuat Navigator (`README.md`) yang memetakan seluruh dokumentasi
 - Quality Gate: seluruh dokumen selesai dan di-ACC User sebelum masuk Sprint 1

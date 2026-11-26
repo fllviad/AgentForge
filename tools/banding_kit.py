@@ -244,7 +244,7 @@ def temuan_isi(proyek: Path, kit: Path, b: dict[str, tuple[str, str]]) -> list[s
             spec.loader.exec_module(modul)  # type: ignore[union-attr]
             isi = modul.baca_tambahan_proyek(str(drp))
             t.append("`tools/daftar_rahasia_proyek.py` (tinjau; hanya menambah): " + "; ".join(
-                f"{k}: {', '.join(x if isinstance(x, str) else x[0] for x in v)}" for k, v in isi.items()))
+                f"{k}: {', '.join(x if isinstance(x, str) else f'{x[0]}={x[1].pattern}' for x in v)}" for k, v in isi.items()))
         except Exception as e:  # noqa: BLE001
             t.append(f"`tools/daftar_rahasia_proyek.py` TIDAK SAH ({e}): pagar akan menolak semua perintah; perbaiki dulu.")
     sp, sk = proyek / ".claude" / "settings.json", kit / ".claude" / "settings.json"

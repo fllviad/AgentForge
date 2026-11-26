@@ -15,7 +15,9 @@ jobs:
           TOKEN: ${{ github.token }}
         run: |
           git clone --no-checkout "https://x-access-token:${TOKEN}@github.com/${GITHUB_REPOSITORY}.git" kit
-          cd kit && git checkout --quiet "${GITHUB_SHA}"
+          # Event pull_request: GITHUB_SHA = komit merge refs/pull/<n>/merge yang tidak ikut git clone biasa;
+          # ambil GITHUB_REF secara eksplisit (push: refs/heads/<cabang>). Perbaikan 1.2.1 (laporan Pochi, PR #1).
+          cd kit && git fetch --quiet origin "+${GITHUB_REF}:refs/remotes/origin/ci-ref" && git checkout --quiet "${GITHUB_SHA}"
       - name: Uji pagar Claude Code
         working-directory: kit
         run: python3 .claude/hooks/test_guards.py

@@ -90,6 +90,8 @@ lokasinya dicatat di `docs/PROJECT.md`), `PROMPT_PROYEK_BARU.txt`, `CHANGELOG.md
        lokasi bersama `ESSENTIAL_STACK.md` 0B butir 4.
     8. **Pemeriksaan otomatis:** `python tools/cek_kit.py` harus LULUS (identitas proyek, git hook, perintah-cek,
        status pengaturan, ukuran berkas aturan). Hasilnya dicatat di "Status pengaturan kit".
+    9. **Bukti modul proyek termuat (User, Claude Code):** User mengetik `/memory` di sesi Claude Code proyek;
+       `proyek-identitas.md` dan setiap modul proyek always_on harus tercantum. Hasilnya dicatat agent.
 9. **Audit kepatuhan playbook.** Kit yang tersalin belum berarti proyek mematuhi playbook. Agen memeriksa proyek
    terhadap setiap bagian `docs/standards/playbook/INDEKS.md` yang relevan dengan jenis
    proyeknya (keamanan, rahasia dan gitleaks, rate limit, backup, CI, tes termasuk E2E, observabilitas,
@@ -151,9 +153,19 @@ lokasinya dicatat di `docs/PROJECT.md`), `PROMPT_PROYEK_BARU.txt`, `CHANGELOG.md
   nama, rujukan di skill/aturan disesuaikan.
 - **`AGENTS.md` tidak dipecah / isi khusus proyek di berkas kit:** sejak 1.2 tidak didukung lagi. Pindahkan isi
   khusus proyek ke `proyek-*.md` (modul `bootstrap-dan-kit.md` 1D), lalu timpa berkas kit.
-- **Daftar rahasia diperluas proyek:** tambahan proyek ditulis di `tools/daftar_rahasia_proyek.py`
-  (`POLA_FOLDER_RAHASIA`, `POLA_BERKAS_RAHASIA`, `POLA_JALUR_RAHASIA`, `POLA_ISI_RAHASIA`; hanya menambah), lalu
+- **Daftar rahasia diperluas proyek:** tambahan proyek ditulis di `tools/daftar_rahasia_proyek.py`, lalu
   `tools/daftar_rahasia.py` ditimpa dari kit; izin `deny` tambahan di `.claude/settings.json` dipertahankan.
+  Berkas itu dibaca sebagai DATA (tidak dijalankan): hanya penugasan `=` literal, satu per nama, tanpa `+=`,
+  `.extend()`, `import`, atau kode lain. Bentuk tidak sah membuat pagar menahan SEMUA perintah (fail-closed) dengan
+  pesan "daftar_rahasia_proyek.py tidak sah"; perbaiki lewat alat Edit (pagar menanyakan) atau minta User. Contoh sah:
+
+  ```python
+  """Pola rahasia tambahan proyek (hanya menambah daftar bawaan kit)."""
+  POLA_FOLDER_RAHASIA = ["deploy/secrets", "deploy/certs"]
+  POLA_BERKAS_RAHASIA = ["*.kunci"]
+  POLA_JALUR_RAHASIA = ["config/kredensial.json"]
+  POLA_ISI_RAHASIA = [("token-layanan-x", r"\bX_[A-Za-z0-9]{32}\b")]
+  ```
 - **Hook bentuk exec `python`:** kembali ke `sh run_hook.sh` kecuali `sh` benar-benar tidak tersedia
   (modul `platform-claude-code.md`, "Bentuk hook dan matcher").
 - **Alat Essential Stack:** setelah pembaruan, `/mulai-sesi` mengecek wajib inti + bersyarat sesuai jenis proyek.

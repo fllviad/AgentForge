@@ -372,7 +372,7 @@ hingga ditutup.
   Contoh:
   - `2026-10-31_antigravity_001.md`
   - `2026-11-01_antigravity_002.md`
-  - `2026-11-02_cursor_001.md`
+  - `2026-11-02_claude_002.md`
   - `2026-11-03_claude_001.md`
 
 - **Metadata Minimal (Frontmatter)**:

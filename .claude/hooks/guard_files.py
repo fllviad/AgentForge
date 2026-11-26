@@ -24,8 +24,11 @@ root = os.environ.get("CLAUDE_PROJECT_DIR") or str(Path(__file__).resolve().pare
 sys.path.insert(0, str(Path(root) / "tools"))
 try:
     import daftar_rahasia as DR  # noqa: N812
-except Exception:
-    DR = None
+    GALAT_DR = ""
+except ModuleNotFoundError:
+    DR, GALAT_DR = None, "tools/daftar_rahasia.py tidak ditemukan"
+except Exception as _e:  # noqa: BLE001 - mis. tools/daftar_rahasia_proyek.py tidak sah (fail-closed)
+    DR, GALAT_DR = None, str(_e)
 
 TULIS = {"Edit", "Write", "MultiEdit", "NotebookEdit"}
 
@@ -94,7 +97,7 @@ def main() -> int:
     tool = data.get("tool_name") or ""
     inp = data.get("tool_input") or {}
     if DR is None:
-        return keluar_tolak("tools/daftar_rahasia.py tidak ditemukan; pagar berkas tidak bisa memeriksa. "
+        return keluar_tolak(f"PAGAR GAGAL DIMUAT: {GALAT_DR}; pagar berkas tidak bisa memeriksa. "
                             "Perbaiki pagar dulu (lapor ke User).")
 
     for p in kumpulkan_jalur(tool, inp):

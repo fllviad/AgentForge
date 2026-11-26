@@ -2,7 +2,7 @@
 trigger: always_on
 description: 'INTI AGENTS.md bagian 22B-45 kecuali 23B (data kosong, quality gate, verifikasi, debugging, commit & push, git destruktif, default branch, perilaku agent, prinsip akhir). Selalu berlaku.'
 ---
-# INTI AGENTS.md (BAGIAN 22B SAMPAI 45) - VERIFIKASI, DEBUGGING, GIT, PERILAKU AGENT
+# INTI AGENTS.md (BAGIAN 22B SAMPAI 45, KECUALI 23B DI standar-rekayasa.md) - VERIFIKASI, DEBUGGING, GIT, PERILAKU AGENT
 # Bagian dari INTI `AGENTS.md`, dipindah APA ADANYA sejak DevAgentCore 1.8 karena batas ukuran berkas aturan Antigravity
 # (24.000 byte per berkas; AGENTS.md yang lebih besar dipotong diam-diam). Statusnya SAMA dengan AGENTS.md: selalu
 # berlaku, selalu dibaca di awal sesi, menang atas modul lain. Nomor bagian tidak berubah ("AGENTS.md 36" tetap benar).
