@@ -47,23 +47,20 @@ FOLDER_SAMA = [".agents", ".claude", "tools"]
 # Tidak pernah dibandingkan (milik kit acuan saja, atau templat dokumen proyek yang sudah diisi).
 LEWATI = ["RESOURCES.md", "PROMPT_PROYEK_BARU.txt", "PROMPT_PERBARUI_PROYEK.txt", "CHANGELOG.md", "TUGAS_USER_*.md", "README.md", "PRD.md",
           "APP_FLOW.md", "DESIGN_SYSTEM.md", "ARCHITECTURE.md", "TASKS.md", "templates/*", "*/__pycache__/*",
-          "*.pyc", ".claude/settings.local.json", "tools/cek_rujukan.py", "tools/pecah_playbook.py"]
+          "*.pyc", ".claude/settings.local.json", "tools/pecah_playbook.py"]
 
 # Kelas kepemilikan (pola pertama yang cocok menang). Jalur = jalur di PROYEK.
 KELAS = [
-    # Milik proyek: tidak pernah ditimpa.
-    ("PROYEK", [".claude/hooks/pagar_proyek*", "tools/perintah-cek", "tools/default-branch", "GEMINI.md", "GLOSSARY.md",
-                ".claude/settings.local.json", "docs/*", "logs/*"]),
-    # Milik kit, dihasilkan/ditulis kit saja: timpa setelah laporan + ACC.
-    ("TIMPA", [".agents/skills/*", ".agents/agents/*", ".claude/skills/*", ".claude/agents/*", ".agents/prompts/*",
-               "tools/sinkron_adapter.py", "tools/cek_proteksi_branch.py", "tools/perintah-cek.contoh",
-               "tools/banding_kit.py", "tools/buka_tautan.py", ".agentforge-version",
-               ".claude/hooks/run_hook.sh", ".claude/hooks/stop_check.py", ".claude/hooks/catat_sesi.py",
-               ".agents/hooks/stop_antigravity.py", "docs/standards/*"]),
-    # Milik kit tetapi sering disesuaikan proyek: bandingkan dulu, gabungkan, jangan timpa buta.
-    ("BANDING", ["AGENTS.md", "CLAUDE.md", ".gitattributes", ".agents/rules/*", ".agents/hooks/*",
-                 ".agents/hooks.json", ".agents/init_prompt.txt", ".agents/HANDOVER_PROTOCOL.md", ".claude/hooks/*",
-                 ".claude/settings.json", "tools/*"]),
+    # Milik proyek: tidak pernah ditimpa. Sejak AgentForge 1.2 SEMUA isi khusus proyek tinggal di berkas proyek:
+    # modul `.agents/rules/proyek-*.md`, `pagar_proyek*`, `test_pagar_proyek*`, `tools/daftar_rahasia_proyek.py`.
+    ("PROYEK", [".agents/rules/proyek-*", ".claude/hooks/pagar_proyek*", ".claude/hooks/test_pagar_proyek*",
+                "tools/daftar_rahasia_proyek.py", "tools/perintah-cek", "tools/default-branch", "GEMINI.md",
+                "GLOSSARY.md", ".claude/settings.local.json", "docs/*", "logs/*"]),
+    # Milik kit tetapi berisi tambahan proyek yang tidak bisa dipisah: bandingkan dan gabungkan.
+    ("BANDING", [".claude/settings.json", ".gitattributes"]),
+    # Milik kit: timpa setelah laporan + ACC (isi khusus proyek dipindah dulu ke berkas proyek di atas).
+    ("TIMPA", ["AGENTS.md", "CLAUDE.md", ".agents/*", ".claude/*", "tools/*", ".agentforge-version",
+               "docs/standards/*"]),
 ]
 # docs/standards harus dicek sebelum docs/* (PROYEK); urutan khusus:
 URUTAN_KHUSUS = [("TIMPA", ["docs/standards/*"])]
@@ -78,15 +75,17 @@ PADANAN = {
 
 SARAN = {
     ("TIMPA", "BEDA-NAMA"): "timpa dari kit (hanya beda nama kit; setelah ACC)",
-    ("TIMPA", "BEDA-ISI"): "TINJAU dulu: isi berbeda (mungkin perbaikan lokal); bawa perbaikan ke kit, baru timpa (ACC)",
+    ("TIMPA", "BEDA-ISI"): "TINJAU: perbaikan lokal = bawa ke kit dulu; isi khusus proyek = pindahkan ke berkas proyek "
+                           "(proyek-*.md, pagar_proyek.py, test_pagar_proyek.py, daftar_rahasia_proyek.py); lalu timpa (ACC)",
     ("TIMPA", "BARU"): "salin dari kit (setelah ACC)",
     ("BANDING", "BEDA-NAMA"): "ambil versi kit (hanya beda nama kit; setelah ACC)",
-    ("BANDING", "BEDA-ISI"): "bandingkan isi; bawa perbaikan lokal ke kit dulu, lalu gabungkan (ACC)",
+    ("BANDING", "BEDA-ISI"): "gabungkan: ambil versi kit + pertahankan tambahan proyek (lihat temuan); ACC",
     ("BANDING", "BARU"): "salin dari kit (setelah ACC)",
     ("PROYEK", "BEDA-NAMA"): "biarkan (milik proyek)",
     ("PROYEK", "BEDA-ISI"): "biarkan (milik proyek); tambahkan istilah/isi kit baru secara manual bila perlu",
     ("PROYEK", "BARU"): "biarkan (templat kit; buat hanya bila dibutuhkan)",
 }
+SARAN_IDENTITAS = "salin templat dari kit lalu ISI identitas proyek (wajib; nama proyek tidak lagi ditulis di AGENTS.md)"
 SARAN_GANTI_NAMA = "pilih SATU nama (usul: nama kit), lalu perbarui semua rujukan; jangan pasang keduanya"
 
 
@@ -199,8 +198,52 @@ def temuan_warisan(proyek: Path, kit: Path | None = None) -> list[str]:
                  "tidak dipakai lagi: hapus setelah ACC (satu sumber, tanpa duplikat, hemat token).")
     agents_md = proyek / "AGENTS.md"
     if agents_md.is_file() and len(agents_md.read_bytes()) > 24000:
-        t.append("`AGENTS.md` > 24.000 byte (tidak dipecah): sah bila GEMINI.md mewajibkan membaca \"SAMPAI HABIS\"; "
-                 "jangan timpa dengan AGENTS.md kit tanpa memindahkan bagian milik proyek.")
+        t.append("`AGENTS.md` > 24.000 byte (tidak dipecah): sejak 1.2 proyek kembali ke struktur standar kit (keputusan "
+                 "User 26 Nov 2026). Pindahkan blok khusus proyek ke `.agents/rules/proyek-*.md`, lalu timpa AGENTS.md "
+                 "dan salin modul inti `inti-*.md` dari kit.")
+    for f in sorted((proyek / ".agents" / "rules").glob("*.md")) if (proyek / ".agents" / "rules").is_dir() else []:
+        if kit is not None and not (kit / ".agents" / "rules" / f.name).is_file() and not f.name.startswith("proyek-"):
+            t.append(f"Modul `{f.relative_to(proyek).as_posix()}` milik proyek tanpa awalan `proyek-`: ganti nama menjadi "
+                     f"`.agents/rules/proyek-{f.name}` dan perbarui rujukannya (pola tunggal, keputusan User 26 Nov 2026).")
+    cl = proyek / "CLAUDE.md"
+    if cl.is_file():
+        imp = [x.strip() for x in cl.read_text(encoding="utf-8", errors="replace").splitlines() if x.startswith("@")]
+        lain = [x for x in imp if x not in ("@AGENTS.md", "@.agents/rules/inti-keamanan-dan-operasional.md",
+                                            "@.agents/rules/inti-verifikasi-git-dan-perilaku.md",
+                                            "@.agents/rules/proyek-identitas.md")]
+        if lain:
+            t.append(f"`CLAUDE.md` mengimpor berkas proyek ({', '.join(lain)}): pindahkan baris import itu ke "
+                     "`.agents/rules/proyek-identitas.md` (bagian \"Modul proyek\"), lalu timpa CLAUDE.md dari kit.")
+    return t
+
+
+def temuan_isi(proyek: Path, kit: Path, b: dict[str, tuple[str, str]]) -> list[str]:
+    """Saran pemindahan isi khusus proyek untuk berkas yang beda isi (agar bisa ditimpa)."""
+    t = []
+    st = lambda j: b.get(j, ("", ""))[1]
+    if st("AGENTS.md") == "BEDA-ISI":
+        t.append("`AGENTS.md` beda dari kit: nama/identitas proyek dan aturan khusus proyek dipindah ke "
+                 "`.agents/rules/proyek-identitas.md` / `proyek-*.md`, perbaikan umum dibawa ke kit, lalu timpa.")
+    if st("tools/daftar_rahasia.py") == "BEDA-ISI":
+        t.append("`tools/daftar_rahasia.py` beda: tambahan proyek (pola/folder rahasia) dipindah ke "
+                 "`tools/daftar_rahasia_proyek.py` (POLA_BERKAS_RAHASIA, POLA_JALUR_RAHASIA, POLA_FOLDER_RAHASIA, "
+                 "POLA_ISI_RAHASIA; hanya menambah), lalu timpa.")
+    if st(".claude/hooks/test_guards.py") == "BEDA-ISI":
+        t.append("`.claude/hooks/test_guards.py` beda: kasus uji khusus proyek dipindah ke "
+                 "`.claude/hooks/test_pagar_proyek.py` (dijalankan di langkah uji), lalu timpa.")
+    sp, sk = proyek / ".claude" / "settings.json", kit / ".claude" / "settings.json"
+    if st(".claude/settings.json") == "BEDA-ISI" and sp.is_file() and sk.is_file():
+        try:
+            ip = json.loads(sp.read_text(encoding="utf-8")).get("permissions", {})
+            ik = json.loads(sk.read_text(encoding="utf-8")).get("permissions", {})
+            tambah = {k: sorted(set(ip.get(k, [])) - set(ik.get(k, []))) for k in ("deny", "ask", "allow")}
+            tambah = {k: v for k, v in tambah.items() if v}
+            if tambah:
+                t.append("`.claude/settings.json`: ambil versi kit lalu tambahkan kembali izin milik proyek: "
+                         + "; ".join(f"{k}: {', '.join(v)}" for k, v in tambah.items())
+                         + ". Izin `allow` tambahan proyek perlu alasan tercatat.")
+        except (ValueError, AttributeError):
+            pass
     return t
 
 
@@ -217,6 +260,9 @@ def banding(kit: Path, proyek: Path) -> tuple[list[tuple[str, str, str, str]], l
             baris.append((jalur, kelas, "GANTI-NAMA", f"padanan di proyek: {', '.join(lama)}; {SARAN_GANTI_NAMA}"))
             continue
         status = "BARU" if not target.is_file() else status_isi(target, sumber)
+        if jalur == ".agents/rules/proyek-identitas.md" and status == "BARU":
+            baris.append((jalur, kelas, status, SARAN_IDENTITAS))
+            continue
         if lama:  # dua nama berdampingan
             dipadankan.update(lama)
             baris.append((jalur, kelas, "GANTI-NAMA", f"nama lama juga ada: {', '.join(lama)}; {SARAN_GANTI_NAMA}"))
@@ -229,7 +275,8 @@ def banding(kit: Path, proyek: Path) -> tuple[list[tuple[str, str, str, str]], l
             if f.is_file() and rel not in peta and rel not in dipadankan and not dilewati(rel):
                 baris.append((rel, "PROYEK", "HANYA-PROYEK",
                               "biarkan; periksa apakah padanan kit bernama lain (mis. nama subagen)"))
-    return baris, temuan_warisan(proyek, kit)
+    b = {j: (k, s) for j, k, s, _ in baris}
+    return baris, temuan_warisan(proyek, kit) + temuan_isi(proyek, kit, b)
 
 
 def cetak(baris, warisan, rinci: bool) -> None:
@@ -258,16 +305,19 @@ def uji() -> int:
         for p, isi in {"AGENTS.md": "kit\n", "tools/cek_gerbang_push.py": "baru\n", ".agents/skills/a/SKILL.md": "s\n",
                        "ESSENTIAL_STACK.md": "e\n", "RESOURCES.md": "r\n", ".claude/hooks/guard_bash.py": "g\n",
                        "GLOSSARY.md": "istilah kit\n", "templates/pagar_proyek.contoh.py": "t\n",
-                       ".agentforge-version": "9.9\n", "playbook/INDEKS.md": "i\n", "tools/cek_rujukan.py": "c\n", ".claude/agents/independent-reviewer.md": "r\n",
-                       ".claude/hooks/stop_check.py": "# AgentForge 1.0\nx = 1\n", "tools/sinkron_adapter.py": "y = 2\n"}.items():
+                       ".agentforge-version": "9.9\n", "playbook/INDEKS.md": "i\n", "tools/pecah_playbook.py": "c\n", ".claude/agents/independent-reviewer.md": "r\n",
+                       ".claude/hooks/stop_check.py": "# AgentForge 1.0\nx = 1\n", "tools/sinkron_adapter.py": "y = 2\n",
+                       ".agents/rules/proyek-identitas.md": "templat\n", ".claude/settings.json": json.dumps(
+                           {"permissions": {"deny": ["Read(**/.env)"]}})}.items():
             (kit / p).parent.mkdir(parents=True, exist_ok=True)
             (kit / p).write_text(isi, encoding="utf-8")
         for p, isi in {"AGENTS.md": "kit\nbagian proyek\n", "tools/cek_gerbang_push.py": "baru\n",
                        ".claude/hooks/pagar.py": "x\n", ".claude/hooks/guard_bash.py":
                            "print('PAGAR DevAgentCore')\nif data.get('tool_name') not in (None, \"Bash\"):\n    pass\n",
                        ".claude/agents/reviewer-independen.md": "x\n", "GLOSSARY.md": "istilah domain proyek\n",
+                       ".agents/rules/struktur-x.md": "m\n", "CLAUDE.md": "@AGENTS.md\n@.agents/rules/x.md\n",
                        ".claude/hooks/stop_check.py": "# kit 1.8\nx = 1\n", "tools/sinkron_adapter.py": "y = 3  # perbaikan lokal\n",
-                       ".claude/settings.json": json.dumps({"permissions": {"deny": ["Read(**/.env)"]}, "hooks": {"PreToolUse": [
+                       ".claude/settings.json": json.dumps({"permissions": {"deny": ["Read(**/.env)", "Read(rahasia/**)"]}, "hooks": {"PreToolUse": [
                            {"matcher": "Bash", "hooks": [{"command": "sh run_hook.sh guard_bash.py"}]}]}})}.items():
             (pr / p).parent.mkdir(parents=True, exist_ok=True)
             (pr / p).write_text(isi, encoding="utf-8")
@@ -275,7 +325,18 @@ def uji() -> int:
         baris, warisan = banding(kit, pr)
         b = {j: (k, s) for j, k, s, _ in baris}
         hasil += [
-            ("AGENTS.md beda isi -> BANDING/BEDA-ISI", b.get("AGENTS.md") == ("BANDING", "BEDA-ISI")),
+            ("AGENTS.md beda isi -> TIMPA/BEDA-ISI + saran pindah ke proyek-identitas",
+             b.get("AGENTS.md") == ("TIMPA", "BEDA-ISI") and any("proyek-identitas" in w for w in warisan)),
+            ("proyek-identitas.md belum ada -> PROYEK/BARU (salin lalu isi)",
+             b.get(".agents/rules/proyek-identitas.md") == ("PROYEK", "BARU")),
+            ("modul proyek tanpa awalan -> saran ganti nama", any("proyek-struktur-x.md" in w for w in warisan)),
+            ("modul proyek-* = PROYEK", kelas_dari(".agents/rules/proyek-apa.md") == "PROYEK"),
+            ("settings.json = BANDING + izin proyek dilaporkan",
+             b.get(".claude/settings.json") == ("BANDING", "BEDA-ISI") and any("Read(rahasia/**)" in w for w in warisan)),
+            ("daftar_rahasia_proyek.py dan test_pagar_proyek.py = PROYEK",
+             kelas_dari("tools/daftar_rahasia_proyek.py") == "PROYEK"
+             and kelas_dari(".claude/hooks/test_pagar_proyek.py") == "PROYEK"),
+            ("CLAUDE.md mengimpor modul proyek -> saran pindah import", any("@.agents/rules/x.md" in w for w in warisan)),
             ("GLOSSARY.md = PROYEK (istilah domain proyek)", b.get("GLOSSARY.md", ("", ""))[0] == "PROYEK"),
             ("subagen padanan -> GANTI-NAMA, tidak dilaporkan BARU",
              b.get(".claude/agents/independent-reviewer.md", ("", ""))[1] == "GANTI-NAMA"),
@@ -288,14 +349,14 @@ def uji() -> int:
             ("warisan: ssh ASK dilaporkan sebagai perubahan disengaja",
              any("PERUBAHAN PERILAKU YANG DISENGAJA" in w for w in warisan)),
             ("warisan: deny .env belum lengkap", any("deny `.env.*`" in w for w in warisan)),
-            ("alat sama -> SAMA", b.get("tools/cek_gerbang_push.py") == ("BANDING", "SAMA")),
+            ("alat sama -> SAMA", b.get("tools/cek_gerbang_push.py") == ("TIMPA", "SAMA")),
             ("skill kit belum ada -> TIMPA/BARU", b.get(".agents/skills/a/SKILL.md") == ("TIMPA", "BARU")),
             ("ESSENTIAL_STACK dipetakan ke docs/standards", b.get("docs/standards/ESSENTIAL_STACK.md") == ("TIMPA", "BARU")),
             ("versi kit tercatat dan dibandingkan", any("Versi kit proyek: tidak tercatat; versi kit acuan: 9.9" in w
                                                         for w in warisan)),
             ("playbook terpecah dipetakan ke docs/standards/playbook",
              b.get("docs/standards/playbook/INDEKS.md") == ("TIMPA", "BARU")),
-            ("cek_rujukan.py tidak dibawa ke proyek", "tools/cek_rujukan.py" not in b),
+            ("pecah_playbook.py (alat pemelihara) tidak dibawa ke proyek", "tools/pecah_playbook.py" not in b),
             ("templat pagar_proyek ikut didistribusikan (TIMPA)",
              b.get("docs/standards/pagar_proyek.contoh.py") == ("TIMPA", "BARU")),
             ("RESOURCES.md tidak dibawa ke repo proyek (dibaca dari folder kit acuan)",
@@ -352,7 +413,7 @@ def uji_salin() -> int:
 
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    ap.add_argument("--kit", help="folder AgentForge baru (hasil ekstrak paket)")
+    ap.add_argument("--kit", help="folder kit acuan (hasil clone repo AgentForge, sudah di-pull)")
     ap.add_argument("--proyek", default=".", help="root proyek (bawaan: folder kerja)")
     ap.add_argument("--rinci", action="store_true", help="tampilkan juga berkas yang SAMA")
     ap.add_argument("--uji", action="store_true", help="uji mandiri")

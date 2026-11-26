@@ -13,12 +13,12 @@
 43B" tetap benar; buka modul yang ditunjuk). Inti menang bila bertentangan dengan modul. Platform yang tidak memuat
 modul otomatis WAJIB membacanya sebelum tugas terkait; ragu = baca. Task HIGH/CRITICAL, Specialist Security, dan
 Independent Reviewer membaca inti dan modul terkait secara utuh (44). Setiap aturan hanya ditulis di SATU tempat;
-berkas lain merujuk (`tools/cek_rujukan.py` menjaga rujukan).
+berkas lain merujuk. `tools/cek_kit.py` memaksa rujukan, ukuran berkas, dan aturan kunci.
 
 | Modul (`.agents/rules/`) | Bagian | WAJIB dibaca bila |
 |---|---|---|
-| `inti-keamanan-dan-operasional.md` (INTI) | 14-19F | SELALU, awal setiap sesi |
-| `inti-verifikasi-git-dan-perilaku.md` (INTI) | 22B-25, 34-42, 45 | SELALU, awal setiap sesi |
+| `inti-keamanan-dan-operasional.md` (INTI) | 14-19D, 19F | SELALU, awal setiap sesi |
+| `inti-verifikasi-git-dan-perilaku.md` (INTI) | 22B, 23, 24-25, 34-42, 45 | SELALU, awal setiap sesi |
 | `git-dan-push.md` | 32, 33, 36B | Cabang/worktree, menggabungkan cabang, atau User mengetik "push" |
 | `sprint-dan-siklus-task.md` | 43B | Merencanakan/menutup sprint, Sprint Calendar, metrik sprint |
 | `siklus-task-dan-prioritas.md` | 7 (rincian), 43C-43E | Status, prioritas, risiko, estimasi task; batas WIP |
@@ -26,7 +26,7 @@ berkas lain merujuk (`tools/cek_rujukan.py` menjaga rujukan).
 | `dokumentasi-dan-laporan.md` | 28-31 | Membuat/mengubah dokumen .md, menulis laporan |
 | `ui-desain-dan-visual.md` | 20-22, 26, 27 | Templat, CSS, JS antarmuka, tangkapan layar, DOM |
 | `bootstrap-dan-kit.md` | 1B-1D | Adapter platform, menerapkan/memperbarui kit, pindah platform |
-| `standar-rekayasa.md` | 9, 10 (rincian), 46-46D | Menulis/mengubah kode, `ARCHITECTURE.md`, auth/data/API/database/unggahan/data pribadi, dependensi |
+| `standar-rekayasa.md` | 9, 10 (rincian), 19E, 23B, 46-46D | Menulis/mengubah kode atau tes, `ARCHITECTURE.md`, auth/data/API/database/migrasi/unggahan/data pribadi, fitur berbiaya, dependensi |
 | `keamanan-agent-dan-konteks.md` | 47, 47B | Konten dari luar repo, MCP/plugin/skill, sesi panjang, prompt subagen |
 | `platform-antigravity.md` | 51 | HANYA agent Antigravity: `.agents/hooks.json`, skill/agen adapter, T014 di Antigravity |
 | `platform-claude-code.md` | 48-48C | HANYA agent Claude Code: `.claude/`, `CLAUDE.md`, `tools/git-hooks/`, T014 |
@@ -53,7 +53,9 @@ setiap sesi). Modul lain memakai frontmatter `trigger: model_decision` (dibaca s
 
 ## Proyek
 
-Repositori ini adalah proyek [NAMA PROYEK] yang sedang berjalan (kecuali dinyatakan inisialisasi dari nol).
+Identitas proyek (nama, platform utama, modul aturan khusus proyek) ada di `.agents/rules/proyek-identitas.md`.
+Berkas ini dan modul kit sama di semua proyek; isi khusus proyek hanya di berkas `proyek-*` (AgentForge 1.2).
+Repositori ini adalah proyek yang sedang berjalan (kecuali dinyatakan inisialisasi dari nol).
 Struktur dan implementasi saat ini adalah sumber kebenaran utama. Jangan berasumsi fitur perlu dibuat dari nol:
 periksa implementasi dan dokumentasi yang relevan dulu, dan gunakan kembali yang sudah ada.
 
@@ -269,7 +271,7 @@ terbaca). Kedua berkas ini ADALAH bagian dari AGENTS.md: statusnya sama, selalu 
 setiap sesi oleh platform apa pun (Antigravity memuatnya otomatis lewat `trigger: always_on`; Claude Code lewat import
 di `CLAUDE.md`; platform lain membacanya sendiri). Nomor bagian tidak berubah.
 
-- `.agents/rules/inti-keamanan-dan-operasional.md`: bagian 14, 14B, 15, 16, 17, 18, 19, 19B, 19C, 19D, 19E, 19F.
-- `.agents/rules/inti-verifikasi-git-dan-perilaku.md`: bagian 22B, 23, 23B, 24, 25, 34, 35, 36, 37, 38, 39, 40, 41,
+- `.agents/rules/inti-keamanan-dan-operasional.md`: bagian 14, 14B, 15, 16, 17, 18, 19, 19B, 19C, 19D, 19F (19E di `standar-rekayasa.md`).
+- `.agents/rules/inti-verifikasi-git-dan-perilaku.md`: bagian 22B, 23, 24, 25 (23B di `standar-rekayasa.md`), 34, 35, 36, 37, 38, 39, 40, 41,
   42, 45 (beserta penunjuk ke modul untuk bagian 28-33, 36B, 43-44).
 

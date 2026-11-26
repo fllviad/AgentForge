@@ -82,6 +82,9 @@ KASUS_BASH = [
     ("git push --force origin sprint/sprint-1", "deny"), ("git push -f origin sprint/sprint-1", "deny"),
     ("git push --force-with-lease origin sprint/sprint-1", "deny"), ("git push origin +sprint/sprint-1", "deny"),
     ("git push origin main", "deny"), ("git push origin HEAD:main", "deny"), ("git push origin master", "deny"),
+    # Push ke main dari folder LAIN (situasi push kit AgentForge dari sesi proyek, 26 Nov 2026; AgentForge 1.2)
+    ("cd ../AgentForge && git push -u origin main --tags", "deny"), ("git -C ../AgentForge push origin main", "deny"),
+    ("git -C ../AgentForge push origin HEAD:main", "deny"), ("cd /tmp/kit && git push origin main", "deny"),
     ("git push origin :sprint/sprint-1", "deny"), ("git push --delete origin x", "deny"),
     ("git push --no-verify origin sprint/sprint-1", "deny"), ("git push --all origin", "deny"),
     ("git push --mirror", "deny"),
@@ -135,6 +138,7 @@ KASUS_BASH = [
     ("GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=core.hooksPath GIT_CONFIG_VALUE_0=/dev/null git commit -m x", "deny"),
     ("rm -f .git/hooks/pre-commit", "deny"), ("chmod -x tools/git-hooks/pre-push", "deny"),
     ("sed -i 's/deny/allow/' .claude/settings.json", "deny"), ("cp /tmp/x .claude/hooks/guard_bash.py", "deny"),
+    ("echo x > tools/daftar_rahasia_proyek.py", "deny"), ("rm tools/daftar_rahasia_proyek.py", "deny"),
     ("mv /tmp/x tools/default-branch", "deny"), ("echo true > tools/perintah-cek", "deny"), ("git \\\nadd .", "deny"), ("git add \\\n.", "deny"), ("git \\\nreset --hard", "deny"), ("git `\nadd .", "deny"), ("echo x > src/hooks.json", "allow"),
     ("git commit -F - <<'EOF'\nmsg\n```\nEOF\nrm -rf .claude/hooks", "deny"),
     ("git commit -F - <<'EOF'\nmsg \\\nEOF\nrm -rf .claude/hooks", "deny"),
@@ -326,6 +330,8 @@ KASUS_FILES = [
     ({"tool_name": "Edit", "tool_input": {"file_path": ".claude/skills/gerbang-push/SKILL.md"}}, "ask"),
     ({"tool_name": "Edit", "tool_input": {"file_path": ".agents/prompts/delegasi-worker.md"}}, "ask"),
     ({"tool_name": "Edit", "tool_input": {"file_path": "tools/cek_gerbang_push.py"}}, "ask"),
+    ({"tool_name": "Edit", "tool_input": {"file_path": "tools/daftar_rahasia_proyek.py"}}, "ask"),
+    ({"tool_name": "Write", "tool_input": {"file_path": ".agents/rules/proyek-identitas.md"}}, "ask"),
     ({"tool_name": "Read", "tool_input": {"file_path": ".env.example"}}, "allow"),
     ({"tool_name": "Read", "tool_input": {"file_path": "src/env.ts"}}, "allow"),
     ({"tool_name": "Read", "tool_input": {"file_path": "docs/environment.md"}}, "allow"),
@@ -557,6 +563,19 @@ def main() -> int:
         cek.append(("hook Stop: tanpa tools/perintah-cek -> diam (exit 0)", stop(None) == 0))
         cek.append(("hook Stop: perintah gagal -> agent ditahan (exit 2)", stop(f'"{sys.executable}" -c "import sys; sys.exit(3)"\n') == 2))
         cek.append(("hook Stop: perintah lolos -> boleh selesai (exit 0)", stop(f'# komentar\n"{sys.executable}" -c "print(1)"\n') == 0))
+    # Tambahan rahasia milik proyek (tools/daftar_rahasia_proyek.py, AgentForge 1.2): hanya menambah, dipakai pagar.
+    with tempfile.TemporaryDirectory() as tmp5:
+        _sh.copy(ROOT / "tools" / "daftar_rahasia.py", Path(tmp5) / "daftar_rahasia.py")
+        kode = ("import sys; sys.path.insert(0, sys.argv[1]); import daftar_rahasia as d; "
+                "print(d.adalah_berkas_rahasia('deploy/secrets/a.txt'), d.adalah_berkas_rahasia('src/a.py'))")
+        r0 = subprocess.run([sys.executable, "-I", "-c", kode, tmp5], capture_output=True, text=True, timeout=60)
+        (Path(tmp5) / "daftar_rahasia_proyek.py").write_text('POLA_FOLDER_RAHASIA = ["deploy/secrets"]\n', encoding="utf-8")
+        r1 = subprocess.run([sys.executable, "-I", "-c", kode, tmp5], capture_output=True, text=True, timeout=60)
+        (Path(tmp5) / "daftar_rahasia_proyek.py").write_text("ini bukan python(\n", encoding="utf-8")
+        r2 = subprocess.run([sys.executable, "-I", "-c", kode, tmp5], capture_output=True, text=True, timeout=60)
+        cek.append(("daftar_rahasia: tanpa berkas proyek -> folder proyek bukan rahasia", r0.stdout.strip() == "False False"))
+        cek.append(("daftar_rahasia_proyek.py menambah folder rahasia", r1.stdout.strip() == "True False"))
+        cek.append(("daftar_rahasia_proyek.py rusak -> impor gagal (pagar fail-closed)", r2.returncode != 0))
     for label, ok in cek:
         total += 1
         gagal += not ok

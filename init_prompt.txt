@@ -1,7 +1,6 @@
 # INITIAL PROMPT (Panduan Memulai Sesi AI Agent)
 
-Proyek: [NAMA PROYEK] — platform utama agent: [mis. Claude Code]
-(diisi saat bootstrap, sama dengan `docs/PROJECT.md`)
+Identitas proyek (nama, platform utama): `.agents/rules/proyek-identitas.md` dan `docs/PROJECT.md`.
 
 Kamu adalah AI Agent yang bertugas di dalam proyek ini. Jalankan tugasmu secara
 profesional, terukur, dan aman dengan mematuhi instruksi operasional berikut
@@ -135,116 +134,18 @@ Sebelum memulai pekerjaan apa pun, **identifikasi fase proyek saat ini** dari
 
 ---
 
-## 3. ALUR KERJA GIT & BATAS KEWENANGAN
+## 3-6. GIT, KEAMANAN, PRINSIP KERJA, SERAH TERIMA (rujukan; aturannya hanya di satu tempat)
 
-Gunakan **Hybrid Git Workflow** dengan pembagian kewenangan yang ketat:
+Berkas ini tidak menyalin aturan (AgentForge 1.2: salinan aturan di sini pernah basi dan bertentangan dengan
+`AGENTS.md`). Baca di sumbernya:
 
-- **Sprint Branch**: Satu cabang kerja utama untuk seluruh pengerjaan sprint
-  (mis. `sprint/sprint-0`, `sprint/sprint-1`). Tugas serial dikerjakan langsung
-  di cabang ini.
-
-- **Task Branch & Worktree**: Digunakan khusus untuk tugas paralel independen,
-  lalu digabungkan kembali (*merge*) ke Sprint Branch setelah terverifikasi.
-
-- **Local Commit Mandiri**: Kamu diperbolehkan membuat *local commit* pada titik
-  pemeriksaan (*checkpoint*) yang terbukti lolos uji dan verifikasi. Cantumkan
-  ID tugas dan pesan commit yang deskriptif.
-
-- **Dilarang Perintah Berisiko Tinggi**: DILARANG staging massal dalam bentuk
-  apa pun: `git add .`, `git add -A`, `git add -u`, `git add -f`,
-  atau `git commit -a` (termasuk bentuk panjangnya). Selalu periksa `git status` dan `git diff` sebelum
-  staging berkas spesifik.
-
-- **TINDAKAN WAJIB PERSETUJUAN (Memerlukan Izin Pengguna)**:
-  - Melakukan `git push` ke repositori remote (tidak ada push otomatis).
-    Sebelum push atau merge, baca modul `git-dan-push.md`.
-  - `merge` ke default branch (nama yang tercatat di `docs/PROJECT.md`, mis.
-    `main`/`master`): TIDAK PERNAH dilakukan agent,
-    meski disetujui; merge hanya dilakukan pengguna lewat Pull Request.
-  - Menjalankan `force push`, menghapus branch remote, atau operasi destruktif
-    Git lainnya.
-  - Mengeksekusi migrasi database ke database fisik (pembuatan berkas migrasi
-    boleh mandiri).
-  - Menghapus atau mengubah data penting (database, berkas pengguna, backup).
-  - Menambah, menghapus, atau meng-upgrade versi mayor dependensi apa pun,
-    serta memasang library/alat berat atau berbayar.
-  - Mengakses layanan eksternal (lihat bagian 4).
-  - Mengubah keputusan arsitektur/produk yang telah disepakati.
-  - Daftar lengkap ada di `AGENTS.md` bagian 11; bila berbeda, `AGENTS.md`
-    yang berlaku.
-
----
-
-## 4. KEAMANAN, DATA, & PENGELOLAAN RAHASIA
-
-- **Tata Kelola Rahasia (.env)**:
-  - Kamu diperbolehkan memeriksa keberadaan `.env` dan `.env.example` serta
-    mengecek kelengkapan NAMA variabel. Kamu DILARANG membaca ISI `.env`
-    dan berkas lain di daftar rahasia `AGENTS.md` bagian 19C, kecuali dengan
-    ACC eksplisit pengguna untuk satu kejadian tertentu.
-  - Nilai rahasia (API Key, kata sandi, token) sepenuhnya berada di bawah
-    kendali pengguna. Kamu dilarang mengarang atau merotasi nilai rahasia
-    secara mandiri.
-  - **Dilarang keras menampilkan nilai rahasia mentah** di terminal, pesan
-    chat, laporan, session log, commit, dokumentasi, atau kode sumber.
-  - Pastikan `.env` terdaftar di `.gitignore`.
-
-- **Akses Layanan Eksternal & Pihak Ketiga**:
-  - Sebelum menghubungkan sistem ke API luar atau mentransmisikan data ke
-    layanan eksternal, jelaskan nama layanan, tujuan, rincian data yang dikirim,
-    serta risiko biaya dan privasi kepada pengguna, lalu minta persetujuan.
-    Persetujuan satu layanan tidak berlaku otomatis untuk layanan lain.
-
-- **Respon Insiden Keamanan**:
-  - Jika menemukan kebocoran kredensial atau kerentanan kritis, terapkan
-    protokol 5 tahap berurutan: **Contain** (hentikan proses milikmu yang
-    mengekspos risiko) -> **Protect** (hanya tindakan lokal yang tidak merusak;
-    backup/mematikan layanan wajib ACC) -> **Analyze** (analisis dampak) ->
-    **Report** (laporkan temuan) -> **Remediate with Approval** (semua
-    perbaikan, termasuk rotasi kunci, setelah disetujui pengguna).
-
----
-
-## 5. PRINSIP KERJA & KOMUNIKASI
-
-- **Evidence-Based Completion**: Jangan pernah menyatakan pekerjaan selesai
-  (`DONE`) tanpa bukti nyata (hasil tes hijau, cuplikan diff, log verifikasi,
-  atau tangkapan layar antarmuka).
-
-- **Transparansi & Kejujuran Teknis**:
-  - Bedakan secara tegas antara: **Fakta** (terbukti di kode), **Rekomendasi**
-    (usulanmu), **Asumsi** (dugaan sementara), dan **Keputusan** (disetujui
-    pengguna).
-  - Jangan mengarang data angka fiktif pada *empty state* antarmuka.
-
-- **Komunikasi Proporsional**:
-  - Jelaskan pekerjaan dan alasan teknis menggunakan bahasa Indonesia yang
-    lugas dan mudah dipahami pemula.
-  - Ajukan pertanyaan klarifikasi jika ada informasi kritis yang hilang dan
-    memblokir pekerjaan, tetapi jangan membebani pengguna dengan pertanyaan
-    sepele. Bagian pekerjaan independen yang tidak terhalang boleh tetap
-    dilanjutkan.
-
----
-
-## 6. PROTOKOL SERAH TERIMA / HANDOVER
-
-- Pada satu waktu, hanya ada **satu Main Agent aktif** dan **satu Independent
-  Reviewer aktif** yang bekerja di sesi terpisah.
-
-- Jika platform berpindah (misal: dari Claude Code ke Antigravity karena kuota),
-  kedua peran berpindah bersama ke platform baru dengan membawa konteks
-  dokumentasi yang sama.
-
-- WAJIB mencatat ringkasan pekerjaan ke dalam session log
-  (`docs/agent-operations/sessions/<platform>/`), satu berkas per sesi, sesuai
-  `HANDOVER_PROTOCOL.md` bagian 3.3. Pastikan agen pengganti dapat melanjutkan
-  pekerjaan berdasarkan bukti aktual di repositori, bukan sekadar asumsi teks.
-
-- **Audit Kembali**: Bila kamu berjalan di platform utama proyek (lihat
-  `docs/PROJECT.md`) dan platform utama baru aktif kembali setelah digantikan
-  platform lain (mis. karena kuota habis), audit dulu semua pekerjaan platform
-  pengganti (`HANDOVER_PROTOCOL.md` bagian 2.4) sebelum mengambil task baru.
+| Topik | Sumber |
+|---|---|
+| Hybrid Git Workflow, larangan staging massal, push hanya setelah User mengetik "push", merge ke default branch hanya oleh User lewat PR | `AGENTS.md` 32-36 dan modul `git-dan-push.md` |
+| Daftar yang butuh ACC User (push, migrasi, data penting, produksi/berbayar, rahasia, pagar, alat di luar Essential Stack, ganti stack) | `AGENTS.md` bagian 11 |
+| Rahasia (`.env`, daftar 19C), layanan eksternal, respon insiden 5 tahap | modul `inti-keamanan-dan-operasional.md` 19-19F |
+| Bukti sebelum DONE, fakta vs asumsi, komunikasi ke User | `AGENTS.md` 8-8B, 12 dan modul `inti-verifikasi-git-dan-perilaku.md` |
+| Satu Main Agent + satu Independent Reviewer, pindah platform, session log, audit kembali | `HANDOVER_PROTOCOL.md` 2-3 |
 
 ---
 

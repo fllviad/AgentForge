@@ -32,6 +32,12 @@ hanya memuat yang wajib, cara memasang, cara terpanggil, dan aturan bila bentrok
 3. `ASAL-PEMASANGAN.txt` berisi: nama alat, URL resmi, lisensi, versi/commit, tanggal, siapa yang ACC, lokasi
    terpasang. Untuk pemasangan global, catatannya disimpan di `docs/standards/ASAL-PEMASANGAN.txt` proyek yang
    memicu pemasangan, dan disebut di session log.
+4. **Lokasi pasang (AgentForge 1.2):** alat yang dipasang ke folder (venv, salinan repo, biner) ditaruh di LUAR folder
+   proyek dan worktree: `%USERPROFILE%\.agentforge\alat\<nama>` (Windows) atau `~/.agentforge/alat/<nama>`
+   (macOS/Linux), satu subfolder per alat, dipakai bersama semua proyek. Alasan: folder proyek/worktree bisa
+   dipindah atau dihapus, dan peluncur alat ikut rusak (kejadian Semgrep di Databeat). Yang PATH-nya perlu
+   ditambah: tambahkan ke PATH User saja (jangan menyalin PATH sistem ke PATH User). Alat yang sudah terpasang di
+   dalam folder proyek dipindah saat `KIT_UPDATE.md` langkah 8B.
 
 ## 1. Cara kerja otomatis
 

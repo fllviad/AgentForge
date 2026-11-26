@@ -1,6 +1,6 @@
 # OPERATIONS.md — Runbook Operasional [NAMA PROYEK]
 
-> Templat OPSIONAL AgentForge 1.1 (Playbook Block S.3, T, W). Dibuat di Sprint Hardening & Go Live
+> Templat OPSIONAL AgentForge (Playbook Block S.3, T, W). Dibuat di Sprint Hardening & Go Live
 > HANYA bila aplikasi berjalan di produksi. Bukan dokumen status task (status tetap di `docs/TASKS.md`).
 > Tanpa nilai rahasia: sebut NAMA variabel / lokasi secret manager, bukan nilainya.
 

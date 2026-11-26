@@ -54,13 +54,13 @@ PEMBUNGKUS = {
 }
 PEMBACA_AMAN_RAHASIA = {"ls", "dir", "test", "[", "stat", "file", "git-check-ignore", "git-ls-files", "git-status"}
 TARGET_TERLINDUNG = re.compile(
-    r"(^|[/\\])(default-branch|perintah-cek|sinkron_adapter\.py|guard_\w+\.py|pagar_proyek\w*\.\w+|run_hook\.sh|daftar_rahasia\.py|"
+    r"(^|[/\\])(default-branch|perintah-cek|sinkron_adapter\.py|guard_\w+\.py|pagar_proyek\w*\.\w+|run_hook\.sh|daftar_rahasia(_proyek)?\.py|"
     r"pre-commit|pre-push|AGENTS\.md|CLAUDE\.md)$", re.IGNORECASE)
 
 
 PATH_TERLINDUNG = re.compile(
     r"(\.git[/\\]hooks|tools[/\\]git-hooks|\.claude[/\\](hooks|agents|skills|settings)|\.agents[/\\](rules|prompts|hooks|agents|skills|workflows)|\.agents[/\\](hooks|rules)\.json|\.gemini[/\\]|GEMINI\.md$|"
-    r"tools[/\\](default-branch|perintah-cek|daftar_rahasia\.py|cek_|pindai_|bukti_review)|(^|[/\\])(AGENTS|CLAUDE)\.md$)",
+    r"tools[/\\](default-branch|perintah-cek|daftar_rahasia(_proyek)?\.py|cek_|pindai_|bukti_review)|(^|[/\\])(AGENTS|CLAUDE)\.md$)",
     re.IGNORECASE)
 ENV_TERLARANG = re.compile(r"^(DEVAGENT_\w*|GIT_CONFIG\w*|GIT_DIR|GIT_WORK_TREE|GIT_INDEX_FILE|GIT_EXEC_PATH|"
                            r"GIT_SSH_COMMAND|LD_PRELOAD)$", re.IGNORECASE)
@@ -113,7 +113,7 @@ MODE_PECAH = {"komentar": True}
 CWD_STATUS = {"tidak_pasti": False}
 NAMA_PAGAR_POLOS = re.compile(
     r"^(hooks\.json|rules\.json|settings(\.local)?\.json|guard_\w+\.py|pagar_proyek\w*\.\w+|stop_\w+\.py|run_hook\.sh|test_\w+\.py|"
-    r"default-branch|perintah-cek|daftar_rahasia\.py|sinkron_adapter\.py|pre-commit|pre-push|AGENTS\.md|CLAUDE\.md|"
+    r"default-branch|perintah-cek|daftar_rahasia(_proyek)?\.py|sinkron_adapter\.py|pre-commit|pre-push|AGENTS\.md|CLAUDE\.md|"
     r"GEMINI\.md)$", re.IGNORECASE)
 
 

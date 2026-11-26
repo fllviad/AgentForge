@@ -93,7 +93,7 @@ arsitektur peran, batasan keamanan, maupun kebijakan universal.
 Contoh skenario operasional:
 - Main Agent dan Independent Reviewer sedang bekerja di platform Claude Code.
 - Kuota penggunaan platform habis atau terjadi kendala koneksi.
-- User berpindah ke platform Antigravity (atau Cursor).
+- User berpindah ke platform Antigravity.
 - Main Agent dan Independent Reviewer sama-sama dibuat dan diaktifkan di
   platform baru.
 - Ketika kuota Claude Code tersedia kembali, kedua peran dapat berpindah
@@ -269,7 +269,7 @@ Sebelum sesi Main Agent diakhiri atau sebelum berpindah platform, lakukan
   `docs/PROJECT.md`. Ini pengaturan proyek, BUKAN peran tambahan; peran tetap
   Main Agent dan Independent Reviewer (`AGENTS.md` bagian 43).
 - Ketika platform utama tidak tersedia (mis. kuota habis), Main Agent dan
-  Independent Reviewer di **platform pengganti** (mis. Antigravity, Cursor)
+  Independent Reviewer di **platform pengganti** (Antigravity atau Claude Code)
   bekerja normal sesuai guardrail. Setiap task yang mereka kerjakan dicatat di
   kolom Bukti `docs/TASKS.md` dengan nama platform pengganti.
 - Agen di platform pengganti DILARANG mengklaim pekerjaannya sudah diaudit
@@ -327,7 +327,6 @@ docs/
     +-- HANDOVER.md
     +-- sessions/
         +-- antigravity/
-        +-- cursor/
         +-- claude/
 ```
 
@@ -379,7 +378,7 @@ hingga ditutup.
 - **Metadata Minimal (Frontmatter)**:
   ```markdown
   ---
-  Platform: <antigravity | cursor | claude>
+  Platform: <antigravity | claude>
   Role: Main Agent
   Session ID: <id-sesi-jika-ada>
   Started At: YYYY-MM-DD HH:MM:SS

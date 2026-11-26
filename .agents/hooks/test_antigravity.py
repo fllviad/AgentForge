@@ -198,12 +198,8 @@ def main() -> int:
         cek.append((f"aturan {f.name}: frontmatter trigger valid", bool(m)))
         cek.append((f"aturan {f.name}: {len(t.encode())} byte <= 24000", len(t.encode()) <= 24000))
     n = len((ROOT / "AGENTS.md").read_text(encoding="utf-8").encode())
-    # Proyek yang sengaja TIDAK memecah AGENTS.md (mis. demi Cursor; dari Databeat, 24 Nov 2026): lolos bila
-    # GEMINI.md di akar proyek mewajibkan membaca AGENTS.md "SAMPAI HABIS" (mitigasi pemotongan Antigravity).
-    gemini = ROOT / "GEMINI.md"
-    mitigasi = gemini.is_file() and "SAMPAI HABIS" in gemini.read_text(encoding="utf-8")
-    cek.append((f"AGENTS.md {n} byte <= 24000, atau GEMINI.md mewajibkan baca sampai habis (Antigravity memotong)",
-                n <= 24000 or mitigasi))
+    # Sejak AgentForge 1.2 tidak ada pengecualian "AGENTS.md tidak dipecah": struktur standar wajib.
+    cek.append((f"AGENTS.md {n} byte <= 24000 (Antigravity memotong)", n <= 24000))
 
     # Sinkron adapter skill/subagen
     r = subprocess.run([sys.executable, str(ROOT / "tools" / "sinkron_adapter.py"), "--cek"], capture_output=True)

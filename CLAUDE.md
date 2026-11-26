@@ -1,6 +1,7 @@
 @AGENTS.md
 @.agents/rules/inti-keamanan-dan-operasional.md
 @.agents/rules/inti-verifikasi-git-dan-perilaku.md
+@.agents/rules/proyek-identitas.md
 
 ## Catatan khusus Claude Code (adapter tipis, AGENTS.md bagian 1B dan modul platform-claude-code.md bagian 48)
 
@@ -9,7 +10,8 @@ Berkas ini hanya adapter. Aturan master ada di `AGENTS.md` (di-import di baris p
 aturan ke sini; jaga berkas ini di bawah sekitar 200 baris.
 
 - Claude Code tidak membaca `AGENTS.md` otomatis; import di atas yang memuatnya, beserta dua berkas INTI
-  `inti-*` (bagian 14-19F dan 22B-45, AgentForge 1.1). Modul `.agents/rules/` lainnya TIDAK ikut ter-import: buka
+  `inti-*` (bagian 14-19F dan 22B-45) dan identitas proyek `proyek-identitas.md` (yang mengimpor modul
+  `proyek-*` always_on). Modul `.agents/rules/` lainnya TIDAK ikut ter-import: buka
   modul yang ditunjuk tabel indeks `AGENTS.md` sebelum tugas terkait. Frontmatter `trigger:` di modul
   adalah untuk Antigravity; abaikan di Claude Code.
 - Alat wajib inti (Superpowers, Ponytail, I Have ADHD, gitleaks, SkillSpector) dan wajib bersyarat sesuai jenis

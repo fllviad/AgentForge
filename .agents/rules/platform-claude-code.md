@@ -123,7 +123,7 @@ diakali dari mesin lokal:
      lalu `git commit -m uji -- .env.uji-kunci` harus DITOLAK pre-commit; lalu `git restore --staged
      .env.uji-kunci` dan hapus berkas uji itu.
    Simpan keluaran mentah di kolom Bukti T014 / session log.
-4. **Paritas lintas platform (19C butir 2-4):** platform lain (Gemini/Antigravity, Cursor, Copilot)
+4. **Paritas lintas platform (19C butir 2-4):** platform lain (Gemini/Antigravity)
    tidak memakai `.claude/`. Kunci minimum yang berlaku untuk SEMUA platform adalah git hook kit:
    `git config core.hooksPath tools/git-hooks` (dijalankan User atau atas ACC User). Git hook menahan
    commit berisi rahasia, push ke default branch, force push, dan hapus cabang remote. Kunci BACA

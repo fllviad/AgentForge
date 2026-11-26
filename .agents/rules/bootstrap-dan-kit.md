@@ -22,7 +22,7 @@ Sistem instruksi AI Agent disusun dalam hierarki layer universal:
      Isi wajib: `HANDOVER_PROTOCOL.md` (SOP serah terima, platform continuity,
      Git, quality gates), `init_prompt.txt` (prompt pembuka sesi), dan
      `.agents/rules/` (modul aturan: bagian `AGENTS.md` yang dipindah apa adanya,
-     sejak DevAgentCore 1.7; kecuali proyek existing yang memilih opsi (a) 1D (pilihan dicatat dulu di `docs/SPRINT_LOG.md` atau laporan 3B, lalu disalin ke `docs/PROJECT.md` saat T011): modul tidak disalin). Isi opsional bila proyek membutuhkan: `.agents/skills/`
+     sejak DevAgentCore 1.7; selalu disalin utuh, ditambah modul khusus proyek `proyek-*.md`). Isi opsional bila proyek membutuhkan: `.agents/skills/`
      (skill yang sudah di-ACC User). Alat wajib lintas proyek (skill, plugin, MCP, CLI) mengikuti
      `ESSENTIAL_STACK.md` di root kit; saat bootstrap, berkas itu disalin ke `docs/standards/` dan
      pemasangannya dicek dan dilakukan di `/mulai-sesi` (tanpa ACC per alat). Proyek yang SUDAH berjalan tidak di-bootstrap ulang:
@@ -32,17 +32,11 @@ Sistem instruksi AI Agent disusun dalam hierarki layer universal:
      masuk repo); lokasinya dicatat di `docs/PROJECT.md`.
    - Aturan master tetap di `AGENTS.md`; isi `.agents/` tidak boleh
      bertentangan dengannya.
-   - **Catatan Penting**: Di kit acuan AI_Starter_Kit, hanya `.agents/rules/`
-     (6 modul aturan) yang ada secara fisik. `HANDOVER_PROTOCOL.md` dan
-     `init_prompt.txt` masih berada di root kit untuk kesederhanaan katalog;
-     keduanya baru ditaruh di `.agents/` saat proses bootstrap proyek target.
-     Saat bootstrap, folder `.agents/rules/` ikut disalin utuh ke proyek target
-     (kecuali proyek existing yang memilih opsi (a) 1D (pilihan dicatat dulu di `docs/SPRINT_LOG.md` atau laporan 3B, lalu disalin ke `docs/PROJECT.md` saat T011)). Untuk opsi (a), gate Sprint 0 memeriksa bahwa `AGENTS.md`
-     proyek memuat bagian-bagian yang diwakili modul (tanpa tabel indeks).
+   - **Catatan:** di kit, `HANDOVER_PROTOCOL.md` dan `init_prompt.txt` ada di root; saat bootstrap keduanya ditaruh
+     di `.agents/`. Folder `.agents/rules/` selalu disalin utuh.
 
 3. **Layer 3 (Platform-Specific Adapters)**
-   - Instruksi khusus platform (seperti `CLAUDE.md`, `GEMINI.md`, `.cursorrules`,
-     `.github/copilot-instructions.md`, dll.) HANYA berfungsi sebagai adapter
+   - Instruksi khusus platform (`CLAUDE.md` untuk Claude Code, `GEMINI.md` untuk Antigravity) HANYA berfungsi sebagai adapter
      atau connector tipis untuk menghubungkan platform ke Layer 1 dan Layer 2.
    - DILARANG menjadikan konfigurasi platform tertentu sebagai sumber kebenaran
      kebijakan universal. Jika terjadi perbedaan antara file adapter platform
@@ -52,8 +46,7 @@ Sistem instruksi AI Agent disusun dalam hierarki layer universal:
    - (AgentForge 1.0) Adapter juga menunjuk dua berkas INTI `.agents/rules/inti-*.md` (bagian 14-19F dan 22B-45),
      kecuali platform yang memuatnya sendiri (Antigravity: `trigger: always_on`). Claude Code: import di `CLAUDE.md`.
    - (AgentForge 1.0) Batas Antigravity: berkas aturan > 24.000 byte dipotong dan modul tanpa frontmatter `trigger:`
-     dibuang (modul `platform-antigravity.md` 51 A). Akibatnya proyek existing yang memakai Antigravity JANGAN
-     memilih opsi (a) 1D (satu berkas `AGENTS.md` besar); pilih opsi (b) atau pola modul kit.
+     dibuang (modul `platform-antigravity.md` 51 A); karena itu struktur standar (inti + modul) wajib.
    - **Adapter hanya bila perlu** (sejak DevAgentCore 1.4): adapter dibuat HANYA untuk
      platform yang TIDAK membaca `AGENTS.md` secara otomatis. Platform yang
      sudah membacanya sendiri tidak diberi adapter (berkas ganda = sumber basi).
@@ -123,8 +116,8 @@ Proses bootstrap WAJIB bersifat idempoten (idempotent):
 # 1D. MANAJEMEN VERSI & PEMBARUAN STARTER KIT
 # ============================================================
 
-1. AI Starter Kit memiliki versi rilis resmi berpola `MAYOR.MINOR` (mis. 1.0,
-   1.1, 2.0). Nomor versi terbaru dan riwayat perubahannya HANYA dicatat di
+1. AgentForge memiliki versi rilis resmi berpola `MAYOR.MINOR` untuk rilis fitur (mis. 1.2) dan
+   `MAYOR.MINOR.PATCH` untuk perbaikan kecil (mis. 1.2.1); nilai aktif ada di `.agentforge-version`. Nomor versi terbaru dan riwayat perubahannya HANYA dicatat di
    `CHANGELOG.md` kit (rilis pertama: 1.0, 2 November 2026).
 2. Setiap proyek WAJIB mencatat versi kit yang digunakan ketika bootstrap
    dilakukan di `docs/PROJECT.md` (Sprint 0, T011), mis. "DevAgentCore 1.7".
@@ -136,26 +129,11 @@ Proses bootstrap WAJIB bersifat idempoten (idempotent):
    - DILARANG menimpa aturan, konfigurasi, atau keputusan khusus proyek secara otomatis.
    - Setiap konflik penting akibat pembaruan wajib dilaporkan dan dimintakan
      keputusan kepada User.
-   - Proyek existing yang sudah punya `AGENTS.md` sendiri memilih satu dari dua opsi:
-     (a) tetap satu berkas: modul `.agents/rules/` TIDAK disalin dan `AGENTS.md` proyek
-     tidak memakai tabel indeks modul; atau (b) pakai pola modul: salin `.agents/rules/`
-     dan tabel indeks DAN hapus bagian yang sama dari `AGENTS.md` proyek (atas ACC User),
-     lalu periksa dengan alat deterministik bahwa tidak ada baris yang hilang dan tidak
-     ada aturan ganda. Prosedur opsi (b), 3 langkah tegas:
-     (1) Buat PETA tertulis (tabel) bagian `AGENTS.md` lama ke nomor bagian kit (inti atau
-     modul) dan tandai aturan proyek yang berbeda dari teks kit; aturan khusus proyek
-     dipertahankan di blok khusus proyek di `AGENTS.md` atau modul khusus proyek, tidak ditimpa.
-     (2) Salin `.agents/rules/` dan tabel indeks, lalu pindahkan bagian sesuai peta.
-     (3) Buktikan dengan alat deterministik (mis. perbandingan baris gabungan inti+modul
-     terhadap `AGENTS.md` lama) bahwa tidak ada baris yang hilang dan tidak ada aturan
-     ganda selain judul dan petunjuk indeks; simpan bukti di `docs/PROJECT.md` atau laporan 1D.
-     "Peta + bukti tanpa selisih" adalah butir gate 2a (Tata kelola) di `TASKS.md` (Quality Gate Sprint 0).
-     Prosedur opsi (a), 3 langkah: (1) buat PETA nomor bagian kit ke bagian `AGENTS.md` proyek
-     (bagian 1B-1D, 20-22, 26-33, 36B, 43-44 dan lainnya yang diwakili modul); (2) bila ada
-     bagian kit yang belum ada di `AGENTS.md` proyek, tambahkan ke sana (atas ACC, bagian 11)
-     dan hapus/ganti rujukan "(modul xxx)" serta paragraf indeks modul yang menunjuk modul
-     yang tidak ada; (3) bukti: pencarian judul tiap bagian di `AGENTS.md` proyek, disimpan di
-     `docs/PROJECT.md` (atau `docs/SPRINT_LOG.md` dulu bila `PROJECT.md` belum ada). Bukti ini
-     adalah bagian butir gate 2a (Tata kelola) untuk opsi (a).
-     Pilihan (a)/(b) dicatat dulu di `docs/SPRINT_LOG.md` (atau laporan 3B), lalu disalin ke
-     `docs/PROJECT.md` saat T011.
+   - Proyek existing yang sudah punya `AGENTS.md` sendiri memakai STRUKTUR STANDAR kit (keputusan User 26 Nov 2026;
+     opsi lama "tetap satu berkas" dihapus di AgentForge 1.2): (1) buat PETA tertulis bagian `AGENTS.md` lama ke
+     nomor bagian kit, tandai aturan yang berbeda dari teks kit; (2) aturan khusus proyek dipindah ke
+     `.agents/rules/proyek-*.md` (boleh lebih ketat, tidak boleh melonggarkan) dan identitas ke
+     `proyek-identitas.md`, perbaikan umum diusulkan ke kit; (3) `AGENTS.md`, modul kit, dan adapter diambil UTUH dari
+     kit; (4) buktikan dengan alat deterministik (perbandingan baris `AGENTS.md` lama terhadap kit + `proyek-*`)
+     bahwa tidak ada baris aturan yang hilang, simpan di `docs/PROJECT.md`. Peta + bukti = butir gate 2a (Tata
+     kelola) di `TASKS.md`.

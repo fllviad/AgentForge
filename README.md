@@ -45,9 +45,10 @@ Selamat datang di proyek **[NAMA PROYEK]**. File ini adalah **peta navigasi utam
 
 | Jika Kamu Mencari... | Buka File... | Lokasi |
 |---|---|---|
-| Aturan master untuk AI Agent (inti) | `AGENTS.md` | Root |
+| Aturan master untuk AI Agent (inti; sama di semua proyek) | `AGENTS.md` | Root |
+| Identitas proyek + daftar modul aturan khusus proyek (milik proyek, tidak pernah ditimpa kit) | `proyek-identitas.md`, `proyek-*.md` | `.agents/rules/` |
 | Modul aturan (dipindah dari inti; nomor bagian tetap; dibaca sesuai tabel indeks di `AGENTS.md`) | `git-dan-push.md`, `sprint-dan-siklus-task.md`, `delegasi-dan-subagen.md`, `dokumentasi-dan-laporan.md`, `ui-desain-dan-visual.md`, `bootstrap-dan-kit.md` | `.agents/rules/` |
-| Adapter platform (hanya merujuk ke `AGENTS.md`; hanya untuk platform yang tidak membacanya otomatis) | mis. `CLAUDE.md`, `GEMINI.md`, `.cursorrules` | Root |
+| Adapter platform (hanya merujuk ke `AGENTS.md`; hanya untuk platform yang tidak membacanya otomatis) | `CLAUDE.md` (Claude Code), `GEMINI.md` (Antigravity) | Root |
 | Platform yang dipakai, adapter, kunci rahasia, pemetaan model | `PROJECT.md` (tabel Platform) | `docs/` |
 | Dokumen lama hasil konsolidasi | `arsip/` | `docs/arsip/` |
 | SOP serah terima & platform continuity | `HANDOVER_PROTOCOL.md` | `.agents/` |

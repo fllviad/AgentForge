@@ -1,5 +1,5 @@
 #!/bin/sh
-# AgentForge 1.1 - git hook pre-commit (paritas kunci AGENTS.md 19C untuk SEMUA platform agent).
+# AgentForge - git hook pre-commit (paritas kunci AGENTS.md 19C untuk SEMUA platform agent).
 # Menolak commit bila berkas yang di-stage memuat berkas rahasia atau isi yang cocok pola rahasia.
 # Aktifkan (atas ACC User, HANDOVER_PROTOCOL 4.4):  git config core.hooksPath tools/git-hooks
 # Uji: python tools/git-hooks/test_git_hooks.py

@@ -102,6 +102,29 @@ POLA_ISI_RAHASIA = [
 ]
 
 
+
+# --- Tambahan khusus proyek (AgentForge 1.2) -----------------------------------
+# Pola milik proyek ditulis di `tools/daftar_rahasia_proyek.py` (kelas PROYEK, tidak pernah ditimpa kit) supaya
+# berkas ini bisa ditimpa utuh saat pembaruan kit. Nama yang dibaca (semuanya opsional, hanya MENAMBAH):
+# POLA_BERKAS_RAHASIA, POLA_JALUR_RAHASIA, POLA_FOLDER_RAHASIA, POLA_ISI_RAHASIA. Pengecualian tidak bisa ditambah
+# dari proyek (proyek hanya boleh lebih ketat). Berkas proyek yang galat membuat impor gagal = pagar menolak.
+def _muat_tambahan_proyek() -> None:
+    import importlib.util
+    import os
+    jalur = os.path.join(os.path.dirname(os.path.abspath(__file__)), "daftar_rahasia_proyek.py")
+    if not os.path.isfile(jalur):
+        return
+    spec = importlib.util.spec_from_file_location("daftar_rahasia_proyek", jalur)
+    modul = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(modul)  # type: ignore[union-attr]
+    for nama, tujuan in (("POLA_BERKAS_RAHASIA", POLA_BERKAS_RAHASIA), ("POLA_JALUR_RAHASIA", POLA_JALUR_RAHASIA),
+                         ("POLA_FOLDER_RAHASIA", POLA_FOLDER_RAHASIA), ("POLA_ISI_RAHASIA", POLA_ISI_RAHASIA)):
+        tambahan = list(getattr(modul, nama, []))
+        tujuan.extend(x for x in tambahan if x not in tujuan)
+
+
+_muat_tambahan_proyek()
+
 def _nama(path: str) -> str:
     """Ambil basename dari jalur Windows atau POSIX."""
     p = str(path).strip().strip("'\"").replace("\\", "/")

@@ -27,9 +27,10 @@ ke-12 langkahnya berurutan. Langkah 1-10 hanya membaca; jangan mengubah berkas a
     tempatmu berjalan: Claude Code 3A-3F, Antigravity 3G; skill blok E TIDAK dipasang agent karena ada di
     Claude Design, cukup ingatkan User): alat yang belum terpasang langsung dipasang tanpa menunggu ACC (daftar
     sudah di-ACC User), diverifikasi, dicatat versinya di session log, dan dilaporkan di langkah 12.
-    Periksa `docs/PROJECT.md` bagian "Status pengaturan kit" (`KIT_UPDATE.md` langkah 8B, di proyek:
-    `docs/standards/KIT_UPDATE.md`): butir yang kosong/belum lengkap dikerjakan (yang butuh User: beri tautannya)
-    dan dilaporkan di langkah 12.
+    Jalankan `python tools/cek_kit.py` (identitas proyek, git hook, perintah-cek, status pengaturan, ukuran berkas
+    aturan). Setiap GAGAL = butir `KIT_UPDATE.md` langkah 8B (di proyek: `docs/standards/KIT_UPDATE.md`) yang
+    dikerjakan sekarang (yang butuh User: beri tautannya); PERINGATAN ukuran = usulkan pecah modul. Laporkan di
+    langkah 12.
     Bila ini `/mulai-sesi` PERTAMA di proyek (belum ada session log) atau setelah pembaruan kit, ini langkah SETUP:
     sebut di langkah 12 bila sesi tidak memakai Opus (modul delegasi-dan-subagen, tabel model).
     Bila session log/HANDOVER sesi sebelumnya kosong, pakai jejak otomatis terbaru di `logs/sesi/` (hook

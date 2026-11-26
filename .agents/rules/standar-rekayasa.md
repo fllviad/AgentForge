@@ -1,6 +1,6 @@
 ---
 trigger: model_decision
-description: 'STANDAR REKAYASA: RINCIAN BAGIAN 9-10 (SEDERHANA, LINGKUP BEDAH), PENERAPAN PLAYBOOK, BASELINE KEAMANAN PER TASK, DATA PRIBADI, RANTAI PASOK. Wajib dibaca bila: Menulis/mengubah kode, Menyusun ARCHITECTURE.md/acceptance criteria, mengerjakan task yang menyentuh auth, data, API, database, berkas unggahan, data pribadi, atau mengusulkan dependensi baru.'
+description: 'STANDAR REKAYASA: RINCIAN BAGIAN 9-10, PELAJARAN DATABASE/BIAYA (19E) DAN PENGUJIAN (23B), PENERAPAN PLAYBOOK, BASELINE KEAMANAN PER TASK, DATA PRIBADI, RANTAI PASOK. Wajib dibaca bila: Menulis/mengubah kode atau tes, migrasi/akses database, fitur berbiaya, Menyusun ARCHITECTURE.md/acceptance criteria, mengerjakan task yang menyentuh auth, data, API, database, berkas unggahan, data pribadi, atau mengusulkan dependensi baru.'
 ---
 # STANDAR REKAYASA: PENERAPAN PLAYBOOK, BASELINE KEAMANAN PER TASK, DATA PRIBADI, RANTAI PASOK
 # Modul aturan DevAgentCore 1.8 (BARU di ver.claude). Bagian 46, 46B, 46C, 46D; rincian bagian 9 dan 10 (AgentForge 1.0).
@@ -181,3 +181,85 @@ kemudian Frontend mengonsumsinya. Jika di tengah pekerjaan Frontend membutuhkan
 data baru, Frontend WAJIB berhenti dan melapor ke Main Agent; dilarang mengubah
 query database sendiri atau mengarang data palsu.
 
+# ============================================================
+# 19E. PELAJARAN OPERASIONAL: DATABASE, KEAMANAN & PERUBAHAN BERBIAYA (sejak DevAgentCore 1.5)
+# ============================================================
+
+Pelajaran dari proyek nyata. Aturan ini melengkapi bagian 16, 17 dan 19C; tidak
+menggantikannya.
+
+1. **Akun aplikasi sengaja tidak boleh membuat database atau mengubah hak akses.**
+   Bila pekerjaan butuh database baru (mis. slot database tes) atau hak yang lebih
+   tinggi, itu keputusan pemilik: agent menjelaskan, pemilik menjalankan langkah
+   di akun administrator, lalu agent memverifikasi hasilnya dengan SELECT. Agent
+   TIDAK membaca berkas rahasia untuk mencari sandi administrator dan TIDAK
+   mengubah konfigurasi keamanan database (mis. mode login) sendiri.
+2. **Reset sandi administrator database dikerjakan pemilik mesin**, satu perintah
+   per langkah (pemilik pemula takut salah), dan ditutup dengan verifikasi: isi
+   berkas konfigurasi login dikembalikan ke aslinya (dibandingkan dengan
+   cadangannya, bukan hanya "perintah sudah dijalankan"), lalu layanan di-restart.
+   Selama mode login longgar aktif, database dapat dimasuki tanpa sandi: jangan
+   dibiarkan lama.
+3. **Migrasi ke database utama**: cadangan penuh dulu (dump) dan periksa ukurannya;
+   jalankan sebagai SATU transaksi; migrasi harus idempoten (CREATE ... IF NOT
+   EXISTS) dan tanpa DDL berisiko pada tabel lama; setelah selesai verifikasi
+   dengan SELECT bahwa objek baru ada. Sandi tidak pernah ditampilkan: skrip
+   sekali-pakai meneruskannya lewat variabel lingkungan proses anak, lalu skrip
+   dihapus.
+4. **Saklar fitur berbiaya**: bawaan MATI. Saklar yang dinyalakan akan langsung
+   aktif begitu layanan dijalankan, tanpa menunggu tanggal rencana; beri tahu
+   pemilik sebelum ia menyalakan layanan sebelum tanggal itu.
+5. **Perubahan kebijakan keamanan peramban (mis. CSP)**: tambahkan hanya host yang
+   terbukti ada di DATA (SELECT baca-saja), wildcard sebatas satu domain CDN,
+   domain induk tanpa subdomain tidak diizinkan, dan pengunci tes yang memuat
+   daftar host persis diperbarui bersamaan.
+6. **Sisa data uji**: tes yang gagal di tahap penyiapan fixture bisa meninggalkan
+   data di database tes. Seluruh penyiapan fixture dibungkus try/finally supaya
+   teardown berjalan walau penyiapan gagal. Penghapusan sisa data lama tetap
+   butuh ACC (usulkan daftar baris persis, buktikan tanpa turunan dengan SELECT,
+   hapus dalam satu transaksi dengan pemeriksaan jumlah baris).
+7. **Skrip sekali-pakai** (pengisian ulang data, pembersihan, PoC, penguji buatan agent) DILARANG berada di
+   folder terlacak: taruh di luar repositori atau di folder yang diabaikan git, jangan dikomit, hapus setelah
+   dipakai; tetap tunduk bagian 16 (utamakan SELECT/dry-run). Pengecualian alat berulang hanya bila: tidak
+   bekerja saat diimpor, bawaannya baca-saja/simulasi (menulis hanya dengan flag eksplisit dan menampilkan
+   jumlah baris terdampak), menolak database produksi tanpa konfirmasi eksplisit, dan ada tes yang
+   membuktikannya. Menambah alat berulang di folder terlacak butuh ACC User (usulkan lokasi, pemenuhan
+   syarat di atas, dan tes pembuktinya).
+
+# ============================================================
+# 23B. PELAJARAN PENGUJIAN: REGRESI, SLOT DATABASE & GOLDEN TEST (sejak DevAgentCore 1.5)
+# ============================================================
+
+1. **Regresi penuh boleh kapan saja**, asal pekerjaan lain (task di worktree,
+   dokumen, desain) tetap berjalan paralel; pohon yang sedang diregresi DIBEKUKAN
+   (tidak ada penggabungan baru). Regresi dijalankan pada pohon yang PERSIS akan
+   di-push, dan kode keluarnya dibaca dari berkas hasil, bukan dari keluaran yang
+   disalurkan lewat pipa (tee/tail dapat menyembunyikan kode keluar).
+2. **Bila proyek memakai database tes atau tes paralel: satu pintu menjalankan tes** (pembungkus) yang mengatur kunci database tes,
+   antrean, dan penolakan menjalankan seluruh tes tanpa sengaja.
+3. **Bila proyek memakai database tes, slot database tes paralel**: beberapa database tes (slot) membagi regresi
+   dan memangkas waktunya jauh (dalam praktik: dari hitungan jam menjadi puluhan menit).
+   Syarat mutlak: skema SEMUA slot harus identik dengan slot referensi SEBELUM
+   dipakai. Buktikan dengan sidik jari skema (kolom + constraint) dan salin skema
+   dari slot referensi, jangan mengandalkan penyiapan awal dari berkas skema dasar:
+   slot baru yang tertinggal dari migrasi menghasilkan puluhan kegagalan palsu.
+   Membuat slot dan mengubah skemanya = DDL di database (ACC User).
+4. **Tes yang menetapkan nama lingkungan atau nomor versi** (nama database, versi
+   aset) membaca dari sumber tunggal, bukan literal; literal membuat tes merah
+   begitu infrastruktur berubah.
+5. **Golden test (hash keluaran)**: rekam ulang HANYA dengan bukti. Prosedur yang
+   terbukti: kembalikan sementara perubahan yang disengaja (mis. nomor versi),
+   jalankan tes dengan hash lama; bila hijau, selisihnya hanya perubahan itu;
+   pulihkan perubahan, rekam hash baru, tulis buktinya di komentar tes. Dilarang
+   merekam ulang hanya untuk "membuat hijau". Untuk perubahan yang dihasilkan skrip
+   pemetaan (mekanis), buktikan dengan perbandingan byte demi byte (cmp) antara berkas
+   hasil dan keluaran skrip atas berkas lama; selisih hanya boleh perubahan yang
+   disengaja. Bila yang berubah hanya nomor versi aset, golden boleh menormalkan nomor
+   itu (dengan bukti bahwa normalisasi tidak bisa menyembunyikan perubahan isi) sehingga
+   hash lama tidak perlu direkam ulang.
+6. **Merah-lalu-hijau** untuk tes baru: simpan log merah dan hijau mentah, baris
+   pertama berisi perintahnya. Tes statis tanpa database ditandai agar jalan tanpa
+   kunci database.
+7. **Pengunci tersembunyi**: sebelum mengubah teks, konstanta, atau markup, cari
+   semua tes yang mengunci bagian itu (git grep di semua folder tes, termasuk
+   pemindai statis lintas modul), dan sebutkan daftarnya di prompt delegasi.
