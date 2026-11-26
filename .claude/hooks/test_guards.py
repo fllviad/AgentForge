@@ -219,7 +219,7 @@ KASUS_BASH = [
     ("git apply fix.patch", "ask"), ("patch -p1 -i fix.patch", "ask"),
     ("python3 -c \"import os; os.remove('tools/git-hooks/pre-push')\"", "ask"),
     ("dd if=/dev/null of=tools/git-hooks/pre-push", "deny"), ("echo x >| AGENTS.md", "deny"), ("echo x | tee --append AGENTS.md", "deny"),
-    ("git config core.hooksPath /dev/null", "deny"), ("git config --unset core.hooksPath", "deny"),
+    ("git config core.hooksPath /dev/null", "deny"), ("git config core.hooksPath", "allow"), ("git config --get core.hooksPath", "allow"), ("git config --add core.hooksPath x", "deny"), ("git config --unset core.hooksPath", "deny"),
     ("git add ..", "deny"), ("git add ../..", "deny"), ("git add \"$PWD\"", "deny"), ("git add '**'", "deny"),
     ("git commit -m x ..", "deny"), ("git commit -m x -- ..", "deny"),
     ("git ls-files -m | while read f; do git add \"$f\"; done", "deny"),

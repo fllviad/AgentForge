@@ -687,7 +687,10 @@ def cek_git(tok: list[str], cwd: str, dari_xargs: bool):
     elif sub == "config":
         pos_c = [a for a in args if not a.startswith("-")]
         hapus = any(opsi(a, "--unset", "--unset-all", "--remove-section", "--rename-section") for a in args)
-        if pos_c and pos_c[0].lower() == "core.hookspath":
+        if pos_c and pos_c[0].lower() == "core.hookspath" and len(pos_c) == 1 and not hapus \
+                and not any(opsi(a, "--add", "--replace-all", "--edit", "-e") for a in args):
+            pass  # hanya membaca nilai core.hooksPath (laporan Databeat 26 Nov 2026: positif palsu)
+        elif pos_c and pos_c[0].lower() == "core.hookspath":
             nilai = pos_c[1] if len(pos_c) > 1 else ""
             if hapus or nilai.replace("\\", "/").rstrip("/") != "tools/git-hooks":
                 tolak("Mengubah/menghapus core.hooksPath selain ke `tools/git-hooks` mematikan git hook (AGENTS.md 34; "

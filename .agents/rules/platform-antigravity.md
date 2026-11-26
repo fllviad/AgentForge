@@ -60,7 +60,7 @@ DIBUAT oleh `python tools/sinkron_adapter.py` dan diperiksa `--cek` di uji. Jang
 3. **Interpreter hook:** perintah hook mencoba `python3`, lalu `python`, lalu `py -3` (macOS/Linux biasanya hanya
    `python3`; Windows biasanya `python` atau `py`). Direktori kerja hook dan perilaku Antigravity bila perintah
    hook GAGAL dijalankan (mis. Python tidak terpasang) TIDAK terdokumentasi: bisa jadi alat diloloskan. Karena itu
-   uji langsung di setiap komputer WAJIB (T014, `TUGAS_USER_AGENTFORGE_1.1.md` bagian 2).
+   uji langsung di setiap komputer WAJIB (T014; dijalankan agent Antigravity di mesin itu).
 4. **Kapan hook dimuat** tidak dijelaskan dokumentasi; anggap perlu percakapan baru setelah mengubah
    `.agents/hooks.json`, lalu cek di App: menu ... > Customizations > Hooks; di CLI: `/hooks` (pengamatan).
 5. `/clear` di dokumen kit = mulai percakapan baru di Antigravity.

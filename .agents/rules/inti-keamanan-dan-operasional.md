@@ -138,8 +138,9 @@ atau rute (sejak DevAgentCore 1.4; cabang dan worktree mengikuti bagian 33 dan 3
    dan pemakaian dinamis (nama dalam string, `getattr`, impor dinamis).
 2. Utamakan alat deterministik (linter/AST/pencarian teks, lalu test suite)
    daripada penilaian AI; "kelihatannya tidak dipakai" saja tidak cukup.
-3. Sajikan tabel `Nama | Alasan | Aman 100%? | Menunggu ACC` dan tunggu ACC
-   User sebelum menghapus.
+3. Buat tabel `Nama | Alasan | Bukti tidak dipakai | Aman 100%?`. Yang "Aman 100%" dengan bukti alat
+   deterministik dihapus dan dilaporkan (AGENTS.md 11/12); yang ragu, menyentuh data/skema/API publik, atau
+   daftar ACC bagian 11 = tunggu ACC User.
 4. Setelah dihapus, jalankan tes yang relevan dan catat hasilnya sebagai bukti.
 
 

@@ -12,6 +12,25 @@ dan `--tujuan`); `TUGAS_USER_AGENTFORGE_1.1.md` dikirim terpisah di luar kit; la
 melaporkan berkas utuh/alat pecah di proyek sebagai tidak dipakai lagi. Penanda versi di berkas kit disamakan ke 1.1
 (label asal-fitur "(AgentForge 1.0)" dan riwayat tetap).
 
+**Putaran laporan Pochi dan Databeat (26 Nov 2026, ACC User atas semua butir):**
+- Selaras aturan HIGH: `CLAUDE.md` dan modul `platform-claude-code.md` masih menulis HIGH "tunggu ACC"
+  (bertentangan dengan `AGENTS.md` 7). Kini: HIGH mandiri + review independen wajib; CRITICAL/daftar 11 = ACC.
+- Hapus kode/berkas (`inti-keamanan-dan-operasional.md`): yang terbukti aman 100% dengan alat deterministik dihapus
+  lalu dilaporkan; yang ragu atau menyentuh data/skema/API publik/daftar 11 tetap ACC.
+- `guard_bash.py`: membaca `git config core.hooksPath` (tanpa nilai) tidak lagi ditolak (positif palsu, laporan
+  Databeat); mengubah/menghapus tetap ditolak. 3 kasus uji baru.
+- `tools/pindai_rahasia.py`: mode `--range` memindai patch SETIAP komit (perbaikan Databeat AUD-02b), jadi rahasia
+  yang ditambah lalu dihapus di dalam rentang tetap tertangkap; temuan memuat SHA komit.
+- `KIT_UPDATE.md` langkah 8B (BARU): pengaturan per proyek yang dulu tugas User (uji pagar, git hook, perintah-cek,
+  proteksi default branch, fitur keamanan GitHub, sandbox, PATH alat) kini dijalankan agent dan dicatat di
+  `docs/PROJECT.md` "Status pengaturan kit"; `/mulai-sesi` memeriksa butir yang kosong. Repo privat GitHub Free =
+  bawaan ADR risiko diterima tanpa bertanya (modul `platform-claude-code.md` 48C).
+- `KIT_UPDATE.md` langkah 10: setiap calon rekomendasi dicocokkan dengan `ESSENTIAL_STACK.md` bagian 6; alat
+  Dicoret/Dilarang tidak pernah diusulkan (Pochi sempat mengusulkan Serena yang sudah dicoret).
+- Tugas User dipisah: `TUGAS_USER_AGENTFORGE_1.1.md` (hanya yang butuh akun/peramban User) dan
+  `TUGAS_AGENT_AGENTFORGE_1.1.md` (uji sekali kit + push kit ke repo GitHub `fllviad/AgentForge`), keduanya di luar
+  folder kit.
+
 Status: **Menunggu penerimaan User.** Naik versi karena AgentForge 1.0 sudah diterapkan di Pochi dan Databeat
 (keputusan User 25 Nov 2026), sehingga `banding_kit.py` perlu membedakan versi lama dan baru.
 

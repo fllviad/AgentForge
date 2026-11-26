@@ -8,7 +8,10 @@ Memeriksa DUA hal tanpa pernah mencetak nilai rahasia:
 Pemakaian (dari root repositori):
   python tools/pindai_rahasia.py --staged              # berkas yang sudah di-stage (pre-commit)
   python tools/pindai_rahasia.py --diff main            # diff main...HEAD (gerbang push)
-  python tools/pindai_rahasia.py --range A..B           # rentang commit tertentu
+  python tools/pindai_rahasia.py --range A..B           # SETIAP komit di rentang (patch per komit, AUD-02b)
+Mode --range memindai patch tiap komit, bukan hanya diff ujung-ke-ujung, supaya rahasia yang ditambah lalu dihapus di
+dalam rentang tetap terlihat. "A...B" diperlakukan sebagai "A..B" (komit di B yang belum ada di A). Komit merge dipindai
+terhadap induk pertamanya (tidak ada isi yang lolos tanpa dipindai; sisinya mungkin terlapor dua kali). Temuan memuat SHA komit.
 Exit code: 0 bersih, 1 ada temuan, 2 galat pemakaian.
 
 Pengecualian baris: tambahkan komentar `pindai-rahasia: abaikan` pada baris yang terbukti contoh/placeholder
@@ -25,6 +28,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import daftar_rahasia as DR  # noqa: E402
 
 PENANDA_ABAIKAN = "pindai-rahasia: abaikan"
+PEMBATAS_KOMIT = "@@KOMIT "
 
 
 def git(*args: str) -> str:
@@ -43,10 +47,31 @@ def ambil_diff(mode: str, nilai: str | None) -> tuple[list[str], str]:
         rng = f"{nilai}...HEAD"
         nama = git("diff", "--name-only", "--diff-filter=ACMR", rng).splitlines()
         diff = git("diff", "--unified=0", "--no-color", "--diff-filter=ACMR", rng)
-    else:
-        nama = git("diff", "--name-only", "--diff-filter=ACMR", nilai).splitlines()
-        diff = git("diff", "--unified=0", "--no-color", "--diff-filter=ACMR", nilai)
     return nama, diff
+
+
+def pindai_rentang(nilai: str) -> tuple[int, list[str]]:
+    """Pindai tiap komit di rentang. Mengembalikan (jumlah berkas diperiksa, temuan)."""
+    rng = nilai.replace("...", "..")
+    dasar = ["log", "--reverse", "--root", "--diff-merges=first-parent", "--no-color", "--diff-filter=ACMR", f"--format={PEMBATAS_KOMIT}%H"]
+    nama_per_komit = dict(_bagi_komit(git(*dasar, "--name-only", rng)))
+    diff_per_komit = _bagi_komit(git(*dasar, "-p", "--unified=0", rng))
+    jumlah = 0
+    temuan: list[str] = []
+    for sha, diff in diff_per_komit:
+        nama = [n for n in nama_per_komit.get(sha, "").splitlines() if n.strip()]
+        jumlah += len(nama)
+        temuan += [f"{t}  komit={sha[:12]}" for t in pindai(nama, diff)]
+    return jumlah, temuan
+
+
+def _bagi_komit(keluaran: str):
+    """Pecah keluaran git log menjadi [(sha, isi)]."""
+    hasil: list[tuple[str, str]] = []
+    for blok in keluaran.split(PEMBATAS_KOMIT)[1:]:
+        sha, _, isi = blok.partition(chr(10))
+        hasil.append((sha.strip(), isi))
+    return hasil
 
 
 def pindai(nama_berkas: list[str], diff: str) -> list[str]:
@@ -92,15 +117,18 @@ def main() -> int:
     g.add_argument("--range", metavar="A..B")
     a = ap.parse_args()
     mode, nilai = ("staged", None) if a.staged else ("diff", a.diff) if a.diff else ("range", a.range)
-    nama, diff = ambil_diff(mode, nilai)
-    temuan = pindai(nama, diff)
+    if mode == "range":
+        jumlah, temuan = pindai_rentang(nilai)
+    else:
+        nama, diff = ambil_diff(mode, nilai)
+        jumlah, temuan = len(nama), pindai(nama, diff)
     if temuan:
         print(f"PINDAI RAHASIA: {len(temuan)} temuan")
         for t in temuan:
             print("  " + t)
         print("Tindakan: jangan commit/push. Contain -> Protect -> Analyze -> Report ke User (AGENTS.md 19D).")
         return 1
-    print(f"PINDAI RAHASIA: bersih ({len(nama)} berkas diperiksa, mode={mode}{' ' + nilai if nilai else ''})")
+    print(f"PINDAI RAHASIA: bersih ({jumlah} berkas diperiksa, mode={mode}{' ' + nilai if nilai else ''})")
     return 0
 
 

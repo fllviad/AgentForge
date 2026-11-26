@@ -57,8 +57,9 @@ sekaligus (reviewer ikut melemah); ubah per peran.
 1. **Pembuka sesi:** User menjalankan `/mulai-sesi` (atau menempel `.agents/init_prompt.txt` di sesi
    pertama). Skill itu menjalankan Prosedur Takeover HANDOVER_PROTOCOL 2.2 dan memberi konfirmasi
    pemahaman (init_prompt bagian 7).
-2. **Task HIGH/CRITICAL:** mulai di plan mode Claude Code (rencana tanpa mengubah berkas), sajikan
-   analisis dampak (bagian 8), tunggu ACC, baru keluar dari plan mode.
+2. **Task HIGH:** rencana dengan analisis dampak (bagian 8), dikerjakan mandiri, review independen wajib.
+   **Task CRITICAL** (atau menyentuh daftar ACC `AGENTS.md` 11): mulai di plan mode Claude Code (rencana tanpa
+   mengubah berkas), sajikan analisis dampak, tunggu ACC, baru keluar dari plan mode.
 3. **Delegasi:** `/delegasi <ID task>` menyusun prompt sesuai bagian 44 (templat
    `.agents/prompts/delegasi-worker.md`) lalu memanggil subagen `worker` baru. Task paralel memakai
    worktree terpisah (bagian 32-33; frontmatter `isolation: worktree` boleh dipakai bila proyek
@@ -95,9 +96,9 @@ diakali dari mesin lokal:
    Jangan memakai `git push --dry-run` sebagai bukti: dry-run tidak mengirim apa pun ke server, jadi aturan
    server tidak diuji (koreksi DevAgentCore 1.8).
    **Batas paket GitHub:** ruleset/proteksi branch tersedia di repo PUBLIK pada GitHub Free, dan di repo PRIVAT
-   hanya pada GitHub Pro/Team/Enterprise. Repo privat di paket Free = lapis 3 tidak tersedia: agent melaporkannya
-   sebagai RISIKO TERBUKA, User memutuskan (upgrade Pro, atau terima risiko dan catat di ADR `ARCHITECTURE.md`
-   bagian 7); lapis 1-2 tetap wajib aktif.
+   hanya pada GitHub Pro/Team/Enterprise. Repo privat di paket Free = lapis 3 tidak tersedia: BAWAAN (keputusan User 26 Nov
+   2026) agent menulis ADR `ARCHITECTURE.md` bagian 7 (risiko diterima) tanpa bertanya, dan melaporkannya; User
+   boleh upgrade Pro kapan saja. Lapis 1-2 tetap wajib aktif (`KIT_UPDATE.md` langkah 8B).
 
 1. **Pemasangan saat bootstrap (atas ACC User):** salin `CLAUDE.md`, `.claude/` (tanpa
    `settings.local.json`), `tools/` ke proyek target. Pastikan `logs/` dan `.claude/settings.local.json`
@@ -198,7 +199,7 @@ Panduan isi daftar putih baca-saja (celah yang ditemukan di Databeat; jangan dil
 - **Sandbox (isolasi sungguhan).** `guard_bash.py` membaca perintah dengan pola teks, jadi tidak akan pernah kedap.
   Lapisan kedua yang dianjurkan: aktifkan sandbox Claude Code (`/sandbox`) bila tersedia di sistem operasimu
   (macOS/Linux/WSL), atau jalankan agent di devcontainer/VM. Pagar kit tetap aktif di dalamnya. Mengaktifkannya
-  adalah langkah User per mesin (`TUGAS_USER_AGENTFORGE_1.1.md`); catat di `docs/PROJECT.md`.
+  adalah langkah User per mesin (`KIT_UPDATE.md` langkah 8B butir 6); catat di `docs/PROJECT.md`.
 - **Jejak sesi otomatis.** Hook `SessionEnd` menjalankan `catat_sesi.py`: menulis `logs/sesi/<waktu>-<sesi>.md`
   (cabang, berkas belum di-commit, 5 commit terakhir). Tidak memblokir. Bahan untuk `/mulai-sesi` bila HANDOVER
   sesi sebelumnya belum ditulis.

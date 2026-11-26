@@ -16,7 +16,8 @@ aturan ke sini; jaga berkas ini di bawah sekitar 200 baris.
   proyek ada di `ESSENTIAL_STACK.md`; dipanggil
   otomatis sesuai berkas itu. Bila bentrok dengan aturan kit (push, PR, merge, ACC), aturan kit menang.
 - Sesi baru: jalankan `/mulai-sesi` (Prosedur Takeover HANDOVER_PROTOCOL 2.2). Akhir sesi: `/tutup-sesi`.
-- Task HIGH/CRITICAL: mulai di plan mode, sajikan analisis dampak (bagian 8), tunggu ACC User.
+- Task HIGH: rencana dengan analisis dampak (bagian 8), kerjakan mandiri, review independen WAJIB sebelum integrasi.
+  Task CRITICAL atau yang menyentuh daftar ACC bagian 11: mulai di plan mode, tunggu ACC User.
 - Peran memakai subagen bernama di `.claude/agents/`: `worker` (task LOW/MEDIUM) dan `worker-kuat`
   (task HIGH/CRITICAL, satu task per eksekusi), masing-masing 1 subagen baru per task,
   `independent-reviewer` (SELALU baru tiap review, baca-saja, bukti dari `tools/bukti_review.py`),

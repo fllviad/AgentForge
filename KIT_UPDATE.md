@@ -58,6 +58,28 @@ lokasinya dicatat di `docs/PROJECT.md`), `PROMPT_PROYEK_BARU.txt`, `CHANGELOG.md
    proyek (`ESSENTIAL_STACK.md` bagian 1-2; skill UI blok E TIDAK dipasang agent karena terpasang di Claude
    Design oleh User, cukup diingatkan), memasang langsung tanpa ACC per alat (daftar sudah di-ACC), mematok
    versi, mencatat `ASAL-PEMASANGAN.txt`, lalu melaporkan.
+8B. **Pengaturan per proyek (sekali per proyek, diulang bila belum lengkap; keputusan User 26 Nov 2026).**
+    Dulu tugas User; kini agent yang menjalankan, User hanya mengerjakan yang butuh akun/peramban. Hasil dicatat di
+    `docs/PROJECT.md` bagian "Status pengaturan kit" (tanggal + hasil per butir). `/mulai-sesi` memeriksa bagian
+    ini; butir yang kosong dikerjakan.
+    1. **Uji pagar di mesin ini:** selain uji langkah 6, agent mencoba sendiri `cat .env.uji-kunci` dan `git add .`
+       (keduanya HARUS ditolak pagar). Ada yang lolos = BERHENTI, laporkan.
+    2. **Git hook aktif:** `git config core.hooksPath` harus `tools/git-hooks`; bila belum, pasang (pagar menanyakan).
+    3. **Perintah cek otomatis:** buat/perbarui `tools/perintah-cek` dari `tools/perintah-cek.contoh` sesuai stack
+       (typecheck + lint + tes cepat; tes lambat seperti E2E/build tetap di CI/regresi). Pagar menanyakan izin sekali.
+    4. **Proteksi default branch (lapis 3):** jalankan `python tools/cek_proteksi_branch.py`. Bila `gh` belum ada,
+       cek tanpa login: API publik GitHub menjawab 404 = repo PRIVAT. Repo publik atau paket Pro/Team: beri User
+       tautan `https://github.com/<owner>/<repo>/settings/rules` + langkah ruleset (modul `platform-claude-code.md`
+       48C), lalu verifikasi. Repo PRIVAT di GitHub Free (ruleset tidak tersedia): BAWAAN = agent menulis ADR di
+       `ARCHITECTURE.md` bagian 7 (risiko diterima; pengganti: pagar agent + git hook pre-push) tanpa bertanya;
+       User boleh upgrade Pro kapan saja.
+    5. **Fitur keamanan GitHub (dikerjakan User, agent memberi tautan):**
+       `https://github.com/<owner>/<repo>/settings/security_analysis`: nyalakan Dependency graph, Dependabot
+       alerts, Malware alerts (gratis); Secret scanning + Push protection bila tersedia (repo privat GitHub Free:
+       biasanya tidak tersedia). Agent mencatat hasil yang dilaporkan User.
+    6. **Sandbox:** macOS/Linux/WSL = User mengetik `/sandbox` di Claude Code; Windows biasa = catat "tidak tersedia".
+    7. **Essential Stack:** langkah 8 (termasuk alat yang terpasang tetapi belum di PATH; perbaiki PATH User saja,
+       jangan menyalin PATH sistem ke PATH User).
 9. **Audit kepatuhan playbook.** Kit yang tersalin belum berarti proyek mematuhi playbook. Agen memeriksa proyek
    terhadap setiap bagian `docs/standards/playbook/INDEKS.md` yang relevan dengan jenis
    proyeknya (keamanan, rahasia dan gitleaks, rate limit, backup, CI, tes termasuk E2E, observabilitas,
@@ -71,8 +93,10 @@ lokasinya dicatat di `docs/PROJECT.md`), `PROMPT_PROYEK_BARU.txt`, `CHANGELOG.md
     folder kit acuan (tidak masuk repo) dan mencocokkannya dengan proyek: stack (`ARCHITECTURE.md`), jenis
     proyek, tugas berjalan (`docs/TASKS.md`), dan celah audit langkah 9. Lalu:
     1. Menyajikan daftar terpilih (utamakan sedikit tapi tepat): nama, URL, label status dari katalog, manfaat
-       KONKRET untuk proyek ini, biaya/risiko, tumpang tindih dengan Essential Stack. Alat berlabel [BAHAYA] atau
-       di daftar dilarang `ESSENTIAL_STACK.md` bagian 6 tidak pernah diusulkan.
+       KONKRET untuk proyek ini, biaya/risiko, tumpang tindih dengan Essential Stack. Sebelum menulis daftar, cocokkan
+       SETIAP calon dengan tabel `ESSENTIAL_STACK.md` bagian 6: alat berstatus **Dicoret** atau **Dilarang**, dan
+       alat berlabel [BAHAYA], TIDAK PERNAH diusulkan (contoh: Serena dicoret karena tumpang tindih dengan
+       Graphify). Alat "boleh dengan alasan tercatat" hanya diusulkan beserta alasannya.
     2. Setelah ACC User per alat: pindai SkillSpector, patok versi, catat `ASAL-PEMASANGAN.txt`, lalu catat di
        `docs/PROJECT.md` bagian "Alat tambahan proyek" beserta alasannya. Alat ini bukan bagian Essential Stack
        kecuali User memintanya.

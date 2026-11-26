@@ -49,6 +49,10 @@ langkah berikut berurutan. Aturan kit (ACC, gerbang push, larangan rahasia 19C) 
 3. PASANG ESSENTIAL STACK: `KIT_UPDATE.md` langkah 8
    Tentukan jenis proyek, pasang langsung alat wajib inti + bersyarat yang belum terpasang (tanpa ACC per alat).
 
+3B. PENGATURAN PER PROYEK: `KIT_UPDATE.md` langkah 8B
+   Uji pagar di mesin ini, git hook aktif, `tools/perintah-cek`, proteksi default branch (repo privat GitHub Free =
+   ADR otomatis), tautan fitur keamanan GitHub untuk User, sandbox. Catat di `docs/PROJECT.md` "Status pengaturan kit".
+
 4. REKOMENDASI DARI RESOURCES.md: `KIT_UPDATE.md` langkah 10
    Kebutuhan tiap proyek berbeda. Baca SELURUH `RESOURCES.md` di kit acuan dan pilih yang benar-benar membantu
    proyek ini (skill, plugin, MCP, pustaka, layanan, referensi).
