@@ -15,9 +15,13 @@ Status: **Menunggu penerimaan User.** Perbaikan dari penerapan 1.2.1 di Pochi da
   `test_pagar_proyek.py`. Kasus dijalankan paralel (8 pekerja): sekitar 26 detik di Linux, dari sekitar 6 menit
   (Pochi) dan 6,7 menit (Databeat) di Windows. Ada uji regresi bahwa proyek yang menambah larangan tidak lagi
   menggagalkan kasus umum.
-- **`guard_bash.py`:** `git -C <repo di luar proyek> pull` (menarik folder kit acuan) tidak lagi dianggap mengubah
-  default branch proyek. Folder harus pasti di luar akar proyek dan di luar repo tempat perintah berjalan; `-C .`,
-  `-C <subfolder>`, `$VAR`, `--git-dir` dan `push`/`merge` di repo lain tetap ditolak. 9 kasus uji baru.
+- **`guard_bash.py`:** `git -C <repo lain> pull` (menarik folder kit acuan) tidak lagi dianggap mengubah default branch
+  proyek, dengan syarat ketat setelah review independen 1.2.2 menemukan tiga celah di versi awal (masing-masing
+  dibuktikan dijalankan, kini jadi kasus uji): tepat SATU `-C`; tanpa `cd`/cabang tidak pasti sebelumnya pada perintah
+  yang sama; folder harus ada, berupa repo Git, dan identitas repo (`git rev-parse --git-common-dir`) beda dari repo
+  proyek dan repo cwd, sehingga worktree dan jalur MSYS (`/c/...`) ke repo proyek ditolak; `$VAR`, `%VAR%`, `~`,
+  `--git-dir`, `--work-tree`, dan `push`/`merge` di repo lain tetap ditolak; ragu = tolak. Ditambah penutupan celah
+  lama: `git pull <remote> <src>:<default>` dari cabang kerja kini ditolak (sebelumnya hanya `fetch`).
 - **Anggaran always_on:** garis pemisah dekoratif `# ====` dibuang dari `AGENTS.md` dan dua berkas inti (isi aturan
   tidak berubah): total always_on 50.807 menjadi 43.708 byte, sisa untuk proyek 9.193 menjadi 16.292 byte. Kit kini
   dibatasi 45.000 byte (`cek_kit.py --kit` GAGAL bila lebih; proyek selalu punya sisa minimal 15.000 byte).
@@ -40,9 +44,12 @@ Status: **Menunggu penerimaan User.** Perbaikan dari penerapan 1.2.1 di Pochi da
 - **`cek_kit.py`:** import `@x.md` dikenali di mana saja pada baris (mis. `@x.md (catatan)`) dan diabaikan di dalam
   blok kode/kode sebaris (sesuai perilaku Claude Code); aturan kunci INTI-19E-23B juga menangkap judul "14 SAMPAI
   19F"; judul bagian inti `AGENTS.md` diperbaiki. `HANDOVER_PROTOCOL.md`: contoh nama session log berurutan.
-- Uji: test_guards 621, cek_kit --uji 30, banding_kit --uji 36 (+ --uji-salin 4). Uji baru: end-to-end `guard_files`,
+- Uji: test_guards 638, cek_kit --uji 31, banding_kit --uji 39 (+ --uji-salin 4). Uji baru: end-to-end `guard_files`,
   `pindai_rahasia`, `cek_gerbang_push` dengan berkas proyek tidak sah; pola berkas/jalur huruf besar; nama pola isi
-  bentrok; `TypeError`.
+  bentrok; `TypeError`; satu kasus ALLOW di ROOT asli (pagar proyek rusak tidak lagi tersembunyi); `banding_kit`:
+  skrip PowerShell berkutip tunggal, berkas TIMPA berisi isi proyek disalin hanya setelah tanda `#` dihapus, versi
+  proyek divalidasi sebelum `git show`; `cek_kit` mengabaikan import di blok `~~~`; `daftar_rahasia` membungkus
+  galat apa pun menjadi "tidak sah".
 
 ## AgentForge 1.2.1 — 26 November 2026
 

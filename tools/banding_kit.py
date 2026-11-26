@@ -285,7 +285,7 @@ def _dasar_kit(proyek: Path, kit: Path, jalur: str, sumber: Path) -> tuple[str, 
     Dengan dasar versi proyek, perubahan kit yang sah tidak dihitung sebagai isi proyek."""
     v = versi(proyek)
     asal = next((k for k, tujuan in PETA_ROOT.items() if tujuan == jalur), jalur)
-    if v != "tidak tercatat" and (kit / ".git").exists():
+    if re.fullmatch(r"\d+(\.\d+){1,2}", v) and (kit / ".git").exists():
         for rujukan in (f"v{v}", v):
             try:
                 r = subprocess.run(["git", "-C", str(kit), "show", f"{rujukan}:{asal}"], capture_output=True, timeout=20)
@@ -296,10 +296,10 @@ def _dasar_kit(proyek: Path, kit: Path, jalur: str, sumber: Path) -> tuple[str, 
     return sumber.read_text(encoding="utf-8", errors="replace"), "kit sekarang"
 
 
-def temuan_isi_proyek(proyek: Path, kit: Path, b: dict[str, tuple[str, str]]) -> list[str]:
+def isi_proyek_per_berkas(proyek: Path, kit: Path, b: dict[str, tuple[str, str]]) -> dict[str, str]:
     """Isi khusus proyek yang menumpang di berkas markdown KELAS TIMPA (akan hilang saat ditimpa): bagian (judul)
     yang tidak ada di kit, dan bagian yang ada tetapi punya baris tambahan. Mis. blok `# D1.` di modul kit."""
-    t = []
+    t: dict[str, str] = {}
     peta = peta_kit(kit)
     for jalur, (kelas, status) in sorted(b.items()):
         if kelas != "TIMPA" or status != "BEDA-ISI" or not jalur.endswith(".md") or jalur.startswith("docs/standards/playbook/"):
@@ -326,9 +326,13 @@ def temuan_isi_proyek(proyek: Path, kit: Path, b: dict[str, tuple[str, str]]) ->
             tambah.sort(reverse=True)
             bagian_teks.append("baris tambahan di bagian kit: " + "; ".join(f"{potong(j)} (+{n} baris)" for n, j in tambah[:12]) +
                                (f" (+{len(tambah) - 12} lagi)" if len(tambah) > 12 else ""))
-        t.append(f"`{jalur}` ISI PROYEK DI BERKAS KIT (pembanding: {asal}); hilang bila ditimpa: " + " | ".join(bagian_teks) +
-                 ". Pindahkan dulu ke `.agents/rules/proyek-*.md` (bagian ini ada di berkas TIMPA).")
+        t[jalur] = (f"`{jalur}` ISI PROYEK DI BERKAS KIT (pembanding: {asal}); hilang bila ditimpa: " + " | ".join(bagian_teks) +
+                    ". Pindahkan dulu ke `.agents/rules/proyek-*.md` (bagian ini ada di berkas TIMPA).")
     return t
+
+
+def temuan_isi_proyek(proyek: Path, kit: Path, b: dict[str, tuple[str, str]]) -> list[str]:
+    return list(isi_proyek_per_berkas(proyek, kit, b).values())
 
 
 def banding(kit: Path, proyek: Path) -> tuple[list[tuple[str, str, str, str]], list[str]]:
@@ -363,6 +367,18 @@ def banding(kit: Path, proyek: Path) -> tuple[list[tuple[str, str, str, str]], l
     return baris, temuan_warisan(proyek, kit) + temuan_isi(proyek, kit, b) + temuan_isi_proyek(proyek, kit, b)
 
 
+def _versi_tidak_valid_aman(kit: Path) -> bool:
+    """Uji: .agentforge-version berisi opsi git -> pembanding jatuh ke 'kit sekarang' (tanpa menyentuh proyek asli)."""
+    with tempfile.TemporaryDirectory() as t:
+        (Path(t) / ".agentforge-version").write_text("--output=x\n", encoding="utf-8")
+        return _dasar_kit(Path(t), kit, "AGENTS.md", kit / "AGENTS.md")[1] == "kit sekarang"
+
+
+def ps_literal(x) -> str:
+    """String literal PowerShell berkutip tunggal (tanpa ekspansi $ atau backtick); ' digandakan."""
+    return "'" + str(x).replace("'", "''") + "'"
+
+
 def skrip_powershell(kit: Path, proyek: Path, baris) -> str:
     """Skrip PowerShell untuk USER: salin berkas kit kelas TIMPA yang BARU/BEDA ke proyek dan ganti nama modul proyek.
     Pagar agent menolak `cp`/`mv`/`rm` ke berkas aturan dan pagar, dan mengetik ulang berkas besar lewat Edit berisiko
@@ -372,13 +388,18 @@ def skrip_powershell(kit: Path, proyek: Path, baris) -> str:
     out = ["# Dibuat oleh tools/banding_kit.py --skrip-powershell. Jalankan SENDIRI (bukan agent) di PowerShell,",
            "# HANYA setelah laporan banding disetujui dan isi khusus proyek sudah dipindah ke proyek-*.md.",
            "# Tinjau baris demi baris dulu. Berkas PROYEK dan BANDING (settings.json, .gitattributes) tidak disentuh.",
-           f'$kit = "{kit}"', f'$proyek = "{proyek}"', ""]
+           "$kit = " + ps_literal(kit), "$proyek = " + ps_literal(proyek), ""]
     n = 0
+    berisi = isi_proyek_per_berkas(proyek, kit, {j: (k, st) for j, k, st, _ in baris})
     for jalur, kelas, status, _ in baris:
         if kelas == "TIMPA" and status in ("BARU", "BEDA-ISI", "BEDA-NAMA") and jalur in peta:
             asal = peta[jalur].relative_to(kit).as_posix()
-            out.append(f'New-Item -ItemType Directory -Force -Path (Split-Path "$proyek\\{w(jalur)}") | Out-Null')
-            out.append(f'Copy-Item -LiteralPath "$kit\\{w(asal)}" -Destination "$proyek\\{w(jalur)}" -Force')
+            tanda = ""
+            if jalur in berisi:
+                out.append(f"# PERHATIAN: {jalur} berisi ISI PROYEK; pindahkan dulu ke proyek-*.md, lalu hapus tanda # di bawah.")
+                tanda = "# "
+            out.append(f'{tanda}New-Item -ItemType Directory -Force -Path (Split-Path "$proyek\\{w(jalur)}") | Out-Null')
+            out.append(f'{tanda}Copy-Item -LiteralPath "$kit\\{w(asal)}" -Destination "$proyek\\{w(jalur)}" -Force')
             n += 1
     aturan = proyek / ".agents" / "rules"
     ganti = []
@@ -479,6 +500,13 @@ def uji() -> int:
              and "GLOSSARY.md" not in skrip_powershell(kit, pr, baris)),
             ("skrip PowerShell: ganti nama modul proyek ditulis sebagai komentar",
              "# Rename-Item" in skrip_powershell(kit, pr, baris) and "proyek-struktur-x.md" in skrip_powershell(kit, pr, baris)),
+            ("skrip PowerShell: $kit/$proyek berupa string kutip tunggal",
+             "$kit = '" in skrip_powershell(kit, pr, baris) and "$proyek = '" in skrip_powershell(kit, pr, baris)),
+            ("skrip PowerShell: berkas TIMPA berisi ISI PROYEK disalin hanya setelah tanda # dihapus",
+             any(ln.startswith("# Copy-Item") and "delegasi-dan-subagen.md" in ln for ln in skrip_powershell(kit, pr, baris).splitlines())
+             and not any(ln.startswith("Copy-Item") and "delegasi-dan-subagen.md" in ln for ln in skrip_powershell(kit, pr, baris).splitlines())),
+            ("versi proyek tidak valid (mis. opsi git) tidak diteruskan ke git show",
+             _versi_tidak_valid_aman(kit)),
             ("alat sama -> SAMA", b.get("tools/cek_gerbang_push.py") == ("TIMPA", "SAMA")),
             ("skill kit belum ada -> TIMPA/BARU", b.get(".agents/skills/a/SKILL.md") == ("TIMPA", "BARU")),
             ("ESSENTIAL_STACK dipetakan ke docs/standards", b.get("docs/standards/ESSENTIAL_STACK.md") == ("TIMPA", "BARU")),

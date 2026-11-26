@@ -166,7 +166,7 @@ def _muat_tambahan_proyek() -> None:
               "POLA_FOLDER_RAHASIA": POLA_FOLDER_RAHASIA, "POLA_ISI_RAHASIA": POLA_ISI_RAHASIA}
     try:
         isi = baca_tambahan_proyek(jalur)
-    except (ValueError, SyntaxError, re.error, OSError, TypeError, RecursionError, MemoryError) as e:
+    except Exception as e:  # noqa: BLE001 - apa pun (mis. OverflowError) = berkas tidak sah, fail-closed
         raise DaftarProyekTidakSah(
             f"tools/daftar_rahasia_proyek.py tidak sah ({type(e).__name__}: {e}). Pagar menahan semua perintah sampai "
             f"berkas itu diperbaiki atau dihapus User. Format sah: {CONTOH_FORMAT}") from e

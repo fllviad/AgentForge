@@ -178,7 +178,7 @@ def cek_proyek(root: Path, h: Hasil) -> None:
         diimpor = set()
         dalam_kode = False
         for baris in isi.splitlines():
-            if baris.lstrip().startswith("```"):
+            if baris.lstrip().startswith(("```", "~~~")):
                 dalam_kode = not dalam_kode
                 continue
             if dalam_kode:
@@ -334,6 +334,10 @@ def uji() -> int:
         (r / ".agents" / "rules" / "proyek-identitas.md").write_text(
             "- Nama proyek: Uji\n@proyek-x.md\n\nContoh:\n```\n@proyek-y.md\n```\nAtau `@proyek-y.md` sebaris.\n", encoding="utf-8")
         kasus.append(("import di dalam blok kode / kode sebaris TIDAK dihitung -> GAGAL belum diimpor",
+                      any("belum diimpor" in x for x in jalankan(r, False).gagal)))
+        (r / ".agents" / "rules" / "proyek-identitas.md").write_text(
+            "- Nama proyek: Uji\n@proyek-x.md\n\n~~~\n@proyek-y.md\n~~~\n", encoding="utf-8")
+        kasus.append(("import di dalam blok ~~~ TIDAK dihitung -> GAGAL belum diimpor",
                       any("belum diimpor" in x for x in jalankan(r, False).gagal)))
         (r / ".agents" / "rules" / "proyek-identitas.md").write_text(
             "- Nama proyek: Uji\n@proyek-x.md\n- @proyek-y.md\n", encoding="utf-8")

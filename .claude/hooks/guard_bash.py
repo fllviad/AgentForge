@@ -456,20 +456,41 @@ def cabang_efektif(cwd: str, lokasi_lain: bool = False) -> str:
     return git_out(["branch", "--show-current"], cwd) or "?"
 
 
-def di_luar_proyek(folder: str, cwd: str) -> bool:
-    """True bila `folder` (relatif terhadap cwd) pasti berada di LUAR akar proyek dan di luar repo tempat perintah
-    berjalan (dan bukan induk keduanya). Dipakai untuk `git -C <folder kit> pull`: repo lain tidak mengubah default
-    branch proyek ini."""
+def _identitas_repo(jalur: str) -> str | None:
+    """Identitas repo Git (git-common-dir yang sudah diselesaikan) untuk folder `jalur`; sama untuk repo utama dan
+    semua worktree-nya. None bila `jalur` bukan repo Git atau git gagal."""
     try:
-        if not folder or any(c in folder for c in "$`~*?[{"):
+        out = git_out(["rev-parse", "--git-common-dir"], jalur)
+        if not out:
+            return None
+        return os.path.normcase(os.path.realpath(os.path.join(jalur, out)))
+    except Exception:
+        return None
+
+
+def di_luar_proyek(folder: str, cwd: str) -> bool:
+    """True hanya bila `folder` (relatif terhadap cwd) PASTI repo Git lain: folder ada, berupa repo, identitas repo
+    (git-common-dir) berbeda dari repo proyek dan repo cwd (jadi worktree/gitfile proyek ditolak), dan jalurnya di luar
+    akar proyek. Dipakai untuk `git -C <folder kit> pull`. Ragu/tidak pasti = False (tolak)."""
+    try:
+        if not folder or any(c in folder for c in "$`~*?[{%!"):
             return False
         target = os.path.realpath(os.path.join(cwd, folder))
+        if not os.path.isdir(target):
+            return False
+        ident_t = _identitas_repo(target)
+        if ident_t is None:
+            return False
+        for acuan in (ROOT, cwd):
+            ident_a = _identitas_repo(str(acuan))
+            if ident_a is not None and os.path.normcase(ident_a) == ident_t:
+                return False
         akar_list = [os.path.realpath(ROOT)]
         puncak = git_out(["rev-parse", "--show-toplevel"], cwd)
         if puncak:
             akar_list.append(os.path.realpath(puncak))
         for akar in akar_list:
-            if os.path.commonpath([akar, target]) in (akar, target):
+            if os.path.normcase(os.path.commonpath([akar, target])) in (os.path.normcase(akar), os.path.normcase(target)):
                 return False
         return True
     except Exception:
@@ -605,11 +626,18 @@ def cek_git(tok: list[str], cwd: str, dari_xargs: bool):
     elif sub in ("pull", "cherry-pick", "revert") or (sub == "reset" and any(opsi(a, "--soft", "--mixed") for a in args)):
         cur = cabang_efektif(cwd, lokasi_lain)
         pos_args = [a for a in args if not a.startswith("-")]
+        if sub == "pull":  # `git pull origin <src>:<default>` dari cabang lain menimpa default branch lokal
+            for a in pos_args[1:]:
+                if ":" in a and re.sub(r"^\+?(refs/heads/)?", "", a.split(":", 1)[1]) in defaults \
+                        and not a.split(":", 1)[0].endswith(tuple(defaults)):
+                    tolak("`git pull <remote> <src>:<default>` dari cabang lain menimpa default branch lokal (AGENTS.md 36).")
         ff_resmi = sub == "pull" and "--ff-only" in args and (len(pos_args) < 2 or pos_args[1] in defaults)
         # `git -C <repo di luar proyek> pull` (mis. menarik folder kit acuan) tidak menyentuh default branch proyek
         # ini; semua folder -C harus pasti di luar akar proyek, tanpa --git-dir/--work-tree.
-        luar = sub == "pull" and bool(folder_c) and \
-            all(di_luar_proyek(f, cwd) for f in folder_c) and not any(
+        # Syarat ketat (review 1.2.2): tepat SATU -C (git menerapkan -C berurutan), tanpa cd/cabang tidak pasti
+        # sebelumnya di perintah yang sama (cwd efektif tidak dipakai di sini), tanpa --git-dir/--work-tree.
+        luar = sub == "pull" and len(folder_c) == 1 and not STATUS.get("cwd_efektif") and not STATUS["tidak_pasti"] \
+            and not STATUS["cabang"] and di_luar_proyek(folder_c[0], cwd) and not any(
                 t.startswith(("--git-dir", "--work-tree")) for t in tok[1:i])
         if (cur in defaults or cur == "?") and not ff_resmi and not luar:
             tolak(f"`git {sub}` pada default branch (atau cabang tidak pasti) mengubah default branch lokal; perubahan "

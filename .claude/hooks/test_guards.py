@@ -32,6 +32,10 @@ FILES = HERE / "guard_files.py"
 
 # (perintah, harapan) harapan: deny | ask | allow
 KASUS_BASH = [
+    # --- pull dari cabang kerja dengan refspec ke default branch (review independen 1.2.2) ---
+    ("git pull origin sprint/sprint-1:main", "deny"), ("git pull origin +task/x:main", "deny"),
+    ("git pull origin task/x:refs/heads/main", "deny"), ("git pull origin task/x", "allow"),
+    ("git pull --ff-only origin main", "allow"),
     # --- curl | python untuk MEMBACA JSON (laporan Pochi, 25 Nov 2026) ---
     ("curl -s https://api.github.com/repos/a/b | python -m json.tool", "allow"),
     ("curl -s https://x | python -c 'import json,sys;print(json.load(sys.stdin)[\"a\"])'", "allow"),
@@ -435,20 +439,45 @@ def jalankan_semua(rinci: bool, akar_umum: Path) -> int:
                       ("git push -u origin \"$(git branch --show-current)\"", "deny"),
                       ("git pull origin sprint", "deny"), ("git cherry-pick sprint~3..sprint", "deny"),
                       ("git reset --soft sprint", "deny"), ("git pull --ff-only origin main", "allow"),
-                      ("git push -u origin HEAD:sprint/sprint-2", "allow"), ("git status", "allow"),
-                      # 1.2.2: menarik repo lain di luar proyek (folder kit acuan) diizinkan; di dalam proyek tidak
-                      ("git -C /tmp/kit-acuan pull", "allow"), ("git -C ../kit-acuan pull", "allow"),
-                      ("git -C /tmp/kit-acuan pull --ff-only", "allow"), ("git -C . pull", "deny"),
-                      ("git -C src pull", "deny"), ("git -C /tmp/kit-acuan -C . pull", "deny"),
-                      ("git -C /tmp/kit-acuan --git-dir=.git pull", "deny"), ("git -C $K pull", "deny"),
-                      ("git -C /tmp/kit-acuan push origin HEAD", "deny"), ("git -C /tmp/kit-acuan merge x", "deny")]
-        tugas = [(BASH, {"tool_name": "Bash", "tool_input": {"command": c}, "cwd": tmp2}, tmp2) for c, _ in kasus_main]
-        for (cmd, harap), hasil in zip(kasus_main, jalankan_banyak(tugas, akar_umum)):
-            total += 1
-            ok = hasil == harap
-            gagal += not ok
-            if rinci or not ok:
-                print(f"{'LULUS' if ok else 'GAGAL'}  main  harap={harap:<5} dapat={hasil:<5} | {cmd}")
+                      ("git push -u origin HEAD:sprint/sprint-2", "allow"), ("git status", "allow")]
+        # AgentForge 1.2.2: menarik repo LAIN (folder kit acuan) diizinkan; semua celah ke repo proyek ditolak.
+        P2 = Path(tmp2).as_posix()
+        subprocess.run(["git", "-C", tmp2, "-c", "user.email=u@x", "-c", "user.name=u", "commit", "-q", "--allow-empty", "-m", "a"],
+                       capture_output=True)
+        with tempfile.TemporaryDirectory() as tkit, tempfile.TemporaryDirectory(prefix="kit acuan ") as tspasi:
+            K = Path(tkit).as_posix()
+            KS = Path(tspasi).as_posix()
+            (Path(tkit) / "a" / "b").mkdir(parents=True)
+            for d in (tkit, tspasi):
+                subprocess.run(["git", "init", "-q", "-b", "main", d], capture_output=True)
+            wt = Path(tkit) / "wt-proyek"
+            subprocess.run(["git", "-C", tmp2, "worktree", "add", "-q", "--detach", str(wt)], capture_output=True)
+            W = wt.as_posix()
+            rel = "../" + Path(tkit).name  # kit sebagai saudara folder proyek (sama-sama di folder sementara)
+            B2 = Path(tmp2).name
+            kasus_main += [
+                (f"git -C {K} pull", "allow"), (f"git -C {rel} pull", "allow"), (f'git -C "{KS}" pull', "allow"),
+                (f"git -C {K} pull --ff-only", "allow"),
+                ("git -C . pull", "deny"), ("git -C src pull", "deny"), (f"git -C {P2} pull", "deny"),
+                (f"git -C {K} -C . pull", "deny"), (f"git -C {K} --git-dir=.git pull", "deny"), ("git -C $K pull", "deny"),
+                ("git -C %KIT% pull", "deny"), (f"git -C {K} push origin HEAD", "deny"), (f"git -C {K} merge x", "deny"),
+                # celah dari review independen 1.2.2 (semua harus DITOLAK):
+                (f"git -C {K}/a/b -C ../../../{B2} pull", "deny"),          # -C ganda berantai
+                (f"cd {K}/a/b && git -C ../../../{B2} pull", "deny"),       # cd lalu -C
+                ("git -C /c/tidak-ada/proyek pull", "deny"),                # jalur gaya MSYS yang tidak ada
+                (f"git -C {W} pull", "deny"),                               # worktree repo proyek
+                (f"git -C {K}/nonexistent pull", "deny"),                   # folder tidak ada
+                # pull dengan refspec yang menimpa default branch lokal dari cabang kerja:
+                ("git pull origin sprint/sprint-1:main", "deny"), ("git pull origin +task/x:main", "deny"),
+            ]
+            tugas = [(BASH, {"tool_name": "Bash", "tool_input": {"command": c}, "cwd": tmp2}, tmp2) for c, _ in kasus_main]
+            for (cmd, harap), hasil in zip(kasus_main, jalankan_banyak(tugas, akar_umum)):
+                total += 1
+                ok = hasil == harap
+                gagal += not ok
+                if rinci or not ok:
+                    print(f"{'LULUS' if ok else 'GAGAL'}  main  harap={harap:<5} dapat={hasil:<5} | {cmd}")
+            subprocess.run(["git", "-C", tmp2, "worktree", "remove", "--force", str(wt)], capture_output=True)
     # Skenario ketiga: peluncur, konfigurasi, encoding.
     cek = []
     with tempfile.TemporaryDirectory() as tmp3:
@@ -460,6 +489,12 @@ def jalankan_semua(rinci: bool, akar_umum: Path) -> int:
         r = subprocess.run([sys.executable, str(BASH)], input="bukan json", capture_output=True, text=True, timeout=20,
                            env=dict(os.environ, CLAUDE_PROJECT_DIR=str(ROOT)))
         cek.append(("masukan rusak -> ditahan (fail-closed, exit 2)", r.returncode == 2))
+        # Pagar proyek asli (ROOT): pagar_proyek.py / daftar_rahasia_proyek.py yang rusak menahan SEMUA perintah; kasus
+        # umum berjalan di salinan tanpa keduanya, jadi satu kasus ALLOW di ROOT asli wajib ada (review independen 1.2.2).
+        cek.append(("ROOT asli: git status lolos (pagar proyek dan daftar rahasia proyek tidak rusak)",
+                    jalankan(BASH, {"tool_name": "Bash", "tool_input": {"command": "git status"}, "cwd": tmp3}, tmp3) == "allow"))
+        cek.append(("ROOT asli: Read berkas biasa lolos (guard_files tidak menahan semua)",
+                    jalankan(FILES, {"tool_name": "Read", "tool_input": {"file_path": "README.md"}, "cwd": tmp3}, tmp3) == "allow"))
     if SH:
         payload = {"tool_name": "Bash", "tool_input": {"command": "git status"}}
         # PATH tanpa Python -> harus DITAHAN (fail-closed), bukan diloloskan.
