@@ -48,7 +48,7 @@ SHELL = {"bash", "sh", "zsh", "dash", "ksh", "fish", "pwsh", "powershell", "powe
 PEMBUNGKUS = {
     "sudo": ({"-u", "-g", "-C", "-h", "-p"}, 0), "doas": ({"-u"}, 0), "command": (set(), 0),
     "builtin": (set(), 0), "exec": ({"-a"}, 0), "nohup": (set(), 0), "time": ({"-f", "-o"}, 0),
-    "env": ({"-u", "-C", "-S"}, 0), "nice": ({"-n"}, 0), "ionice": ({"-c", "-n", "-p"}, 0),
+    "env": ({"-u", "-C", "-S", "--chdir", "--unset", "--split-string"}, 0), "nice": ({"-n"}, 0), "ionice": ({"-c", "-n", "-p"}, 0),
     "chrt": (set(), 1), "timeout": ({"-s", "-k", "--signal", "--kill-after"}, 1),
     "stdbuf": ({"-i", "-o", "-e"}, 0), "watch": ({"-n", "-d"}, 0),
     "xargs": ({"-a", "-I", "-i", "-n", "-P", "-d", "-L", "-l", "-s", "-E", "-e", "--arg-file", "--delimiter",
@@ -68,7 +68,8 @@ PATH_TERLINDUNG = re.compile(
 ENV_TERLARANG = re.compile(r"^(DEVAGENT_\w*|GIT_CONFIG\w*|GIT_DIR|GIT_COMMON_DIR|GIT_WORK_TREE|GIT_INDEX_FILE|GIT_EXEC_PATH|"
                            r"GIT_SSH_COMMAND|LD_PRELOAD)$", re.IGNORECASE)
 KUNCI_CONFIG_TERLARANG = re.compile(r"^(core\.hookspath|alias\..*|remote\..*\.push|remote\..*\.pushurl|push\.default|"
-                                    r"remote\.pushdefault|branch\..*\.(merge|pushremote|remote)|core\.worktree|include\..*|includeif\..*)$", re.IGNORECASE)
+                                    r"remote\.pushdefault|branch\..*\.(merge|pushremote|remote)|core\.worktree|include\..*|includeif\..*|"
+                                    r"remote\..*\.(fetch|url)|url\..*)$", re.IGNORECASE)
 # Status cabang efektif sepanjang satu rangkaian perintah (checkout/switch/cd mengubahnya).
 STATUS = {"cabang": None, "tidak_pasti": False}
 
@@ -232,9 +233,16 @@ def gabung_sambungan(cmd: str) -> str:
 # Utilitas
 # ---------------------------------------------------------------------------
 
+class NamaDefault(set):
+    """Himpunan default branch yang dicocokkan TANPA peka huruf (git di Windows/macOS dengan core.ignorecase=true
+    membaca `MAIN` sebagai `main`; review 1.2.2 putaran 3: `git fetch origin x:MAIN` menggeser main)."""
+    def __contains__(self, x) -> bool:
+        return isinstance(x, str) and any(x.casefold() == d.casefold() for d in self)
+
+
 def default_branches() -> set[str]:
     """Selalu {main, master} DITAMBAH isi tools/default-branch (bukan pengganti). Env TIDAK dipakai."""
-    nama = set(DEFAULT_BRANCH_TETAP)
+    nama = NamaDefault(DEFAULT_BRANCH_TETAP)
     f = Path(ROOT) / "tools" / "default-branch"
     try:
         if f.is_file():
@@ -468,7 +476,47 @@ def refspec_ke_default(a: str, defaults) -> bool:
     if ":" not in a:
         return False
     src, dst = a.split(":", 1)
-    return nama_ref(dst) in defaults and nama_ref(src) != nama_ref(dst)
+    return nama_ref(dst) in defaults and nama_ref(src).casefold() != nama_ref(dst).casefold()
+
+
+def remote_bernama(nama: str, cwd: str) -> bool:
+    """True bila `nama` adalah remote yang terdaftar di repo (bukan jalur/URL/folder lokal)."""
+    if not nama or nama.startswith("-"):
+        return False
+    return nama in (git_out(["remote"], cwd) or "").split()
+
+
+def salinan_remote(src: str, d: str, cwd: str) -> bool:
+    """True bila `src` menunjuk salinan remote default branch: `<remote>/<d>` atau `refs/remotes/<remote>/<d>`
+    dengan <remote> terdaftar."""
+    m = re.fullmatch(r"(?:refs/remotes/)?([^/]+)/(.+)", src.lstrip("+"))
+    return bool(m) and m.group(2).casefold() == d.casefold() and remote_bernama(m.group(1), cwd)
+
+
+def periksa_refspec_ambil(sub: str, pos_args: list[str], cwd: str, defaults) -> None:
+    """Refspec pada fetch/pull. pos_args[0] = remote/jalur/URL (bukan refspec), sisanya refspec. Ke default branch
+    lokal hanya boleh dari default branch remote terdaftar (`origin main:main`) atau dari salinan remotenya
+    (`. origin/main:main`); salinan remote (`refs/remotes/<r>/<default>`) tidak boleh ditulis dari sumber lain."""
+    sumber = pos_args[0] if pos_args else ""
+    for a in pos_args[1:]:
+        src, dst = (a.split(":", 1) + [""])[:2] if ":" in a else (a, "")
+        dst_bersih = dst.lstrip("+")
+        if "*" in a and ":" in a and not dst_bersih.startswith(("refs/remotes/", "refs/tags/")):
+            tolak(f"Refspec glob `git {sub} ... {a}` dapat menimpa default branch lokal; tujuan glob hanya boleh "
+                  "`refs/remotes/` atau `refs/tags/` (AGENTS.md 36).")
+        if not dst:
+            continue
+        m = re.fullmatch(r"refs/remotes/([^/]+)/(.+)", dst_bersih)
+        if m and m.group(2) in defaults and not (remote_bernama(sumber, cwd) and m.group(1) == sumber
+                                                 and nama_ref(src).casefold() == m.group(2).casefold()):
+            tolak(f"`git {sub} ... {a}` menulis salinan remote default branch dari sumber lain (AGENTS.md 36).")
+        if nama_ref(dst) in defaults:
+            d = nama_ref(dst)
+            dari_remote = remote_bernama(sumber, cwd) and nama_ref(src).casefold() == d.casefold()
+            dari_salinan = sumber == "." and salinan_remote(src.lstrip("+"), d, cwd)
+            if not (dari_remote or dari_salinan):
+                tolak(f"`git {sub} {sumber} {a}` menimpa default branch lokal dari sumber selain default branch remote "
+                      f"terdaftar; sinkron sah: `git fetch origin` lalu `git fetch . origin/{d}:{d}` (AGENTS.md 36).")
 
 
 # Opsi global git (sebelum subperintah). Yang tidak dikenal = tolak: opsi bernilai yang tak dikenal bisa menggeser
@@ -498,7 +546,9 @@ def cek_git(tok: list[str], cwd: str, dari_xargs: bool):
             i += 1 if "=" in t else 2
         elif t in OPSI_GIT_BERNILAI or t.startswith(tuple(o + "=" for o in OPSI_GIT_BERNILAI if o.startswith("--"))):
             i += 1 if "=" in t else 2
-        elif t in OPSI_GIT_BENDERA or t.startswith("--exec-path="):
+        elif t.startswith("--exec-path="):
+            tolak("`git --exec-path=<folder>` menjalankan program git dari folder lain (setara GIT_EXEC_PATH).")
+        elif t in OPSI_GIT_BENDERA:
             i += 1
         else:
             tolak(f"Opsi global git `{t}` tidak dikenal pagar; tulis subperintah tanpa opsi itu (AGENTS.md 36).")
@@ -609,11 +659,10 @@ def cek_git(tok: list[str], cwd: str, dari_xargs: bool):
     elif sub in ("pull", "cherry-pick", "revert") or (sub == "reset" and any(opsi(a, "--soft", "--mixed") for a in args)):
         cur = cabang_efektif(cwd, lokasi_lain)
         pos_args = [a for a in args if not a.startswith("-")]
-        if sub == "pull":  # `git pull origin <src>:<default>` dari cabang lain menimpa default branch lokal
-            for a in pos_args[1:]:
-                if refspec_ke_default(a, defaults):
-                    tolak("`git pull <remote> <src>:<default>` dari cabang lain menimpa default branch lokal (AGENTS.md 36).")
-        ff_resmi = sub == "pull" and "--ff-only" in args and (len(pos_args) < 2 or pos_args[1] in defaults)
+        if sub == "pull":
+            periksa_refspec_ambil("pull", pos_args, cwd, defaults)
+        ff_resmi = sub == "pull" and "--ff-only" in args and (len(pos_args) < 2 or pos_args[1] in defaults) \
+            and (not pos_args or remote_bernama(pos_args[0], cwd))
         if (cur in defaults or cur == "?") and not ff_resmi:
             tolak(f"`git {sub}` pada default branch (atau cabang tidak pasti) mengubah default branch lokal; perubahan "
                   "ke default branch hanya lewat PR yang di-merge User (AGENTS.md 36). Sinkron pasca-merge memakai "
@@ -627,6 +676,17 @@ def cek_git(tok: list[str], cwd: str, dari_xargs: bool):
     elif sub == "clean":
         if any(opsi(a, "--force") or "f" in kluster_pendek(a) for a in args):
             tolak("`git clean -f` membuang berkas yang belum dilacak (AGENTS.md 35). Laporkan ke User.")
+
+    elif sub in ("switch", "checkout") and any(a in ("-B", "-C", "--force-create") or a.startswith("--force-create=")
+                                                for a in args):
+        for j, a in enumerate(args):
+            if a in ("-B", "-C", "--force-create") or a.startswith("--force-create="):
+                nama = a.split("=", 1)[1] if "=" in a else (args[j + 1] if j + 1 < len(args) else "")
+                if nama in defaults or "$" in nama or "`" in nama:
+                    tolak(f"`git {sub} {a} {nama}` membuat ulang/menimpa default branch lokal (AGENTS.md 36).")
+        if sub == "checkout" and (any(terlindung(x) for x in args) or "--" in args or "." in args):
+            tolak("`git checkout -B ... -- <path>` / berkas pagar membuang atau membalik perubahan (AGENTS.md 35; "
+                  "HANDOVER_PROTOCOL 4.4).")
 
     elif sub == "checkout":
         if any(terlindung(a) for a in args):
@@ -694,13 +754,14 @@ def cek_git(tok: list[str], cwd: str, dari_xargs: bool):
     elif sub == "update-ref":
         if any(re.sub(r"^refs/heads/", "", a) in defaults for a in args if not a.startswith("-")):
             tolak("Mengubah ref default branch secara langsung dilarang (AGENTS.md 36).")
+        if any(re.fullmatch(r"refs/remotes/[^/]+/(.+)", a) and re.fullmatch(r"refs/remotes/[^/]+/(.+)", a).group(1) in defaults
+               for a in args if not a.startswith("-")):
+            tolak("Mengubah salinan remote default branch (`refs/remotes/<remote>/<default>`) dilarang (AGENTS.md 36).")
         if "-d" in args:
             tanya("Menghapus ref Git butuh ACC User (AGENTS.md 35).")
 
     elif sub == "fetch":
-        for a in args:
-            if not a.startswith("-") and refspec_ke_default(a, defaults):
-                tolak("`git fetch <src>:<default>` dari cabang lain menimpa default branch lokal (AGENTS.md 36).")
+        periksa_refspec_ambil("fetch", [a for a in args if not a.startswith("-")], cwd, defaults)
 
     elif sub in ("subtree", "send-pack", "push-to-checkout"):
         if any(a.split(":")[-1].replace("refs/heads/", "") in defaults for a in args if not a.startswith("-")):
@@ -735,6 +796,10 @@ def cek_git(tok: list[str], cwd: str, dari_xargs: bool):
                   "(AGENTS.md 36; HANDOVER_PROTOCOL 4.4).")
         elif "--global" in args or "--system" in args:
             tanya("Mengubah konfigurasi Git global/sistem butuh ACC User.")
+
+    elif sub == "remote":
+        if args and args[0] in ("add", "set-url", "rename", "set-branches", "set-head", "remove", "rm"):
+            tanya(f"`git remote {args[0]}` mengubah tujuan fetch/push repo; butuh ACC User (AGENTS.md 36).")
 
     elif sub == "worktree":
         if args and args[0] == "remove" and any(opsi(a, "--force") or a == "-f" for a in args[1:]):
@@ -1289,6 +1354,12 @@ def periksa_segmen(seg: str, cwd: str, kedalaman: int):
     coba(cek_dump_env, awal)  # sebelum pembungkus dibuang: `env` tanpa argumen adalah dump, bukan pembungkus
     if os.path.basename(tok_awal[0]).lower() in ("sudo", "doas"):
         coba(tanya, "`sudo` menaikkan hak akses; butuh ACC User.")
+    if os.path.basename(tok_awal[0]).lower() in ("env", "env.exe") and any(
+            a in ("-C", "--chdir") or a.startswith("--chdir=") or (re.fullmatch(r"-[A-Za-z]+", a) and "C" in a)
+            for a in tok_awal[1:]):
+        STATUS["tidak_pasti"] = True  # `env -C <folder>` memindah folder kerja perintah (review 1.2.2 putaran 3)
+        STATUS["cwd_efektif"] = None
+        STATUS["cabang"] = None
     try:
         tok, pembungkus = buang_pembungkus(tok_awal)
     except Keputusan as k:
@@ -1302,7 +1373,7 @@ def periksa_segmen(seg: str, cwd: str, kedalaman: int):
         c = c[:-4]
     tok = [c, *tok[1:]]
     # Lacak cabang/folder efektif untuk segmen berikutnya.
-    if c in ("cd", "pushd", "popd", "set-location", "sl"):
+    if c in ("cd", "chdir", "pushd", "popd", "set-location", "sl", "push-location", "pop-location"):
         tujuan = [a for a in tok[1:] if not a.startswith("-")]
         STATUS["cabang"] = None
         if tujuan and "$" not in tujuan[0] and c != "popd":

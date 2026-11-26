@@ -1,0 +1,55 @@
+#!/bin/sh
+# AgentForge - git hook reference-transaction (git >= 2.28; AGENTS.md 36).
+# Lapisan kedua di bawah pagar teks (guard_bash.py): memeriksa HASIL, yaitu ref yang benar-benar akan berubah,
+# sehingga cara menulis perintah apa pun (huruf besar, glob, alias, folder lain) tetap tertangkap.
+# Menolak perubahan refs/heads/<default branch> lokal (dicocokkan tanpa peka huruf), KECUALI:
+#   - pembuatan pertama default branch di repo yang belum punya refs/remotes/*/<default> (commit "init");
+#   - sinkron sah: nilai baru = refs/remotes/<remote>/<default> DAN fast-forward (git pull --ff-only origin main).
+# User yang memang perlu memindah default branch lokal menjalankan sekali:
+#   DEVAGENT_UBAH_DEFAULT_OLEH_USER=1 git <perintah>
+# Agent DILARANG memakai variabel itu (pagar menolak semua variabel DEVAGENT_*).
+# Default branch: SELALU "main master" DITAMBAH isi tools/default-branch.
+
+[ "$1" = "prepared" ] || exit 0
+[ "$DEVAGENT_UBAH_DEFAULT_OLEH_USER" = "1" ] && exit 0
+
+ROOT=$(git rev-parse --show-toplevel 2>/dev/null) || ROOT=""
+DEFAULTS="main master"
+if [ -n "$ROOT" ] && [ -f "$ROOT/tools/default-branch" ]; then
+  EXTRA=$(head -n 1 "$ROOT/tools/default-branch" | tr -d ' \r\n')
+  [ -n "$EXTRA" ] && DEFAULTS="$DEFAULTS $EXTRA"
+fi
+kecil() { printf '%s' "$1" | tr 'A-Z' 'a-z'; }
+nol() { case "$1" in *[!0]*) return 1 ;; *) return 0 ;; esac; }
+
+TRANSAKSI=$(cat)
+gagal=0
+printf '%s\n' "$TRANSAKSI" | {
+while read -r lama baru ref; do
+  case "$ref" in refs/heads/*) ;; *) continue ;; esac
+  nama=$(kecil "${ref#refs/heads/}")
+  for d in $DEFAULTS; do
+    [ "$nama" = "$(kecil "$d")" ] || continue
+    if nol "$baru"; then
+      echo "reference-transaction AgentForge: DITOLAK menghapus default branch lokal '$d' (AGENTS.md 35/36)." >&2
+      gagal=1; continue
+    fi
+    # Salinan remote: nilai sekarang DAN nilai baru di transaksi yang sama (git fetch origin main:main memperbarui
+    # refs/remotes/origin/main bersamaan).
+    jejak=$( { git for-each-ref --format='%(objectname) %(refname)' refs/remotes 2>/dev/null;
+               printf '%s\n' "$TRANSAKSI" | awk '{print $2, $3}'; } | grep -i " refs/remotes/[^/]*/$d\$")
+    if nol "$lama" && [ -z "$jejak" ]; then
+      continue  # commit pertama / default branch dibuat di repo yang belum terhubung remote
+    fi
+    if printf '%s\n' "$jejak" | cut -d' ' -f1 | grep -qx "$baru"; then
+      if nol "$lama" || git merge-base --is-ancestor "$lama" "$baru" 2>/dev/null; then
+        continue  # sinkron sah: fast-forward ke salinan remote
+      fi
+    fi
+    echo "reference-transaction AgentForge: DITOLAK mengubah default branch lokal '$d' ($ref). Default branch hanya" >&2
+    echo "  berubah lewat PR yang di-merge User, lalu 'git pull --ff-only origin $d' (AGENTS.md 36)." >&2
+    gagal=1
+  done
+done
+exit $gagal
+}

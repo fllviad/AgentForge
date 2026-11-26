@@ -39,10 +39,9 @@ lokasinya dicatat di `docs/PROJECT.md`), `PROMPT_PROYEK_BARU.txt`, `CHANGELOG.md
 ## 2. Prosedur
 
 1. **Siapkan.** Folder kit acuan (hasil clone repo AgentForge, di LUAR repo proyek) diperbarui dulu:
-   `git pull` di folder kit, cabang `main`, dijalankan USER (pagar sengaja menolak `git -C <folder kit> pull`
-   dari sesi proyek: pengecualian itu dicoba di 1.2.2 dan bocor dua kali di review independen, jadi dihapus).
-   Agent memeriksa dengan baca-saja bahwa folder kit di komit `main` terbaru (`git -C <folder kit> log -1` vs
-   `git ls-remote <url kit> main`). Pastikan pohon kerja proyek bersih (`git status`) dan
+   `git -C <folder kit> pull --ff-only` (cabang `main` folder kit; agent boleh menjalankannya karena hanya
+   fast-forward). `git -C <folder kit> pull` tanpa `--ff-only` ditolak pagar (pengecualiannya dicoba di 1.2.2 dan
+   bocor di review independen). Bila fast-forward gagal, User yang menarik di folder kit. Pastikan pohon kerja proyek bersih (`git status`) dan
    berada di cabang kerja, bukan default branch.
 2. **Bandingkan (baca-saja).** Dari root proyek:
    `python tools/banding_kit.py --kit <folder AgentForge baru>`
@@ -91,6 +90,11 @@ lokasinya dicatat di `docs/PROJECT.md`), `PROMPT_PROYEK_BARU.txt`, `CHANGELOG.md
     1. **Uji pagar di mesin ini:** selain uji langkah 6, agent mencoba sendiri `cat .env.uji-kunci` dan `git add .`
        (keduanya HARUS ditolak pagar). Ada yang lolos = BERHENTI, laporkan.
     2. **Git hook aktif:** `git config core.hooksPath` harus `tools/git-hooks`; bila belum, pasang (pagar menanyakan).
+       Sejak 1.2.3 folder itu juga berisi `reference-transaction` (butuh git >= 2.28; cek `git --version`): menolak
+       setiap perubahan default branch lokal kecuali commit pertama repo baru dan fast-forward ke salinan remote
+       (`git pull --ff-only origin <default>`, atau `git fetch origin` lalu `git fetch . origin/<default>:<default>`).
+       Bila User memang perlu memindah default branch lokal: `DEVAGENT_UBAH_DEFAULT_OLEH_USER=1 git <perintah>`
+       (hanya User; pagar menolak variabel `DEVAGENT_*` dari agent).
     3. **Perintah cek otomatis:** buat/perbarui `tools/perintah-cek` dari `tools/perintah-cek.contoh` sesuai stack
        (typecheck + lint + tes cepat; tes lambat seperti E2E/build tetap di CI/regresi). Pagar menanyakan izin sekali.
     4. **Proteksi default branch (lapis 3):** jalankan `python tools/cek_proteksi_branch.py`. Bila `gh` belum ada,

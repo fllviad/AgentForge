@@ -4,6 +4,43 @@ Berkas ini adalah sumber resmi nomor versi kit. Proyek mencatat versi kit yang d
 
 ---
 
+## AgentForge 1.2.3 — 27 November 2026
+
+Status: **Menunggu penerimaan User.** Menutup semua celah yang diketahui dari review independen 1.2.2 putaran 3
+(semuanya sudah ada sejak 1.2.1) dan menambah lapisan kedua yang memeriksa hasil, bukan teks perintah.
+
+- **Git hook baru `tools/git-hooks/reference-transaction`** (lapisan kedua, git >= 2.28): menolak setiap perubahan
+  `refs/heads/<default>` lokal (tanpa peka huruf) kecuali commit pertama di repo yang belum punya salinan remote, dan
+  fast-forward ke `refs/remotes/<remote>/<default>`. Menangkap `fetch x:MAIN`, refspec glob, `branch -f`, `update-ref`,
+  `checkout -B`, `switch -C`, `branch -D main`, commit/merge langsung di main, apa pun cara menulis perintahnya.
+  Pengecualian User: `DEVAGENT_UBAH_DEFAULT_OLEH_USER=1`. Usul agent Pochi; diuji di repo sungguhan (test_git_hooks 27).
+- **`guard_bash.py`** (semua kasus merah di 61d910f): nama default branch dicocokkan tanpa peka huruf di semua
+  pemeriksaan (`x:MAIN`, `push HEAD:MAIN`, `branch -f MAIN`, `update-ref refs/heads/Main`); refspec glob fetch/pull
+  hanya boleh bertujuan `refs/remotes/` atau `refs/tags/`; `remote.*.fetch`, `remote.*.url`, `url.*` lewat `git config`
+  dan `-c` ditolak, `git remote add/set-url/rename/remove` ditanyakan; `env -C`, `env --chdir`, `chdir`,
+  `push-location` dilacak sebagai pindah folder (cabang tidak pasti); ke default branch lokal hanya dari default
+  branch remote TERDAFTAR (`origin main:main`) atau salinan remotenya (`. origin/main:main`), bukan dari folder/URL;
+  `pull --ff-only` hanya dari remote terdaftar; salinan remote `refs/remotes/<r>/<default>` tidak boleh ditulis dari
+  sumber lain (fetch maupun `update-ref`); `checkout -B`/`switch -C`/`--force-create` ke default ditolak;
+  `--exec-path=<folder>` ditolak; positif palsu `git fetch me@host:master` diperbaiki (argumen pertama fetch adalah
+  remote/URL, bukan refspec).
+- **Sinkron pasca-merge tanpa pindah cabang** (`git-dan-push.md` butir 9) diganti dari `git fetch <remote>
+  <default>:<default>` menjadi `git fetch <remote>` lalu `git fetch . <remote>/<default>:<default>`: git menulis
+  default branch lokal sebelum salinan remotenya, sehingga hook tidak dapat membuktikan cara lama sah.
+- **Folder kit acuan:** `git -C <folder kit> pull --ff-only` diizinkan dan dikunci tes (fast-forward saja);
+  `KIT_UPDATE.md` dan `PROMPT_PERBARUI_PROYEK.txt` disesuaikan (sebelumnya menyebut semua `git -C <kit> pull` ditolak).
+- `cek_kit.py`: blok kode ``` dan ~~~ dilacak terpisah (yang satu tidak menutup yang lain). `banding_kit.py`: uji
+  `ps_literal` untuk kutip tipografis. Koreksi entri 1.2.2: "semua serangan jadi kasus uji" terlalu luas (kasus `env -C`
+  dan `chdir` baru diuji di 1.2.3). Selisih 1 kasus `--uji-salin` vs kit = cek SyntaxWarning `tools/pecah_playbook.py`,
+  alat khusus pemelihara yang memang tidak disalin ke proyek.
+- Uji: test_guards 718, test_git_hooks 27, cek_kit --uji 32, banding_kit --uji 40.
+
+**Batas yang tersisa (jujur):** pagar teks menebak dari tulisan perintah, jadi tidak bisa dijamin tanpa celah; hook
+`reference-transaction` menutup jalan yang diketahui ke default branch LOKAL dari sisi hasil, tetapi: (a) hook tidak
+aktif bila `core.hooksPath` belum dipasang atau git < 2.28; (b) agent yang bisa memalsukan `refs/remotes/<r>/<default>`
+lalu fast-forward tetap lolos hook (ditutup oleh pagar teks, bukan hook); (c) commit pertama default branch di repo
+tanpa salinan remote diizinkan. Default branch di GitHub tetap dilindungi pagar push, hook pre-push, dan aturan GitHub.
+
 ## AgentForge 1.2.2 — 26 November 2026
 
 Status: **Menunggu penerimaan User.** Perbaikan dari penerapan 1.2.1 di Pochi dan Databeat dan sisa catatan review

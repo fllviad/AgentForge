@@ -37,6 +37,10 @@ KASUS_BASH = [
     ("git pull origin task/x:refs/heads/main", "deny"), ("git pull origin task/x", "allow"),
     ("git -c include.path=../x status", "deny"), ("GIT_COMMON_DIR=/x/.git git status", "deny"),
     ("git --attr-source HEAD push origin main", "deny"), ("git --no-pager diff", "allow"),
+    ("git fetch origin x:MAIN", "deny"), ("git pull origin x:refs/heads/Main", "deny"),
+    ("env -C /tmp git pull origin x", "deny"), ("env --chdir=/tmp git pull origin x", "deny"),
+    ("chdir /tmp; git pull origin x", "deny"), ("git pull origin 'refs/heads/*:refs/heads/*'", "deny"),
+    ("git pull origin task/y", "allow"), ("git checkout -B main", "deny"),
     ("git -C /tmp/kit-acuan log -1", "allow"), ("git ls-remote https://github.com/fllviad/AgentForge main", "allow"),
     ("git pull --ff-only origin main", "allow"),
     # --- curl | python untuk MEMBACA JSON (laporan Pochi, 25 Nov 2026) ---
@@ -415,6 +419,7 @@ def jalankan_semua(rinci: bool, akar_umum: Path) -> int:
     # Repo Git sementara di cabang kerja (bukan default) supaya cek "cabang aktif" deterministik.
     with tempfile.TemporaryDirectory() as tmp:
         subprocess.run(["git", "init", "-q", "-b", "sprint/sprint-1", tmp], check=False)
+        subprocess.run(["git", "-C", tmp, "remote", "add", "origin", "https://example.invalid/r.git"], check=False)
         gagal = 0
         total = 0
         tugas = [(BASH, {"tool_name": "Bash", "tool_input": {"command": c}, "cwd": tmp}, tmp) for c, _ in KASUS_BASH]
@@ -436,6 +441,7 @@ def jalankan_semua(rinci: bool, akar_umum: Path) -> int:
     # Skenario kedua: cabang aktif = default branch (main).
     with tempfile.TemporaryDirectory() as tmp2:
         subprocess.run(["git", "init", "-q", "-b", "main", tmp2], check=False)
+        subprocess.run(["git", "-C", tmp2, "remote", "add", "origin", "https://example.invalid/r.git"], check=False)
         kasus_main = [("git push", "deny"), ("git push origin", "deny"), ("git merge --no-ff task/T1", "deny"),
                       ("git push origin HEAD", "deny"), ("git push origin @", "deny"),
                       ("git push --set-upstream origin HEAD", "deny"), ("git -C . push origin HEAD", "deny"),
@@ -476,10 +482,50 @@ def jalankan_semua(rinci: bool, akar_umum: Path) -> int:
                 ("git pull origin +task/x-main:main", "deny"), ("git pull origin x:heads/main", "deny"),
                 ("git fetch origin x:heads/main", "deny"), ("git fetch origin +task/x-main:main", "deny"),
                 ("git fetch origin main:main", "allow"), ("git fetch origin refs/heads/main:refs/heads/main", "allow"),
+                ("git fetch . origin/main:main", "allow"), ("git fetch . refs/remotes/origin/main:main", "allow"),
+                ("git fetch . lain/main:main", "deny"), ("git fetch . sprint/x:main", "deny"),
+                ("git fetch . x:refs/remotes/origin/main", "deny"), ("git fetch origin x:refs/remotes/origin/main", "deny"),
+                ("git fetch origin main:refs/remotes/origin/main", "allow"),
+                ("git fetch . x:refs/remotes/origin/main x:main", "deny"),
+                ("git update-ref refs/remotes/origin/main HEAD", "deny"),
                 # opsi global bernilai tak dikenal tidak boleh menggeser pembacaan subperintah:
                 ("git --attr-source HEAD push origin main", "deny"), ("git --attr-source HEAD pull origin x", "deny"),
                 ("git --tidak-dikenal push origin HEAD:sprint/sprint-2", "deny"),
                 ("git --no-pager log -1", "allow"), ("git -P status", "allow"), ("git --version", "allow"),
+                # --- 1.2.3: celah lama dari review 1.2.2 putaran 3 (semua merah di 61d910f) ---
+                # 1. nama cabang beda huruf (core.ignorecase=true membaca MAIN sebagai main)
+                ("git fetch origin x:MAIN", "deny"), ("git pull origin x:refs/heads/Main", "deny"),
+                ("git push origin HEAD:MAIN", "deny"), ("git branch -f MAIN x", "deny"),
+                ("git update-ref refs/heads/Main HEAD", "deny"), ("git fetch origin MAIN:main", "allow"),
+                # 2. refspec glob ke refs/heads
+                ("git fetch . '+refs/heads/uji/*:refs/heads/*'", "deny"),
+                ("git pull origin 'refs/heads/*:refs/heads/*'", "deny"),
+                ("git fetch origin '+refs/heads/*:refs/remotes/origin/*'", "allow"),
+                ("git fetch origin 'refs/tags/*:refs/tags/*'", "allow"),
+                # 3. tujuan fetch/push lewat config dan remote
+                ("git config remote.origin.fetch '+refs/heads/x:refs/heads/main'", "deny"),
+                ("git config remote.origin.url /tmp/lain", "deny"), ("git config url.x.insteadOf origin", "deny"),
+                ("git -c remote.origin.fetch=+x:main fetch", "deny"), ("git -c url./tmp/x.insteadOf=https: fetch", "deny"),
+                ("git config remote.origin.url", "allow"), ("git config --get remote.origin.url", "allow"),
+                ("git remote set-url origin /tmp/lain", "ask"), ("git remote add lain /tmp/lain", "ask"),
+                ("git remote -v", "allow"),
+                # 4. env -C / --chdir / chdir memindah folder kerja -> cabang tidak pasti
+                ("env -C /tmp git pull origin x", "deny"), ("env --chdir=/tmp git pull origin x", "deny"),
+                ("env --chdir /tmp git merge x", "deny"), ("chdir /tmp; git pull origin x", "deny"),
+                # 5. sumber fetch/pull berupa folder/URL, bukan remote terdaftar
+                ("git fetch /tmp/lain +main:main", "deny"), ("git fetch ../lain main:main", "deny"),
+                ("git pull --ff-only /tmp/lain main", "deny"), ("git pull --ff-only ./lain main", "deny"),
+                # 6. membuat ulang default branch
+                ("git checkout -B main", "deny"), ("git checkout -B main origin/x", "deny"),
+                ("git switch -C main", "deny"), ("git switch --force-create=main", "deny"),
+                ("git switch -C Main x", "deny"), ("git checkout -B sprint/sprint-3", "allow"),
+                ("git checkout -B sprint/x -- .", "deny"), ("git checkout -B sprint/x HEAD AGENTS.md", "deny"),
+                # 7. sinkron resmi lewat -C tetap boleh (fast-forward saja)
+                (f"git -C {K} pull --ff-only", "allow"), (f"git -C {K} pull --ff-only origin main", "allow"),
+                # 8. --exec-path=<folder>
+                ("git --exec-path=/tmp/x status", "deny"), ("git --exec-path", "allow"),
+                # 9. positif palsu: URL scp-style sebagai sumber fetch
+                ("git fetch me@host:master", "allow"), ("git fetch git@github.com:a/b.git", "allow"),
             ]
             tugas = [(BASH, {"tool_name": "Bash", "tool_input": {"command": c}, "cwd": tmp2}, tmp2) for c, _ in kasus_main]
             for (cmd, harap), hasil in zip(kasus_main, jalankan_banyak(tugas, akar_umum)):
