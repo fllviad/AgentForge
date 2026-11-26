@@ -456,8 +456,29 @@ def cabang_efektif(cwd: str, lokasi_lain: bool = False) -> str:
     return git_out(["branch", "--show-current"], cwd) or "?"
 
 
+def di_luar_proyek(folder: str, cwd: str) -> bool:
+    """True bila `folder` (relatif terhadap cwd) pasti berada di LUAR akar proyek dan di luar repo tempat perintah
+    berjalan (dan bukan induk keduanya). Dipakai untuk `git -C <folder kit> pull`: repo lain tidak mengubah default
+    branch proyek ini."""
+    try:
+        if not folder or any(c in folder for c in "$`~*?[{"):
+            return False
+        target = os.path.realpath(os.path.join(cwd, folder))
+        akar_list = [os.path.realpath(ROOT)]
+        puncak = git_out(["rev-parse", "--show-toplevel"], cwd)
+        if puncak:
+            akar_list.append(os.path.realpath(puncak))
+        for akar in akar_list:
+            if os.path.commonpath([akar, target]) in (akar, target):
+                return False
+        return True
+    except Exception:
+        return False
+
+
 def cek_git(tok: list[str], cwd: str, dari_xargs: bool):
     lokasi_lain = False
+    folder_c: list[str] = []
     i = 1
     while i < len(tok) and tok[i].startswith("-"):
         t = tok[i]
@@ -470,6 +491,8 @@ def cek_git(tok: list[str], cwd: str, dari_xargs: bool):
             i += 2 if t in ("-c", "--config-env") else 1
         elif t in ("-C", "--git-dir", "--work-tree", "--namespace") or t.startswith(("--git-dir=", "--work-tree=")):
             lokasi_lain = True
+            if t == "-C" and i + 1 < len(tok):
+                folder_c.append(tok[i + 1])
             i += 1 if "=" in t else 2
         else:
             i += 1
@@ -583,10 +606,16 @@ def cek_git(tok: list[str], cwd: str, dari_xargs: bool):
         cur = cabang_efektif(cwd, lokasi_lain)
         pos_args = [a for a in args if not a.startswith("-")]
         ff_resmi = sub == "pull" and "--ff-only" in args and (len(pos_args) < 2 or pos_args[1] in defaults)
-        if (cur in defaults or cur == "?") and not ff_resmi:
+        # `git -C <repo di luar proyek> pull` (mis. menarik folder kit acuan) tidak menyentuh default branch proyek
+        # ini; semua folder -C harus pasti di luar akar proyek, tanpa --git-dir/--work-tree.
+        luar = sub == "pull" and bool(folder_c) and \
+            all(di_luar_proyek(f, cwd) for f in folder_c) and not any(
+                t.startswith(("--git-dir", "--work-tree")) for t in tok[1:i])
+        if (cur in defaults or cur == "?") and not ff_resmi and not luar:
             tolak(f"`git {sub}` pada default branch (atau cabang tidak pasti) mengubah default branch lokal; perubahan "
                   "ke default branch hanya lewat PR yang di-merge User (AGENTS.md 36). Sinkron pasca-merge memakai "
-                  "`git pull --ff-only origin <default>` (36B butir 8).")
+                  "`git pull --ff-only origin <default>` (36B butir 8). Menarik repo lain di luar proyek (mis. folder kit): "
+                  "`git -C <folder> pull`.")
 
     elif sub == "reset":
         if any(opsi(a, "--hard", "--merge", "--keep") for a in args):

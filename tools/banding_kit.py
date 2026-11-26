@@ -20,6 +20,7 @@ import argparse
 import fnmatch
 import json
 import re
+import subprocess
 import sys
 import tempfile
 from pathlib import Path
@@ -244,7 +245,7 @@ def temuan_isi(proyek: Path, kit: Path, b: dict[str, tuple[str, str]]) -> list[s
             spec.loader.exec_module(modul)  # type: ignore[union-attr]
             isi = modul.baca_tambahan_proyek(str(drp))
             t.append("`tools/daftar_rahasia_proyek.py` (tinjau; hanya menambah): " + "; ".join(
-                f"{k}: {', '.join(x if isinstance(x, str) else f'{x[0]}={x[1].pattern}' for x in v)}" for k, v in isi.items()))
+                f"{k}: {', '.join(x if isinstance(x, str) else f'{x[0]} (regex {len(x[1].pattern)} karakter)' for x in v)}" for k, v in isi.items()))
         except Exception as e:  # noqa: BLE001
             t.append(f"`tools/daftar_rahasia_proyek.py` TIDAK SAH ({e}): pagar akan menolak semua perintah; perbaiki dulu.")
     sp, sk = proyek / ".claude" / "settings.json", kit / ".claude" / "settings.json"
@@ -260,6 +261,73 @@ def temuan_isi(proyek: Path, kit: Path, b: dict[str, tuple[str, str]]) -> list[s
                          + ". Izin `allow` tambahan proyek perlu alasan tercatat.")
         except (ValueError, AttributeError):
             pass
+    return t
+
+
+def _bagian(teks: str) -> dict[str, list[str]]:
+    """Pecah teks markdown menurut baris judul (`#...`), di luar blok kode; garis pemisah `# ====` diabaikan."""
+    hasil: dict[str, list[str]] = {"(awal berkas)": []}
+    judul, dalam = "(awal berkas)", False
+    for ln in normal(teks).split("\n"):
+        if ln.startswith("```"):
+            dalam = not dalam
+        if not dalam and ln.startswith("#") and not re.fullmatch(r"#\s*[=\-_*~]{3,}\s*", ln):
+            judul = re.sub(r"\s+", " ", ln.strip())
+            hasil.setdefault(judul, [])
+            continue
+        if ln.strip():
+            hasil[judul].append(ln.strip())
+    return hasil
+
+
+def _dasar_kit(proyek: Path, kit: Path, jalur: str, sumber: Path) -> tuple[str, str]:
+    """Teks pembanding: kit versi proyek (tag git v<versi> di folder kit) bila ada, kalau tidak kit sekarang.
+    Dengan dasar versi proyek, perubahan kit yang sah tidak dihitung sebagai isi proyek."""
+    v = versi(proyek)
+    asal = next((k for k, tujuan in PETA_ROOT.items() if tujuan == jalur), jalur)
+    if v != "tidak tercatat" and (kit / ".git").exists():
+        for rujukan in (f"v{v}", v):
+            try:
+                r = subprocess.run(["git", "-C", str(kit), "show", f"{rujukan}:{asal}"], capture_output=True, timeout=20)
+            except Exception:  # noqa: BLE001
+                break
+            if r.returncode == 0:
+                return r.stdout.decode("utf-8", "replace"), f"kit {rujukan}"
+    return sumber.read_text(encoding="utf-8", errors="replace"), "kit sekarang"
+
+
+def temuan_isi_proyek(proyek: Path, kit: Path, b: dict[str, tuple[str, str]]) -> list[str]:
+    """Isi khusus proyek yang menumpang di berkas markdown KELAS TIMPA (akan hilang saat ditimpa): bagian (judul)
+    yang tidak ada di kit, dan bagian yang ada tetapi punya baris tambahan. Mis. blok `# D1.` di modul kit."""
+    t = []
+    peta = peta_kit(kit)
+    for jalur, (kelas, status) in sorted(b.items()):
+        if kelas != "TIMPA" or status != "BEDA-ISI" or not jalur.endswith(".md") or jalur.startswith("docs/standards/playbook/"):
+            continue
+        if not (proyek / jalur).is_file() or jalur not in peta:
+            continue
+        dasar, asal = _dasar_kit(proyek, kit, jalur, peta[jalur])
+        a, k = _bagian((proyek / jalur).read_text(encoding="utf-8", errors="replace")), _bagian(dasar)
+        baru = [j for j in a if j not in k and a[j]]
+        tambah = []
+        for j in a:
+            if j in k:
+                n = len(set(a[j]) - set(k[j]))
+                if n:
+                    tambah.append((n, j))
+        if not baru and not tambah:
+            continue
+        potong = lambda x: x if len(x) <= 70 else x[:67] + "..."
+        bagian_teks = []
+        if baru:
+            bagian_teks.append("bagian yang tidak ada di kit: " + "; ".join(potong(j) for j in baru[:12]) +
+                               (f" (+{len(baru) - 12} lagi)" if len(baru) > 12 else ""))
+        if tambah:
+            tambah.sort(reverse=True)
+            bagian_teks.append("baris tambahan di bagian kit: " + "; ".join(f"{potong(j)} (+{n} baris)" for n, j in tambah[:12]) +
+                               (f" (+{len(tambah) - 12} lagi)" if len(tambah) > 12 else ""))
+        t.append(f"`{jalur}` ISI PROYEK DI BERKAS KIT (pembanding: {asal}); hilang bila ditimpa: " + " | ".join(bagian_teks) +
+                 ". Pindahkan dulu ke `.agents/rules/proyek-*.md` (bagian ini ada di berkas TIMPA).")
     return t
 
 
@@ -292,7 +360,35 @@ def banding(kit: Path, proyek: Path) -> tuple[list[tuple[str, str, str, str]], l
                 baris.append((rel, "PROYEK", "HANYA-PROYEK",
                               "biarkan; periksa apakah padanan kit bernama lain (mis. nama subagen)"))
     b = {j: (k, s) for j, k, s, _ in baris}
-    return baris, temuan_warisan(proyek, kit) + temuan_isi(proyek, kit, b)
+    return baris, temuan_warisan(proyek, kit) + temuan_isi(proyek, kit, b) + temuan_isi_proyek(proyek, kit, b)
+
+
+def skrip_powershell(kit: Path, proyek: Path, baris) -> str:
+    """Skrip PowerShell untuk USER: salin berkas kit kelas TIMPA yang BARU/BEDA ke proyek dan ganti nama modul proyek.
+    Pagar agent menolak `cp`/`mv`/`rm` ke berkas aturan dan pagar, dan mengetik ulang berkas besar lewat Edit berisiko
+    mengunci semua alat; jalan yang aman: User menjalankan skrip ini, lalu agent mencocokkan hasilnya dengan `cmp`."""
+    peta = peta_kit(kit)
+    w = lambda x: str(x).replace("/", "\\")
+    out = ["# Dibuat oleh tools/banding_kit.py --skrip-powershell. Jalankan SENDIRI (bukan agent) di PowerShell,",
+           "# HANYA setelah laporan banding disetujui dan isi khusus proyek sudah dipindah ke proyek-*.md.",
+           "# Tinjau baris demi baris dulu. Berkas PROYEK dan BANDING (settings.json, .gitattributes) tidak disentuh.",
+           f'$kit = "{kit}"', f'$proyek = "{proyek}"', ""]
+    n = 0
+    for jalur, kelas, status, _ in baris:
+        if kelas == "TIMPA" and status in ("BARU", "BEDA-ISI", "BEDA-NAMA") and jalur in peta:
+            asal = peta[jalur].relative_to(kit).as_posix()
+            out.append(f'New-Item -ItemType Directory -Force -Path (Split-Path "$proyek\\{w(jalur)}") | Out-Null')
+            out.append(f'Copy-Item -LiteralPath "$kit\\{w(asal)}" -Destination "$proyek\\{w(jalur)}" -Force')
+            n += 1
+    aturan = proyek / ".agents" / "rules"
+    ganti = []
+    for f in sorted(aturan.glob("*.md")) if aturan.is_dir() else []:
+        if not (kit / ".agents" / "rules" / f.name).is_file() and not f.name.startswith("proyek-") and f.name not in MODUL_ALAT:
+            ganti.append(f'# Rename-Item -LiteralPath "$proyek\\.agents\\rules\\{f.name}" -NewName "proyek-{f.name}"')
+    if ganti:
+        out += ["", "# Ganti nama modul proyek (hapus tanda # bila setuju; perbarui juga rujukan import di proyek-identitas.md):"] + ganti
+    out += ["", f"# {n} berkas disalin. Setelah ini beri tahu agent: ia mencocokkan dengan cmp lalu menjalankan uji."]
+    return "\n".join(out) + "\n"
 
 
 def cetak(baris, warisan, rinci: bool) -> None:
@@ -323,7 +419,9 @@ def uji() -> int:
                        "GLOSSARY.md": "istilah kit\n", "templates/pagar_proyek.contoh.py": "t\n",
                        ".agentforge-version": "9.9\n", "playbook/INDEKS.md": "i\n", "tools/pecah_playbook.py": "c\n", ".claude/agents/independent-reviewer.md": "r\n",
                        ".claude/hooks/stop_check.py": "# AgentForge 1.0\nx = 1\n", "tools/sinkron_adapter.py": "y = 2\n",
-                       ".agents/rules/proyek-identitas.md": "templat\n", ".claude/settings.json": json.dumps(
+                       ".agents/rules/proyek-identitas.md": "templat\n", ".agents/rules/delegasi-dan-subagen.md":
+                           "---\ntrigger: model_decision\n---\n# 43. Delegasi\nmodul kit\n# 44. Peninjau\nisi kit\n",
+                       ".claude/settings.json": json.dumps(
                            {"permissions": {"deny": ["Read(**/.env)"]}})}.items():
             (kit / p).parent.mkdir(parents=True, exist_ok=True)
             (kit / p).write_text(isi, encoding="utf-8")
@@ -331,7 +429,9 @@ def uji() -> int:
                        ".claude/hooks/pagar.py": "x\n", ".claude/hooks/guard_bash.py":
                            "print('PAGAR DevAgentCore')\nif data.get('tool_name') not in (None, \"Bash\"):\n    pass\n",
                        ".claude/agents/reviewer-independen.md": "x\n", "GLOSSARY.md": "istilah domain proyek\n",
-                       ".agents/rules/struktur-x.md": "m\n", "CLAUDE.md": "@AGENTS.md\n@.agents/rules/x.md\n",
+                       ".agents/rules/struktur-x.md": "m\n", ".agents/rules/delegasi-dan-subagen.md":
+                           "---\ntrigger: model_decision\n---\n# 43. Delegasi\nmodul kit\nTambahan khusus proyek\n# 44. Peninjau\n"
+                           "isi kit\n# D1. Aturan delegasi proyek\nisi proyek\n", "CLAUDE.md": "@AGENTS.md\n@.agents/rules/x.md\n",
                        ".claude/hooks/stop_check.py": "# kit 1.8\nx = 1\n", "tools/sinkron_adapter.py": "y = 3  # perbaikan lokal\n",
                        ".claude/settings.json": json.dumps({"permissions": {"deny": ["Read(**/.env)", "Read(rahasia/**)"]}, "hooks": {"PreToolUse": [
                            {"matcher": "Bash", "hooks": [{"command": "sh run_hook.sh guard_bash.py"}]}]}})}.items():
@@ -365,6 +465,20 @@ def uji() -> int:
             ("warisan: ssh ASK dilaporkan sebagai perubahan disengaja",
              any("PERUBAHAN PERILAKU YANG DISENGAJA" in w for w in warisan)),
             ("warisan: deny .env belum lengkap", any("deny `.env.*`" in w for w in warisan)),
+            ("isi proyek di berkas kit: bagian # D1. baru terdeteksi",
+             any("delegasi-dan-subagen.md" in w and "ISI PROYEK DI BERKAS KIT" in w and "# D1. Aturan delegasi proyek" in w
+                 for w in warisan)),
+            ("isi proyek di berkas kit: baris tambahan di bagian kit terdeteksi",
+             any("delegasi-dan-subagen.md" in w and "# 43. Delegasi (+1 baris)" in w for w in warisan)),
+            ("berkas TIMPA tanpa isi proyek tidak dilaporkan", not any("`tools/sinkron_adapter.py` ISI PROYEK" in w for w in warisan)),
+            ("skrip PowerShell: salin TIMPA yang beda, jalur Windows",
+             "Copy-Item" in skrip_powershell(kit, pr, baris) and "AGENTS.md" in skrip_powershell(kit, pr, baris)
+             and "tools\\\\cek_gerbang_push.py" not in skrip_powershell(kit, pr, baris)),
+            ("skrip PowerShell: BANDING (settings.json) dan PROYEK tidak disalin",
+             ".claude\\\\settings.json" not in skrip_powershell(kit, pr, baris)
+             and "GLOSSARY.md" not in skrip_powershell(kit, pr, baris)),
+            ("skrip PowerShell: ganti nama modul proyek ditulis sebagai komentar",
+             "# Rename-Item" in skrip_powershell(kit, pr, baris) and "proyek-struktur-x.md" in skrip_powershell(kit, pr, baris)),
             ("alat sama -> SAMA", b.get("tools/cek_gerbang_push.py") == ("TIMPA", "SAMA")),
             ("skill kit belum ada -> TIMPA/BARU", b.get(".agents/skills/a/SKILL.md") == ("TIMPA", "BARU")),
             ("ESSENTIAL_STACK dipetakan ke docs/standards", b.get("docs/standards/ESSENTIAL_STACK.md") == ("TIMPA", "BARU")),
@@ -432,6 +546,8 @@ def main() -> int:
     ap.add_argument("--kit", help="folder kit acuan (hasil clone repo AgentForge, sudah di-pull)")
     ap.add_argument("--proyek", default=".", help="root proyek (bawaan: folder kerja)")
     ap.add_argument("--rinci", action="store_true", help="tampilkan juga berkas yang SAMA")
+    ap.add_argument("--skrip-powershell", action="store_true",
+                    help="cetak skrip PowerShell untuk USER: salin berkas TIMPA yang baru/beda dan ganti nama modul proyek")
     ap.add_argument("--uji", action="store_true", help="uji mandiri")
     ap.add_argument("--uji-salin", action="store_true", help="uji pagar di proyek sementara hasil salin kit")
     a = ap.parse_args()
@@ -445,6 +561,9 @@ def main() -> int:
     if not (kit / "AGENTS.md").is_file():
         ap.error(f"{kit} bukan folder kit (AGENTS.md tidak ada)")
     baris, warisan = banding(kit, pr)
+    if a.skrip_powershell:
+        print(skrip_powershell(kit, pr, baris), end="")
+        return 0
     cetak(baris, warisan, a.rinci)
     return 0
 

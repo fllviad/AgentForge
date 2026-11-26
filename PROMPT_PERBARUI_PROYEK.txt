@@ -48,7 +48,9 @@ langkah berikut berurutan. Aturan kit (ACC, gerbang push, larangan rahasia 19C) 
    Bandingkan dengan `tools/banding_kit.py` (baca-saja), laporkan, terapkan hanya yang di-ACC, uji (langkah 6
    wajib lulus semua), commit semua berkas kit ke repo di cabang kerja. Tangani temuan "KEAMANAN SEGERA" lebih
    dulu (KIT_UPDATE.md bagian 3). Isi khusus proyek di berkas kit dipindah ke berkas `proyek-*` (KIT_UPDATE.md
-   bagian 1) sebelum berkas kit ditimpa.
+   bagian 1) sebelum berkas kit ditimpa. Berkas berpagar (daftar_rahasia.py, cek_kit.py, test_guards.py, modul
+   aturan) disalin USER lewat skrip dari `python tools/banding_kit.py --kit <kit> --skrip-powershell`; agent
+   tidak menyalin atau mengetik ulangnya, hanya mencocokkan hasilnya dengan `cmp` (KIT_UPDATE.md langkah 5).
 
 3. PASANG ESSENTIAL STACK: `KIT_UPDATE.md` langkah 8
    Tentukan jenis proyek, pasang langsung alat wajib inti + bersyarat yang belum terpasang (tanpa ACC per alat).

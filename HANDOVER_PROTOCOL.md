@@ -368,12 +368,12 @@ hingga ditutup.
 
 - **Lokasi & Format Penamaan**:
   Disimpan di `docs/agent-operations/sessions/<nama-platform>/` (nama folder platform sesuai platform proyek) dengan format:
-  `YYYY-MM-DD_platform_sequence.md`
+  `YYYY-MM-DD_platform_sequence.md` (`sequence` = nomor urut sesi platform itu pada tanggal itu, mulai 001)
   Contoh:
   - `2026-10-31_antigravity_001.md`
-  - `2026-11-01_antigravity_002.md`
-  - `2026-11-02_claude_002.md`
-  - `2026-11-03_claude_001.md`
+  - `2026-11-01_antigravity_001.md`
+  - `2026-11-02_claude_001.md`
+  - `2026-11-02_claude_002.md` (sesi kedua pada hari yang sama)
 
 - **Metadata Minimal (Frontmatter)**:
   ```markdown

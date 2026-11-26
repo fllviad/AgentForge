@@ -26,6 +26,12 @@ tetap, sehingga hampir semua berkas kit bisa ditimpa utuh tanpa penggabungan man
 | **BANDING** | Milik kit + tambahan proyek yang tidak bisa dipisah. Ambil versi kit, tambahkan kembali entri proyek (`banding_kit.py` menyebut entrinya) | `.claude/settings.json` (izin `deny`/`ask`/`allow` tambahan proyek), `.gitattributes` |
 | **PROYEK** | Milik proyek. Tidak pernah ditimpa | `.agents/rules/proyek-*.md` (identitas `proyek-identitas.md` + aturan khusus proyek), `.claude/hooks/pagar_proyek*` (larangan tambahan), `.claude/hooks/test_pagar_proyek*` (uji khusus proyek), `tools/daftar_rahasia_proyek.py` (pola rahasia tambahan), `tools/perintah-cek`, `tools/default-branch`, `docs/` (kecuali `docs/standards/`), `GLOSSARY.md`, `README.md`, `PRD.md`, `APP_FLOW.md`, `DESIGN_SYSTEM.md`, `ARCHITECTURE.md`, `GEMINI.md`, `.claude/settings.local.json`, subagen/skill tambahan proyek, `logs/`, kode aplikasi |
 
+**Anggaran aturan selalu dimuat (always_on).** Antigravity memuat paling banyak 60.000 byte (24.000 per berkas) dan
+memotong sisanya diam-diam. Kit sendiri dibatasi 45.000 byte (`tools/cek_kit.py --kit` GAGAL bila lebih), sehingga
+proyek punya sisa minimal 15.000 byte untuk `proyek-identitas.md` dan modul `proyek-*.md` yang always_on. Modul
+proyek yang besar dan tidak perlu dibaca setiap sesi dipasang `trigger: model_decision` (tetap diimpor bila perlu).
+`python tools/cek_kit.py` menampilkan sisa byte untuk proyek dan memberi PERINGATAN mulai 90% (54.000 byte).
+
 Berkas kit yang tidak dibawa ke proyek: `RESOURCES.md` (katalog alat milik User; dibaca dari folder kit acuan,
 lokasinya dicatat di `docs/PROJECT.md`), `PROMPT_PROYEK_BARU.txt`, `CHANGELOG.md`,
 `TUGAS_USER_*.md`, `templates/` (diambil per kebutuhan).
@@ -33,8 +39,10 @@ lokasinya dicatat di `docs/PROJECT.md`), `PROMPT_PROYEK_BARU.txt`, `CHANGELOG.md
 ## 2. Prosedur
 
 1. **Siapkan.** Folder kit acuan (hasil clone repo AgentForge, di LUAR repo proyek) diperbarui dulu:
-   `git -C <folder kit> pull` di cabang `main`. Pastikan pohon kerja proyek bersih (`git status`) dan berada di
-   cabang kerja, bukan default branch.
+   `git -C <folder kit> pull` di cabang `main` (pagar 1.2.2 mengizinkannya karena sasarannya repo di luar proyek;
+   pagar versi lama menolaknya: jangan dicari jalan lain, cek dengan `git ls-remote` bahwa folder kit sudah di
+   komit `main` terbaru, atau minta User menarik sendiri). Pastikan pohon kerja proyek bersih (`git status`) dan
+   berada di cabang kerja, bukan default branch.
 2. **Bandingkan (baca-saja).** Dari root proyek:
    `python tools/banding_kit.py --kit <folder AgentForge baru>`
    (bila proyek belum punya alat ini, jalankan salinan dari folder kit: `python <kit>/tools/banding_kit.py --kit <kit> --proyek .`).
@@ -49,6 +57,16 @@ lokasinya dicatat di `docs/PROJECT.md`), `PROMPT_PROYEK_BARU.txt`, `CHANGELOG.md
    menyebut tujuannya), lalu timpa berkas TIMPA yang di-ACC; untuk BANDING ambil versi kit dan tambahkan kembali
    entri proyek. `proyek-identitas.md` yang belum ada disalin dari templat kit lalu diisi. Jangan pernah menyalin
    kit di atas berkas PROYEK.
+
+   **Berkas berpagar disalin USER, bukan agent.** Pagar menolak `cp`/`mv`/`rm` ke berkas aturan dan pagar
+   (`daftar_rahasia.py`, `guard_*.py`, `.agents/rules/`, dan sebagainya), dan mengetik ulang berkas besar lewat
+   Edit (`daftar_rahasia.py`, `cek_kit.py`, `test_guards.py`) berisiko salah satu karakter lalu mengunci semua alat.
+   Jalan yang terbukti aman: agent menjalankan `python tools/banding_kit.py --kit <folder kit> --skrip-powershell`
+   dan menyerahkan keluarannya ke User (skrip PowerShell yang menyalin semua berkas TIMPA yang baru/beda dan
+   menyiapkan ganti nama modul proyek ke `proyek-*.md` sebagai baris komentar). User meninjau lalu menjalankannya
+   SENDIRI di PowerShell. Agent lalu mencocokkan hasilnya dengan `cmp` terhadap kit dan melaporkannya. Berkas kecil
+   berpagar boleh diubah lewat Edit (pagar menanyakan; User menyetujui). Ganti nama modul proyek dan menghapus
+   berkas lama (mis. `databeat-khusus.md`) juga dikerjakan User lewat skrip itu.
 6. **Uji.** Templat `docs/standards/pagar_proyek.contoh.py` ikut disalin (kelas TIMPA; dipakai `test_guards.py`).
    Skill pihak ketiga di `.agents/skills/` dilaporkan `sinkron_adapter.py` sebagai INFO, bukan kegagalan.
    `python .claude/hooks/test_guards.py`, `python tools/git-hooks/test_git_hooks.py`,
@@ -157,7 +175,10 @@ lokasinya dicatat di `docs/PROJECT.md`), `PROMPT_PROYEK_BARU.txt`, `CHANGELOG.md
   `tools/daftar_rahasia.py` ditimpa dari kit; izin `deny` tambahan di `.claude/settings.json` dipertahankan.
   Berkas itu dibaca sebagai DATA (tidak dijalankan): hanya penugasan `=` literal, satu per nama, tanpa `+=`,
   `.extend()`, `import`, atau kode lain. Bentuk tidak sah membuat pagar menahan SEMUA perintah (fail-closed) dengan
-  pesan "daftar_rahasia_proyek.py tidak sah"; perbaiki lewat alat Edit (pagar menanyakan) atau minta User. Contoh sah:
+  pesan "daftar_rahasia_proyek.py tidak sah". Karena semua perintah ditahan, TIDAK ADA alat agent yang bisa
+  memperbaikinya (Edit pun ditahan): User memperbaiki atau menghapus berkas itu dengan editor biasa di luar agent,
+  lalu agent menjalankan ulang `python .claude/hooks/test_guards.py`. Uji berkasnya dengan `python tools/cek_kit.py`
+  SEBELUM menyimpannya di sesi agent. Contoh sah:
 
   ```python
   """Pola rahasia tambahan proyek (hanya menambah daftar bawaan kit)."""

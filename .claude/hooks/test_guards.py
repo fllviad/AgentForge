@@ -20,6 +20,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 os.environ.pop("VIRTUAL_ENV", None)  # uji dependensi pip tidak boleh bergantung pada venv aktif penguji
@@ -346,10 +347,34 @@ RUN_HOOK = HERE / "run_hook.sh"
 SH = shutil.which("sh")
 
 
-def jalankan(script: Path, payload: dict, cwd: str, env_tambahan: dict | None = None) -> str:
-    """Jalankan hook PERSIS seperti Claude Code: sh run_hook.sh <skrip> (fallback: python langsung)."""
-    env = dict(os.environ, CLAUDE_PROJECT_DIR=str(ROOT), **(env_tambahan or {}))
-    cmd = [SH, str(RUN_HOOK), script.name] if SH else [sys.executable, str(script)]
+def buat_salinan_umum(tujuan: str, hooks: Path | None = None, tools: Path | None = None) -> Path:
+    """Salinan sementara kit TANPA berkas khusus proyek (pagar_proyek*, daftar_rahasia_proyek.py, test_pagar_proyek*).
+
+    Kasus umum menguji kontrak kit saja. Pagar proyek hanya boleh MENAMBAH larangan (kontrak butir 3), jadi
+    kasus yang di kit harus lolos bisa saja ditolak pagar proyek; itu diuji terpisah lewat test_pagar_proyek.py.
+    """
+    hooks = hooks or HERE
+    tools = tools or (ROOT / "tools")
+    akar = Path(tujuan) / "umum"
+    (akar / ".claude").mkdir(parents=True)
+    shutil.copytree(hooks, akar / ".claude" / "hooks",
+                    ignore=shutil.ignore_patterns("pagar_proyek*", "test_pagar_proyek*", "__pycache__"))
+    if tools.is_dir():
+        shutil.copytree(tools, akar / "tools",
+                        ignore=shutil.ignore_patterns("daftar_rahasia_proyek*", "__pycache__", "git-hooks"))
+    return akar
+
+
+def jalankan(script: Path, payload: dict, cwd: str, env_tambahan: dict | None = None,
+             root: Path | None = None) -> str:
+    """Jalankan hook PERSIS seperti Claude Code: sh run_hook.sh <skrip> (fallback: python langsung).
+    `root` (opsional): akar proyek untuk CLAUDE_PROJECT_DIR; skrip dan peluncur diambil dari root itu."""
+    akar = root or ROOT
+    if root is not None:
+        script = akar / ".claude" / "hooks" / script.name
+    env = dict(os.environ, CLAUDE_PROJECT_DIR=str(akar), **(env_tambahan or {}))
+    peluncur = (akar / ".claude" / "hooks" / "run_hook.sh") if root is not None else RUN_HOOK
+    cmd = [SH, str(peluncur), script.name] if SH else [sys.executable, str(script)]
     r = subprocess.run(cmd, input=json.dumps(payload), capture_output=True,
                        text=True, cwd=cwd, env=env, timeout=20)
     if r.returncode == 2:
@@ -365,23 +390,36 @@ def jalankan(script: Path, payload: dict, cwd: str, env_tambahan: dict | None = 
     return f"error-{r.returncode}:{r.stderr[:80]}"
 
 
+def jalankan_banyak(tugas: list, akar: Path) -> list:
+    """Jalankan banyak kasus paralel (tiap kasus = proses Python sendiri, jadi lambat bila berurutan; di Windows
+    sekitar 0,6 detik per proses). Urutan hasil sama dengan urutan `tugas`: (skrip, payload, cwd)."""
+    pekerja = max(1, min(8, (os.cpu_count() or 2)))
+    with ThreadPoolExecutor(max_workers=pekerja) as kolam:
+        return list(kolam.map(lambda t: jalankan(t[0], t[1], t[2], root=akar), tugas))
+
+
 def main() -> int:
     rinci = "--rinci" in sys.argv
+    with tempfile.TemporaryDirectory() as tmp_umum:
+        return jalankan_semua(rinci, buat_salinan_umum(tmp_umum))
+
+
+def jalankan_semua(rinci: bool, akar_umum: Path) -> int:
     # Repo Git sementara di cabang kerja (bukan default) supaya cek "cabang aktif" deterministik.
     with tempfile.TemporaryDirectory() as tmp:
         subprocess.run(["git", "init", "-q", "-b", "sprint/sprint-1", tmp], check=False)
         gagal = 0
         total = 0
-        for cmd, harap in KASUS_BASH:
+        tugas = [(BASH, {"tool_name": "Bash", "tool_input": {"command": c}, "cwd": tmp}, tmp) for c, _ in KASUS_BASH]
+        for (cmd, harap), hasil in zip(KASUS_BASH, jalankan_banyak(tugas, akar_umum)):
             total += 1
-            hasil = jalankan(BASH, {"tool_name": "Bash", "tool_input": {"command": cmd}, "cwd": tmp}, tmp)
             ok = hasil == harap
             gagal += not ok
             if rinci or not ok:
                 print(f"{'LULUS' if ok else 'GAGAL'}  bash  harap={harap:<5} dapat={hasil:<5} | {cmd}")
-        for payload, harap in KASUS_FILES:
+        tugas = [(FILES, payload, tmp) for payload, _ in KASUS_FILES]
+        for (payload, harap), hasil in zip(KASUS_FILES, jalankan_banyak(tugas, akar_umum)):
             total += 1
-            hasil = jalankan(FILES, payload, tmp)
             ok = hasil == harap
             gagal += not ok
             if rinci or not ok:
@@ -391,15 +429,22 @@ def main() -> int:
     # Skenario kedua: cabang aktif = default branch (main).
     with tempfile.TemporaryDirectory() as tmp2:
         subprocess.run(["git", "init", "-q", "-b", "main", tmp2], check=False)
-        for cmd, harap in [("git push", "deny"), ("git push origin", "deny"), ("git merge --no-ff task/T1", "deny"),
-                           ("git push origin HEAD", "deny"), ("git push origin @", "deny"),
-                           ("git push --set-upstream origin HEAD", "deny"), ("git -C . push origin HEAD", "deny"),
-                           ("git push -u origin \"$(git branch --show-current)\"", "deny"),
-                           ("git pull origin sprint", "deny"), ("git cherry-pick sprint~3..sprint", "deny"),
-                           ("git reset --soft sprint", "deny"), ("git pull --ff-only origin main", "allow"),
-                           ("git push -u origin HEAD:sprint/sprint-2", "allow"), ("git status", "allow")]:
+        kasus_main = [("git push", "deny"), ("git push origin", "deny"), ("git merge --no-ff task/T1", "deny"),
+                      ("git push origin HEAD", "deny"), ("git push origin @", "deny"),
+                      ("git push --set-upstream origin HEAD", "deny"), ("git -C . push origin HEAD", "deny"),
+                      ("git push -u origin \"$(git branch --show-current)\"", "deny"),
+                      ("git pull origin sprint", "deny"), ("git cherry-pick sprint~3..sprint", "deny"),
+                      ("git reset --soft sprint", "deny"), ("git pull --ff-only origin main", "allow"),
+                      ("git push -u origin HEAD:sprint/sprint-2", "allow"), ("git status", "allow"),
+                      # 1.2.2: menarik repo lain di luar proyek (folder kit acuan) diizinkan; di dalam proyek tidak
+                      ("git -C /tmp/kit-acuan pull", "allow"), ("git -C ../kit-acuan pull", "allow"),
+                      ("git -C /tmp/kit-acuan pull --ff-only", "allow"), ("git -C . pull", "deny"),
+                      ("git -C src pull", "deny"), ("git -C /tmp/kit-acuan -C . pull", "deny"),
+                      ("git -C /tmp/kit-acuan --git-dir=.git pull", "deny"), ("git -C $K pull", "deny"),
+                      ("git -C /tmp/kit-acuan push origin HEAD", "deny"), ("git -C /tmp/kit-acuan merge x", "deny")]
+        tugas = [(BASH, {"tool_name": "Bash", "tool_input": {"command": c}, "cwd": tmp2}, tmp2) for c, _ in kasus_main]
+        for (cmd, harap), hasil in zip(kasus_main, jalankan_banyak(tugas, akar_umum)):
             total += 1
-            hasil = jalankan(BASH, {"tool_name": "Bash", "tool_input": {"command": cmd}, "cwd": tmp2}, tmp2)
             ok = hasil == harap
             gagal += not ok
             if rinci or not ok:
@@ -534,6 +579,23 @@ def main() -> int:
         ] if contoh else []:
             hasil = proyek(contoh, cmd)
             cek.append((f"kontrak pagar_proyek: {label} (dapat {hasil})", hasil == harap))
+        # AgentForge 1.2.2: kasus umum tidak boleh terpengaruh pagar proyek yang MENAMBAH larangan.
+        with tempfile.TemporaryDirectory() as tmpu:
+            proj = Path(tmpu) / "proj"
+            shutil.copytree(HERE, proj / ".claude" / "hooks", ignore=shutil.ignore_patterns("__pycache__"))
+            if (ROOT / "tools").is_dir():
+                shutil.copytree(ROOT / "tools", proj / "tools", ignore=shutil.ignore_patterns("__pycache__", "git-hooks"))
+            (proj / ".claude" / "hooks" / "pagar_proyek.py").write_text(
+                "import json, sys\nd = json.load(sys.stdin)\n"
+                "if 'pytest' in (d.get('tool_input') or {}).get('command', ''):\n"
+                "    sys.stderr.write('proyek melarang pytest langsung'); sys.exit(2)\n", encoding="utf-8")
+            muatan = {"tool_name": "Bash", "tool_input": {"command": "python -m pytest"}, "cwd": tmpu}
+            cek.append(("kasus umum: proyek yang menambah larangan menolak pytest (bukti pagar proyek aktif)",
+                        jalankan(BASH, muatan, tmpu, root=proj) == "deny"))
+            umum = buat_salinan_umum(str(Path(tmpu) / "keluar"), proj / ".claude" / "hooks", proj / "tools")
+            cek.append(("kasus umum: salinan umum tanpa pagar_proyek.py", not (umum / ".claude" / "hooks" / "pagar_proyek.py").exists()))
+            cek.append(("kasus umum: pytest lolos di salinan umum (kontrak kit, bukan pagar proyek)",
+                        jalankan(BASH, muatan, tmpu, root=umum) == "allow"))
     # Review 6 (B8): tidak boleh ada SyntaxWarning (Python 3.12+ mencetaknya di setiap pemanggilan hook)
     import warnings
     for f in sorted(HERE.glob("*.py")) + sorted((ROOT / "tools").glob("*.py")) + sorted((ROOT / ".agents" / "hooks").glob("*.py")):
@@ -608,6 +670,53 @@ def main() -> int:
         cek.append(("guard_bash: daftar_rahasia_proyek.py tidak sah -> ditahan, pesan menyebut berkas proyek",
                     r9.returncode == 2 and "daftar_rahasia_proyek.py tidak sah" in r9.stderr))
         cek.append(("daftar_rahasia_proyek.py pola isi (nama, regex) dipakai; bawaan tetap", r5.stdout.strip() == "True True"))
+        # AgentForge 1.2.2: nama pola isi bentrok, galat tipe, huruf besar, dan alat lain yang memakai daftar rahasia.
+        proj_dr = Path(tmp5) / "proj" / "tools" / "daftar_rahasia_proyek.py"
+        tulis = lambda isi: proj_dr.write_text(isi, encoding="utf-8")
+        jalan_dr = lambda: subprocess.run([sys.executable, "-I", "-c", kode, str(Path(tmp5) / "proj" / "tools")],
+                                          capture_output=True, text=True, timeout=60)
+        tulis('POLA_ISI_RAHASIA = [("private-key", r"x")]\n')
+        rb = jalan_dr()
+        cek.append(("daftar_rahasia_proyek.py: nama pola isi bentrok dengan bawaan -> ditolak (bukan dibuang diam-diam)",
+                    tidak_sah(rb) and "bentrok" in rb.stderr))
+        tulis('POLA_ISI_RAHASIA = [("a", r"x"), ("a", r"y")]\n')
+        cek.append(("daftar_rahasia_proyek.py: nama pola isi ganda -> ditolak", tidak_sah(jalan_dr())))
+        tulis('POLA_FOLDER_RAHASIA = {[1]: 2}\n')
+        rt = jalan_dr()
+        cek.append(("daftar_rahasia_proyek.py: galat tipe (TypeError) -> dibungkus jadi 'tidak sah' dengan contoh format",
+                    tidak_sah(rt) and "TypeError" in rt.stderr and "Format sah" in rt.stderr))
+        tulis('POLA_BERKAS_RAHASIA = ["*.KUNCI"]\nPOLA_JALUR_RAHASIA = ["Config/Kredensial.JSON"]\n')
+        kode_hrf = ("import sys; sys.path.insert(0, sys.argv[1]); import daftar_rahasia as d; "
+                    "print(d.adalah_berkas_rahasia('a.kunci'), d.adalah_berkas_rahasia('app/config/kredensial.json'))")
+        rh = subprocess.run([sys.executable, "-I", "-c", kode_hrf, str(Path(tmp5) / "proj" / "tools")],
+                            capture_output=True, text=True, timeout=60)
+        cek.append(("daftar_rahasia_proyek.py: pola berkas dan jalur huruf besar dicocokkan huruf kecil", rh.stdout.strip() == "True True"))
+        tulis("POLA_BERKAS_RAHASIA.extend(['x'])\n")
+        _sh.copy(HERE / "guard_files.py", Path(tmp5) / "proj" / ".claude" / "hooks" / "guard_files.py")
+        rf = subprocess.run([sys.executable, str(Path(tmp5) / "proj" / ".claude" / "hooks" / "guard_files.py")],
+                            input=json.dumps({"tool_name": "Read", "tool_input": {"file_path": "src/a.py"}}),
+                            capture_output=True, text=True, timeout=60,
+                            env=dict(os.environ, CLAUDE_PROJECT_DIR=str(Path(tmp5) / "proj")))
+        cek.append(("guard_files: daftar_rahasia_proyek.py tidak sah -> ditahan, pesan menyebut berkas proyek",
+                    rf.returncode == 2 and "daftar_rahasia_proyek.py tidak sah" in rf.stderr))
+        _sh.copy(ROOT / "tools" / "pindai_rahasia.py", Path(tmp5) / "proj" / "tools" / "pindai_rahasia.py")
+        rp = subprocess.run([sys.executable, str(Path(tmp5) / "proj" / "tools" / "pindai_rahasia.py"), "--help"],
+                            capture_output=True, text=True, timeout=60)
+        cek.append(("pindai_rahasia: daftar_rahasia_proyek.py tidak sah -> exit 2 dengan pesan jelas",
+                    rp.returncode == 2 and "daftar_rahasia_proyek.py tidak sah" in rp.stderr))
+        _sh.copy(ROOT / "tools" / "cek_gerbang_push.py", Path(tmp5) / "proj" / "tools" / "cek_gerbang_push.py")
+        subprocess.run(["git", "init", "-q", "-b", "main"], cwd=Path(tmp5) / "proj", capture_output=True)
+        for berkas, pesan in (("a.txt", "awal"),):
+            (Path(tmp5) / "proj" / berkas).write_text(pesan, encoding="utf-8")
+        _git = lambda *arg: subprocess.run(["git", "-c", "user.email=u@x", "-c", "user.name=u", *arg],
+                                           cwd=Path(tmp5) / "proj", capture_output=True)
+        _git("add", "a.txt"); _git("commit", "-q", "-m", "awal"); _git("checkout", "-q", "-b", "sprint/x")
+        (Path(tmp5) / "proj" / "b.txt").write_text("b", encoding="utf-8")
+        _git("add", "b.txt"); _git("commit", "-q", "-m", "b")
+        rg = subprocess.run([sys.executable, str(Path(tmp5) / "proj" / "tools" / "cek_gerbang_push.py"), "--default", "main",
+                             "--offline"], capture_output=True, text=True, timeout=60, cwd=Path(tmp5) / "proj")
+        cek.append(("cek_gerbang_push: daftar_rahasia_proyek.py tidak sah -> G2 GAGAL dengan pesan, bukan jejak galat",
+                    "Traceback" not in rg.stderr and "daftar rahasia tidak dapat dimuat" in rg.stdout and rg.returncode != 0))
     # Uji khusus proyek (AgentForge 1.2): .claude/hooks/test_pagar_proyek.py dijalankan bila ada dan wajib lulus.
     tpp = HERE / "test_pagar_proyek.py"
     if tpp.is_file():

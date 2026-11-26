@@ -4,6 +4,46 @@ Berkas ini adalah sumber resmi nomor versi kit. Proyek mencatat versi kit yang d
 
 ---
 
+## AgentForge 1.2.2 — 26 November 2026
+
+Status: **Menunggu penerimaan User.** Perbaikan dari penerapan 1.2.1 di Pochi dan Databeat dan sisa catatan review
+1.2.1; dirilis lewat cabang `rilis/1.2.2` + PR. Proyek menerapkan 1.2.2 langsung.
+
+- **`test_guards.py`: kasus umum diuji tanpa pagar proyek.** Sebelumnya 12 kasus Databeat gagal karena pagar proyek
+  (yang memang boleh menambah larangan) aktif saat menguji kontrak kit (592/604). Kini kasus umum berjalan di salinan
+  sementara tanpa `pagar_proyek*`, `daftar_rahasia_proyek.py`, dan `test_pagar_proyek*`; pagar proyek diuji lewat
+  `test_pagar_proyek.py`. Kasus dijalankan paralel (8 pekerja): sekitar 26 detik di Linux, dari sekitar 6 menit
+  (Pochi) dan 6,7 menit (Databeat) di Windows. Ada uji regresi bahwa proyek yang menambah larangan tidak lagi
+  menggagalkan kasus umum.
+- **`guard_bash.py`:** `git -C <repo di luar proyek> pull` (menarik folder kit acuan) tidak lagi dianggap mengubah
+  default branch proyek. Folder harus pasti di luar akar proyek dan di luar repo tempat perintah berjalan; `-C .`,
+  `-C <subfolder>`, `$VAR`, `--git-dir` dan `push`/`merge` di repo lain tetap ditolak. 9 kasus uji baru.
+- **Anggaran always_on:** garis pemisah dekoratif `# ====` dibuang dari `AGENTS.md` dan dua berkas inti (isi aturan
+  tidak berubah): total always_on 50.807 menjadi 43.708 byte, sisa untuk proyek 9.193 menjadi 16.292 byte. Kit kini
+  dibatasi 45.000 byte (`cek_kit.py --kit` GAGAL bila lebih; proyek selalu punya sisa minimal 15.000 byte).
+  `cek_kit.py` menampilkan sisa byte untuk proyek. Dijelaskan di `KIT_UPDATE.md` bagian 1.
+- **`banding_kit.py`:** (a) melaporkan "ISI PROYEK DI BERKAS KIT" untuk berkas markdown kelas TIMPA: bagian (judul)
+  yang tidak ada di kit dan bagian dengan baris tambahan (mis. blok `# D1.` di modul kit). Pembanding = kit pada tag
+  versi proyek bila folder kit punya tag itu, supaya perubahan kit yang sah tidak dihitung sebagai isi proyek.
+  (b) `--skrip-powershell` mencetak skrip PowerShell untuk User: salin berkas TIMPA yang baru/beda dan ganti nama
+  modul proyek ke `proyek-*.md` (baris komentar). (c) pola isi tambahan proyek ditampilkan sebagai nama + panjang
+  regex, bukan regex utuh.
+- **`KIT_UPDATE.md` dan `PROMPT_PERBARUI_PROYEK.txt`:** berkas berpagar (`daftar_rahasia.py`, `cek_kit.py`,
+  `test_guards.py`, modul aturan), ganti nama modul, dan penghapusan berkas lama dikerjakan USER lewat skrip
+  PowerShell; agent hanya mencocokkan dengan `cmp`. Koreksi: `daftar_rahasia_proyek.py` tidak sah mengunci semua alat
+  agent termasuk Edit, jadi hanya User yang memperbaikinya dengan editor biasa (sebelumnya tertulis "lewat alat Edit").
+  Catatan `git -C <kit> pull` untuk pagar versi lama.
+- **`daftar_rahasia.py`:** nama pola isi proyek yang bentrok dengan pola bawaan (atau ganda) kini ditolak dengan
+  pesan (sebelumnya dibuang diam-diam); `TypeError`/`RecursionError`/`MemoryError` saat membaca berkas proyek
+  dibungkus menjadi pesan "tidak sah". `cek_gerbang_push.py` menangani daftar rahasia tidak sah (G2 GAGAL dengan
+  pesan, bukan jejak galat).
+- **`cek_kit.py`:** import `@x.md` dikenali di mana saja pada baris (mis. `@x.md (catatan)`) dan diabaikan di dalam
+  blok kode/kode sebaris (sesuai perilaku Claude Code); aturan kunci INTI-19E-23B juga menangkap judul "14 SAMPAI
+  19F"; judul bagian inti `AGENTS.md` diperbaiki. `HANDOVER_PROTOCOL.md`: contoh nama session log berurutan.
+- Uji: test_guards 621, cek_kit --uji 30, banding_kit --uji 36 (+ --uji-salin 4). Uji baru: end-to-end `guard_files`,
+  `pindai_rahasia`, `cek_gerbang_push` dengan berkas proyek tidak sah; pola berkas/jalur huruf besar; nama pola isi
+  bentrok; `TypeError`.
+
 ## AgentForge 1.2.1 — 26 November 2026
 
 Status: **Menunggu penerimaan User.** Perbaikan kecil di atas 1.2 dari catatan review ulang agent Pochi (Opus);
