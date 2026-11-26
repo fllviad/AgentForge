@@ -883,7 +883,7 @@ Aplikasi/IDE agent AI dari Google yang memakai model Gemini. Membaca `AGENTS.md`
 *Contoh*: Seperti karyawan baru yang hanya membaca map berlabel; map tanpa label diabaikan, dan halaman setelah halaman ke-24 tidak dibaca.
 
 ### Berkas INTI (`inti-*`) [Tata Kelola]
-Dua berkas di `.agents/rules/` berisi bagian 14-19F dan 22B-45 `AGENTS.md`. Statusnya sama dengan `AGENTS.md`: selalu berlaku dan selalu dibaca di awal sesi. Dipisah hanya karena batas ukuran berkas di Antigravity.  
+Dua berkas di `.agents/rules/` berisi bagian 14-19D, 19F dan 22B-23, 24-45 (19E dan 23B di `standar-rekayasa.md`) `AGENTS.md`. Statusnya sama dengan `AGENTS.md`: selalu berlaku dan selalu dibaca di awal sesi. Dipisah hanya karena batas ukuran berkas di Antigravity.  
 *Contoh*: Buku aturan yang dijilid menjadi tiga jilid; isinya tetap satu buku.
 
 ### Sinkron Adapter [Alat]

@@ -33,7 +33,7 @@ https://github.com/fllviad/AgentForge. Semua butir di bawah adalah keputusan Use
   Saat pertama dijalankan, alat ini menemukan 5 sisa penyebutan adapter Cursor yang terlewat (sudah dibersihkan).
 - Penjaga ukuran: GAGAL di atas 24.000 byte per berkas aturan atau 60.000 byte total always_on, PERINGATAN di 90%.
 - Uji pagar baru: push ke `main` dari folder lain (`cd <folder> && git push origin main`, `git -C <folder> ...`)
-  ditolak; tambahan rahasia proyek dibaca dan berkas proyek rusak membuat impor gagal. test_guards 591 kasus.
+  ditolak; tambahan rahasia proyek dibaca sebagai data dan berkas proyek yang tidak sah ditolak. test_guards 598 kasus.
 
 **Pangkas dokumen (satu aturan satu tempat)**
 - `init_prompt.txt` bagian 3-6 (salinan aturan git/keamanan/prinsip/serah terima yang sudah basi, mis. "menambah
@@ -43,6 +43,25 @@ https://github.com/fllviad/AgentForge. Semua butir di bawah adalah keputusan Use
   menyisakan ruang untuk modul proyek.
 - Cursor dan Copilot dihapus sebagai platform agent (HANDOVER_PROTOCOL, prompt serah terima, modul platform, bootstrap,
   README, GLOSSARY, TASKS, PROMPT_PROYEK_BARU); riwayatnya tetap di CHANGELOG.
+
+**Perbaikan hasil review independen (agent Pochi, Opus, 26 Nov 2026; sebelum push)**
+- Import modul proyek di `proyek-identitas.md` memakai jalur RELATIF terhadap berkas itu (`@proyek-x.md`), sesuai
+  cara Claude Code menghitung jalur import; `cek_kit.py` mode proyek memeriksa setiap baris import menunjuk berkas
+  yang ada; saran `banding_kit.py` ikut dibetulkan.
+- Rujukan "inti 14-19F dan 22B-45" di 8 berkas disesuaikan dengan pindahnya 19E/23B; polanya masuk `ATURAN_KUNCI`
+  (`INTI-19E-23B`). Teks "modul lain = model_decision" diperbarui (modul `proyek-*` boleh always_on).
+- `tools/daftar_rahasia_proyek.py` dibaca sebagai DATA (ast, hanya penugasan literal ke empat nama), tidak lagi
+  dijalankan sebagai kode; "hanya menambah" kini dipaksa; berkas yang tidak sah ditolak (fail-closed).
+  `banding_kit.py` dan `cek_kit.py` menampilkan isinya untuk ditinjau.
+- 19C, `platform-claude-code.md`, dan docstring `daftar_rahasia.py` tidak lagi menulis "daftar ditulis SEKALI di
+  sini, proyek menambah"; tambahan proyek ada di `daftar_rahasia_proyek.py`.
+- `PROMPT_PROYEK_BARU.txt`: aturan lama proyek existing dipindah ke `proyek-*.md`; kalimat "AGENTS.md gabungan
+  jangan ditimpa ulang" dihapus.
+- Rendah: penyebutan Cursor di playbook (master direkonstruksi dari pecahan, diedit, pecahan dibuat ulang; master
+  baru dikirim di luar kit), nama proyek di `CARA_PAKAI.md`/`KIT_UPDATE.md`/`ESSENTIAL_STACK.md` diganti umum,
+  "diadaptasi" di modul sprint dan T006, `ponytail.md` (alat Essential Stack) tidak disarankan diganti nama,
+  pemeriksaan rujukan diperketat, CRLF dikenali, `test_guards.py` menjalankan `test_pagar_proyek.py` bila ada,
+  `KIT_UPDATE.md` 4.3 menyebut gerbang push repo kit dan cara menimpa ref lokal bundle lama.
 
 **Lain-lain**
 - `ESSENTIAL_STACK.md` 0B butir 4: alat dipasang di luar folder proyek/worktree (`~/.agentforge/alat/<nama>`);

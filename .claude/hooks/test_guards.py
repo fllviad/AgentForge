@@ -573,9 +573,26 @@ def main() -> int:
         r1 = subprocess.run([sys.executable, "-I", "-c", kode, tmp5], capture_output=True, text=True, timeout=60)
         (Path(tmp5) / "daftar_rahasia_proyek.py").write_text("ini bukan python(\n", encoding="utf-8")
         r2 = subprocess.run([sys.executable, "-I", "-c", kode, tmp5], capture_output=True, text=True, timeout=60)
+        (Path(tmp5) / "daftar_rahasia_proyek.py").write_text("POLA_BERKAS_RAHASIA = []\nimport os\n", encoding="utf-8")
+        r3 = subprocess.run([sys.executable, "-I", "-c", kode, tmp5], capture_output=True, text=True, timeout=60)
+        (Path(tmp5) / "daftar_rahasia_proyek.py").write_text("POLA_BERKAS_RAHASIA.clear()\n", encoding="utf-8")
+        r4 = subprocess.run([sys.executable, "-I", "-c", kode, tmp5], capture_output=True, text=True, timeout=60)
+        (Path(tmp5) / "daftar_rahasia_proyek.py").write_text(
+            '"""Rahasia proyek."""\nPOLA_ISI_RAHASIA = [("kunci-uji", r"UJI_[0-9]{8}")]\n', encoding="utf-8")
+        kode2 = ("import sys; sys.path.insert(0, sys.argv[1]); import daftar_rahasia as d; "
+                 "print(bool(d.pindai_isi('x = UJI_12345678')), d.adalah_berkas_rahasia('.env'))")
+        r5 = subprocess.run([sys.executable, "-I", "-c", kode2, tmp5], capture_output=True, text=True, timeout=60)
         cek.append(("daftar_rahasia: tanpa berkas proyek -> folder proyek bukan rahasia", r0.stdout.strip() == "False False"))
         cek.append(("daftar_rahasia_proyek.py menambah folder rahasia", r1.stdout.strip() == "True False"))
         cek.append(("daftar_rahasia_proyek.py rusak -> impor gagal (pagar fail-closed)", r2.returncode != 0))
+        cek.append(("daftar_rahasia_proyek.py berisi kode (import) -> ditolak, tidak dijalankan", r3.returncode != 0))
+        cek.append(("daftar_rahasia_proyek.py mencoba mengosongkan daftar -> ditolak", r4.returncode != 0))
+        cek.append(("daftar_rahasia_proyek.py pola isi (nama, regex) dipakai; bawaan tetap", r5.stdout.strip() == "True True"))
+    # Uji khusus proyek (AgentForge 1.2): .claude/hooks/test_pagar_proyek.py dijalankan bila ada dan wajib lulus.
+    tpp = HERE / "test_pagar_proyek.py"
+    if tpp.is_file():
+        r6 = subprocess.run([sys.executable, str(tpp)], capture_output=True, text=True, timeout=600, cwd=str(ROOT))
+        cek.append(("test_pagar_proyek.py (uji khusus proyek) lulus", r6.returncode == 0))
     for label, ok in cek:
         total += 1
         gagal += not ok

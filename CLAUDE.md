@@ -10,7 +10,7 @@ Berkas ini hanya adapter. Aturan master ada di `AGENTS.md` (di-import di baris p
 aturan ke sini; jaga berkas ini di bawah sekitar 200 baris.
 
 - Claude Code tidak membaca `AGENTS.md` otomatis; import di atas yang memuatnya, beserta dua berkas INTI
-  `inti-*` (bagian 14-19F dan 22B-45) dan identitas proyek `proyek-identitas.md` (yang mengimpor modul
+  `inti-*` (bagian 14-19D, 19F dan 22B-23, 24-45 (19E dan 23B di `standar-rekayasa.md`)) dan identitas proyek `proyek-identitas.md` (yang mengimpor modul
   `proyek-*` always_on). Modul `.agents/rules/` lainnya TIDAK ikut ter-import: buka
   modul yang ditunjuk tabel indeks `AGENTS.md` sebelum tugas terkait. Frontmatter `trigger:` di modul
   adalah untuk Antigravity; abaikan di Claude Code.

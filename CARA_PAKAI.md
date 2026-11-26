@@ -6,7 +6,7 @@
 |---|---|---|
 | Proyek BARU | tempel isi `PROMPT_PROYEK_BARU.txt` + ide proyek | Agent menyusun dokumen Sprint 0, memasang kit dan alat wajib. Pakai model Opus |
 | Proyek BERJALAN, kit ada versi baru | `<jalur folder AgentForge> baca semua dan implementasikan` | Agent menarik versi kit terbaru (folder kit = hasil clone repo AgentForge), membaca semua berkas kit, membandingkan, menerapkan, memasang alat wajib, merekomendasikan alat dari RESOURCES, dan mengaudit playbook. Pakai model Opus |
-| Rilis kit baru dari Claude (bundle) | tempel blok `UNTUK AGENT POCHI` yang diberikan Claude, lalu `push` | Agent Pochi menaruh cabang `rilis/<versi>` di repo AgentForge dan membuka tautan PR; kamu Create PR lalu Merge (pilih "Create a merge commit") |
+| Rilis kit baru dari Claude (bundle) | tempel blok rilis yang diberikan Claude ke agent proyek yang memegang repo kit, lalu `push` | Agent menaruh cabang `rilis/<versi>` di repo AgentForge dan membuka tautan PR; kamu Create PR lalu Merge (pilih "Create a merge commit") |
 | Mulai/lanjut kerja harian | `/mulai-sesi` | Agent membaca HANDOVER, TASKS, cek alat, lalu melanjutkan task |
 | Selesai sesi | `/tutup-sesi` | Agent menulis HANDOVER dan session log |
 | Siap kirim ke GitHub | `push` | Agent menjalankan gerbang push G1-G8, push cabang sprint, lalu membuka tautan PR di peramban |

@@ -1,6 +1,6 @@
 # KIT UPDATE: jalur pembaruan proyek berjalan
 
-Cara memperbarui proyek yang SUDAH berjalan (mis. Pochi, Databeat) ke versi AgentForge yang lebih baru tanpa
+Cara memperbarui proyek yang SUDAH berjalan  ke versi AgentForge yang lebih baru tanpa
 menghapus aturan milik proyek dan tanpa melonggarkan pagar. Proyek baru tetap memakai `PROMPT_PROYEK_BARU.txt`.
 Di proyek, berkas ini disalin ke `docs/standards/KIT_UPDATE.md`.
 
@@ -115,7 +115,7 @@ lokasinya dicatat di `docs/PROJECT.md`), `PROMPT_PROYEK_BARU.txt`, `CHANGELOG.md
 ## 3. Kasus khusus
 
 - **KEAMANAN SEGERA: perintah PowerShell tidak terjaga.** Proyek dari DevAgentCore 1.8 atau lebih lama
-  (terbukti: Pochi, Databeat) memakai matcher hook `Bash` saja dan/atau `guard_bash.py` yang hanya memeriksa
+  (terbukti di dua proyek pertama) memakai matcher hook `Bash` saja dan/atau `guard_bash.py` yang hanya memeriksa
   alat `Bash`; perintah lewat alat PowerShell lolos tanpa pagar kit. `banding_kit.py` melaporkannya sebagai
   "KEAMANAN SEGERA". Perbaiki LEBIH DULU walau bagian lain kit ditunda, atas ACC User:
   1. Bila `guard_bash.py` proyek BEDA-ISI (ada perbaikan/pengecualian lokal): JANGAN timpa utuh. Gabungkan
@@ -168,9 +168,13 @@ lokasinya dicatat di `docs/PROJECT.md`), `PROMPT_PROYEK_BARU.txt`, `CHANGELOG.md
    tertangkap `ATURAN_KUNCI`; aturan baru yang ternyata bisa dipaksa ditambahkan ke `ATURAN_KUNCI` di
    `tools/cek_kit.py` atau ke uji pagar.
 3. **Rilis lewat PR:** pemelihara mengirim bundle git berisi cabang `rilis/<versi>` dan tag `v<versi>`. Agent
-   proyek (Pochi) menarik cabang itu ke folder kit acuan, push cabang dan tag ke repo AgentForge setelah User
+   proyek yang ditunjuk User menarik cabang itu ke folder kit acuan, push cabang dan tag ke repo AgentForge setelah User
    mengetik "push", lalu membuka tautan PR (`tools/buka_tautan.py`). User membuat PR dan merge dengan
    "Create a merge commit" (bukan squash, supaya tag tetap di riwayat `main`). Push langsung ke `main` repo kit
-   tetap DILARANG (pagar menolaknya).
+   tetap DILARANG (pagar menolaknya). Gerbang push repo kit (pengganti G1-G8 proyek): semua uji `uji-kit.yml`
+   lulus di cabang rilis, `tools/cek_kit.py --kit` LULUS, review independen LULUS, `tools/pindai_rahasia.py --diff
+   main` bersih, dan User mengetik "push". Bila bundle perbaikan memakai nama cabang/tag yang sama, ref lokal lama
+   ditimpa saat mengambil bundle (`git fetch <bundle> +rilis/<versi>:rilis/<versi>` dan
+   `+refs/tags/v<versi>:refs/tags/v<versi>`; atas ACC User karena menimpa cabang yang belum di-merge).
 4. **Laporan agent proyek ke pemelihara:** bentuk tetap di `docs/standards/laporan.md` bagian "Laporan pembaruan
    kit" (temuan kit, keputusan yang diminta, hasil uji, diff perbaikan lokal).

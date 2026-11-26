@@ -60,7 +60,7 @@ Selamat datang di proyek **[NAMA PROYEK]**. File ini adalah **peta navigasi utam
 | Adapter Claude Code (wajib bila memakai Claude Code: import `@AGENTS.md`) | `CLAUDE.md` | Root |
 | Konfigurasi Claude Code: izin, pagar hook, subagen bernama, skill `/mulai-sesi` dll. | `settings.json`, `hooks/`, `agents/`, `skills/` | `.claude/` |
 | Konfigurasi Antigravity (Gemini): pagar hook, subagen, skill (salinan otomatis dari `.claude/` lewat `tools/sinkron_adapter.py`) | `hooks.json`, `hooks/`, `agents/`, `skills/` | `.agents/` |
-| Bagian INTI 14-19F dan 22B-45 (status sama dengan `AGENTS.md`, selalu dibaca) | `inti-keamanan-dan-operasional.md`, `inti-verifikasi-git-dan-perilaku.md` | `.agents/rules/` |
+| Bagian INTI 14-19D, 19F dan 22B-23, 24-45 (19E dan 23B di `standar-rekayasa.md`) (status sama dengan `AGENTS.md`, selalu dibaca) | `inti-keamanan-dan-operasional.md`, `inti-verifikasi-git-dan-perilaku.md` | `.agents/rules/` |
 | Prompt pembaruan proyek berjalan (pemicu: `<jalur kit> baca semua dan implementasikan`) | `PROMPT_PERBARUI_PROYEK.txt` | tetap di folder kit |
 | Jalur pembaruan proyek berjalan ke versi kit baru + daftar kepemilikan berkas (TIMPA / BANDING / PROYEK) | `KIT_UPDATE.md` | `docs/standards/` (di kit: root) |
 | Skill, plugin, MCP, dan alat wajib inti + bersyarat (cara pasang dipatok, cara terpanggil, aturan bentrok) | `ESSENTIAL_STACK.md` | `docs/standards/` (di kit: root) |

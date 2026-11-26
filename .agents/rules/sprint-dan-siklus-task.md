@@ -169,7 +169,7 @@ setup selesai di awal**.
   hanya untuk platform yang tidak membaca `AGENTS.md` otomatis (bagian 1B)
 - Kunci rahasia setiap platform yang dipakai menutup seluruh daftar rahasia (bagian 19C)
 - `GLOSSARY.md` di-copy (atau adaptasi istilah khusus proyek)
-- `init_prompt.txt` diadaptasi (isi identitas proyek)
+- `init_prompt.txt` disalin utuh (identitas proyek di `proyek-identitas.md`)
 - `HANDOVER_PROTOCOL.md` di `.agents/`
 
 **C. Setup Teknis:**
@@ -208,7 +208,7 @@ Sebelum User memberikan ACC untuk masuk Sprint 1, Main Agent WAJIB memverifikasi
 1. Dokumen fondasi lengkap & berisi: `PRD.md`, `APP_FLOW.md`, `DESIGN_SYSTEM.md`,
    `ARCHITECTURE.md` — tidak ada placeholder templat yang tersisa (definisi
    placeholder di `docs/TASKS.md`; label resmi seperti `[OPEN]` bukan placeholder)
-2. Tata kelola lengkap: `AGENTS.md` (adapted), adapter platform bila dibutuhkan (bagian 1B), `GLOSSARY.md`, `.agents/HANDOVER_PROTOCOL.md`, `.agents/init_prompt.txt`; tabel platform di `docs/PROJECT.md` terisi dan setiap platform punya kunci rahasia (bagian 19C)
+2. Tata kelola lengkap: `AGENTS.md` (utuh dari kit) + `proyek-identitas.md` terisi, adapter platform bila dibutuhkan (bagian 1B), `GLOSSARY.md`, `.agents/HANDOVER_PROTOCOL.md`, `.agents/init_prompt.txt`; tabel platform di `docs/PROJECT.md` terisi dan setiap platform punya kunci rahasia (bagian 19C)
    - `.agents/rules/` utuh (semua modul) dan tabel indeks `AGENTS.md` ikut tersalin.
    - 2a (Tata kelola), proyek existing: PETA bagian `AGENTS.md` lama ke nomor bagian kit beserta penanda aturan khusus proyek (dipindah ke `proyek-*.md`), plus bukti deterministik tanpa baris aturan yang hilang.
 3. Operasional lengkap & berisi: `docs/PROJECT.md` (termasuk versi kit, default branch, Feature Catalog), `docs/TASKS.md` (termasuk bagian Tech Debt), `docs/SPRINT_LOG.md`, `docs/agent-operations/HANDOVER.md` — tidak ada yang kosong

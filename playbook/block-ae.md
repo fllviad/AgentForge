@@ -3,7 +3,7 @@
 # BLOCK AE — PROJECT-SPECIFIC CONFIGURATION TEMPLATE & PERMISSION MATRIX
 
 ## AE.1 Project identity template
-Project name, Description, Project owner, Default branch (`main` / `master`), Production URL, Platform Utama AI Agent (misal Gemini, Claude Code, Cursor).
+Project name, Description, Project owner, Default branch (`main` / `master`), Production URL, Platform Utama AI Agent (Claude Code atau Antigravity/Gemini).
 
 ## AE.2 Agent permission matrix (Guardrails)
 - Read repository & docs: **ALLOWED** (Mandiri)

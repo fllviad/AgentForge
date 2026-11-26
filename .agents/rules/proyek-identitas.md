@@ -19,8 +19,10 @@ boleh LEBIH KETAT dari kit, tidak boleh melonggarkan (kecuali lewat mekanisme re
 Tambahan teknis proyek lainnya: `.claude/hooks/pagar_proyek.py`, `.claude/hooks/test_pagar_proyek.py`,
 `tools/daftar_rahasia_proyek.py`.
 
-Claude Code memuat modul proyek `always_on` lewat baris import di bawah (satu baris per modul, ditulis di awal
-baris tanpa tanda kutip balik), contoh bentuknya: `@.agents/rules/proyek-contoh.md`
+Claude Code memuat modul proyek `always_on` lewat baris import di bawah: satu baris per modul, di awal baris, tanpa
+tanda kutip balik. Jalur import Claude Code dihitung RELATIF terhadap berkas ini (folder `.agents/rules/`), jadi
+tulis nama berkasnya saja, contoh bentuknya: `@proyek-contoh.md` (BUKAN `@.agents/rules/...`). `tools/cek_kit.py`
+memeriksa setiap baris import menunjuk berkas yang ada.
 
 Daftar modul proyek:
 - (belum ada)

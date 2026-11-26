@@ -85,6 +85,8 @@ SARAN = {
     ("PROYEK", "BEDA-ISI"): "biarkan (milik proyek); tambahkan istilah/isi kit baru secara manual bila perlu",
     ("PROYEK", "BARU"): "biarkan (templat kit; buat hanya bila dibutuhkan)",
 }
+# Berkas aturan yang dipasang alat Essential Stack di `.agents/rules/` (ESSENTIAL_STACK.md 3G), bukan aturan proyek.
+MODUL_ALAT = {"ponytail.md"}
 SARAN_IDENTITAS = "salin templat dari kit lalu ISI identitas proyek (wajib; nama proyek tidak lagi ditulis di AGENTS.md)"
 SARAN_GANTI_NAMA = "pilih SATU nama (usul: nama kit), lalu perbarui semua rujukan; jangan pasang keduanya"
 
@@ -202,7 +204,8 @@ def temuan_warisan(proyek: Path, kit: Path | None = None) -> list[str]:
                  "User 26 Nov 2026). Pindahkan blok khusus proyek ke `.agents/rules/proyek-*.md`, lalu timpa AGENTS.md "
                  "dan salin modul inti `inti-*.md` dari kit.")
     for f in sorted((proyek / ".agents" / "rules").glob("*.md")) if (proyek / ".agents" / "rules").is_dir() else []:
-        if kit is not None and not (kit / ".agents" / "rules" / f.name).is_file() and not f.name.startswith("proyek-"):
+        if kit is not None and not (kit / ".agents" / "rules" / f.name).is_file() and not f.name.startswith("proyek-") \
+                and f.name not in MODUL_ALAT:
             t.append(f"Modul `{f.relative_to(proyek).as_posix()}` milik proyek tanpa awalan `proyek-`: ganti nama menjadi "
                      f"`.agents/rules/proyek-{f.name}` dan perbarui rujukannya (pola tunggal, keputusan User 26 Nov 2026).")
     cl = proyek / "CLAUDE.md"
@@ -213,7 +216,8 @@ def temuan_warisan(proyek: Path, kit: Path | None = None) -> list[str]:
                                             "@.agents/rules/proyek-identitas.md")]
         if lain:
             t.append(f"`CLAUDE.md` mengimpor berkas proyek ({', '.join(lain)}): pindahkan baris import itu ke "
-                     "`.agents/rules/proyek-identitas.md` (bagian \"Modul proyek\"), lalu timpa CLAUDE.md dari kit.")
+                     "`.agents/rules/proyek-identitas.md` dengan jalur RELATIF terhadap berkas itu (mis. `@proyek-x.md`, "
+                     "bukan `@.agents/rules/proyek-x.md`), lalu timpa CLAUDE.md dari kit.")
     return t
 
 
@@ -231,6 +235,18 @@ def temuan_isi(proyek: Path, kit: Path, b: dict[str, tuple[str, str]]) -> list[s
     if st(".claude/hooks/test_guards.py") == "BEDA-ISI":
         t.append("`.claude/hooks/test_guards.py` beda: kasus uji khusus proyek dipindah ke "
                  "`.claude/hooks/test_pagar_proyek.py` (dijalankan di langkah uji), lalu timpa.")
+    drp = proyek / "tools" / "daftar_rahasia_proyek.py"
+    if drp.is_file() and (kit / "tools" / "daftar_rahasia.py").is_file():
+        import importlib.util
+        spec = importlib.util.spec_from_file_location("daftar_rahasia_kit", kit / "tools" / "daftar_rahasia.py")
+        modul = importlib.util.module_from_spec(spec)
+        try:
+            spec.loader.exec_module(modul)  # type: ignore[union-attr]
+            isi = modul.baca_tambahan_proyek(str(drp))
+            t.append("`tools/daftar_rahasia_proyek.py` (tinjau; hanya menambah): " + "; ".join(
+                f"{k}: {', '.join(x if isinstance(x, str) else x[0] for x in v)}" for k, v in isi.items()))
+        except Exception as e:  # noqa: BLE001
+            t.append(f"`tools/daftar_rahasia_proyek.py` TIDAK SAH ({e}): pagar akan menolak semua perintah; perbaiki dulu.")
     sp, sk = proyek / ".claude" / "settings.json", kit / ".claude" / "settings.json"
     if st(".claude/settings.json") == "BEDA-ISI" and sp.is_file() and sk.is_file():
         try:

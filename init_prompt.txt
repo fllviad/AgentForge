@@ -46,7 +46,7 @@ secara proporsional sesuai kebutuhan tugas:
 2. **`AGENTS.md` (Master Rulebook, inti)**: Entry point instruksi universal, batas
    kewenangan, dan tata kelola operasional proyek. WAJIB dibaca di awal
    setiap sesi, apa pun tugasnya, BERSAMA dua berkas inti `.agents/rules/inti-keamanan-dan-operasional.md`
-   dan `.agents/rules/inti-verifikasi-git-dan-perilaku.md` (AgentForge 1.1: bagian 14-19F dan 22B-45 dipindah ke
+   dan `.agents/rules/inti-verifikasi-git-dan-perilaku.md` (bagian 14-19D, 19F dan 22B-23, 24-45 (19E dan 23B di `standar-rekayasa.md`) dipindah ke
    sana karena batas ukuran Antigravity; statusnya sama dengan AGENTS.md). Di bagian atasnya ada tabel indeks modul:
    buka modul di `.agents/rules/` yang ditunjuk tabel itu SEBELUM tugas terkait
    (nomor bagian tidak berubah; ragu = baca).

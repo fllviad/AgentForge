@@ -35,7 +35,7 @@ hanya memuat yang wajib, cara memasang, cara terpanggil, dan aturan bila bentrok
 4. **Lokasi pasang (AgentForge 1.2):** alat yang dipasang ke folder (venv, salinan repo, biner) ditaruh di LUAR folder
    proyek dan worktree: `%USERPROFILE%\.agentforge\alat\<nama>` (Windows) atau `~/.agentforge/alat/<nama>`
    (macOS/Linux), satu subfolder per alat, dipakai bersama semua proyek. Alasan: folder proyek/worktree bisa
-   dipindah atau dihapus, dan peluncur alat ikut rusak (kejadian Semgrep di Databeat). Yang PATH-nya perlu
+   dipindah atau dihapus, dan peluncur alat ikut rusak (kejadian nyata: peluncur Semgrep rusak). Yang PATH-nya perlu
    ditambah: tambahkan ke PATH User saja (jangan menyalin PATH sistem ke PATH User). Alat yang sudah terpasang di
    dalam folder proyek dipindah saat `KIT_UPDATE.md` langkah 8B.
 
@@ -83,11 +83,11 @@ Level pemasangan:
 | Agen perlu membaca web | Agent Reach |
 | Menyiapkan proyek atau mencari alat baru | Claude Code Setup, find-skills (repo vercel-labs/skills) |
 
-Contoh: aplikasi desktop offline satu pengguna (Pochi) = inti + skill UI + Playwright; tanpa Strix, Cloudflare,
+Contoh: aplikasi desktop offline satu pengguna = inti + skill UI + Playwright; tanpa Strix, Cloudflare,
 Semgrep, Graphify, Context7 kecuali syaratnya berubah.
 
 **Boleh dengan alasan tercatat** (tidak wajib, tidak dilarang): Matt Pocock Skills dan Playwright MCP boleh dipakai
-bila proyek mencatat alasannya di `docs/PROJECT.md` (keputusan User 24 Nov 2026; Databeat memakai keduanya).
+bila proyek mencatat alasannya di `docs/PROJECT.md` (keputusan User 24 Nov 2026).
 Aturan bentrok bagian 4 tetap berlaku.
 
 Pengelompokan blok di bagian 3 (A-F) hanya untuk cara pasang; status wajib mengikuti tabel di atas.

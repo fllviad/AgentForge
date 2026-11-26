@@ -39,8 +39,9 @@ masuk repo; patuhi label [BAHAYA]). Standar mutu rekayasa: playbook di `docs/sta
 bagian mulai dari `playbook/INDEKS.md` (peta di modul `standar-rekayasa.md` 46). Laporan: `templates/laporan.md`.
 Contekan User: `CARA_PAKAI.md`.
 
-Bagian INTI (selalu berlaku): 1-13 di berkas ini, 14-19F dan 22B-45 di dua berkas `inti-*` (dibaca utuh di awal
-setiap sesi). Modul lain memakai frontmatter `trigger: model_decision` (dibaca saat relevan).
+Bagian INTI (selalu berlaku): 1-13 di berkas ini, 14-19D, 19F dan 22B-23, 24-45 (19E dan 23B di `standar-rekayasa.md`) di dua berkas `inti-*` (dibaca utuh di
+awal setiap sesi). Modul kit lain memakai `trigger: model_decision` (dibaca saat relevan); modul proyek `proyek-*`
+boleh `always_on`.
 
 # ============================================================
 # BLOK A: FONDASI

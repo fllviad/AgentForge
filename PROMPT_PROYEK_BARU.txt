@@ -75,7 +75,7 @@ FILE WAJIB (Selalu Dibawa / Dibuat):
 | SPRINT_LOG.md | docs/ | Riwayat sprint |
 | HANDOVER.md | docs/agent-operations/ | Snapshot kondisi aktif |
 | Adapter platform tipis (CLAUDE.md untuk Claude Code, GEMINI.md untuk Antigravity) — HANYA untuk platform yang tidak membaca AGENTS.md otomatis | Root | Hanya merujuk ke AGENTS.md, tanpa menyalin aturan (AGENTS.md bagian 1B) |
-| (AgentForge 1.0) rules/*.md tambahan: inti-keamanan-dan-operasional, inti-verifikasi-git-dan-perilaku (INTI, WAJIB selalu ikut), siklus-task-dan-prioritas, standar-rekayasa, keamanan-agent-dan-konteks, platform-claude-code, platform-antigravity, fitur-ai-dalam-produk, siklus-hidup-proyek | .agents/rules/ | Bagian 14-19F dan 22B-45 (inti), 43C-43E, 46-51; modul non-inti ikut aturan penyalinan modul yang sama. Frontmatter `trigger:` jangan dihapus (Antigravity membuang modul tanpa frontmatter) |
+| (AgentForge 1.0) rules/*.md tambahan: inti-keamanan-dan-operasional, inti-verifikasi-git-dan-perilaku (INTI, WAJIB selalu ikut), siklus-task-dan-prioritas, standar-rekayasa, keamanan-agent-dan-konteks, platform-claude-code, platform-antigravity, fitur-ai-dalam-produk, siklus-hidup-proyek | .agents/rules/ | Bagian 14-19D, 19F dan 22B-23, 24-45 (19E dan 23B di `standar-rekayasa.md`) (inti), 43C-43E, 46-51; modul non-inti ikut aturan penyalinan modul yang sama. Frontmatter `trigger:` jangan dihapus (Antigravity membuang modul tanpa frontmatter) |
 | (AgentForge 1.0) prompts/*.md | .agents/prompts/ | Templat blok salin: delegasi worker, review independen, serah terima platform |
 | (AgentForge 1.0) ESSENTIAL_STACK.md, KIT_UPDATE.md | docs/standards/ | Daftar alat wajib inti + bersyarat; jalur pembaruan kit untuk proyek berjalan |
 | (AgentForge 1.1) playbook/ (INDEKS + berkas per bagian), CARA_PAKAI.md, templates/laporan.md -> laporan.md, templates/pagar_proyek.contoh.py | docs/standards/ | Standar mutu rekayasa terpecah (dibaca per blok, bukan dokumen status), contekan User, templat laporan, contoh pagar proyek |
@@ -207,7 +207,8 @@ B. Jika Proyek EXISTING (sudah ada developer):
    - Dokumentasikan mengapa dipertahankan (di docs/SPRINT_LOG.md; buat folder docs/ bila belum ada).
 
 4. COMBINE & REORGANIZE (Hari 3-4):
-   - Gabungkan aturan lama + standar AI Starter Kit.
+   - Aturan lama yang masih berlaku dipindah ke `.agents/rules/proyek-*.md` (identitas ke `proyek-identitas.md`);
+     `AGENTS.md` dan modul kit dipakai UTUH dari kit (modul bootstrap-dan-kit 1D).
    - Dokumen lama yang tumpang-tindih: ikuti alur konsolidasi AGENTS.md
      bagian 29 E (satukan ke satu md, md lama ke docs/arsip/ apa adanya,
      arahkan rujukan, hapus hanya setelah tidak dirujuk + ACC pengguna).
@@ -317,8 +318,8 @@ rahasia sejak awal dan setiap dokumen Sprint 0 bisa di-commit bertahap.
    - Salin AGENTS.md, `.agents/rules/` utuh (semua modul) + isi `proyek-identitas.md`, HANDOVER_PROTOCOL.md dan
      init_prompt.txt ke `.agents/`, serta GLOSSARY.md ke root proyek target.
    - AGENTS.md kit mulai berlaku di repo target sejak berkas itu ada di repo dan ter-commit
-     di `sprint/sprint-0`. Proyek existing yang sudah menggabungkan AGENTS.md di Langkah 3B
-     butir 4 memakai hasil gabungan itu (jangan ditimpa ulang).
+     di `sprint/sprint-0`. Proyek existing: aturan lamanya sudah dipindah ke `.agents/rules/proyek-*.md` di
+     Langkah 3B butir 4, jadi `AGENTS.md` tetap disalin utuh dari kit.
    - (AgentForge 1.0) Salin juga `.agents/prompts/`, `tools/` (termasuk `tools/git-hooks/`), dan playbook ke
      `docs/standards/`. Bila platform yang dipakai Claude Code: salin `CLAUDE.md` dan `.claude/` (tanpa
      `settings.local.json`), tambahkan `logs/`, `.claude/settings.local.json`, dan (bila Antigravity)

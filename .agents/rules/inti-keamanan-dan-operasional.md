@@ -197,8 +197,8 @@ data serta memicu panggilan API berbayar.
    laporkan kepada User (bagian 19D).
 
 ### Daftar Rahasia & Paritas Kunci Platform (sejak DevAgentCore 1.4):
-1. Daftar berkas/pola rahasia proyek ditulis SEKALI, di sini. Daftar bawaan
-   (proyek menambah sesuai stack-nya):
+1. Daftar berkas/pola rahasia BAWAAN kit ditulis di sini; tambahan khusus proyek ditulis di
+   `tools/daftar_rahasia_proyek.py` (data saja, hanya menambah; AgentForge 1.2). Daftar bawaan:
    - `.env` dan `.env.*`, kecuali `.env.example` (dan templat sejenis tanpa nilai asli)
    - kunci privat dan sertifikat: `*.pem`, `*.key`, `id_rsa*`, `id_ed25519*`
    - berkas kredensial layanan: mis. `credentials.json`, `service-account*.json`
@@ -207,8 +207,8 @@ data serta memicu panggilan API berbayar.
      `*.keystore`, `.netrc`
    - kredensial CLI di folder rumah (sejak DevAgentCore 1.8, ACC User 23 Nov 2026): `~/.aws/credentials`,
      `~/.git-credentials`, `~/.docker/config.json` (juga bila salinannya ada di dalam proyek)
-   Salinan teknis daftar ini untuk semua pagar kit ada di `tools/daftar_rahasia.py` (AgentForge 1.0); keduanya
-   wajib sama (butir 3). Penjamin utama untuk SEMUA varian `.env.*` (kecuali templat seperti `.env.example`)
+   Salinan teknis daftar bawaan ada di `tools/daftar_rahasia.py`; keduanya wajib sama (butir 3). Tambahan proyek
+   dibaca otomatis dari `tools/daftar_rahasia_proyek.py`. Penjamin utama untuk SEMUA varian `.env.*` (kecuali templat seperti `.env.example`)
    adalah `guard_files.py`/`guard_bash.py` yang memakai daftar itu; aturan `permissions.deny` di
    `.claude/settings.json` hanya lapis kedua untuk varian umum dan sengaja tidak memakai `.env.*` agar
    `.env.example` tetap terbaca.

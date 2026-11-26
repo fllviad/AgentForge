@@ -43,7 +43,7 @@ Sistem instruksi AI Agent disusun dalam hierarki layer universal:
      dan `AGENTS.md`, aturan di `AGENTS.md` selalu menang.
    - Isi minimal adapter: satu-dua baris "Baca dan patuhi `AGENTS.md` di root
      proyek sebelum bertindak", tanpa menyalin aturan.
-   - (AgentForge 1.0) Adapter juga menunjuk dua berkas INTI `.agents/rules/inti-*.md` (bagian 14-19F dan 22B-45),
+   - (AgentForge 1.0) Adapter juga menunjuk dua berkas INTI `.agents/rules/inti-*.md` (bagian 14-19D, 19F dan 22B-23, 24-45 (19E dan 23B di `standar-rekayasa.md`)),
      kecuali platform yang memuatnya sendiri (Antigravity: `trigger: always_on`). Claude Code: import di `CLAUDE.md`.
    - (AgentForge 1.0) Batas Antigravity: berkas aturan > 24.000 byte dipotong dan modul tanpa frontmatter `trigger:`
      dibuang (modul `platform-antigravity.md` 51 A); karena itu struktur standar (inti + modul) wajib.
