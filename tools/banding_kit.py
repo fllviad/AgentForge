@@ -376,7 +376,10 @@ def _versi_tidak_valid_aman(kit: Path) -> bool:
 
 def ps_literal(x) -> str:
     """String literal PowerShell berkutip tunggal (tanpa ekspansi $ atau backtick); ' digandakan."""
-    return "'" + str(x).replace("'", "''") + "'"
+    teks = str(x)
+    for q in ("'", "\u2018", "\u2019", "\u201a", "\u201b"):  # PowerShell juga menganggap kutip tunggal tipografis
+        teks = teks.replace(q, q + q)
+    return "'" + teks + "'"
 
 
 def skrip_powershell(kit: Path, proyek: Path, baris) -> str:

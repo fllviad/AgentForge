@@ -39,9 +39,10 @@ lokasinya dicatat di `docs/PROJECT.md`), `PROMPT_PROYEK_BARU.txt`, `CHANGELOG.md
 ## 2. Prosedur
 
 1. **Siapkan.** Folder kit acuan (hasil clone repo AgentForge, di LUAR repo proyek) diperbarui dulu:
-   `git -C <folder kit> pull` di cabang `main` (pagar 1.2.2 mengizinkannya karena sasarannya repo di luar proyek;
-   pagar versi lama menolaknya: jangan dicari jalan lain, cek dengan `git ls-remote` bahwa folder kit sudah di
-   komit `main` terbaru, atau minta User menarik sendiri). Pastikan pohon kerja proyek bersih (`git status`) dan
+   `git pull` di folder kit, cabang `main`, dijalankan USER (pagar sengaja menolak `git -C <folder kit> pull`
+   dari sesi proyek: pengecualian itu dicoba di 1.2.2 dan bocor dua kali di review independen, jadi dihapus).
+   Agent memeriksa dengan baca-saja bahwa folder kit di komit `main` terbaru (`git -C <folder kit> log -1` vs
+   `git ls-remote <url kit> main`). Pastikan pohon kerja proyek bersih (`git status`) dan
    berada di cabang kerja, bukan default branch.
 2. **Bandingkan (baca-saja).** Dari root proyek:
    `python tools/banding_kit.py --kit <folder AgentForge baru>`

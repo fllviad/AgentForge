@@ -35,6 +35,9 @@ KASUS_BASH = [
     # --- pull dari cabang kerja dengan refspec ke default branch (review independen 1.2.2) ---
     ("git pull origin sprint/sprint-1:main", "deny"), ("git pull origin +task/x:main", "deny"),
     ("git pull origin task/x:refs/heads/main", "deny"), ("git pull origin task/x", "allow"),
+    ("git -c include.path=../x status", "deny"), ("GIT_COMMON_DIR=/x/.git git status", "deny"),
+    ("git --attr-source HEAD push origin main", "deny"), ("git --no-pager diff", "allow"),
+    ("git -C /tmp/kit-acuan log -1", "allow"), ("git ls-remote https://github.com/fllviad/AgentForge main", "allow"),
     ("git pull --ff-only origin main", "allow"),
     # --- curl | python untuk MEMBACA JSON (laporan Pochi, 25 Nov 2026) ---
     ("curl -s https://api.github.com/repos/a/b | python -m json.tool", "allow"),
@@ -456,19 +459,27 @@ def jalankan_semua(rinci: bool, akar_umum: Path) -> int:
             rel = "../" + Path(tkit).name  # kit sebagai saudara folder proyek (sama-sama di folder sementara)
             B2 = Path(tmp2).name
             kasus_main += [
-                (f"git -C {K} pull", "allow"), (f"git -C {rel} pull", "allow"), (f'git -C "{KS}" pull', "allow"),
-                (f"git -C {K} pull --ff-only", "allow"),
+                # 1.2.2 final: pengecualian `git -C <repo lain> pull` DIHAPUS (bocor dua kali di review). Semua ditolak
+                # di default branch; folder kit ditarik User sendiri.
+                (f"git -C {K} pull", "deny"), (f"git -C {rel} pull", "deny"), (f'git -C "{KS}" pull', "deny"),
                 ("git -C . pull", "deny"), ("git -C src pull", "deny"), (f"git -C {P2} pull", "deny"),
                 (f"git -C {K} -C . pull", "deny"), (f"git -C {K} --git-dir=.git pull", "deny"), ("git -C $K pull", "deny"),
                 ("git -C %KIT% pull", "deny"), (f"git -C {K} push origin HEAD", "deny"), (f"git -C {K} merge x", "deny"),
-                # celah dari review independen 1.2.2 (semua harus DITOLAK):
-                (f"git -C {K}/a/b -C ../../../{B2} pull", "deny"),          # -C ganda berantai
-                (f"cd {K}/a/b && git -C ../../../{B2} pull", "deny"),       # cd lalu -C
-                ("git -C /c/tidak-ada/proyek pull", "deny"),                # jalur gaya MSYS yang tidak ada
-                (f"git -C {W} pull", "deny"),                               # worktree repo proyek
-                (f"git -C {K}/nonexistent pull", "deny"),                   # folder tidak ada
-                # pull dengan refspec yang menimpa default branch lokal dari cabang kerja:
+                (f"git -C {K}/a/b -C ../../../{B2} pull", "deny"), (f"cd {K}/a/b && git -C ../../../{B2} pull", "deny"),
+                ("git -C /c/tidak-ada/proyek pull", "deny"), (f"git -C {W} pull", "deny"),
+                (f"env -C {K}/a/b git -C ../../../{B2} pull origin x", "deny"),
+                (f"chdir {K}/a/b; git -C ../../../{B2} pull origin x", "deny"),
+                (f"GIT_COMMON_DIR={P2}/.git git -C {K} pull", "deny"), (f"git -c include.path=x -C {K} pull", "deny"),
+                ("git pull --ff-only origin main", "allow"),
+                # refspec ke default branch lokal dari sumber lain (pull dan fetch):
                 ("git pull origin sprint/sprint-1:main", "deny"), ("git pull origin +task/x:main", "deny"),
+                ("git pull origin +task/x-main:main", "deny"), ("git pull origin x:heads/main", "deny"),
+                ("git fetch origin x:heads/main", "deny"), ("git fetch origin +task/x-main:main", "deny"),
+                ("git fetch origin main:main", "allow"), ("git fetch origin refs/heads/main:refs/heads/main", "allow"),
+                # opsi global bernilai tak dikenal tidak boleh menggeser pembacaan subperintah:
+                ("git --attr-source HEAD push origin main", "deny"), ("git --attr-source HEAD pull origin x", "deny"),
+                ("git --tidak-dikenal push origin HEAD:sprint/sprint-2", "deny"),
+                ("git --no-pager log -1", "allow"), ("git -P status", "allow"), ("git --version", "allow"),
             ]
             tugas = [(BASH, {"tool_name": "Bash", "tool_input": {"command": c}, "cwd": tmp2}, tmp2) for c, _ in kasus_main]
             for (cmd, harap), hasil in zip(kasus_main, jalankan_banyak(tugas, akar_umum)):
