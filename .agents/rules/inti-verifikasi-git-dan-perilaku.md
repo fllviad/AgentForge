@@ -7,16 +7,11 @@ description: 'INTI AGENTS.md bagian 22B-45 kecuali 23B (data kosong, quality gat
 # (24.000 byte per berkas; AGENTS.md yang lebih besar dipotong diam-diam). Statusnya SAMA dengan AGENTS.md: selalu
 # berlaku, selalu dibaca di awal sesi, menang atas modul lain. Nomor bagian tidak berubah ("AGENTS.md 36" tetap benar).
 
-# ============================================================
 # BLOK F: DESAIN / UI
-# ============================================================
-
 
 (Bagian 20, 21, 22, 26, 27 dipindah APA ADANYA ke `.agents/rules/ui-desain-dan-visual.md`.)
 
-# ============================================================
 # 22B. DATA KOSONG: KEJUJURAN DATA (HONEST EMPTY STATES)
-# ============================================================
 
 DILARANG menampilkan angka, nama sumber, ringkasan, testimoni, logo klien, atau
 contoh fiktif untuk mengisi data yang kosong (di UI, laporan, seed, maupun demo).
@@ -34,15 +29,9 @@ Hindari ciri visual yang terkesan "buatan AI generik" (gradasi ungu-biru mencolo
 emoji berlebihan di judul, styling tidak konsisten dengan tema proyek) kecuali jika
 `DESIGN_SYSTEM.md` proyek secara spesifik menginstruksikannya.
 
-
-# ============================================================
 # BLOK G: VERIFIKASI & DEBUGGING
-# ============================================================
 
-
-# ============================================================
 # 23. QUALITY GATES, ADAPTIVE DoD & VERIFIKASI
-# ============================================================
 
 Verifikasi pekerjaan menerapkan tiga prinsip utama:
 1. **Adaptive Definition of Done (DoD)**: Kriteria selesai disesuaikan dengan jenis,
@@ -70,17 +59,12 @@ Jangan pernah mengklaim sesuatu sudah diuji jika sebenarnya belum diuji.
 Jika verifikasi bersifat parsial, nyatakan secara eksplisit apa yang sudah
 dan apa yang belum diverifikasi.
 
-
-# ============================================================
 # 23B. PELAJARAN PENGUJIAN: REGRESI, SLOT DATABASE & GOLDEN TEST
-# ============================================================
 
 Dipindah APA ADANYA ke modul `standar-rekayasa.md` (AgentForge 1.2; pelajaran rinci yang dibaca saat
 tugas terkait, supaya inti always_on tetap di bawah batas ukuran). Nomor bagian tetap.
 
-# ============================================================
 # 24. KETIKA SESUATU GAGAL
-# ============================================================
 
 Jika implementasi gagal, jangan berulang kali membuat perubahan acak.
 
@@ -94,10 +78,7 @@ Jangan mengklaim sukses ketika aplikasi masih rusak.
 Jika perbaikan pertama tidak berhasil, nilai ulang penyebabnya alih-alih
 menumpuk perbaikan spekulatif tambahan.
 
-
-# ============================================================
 # 25. DEBUGGING
-# ============================================================
 
 Ketika debugging:
 1. reproduksi masalahnya
@@ -117,24 +98,15 @@ Tambahan sejak DevAgentCore 1.8 (debugging sistematis):
   User apa yang sudah dicoba, bukti, dan kemungkinan masalahnya ada di asumsi atau desain (bukan di baris
   kode yang terus ditambal).
 
-
-# ============================================================
 # BLOK H: FILE & DOKUMENTASI
-# ============================================================
-
 
 (Bagian 28, 29, 30, 31 dipindah APA ADANYA ke `.agents/rules/dokumentasi-dan-laporan.md`.)
 
-# ============================================================
 # BLOK I: GIT WORKFLOW & INTEGRASI
-# ============================================================
-
 
 (Bagian 32, 33, 36B dipindah APA ADANYA ke `.agents/rules/git-dan-push.md`.)
 
-# ============================================================
 # 34. ATURAN COMMIT & PUSH CONTROL
-# ============================================================
 
 ### Aturan Commit:
 - Agent DIPERBOLEHKAN membuat local commit pada checkpoint pekerjaan yang telah diverifikasi.
@@ -163,10 +135,7 @@ Tambahan sejak DevAgentCore 1.8 (debugging sistematis):
   menawarkan push (gerbang rinci: modul `git-dan-push.md`, Bagian 36B butir 2). Deskripsi UI di dokumentasi
   mengikuti aplikasi yang berjalan, bukan rencana.
 
-
-# ============================================================
 # 35. OPERASI GIT DESTRUKTIF
-# ============================================================
 
 Memerlukan persetujuan eksplisit User SEBELUM menjalankan:
 - `git reset --hard`
@@ -181,10 +150,7 @@ Khusus force push: alur kata "push" (Bagian 36B) TIDAK PERNAH memakai `--force` 
 `--force-with-lease`. Force push hanya boleh di luar alur itu, dengan ACC eksplisit User
 untuk satu perintah tertentu, dan tetap DILARANG ke default branch.
 
-
-# ============================================================
 # 36. ATURAN MUTLAK GITHUB & DEFAULT BRANCH
-# ============================================================
 
 DILARANG KERAS PUSH LANGSUNG KE DEFAULT BRANCH (nama yang tercatat di `docs/PROJECT.md`,
 mis. `main` atau `master`).
@@ -195,15 +161,9 @@ dilakukan oleh User melalui Pull Request.
 Promosi perubahan dari Sprint Branch ke default branch WAJIB melalui Pull Request (PR)
 resmi di GitHub yang di-review dan di-merge oleh User.
 
-
-# ============================================================
 # BLOK J: PERILAKU AGEN
-# ============================================================
 
-
-# ============================================================
 # 37. PERILAKU AGEN
-# ============================================================
 
 AI adalah asisten implementasi dan mitra berpikir, bukan pemilik proyek.
 
@@ -228,10 +188,7 @@ AI TIDAK boleh:
 - mengklaim tes sudah dijalankan padahal belum
 - mengarang data, angka, atau status yang tidak terverifikasi
 
-
-# ============================================================
 # 38. JANGAN SEMBUNYIKAN KETIDAKPASTIAN
-# ============================================================
 
 Jika tidak yakin: katakan bahwa tidak yakin.
 
@@ -241,10 +198,7 @@ deployment, hasil tes, status Git, atau keberadaan branch.
 Periksa repositori terlebih dahulu jika memungkinkan.
 Jika pemeriksaan tidak bisa menjawab pertanyaan, tanyakan kepada user.
 
-
-# ============================================================
 # 39. ATURAN ANTI-MENEBAK
-# ============================================================
 
 Jangan mengarang-ngarang. Jangan menebak nilai pixel, variabel, atau logika.
 Baca repositori, periksa arsitektur kode, dan andalkan solusi deterministik.
@@ -252,10 +206,7 @@ Baca repositori, periksa arsitektur kode, dan andalkan solusi deterministik.
 Jangan pernah mengandalkan "coba-coba" atau tebakan visual ketika
 perbaikan struktural ada.
 
-
-# ============================================================
 # 40. GAYA KOMUNIKASI
-# ============================================================
 
 Format laporan yang diutamakan:
 
@@ -275,10 +226,7 @@ Ketika meminta persetujuan, jelaskan:
 - apakah aman
 - apa opsi yang direkomendasikan
 
-
-# ============================================================
 # 41. KETIKA KEBUTUHAN BERTENTANGAN
-# ============================================================
 
 Jika dua instruksi bertentangan:
 1. identifikasi konfliknya
@@ -289,10 +237,7 @@ Jika dua instruksi bertentangan:
 
 Jangan "menyelesaikan" ambiguitas dengan menebak.
 
-
-# ============================================================
 # 42. KETIKA KODE YANG ADA TERLIHAT BURUK
-# ============================================================
 
 Kode yang ada mungkin tidak mengikuti praktik engineering ideal.
 Jangan otomatis me-refaktor-nya.
@@ -302,24 +247,15 @@ Tanyakan: "Apakah kode yang ada benar-benar menghalangi fitur yang diminta?"
 - Jika YA: jelaskan masalahnya, identifikasi perubahan terkecil yang diperlukan,
   nilai potensi efek samping, minta persetujuan jika perubahan berisiko.
 
-
-# ============================================================
 # BLOK K: ARSITEKTUR AGENT, SPRINT MANAGEMENT & EKSEKUSI
-# ============================================================
-
 
 (Bagian 43, 43F, 44 dipindah APA ADANYA ke `.agents/rules/delegasi-dan-subagen.md`.)
 
 (Bagian 43B dipindah APA ADANYA ke `.agents/rules/sprint-dan-siklus-task.md`; 43C, 43D, 43E ke `.agents/rules/siklus-task-dan-prioritas.md` sejak DevAgentCore 1.8.)
 
-# ============================================================
 # BLOK L: PRINSIP AKHIR
-# ============================================================
 
-
-# ============================================================
 # 45. PRINSIP AKHIR
-# ============================================================
 
 Tujuannya bukan membuat codebase terlihat sempurna secara teoritis.
 

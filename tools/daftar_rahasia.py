@@ -119,6 +119,9 @@ class DaftarProyekTidakSah(ValueError):
     """tools/daftar_rahasia_proyek.py tidak sah: pagar menahan semua perintah sampai diperbaiki (fail-closed)."""
 
 
+_NAMA_ISI_BAWAAN = frozenset(n for n, _ in POLA_ISI_RAHASIA)  # nama pola isi bawaan kit (sebelum tambahan proyek)
+
+
 def baca_tambahan_proyek(jalur: str) -> dict:
     """Baca daftar_rahasia_proyek.py sebagai data. Galat (ValueError/SyntaxError) bila ada yang tidak sah."""
     import ast
@@ -139,6 +142,12 @@ def baca_tambahan_proyek(jalur: str) -> dict:
         if nama == "POLA_ISI_RAHASIA":
             if not all(isinstance(x, (list, tuple)) and len(x) == 2 and all(isinstance(y, str) for y in x) for x in nilai):
                 raise ValueError("POLA_ISI_RAHASIA berisi pasangan (nama, regex) string")
+            nama_proyek = [n for n, _ in nilai]
+            bentrok = sorted({n for n in nama_proyek if n in _NAMA_ISI_BAWAAN} |
+                             {n for n in nama_proyek if nama_proyek.count(n) > 1})
+            if bentrok:
+                raise ValueError(f"nama POLA_ISI_RAHASIA bentrok dengan pola bawaan kit atau ganda: {', '.join(bentrok)}; "
+                                 "pakai nama lain (pola bawaan tidak bisa ditimpa)")
             nilai = [(n, re.compile(rx)) for n, rx in nilai]
         elif not all(isinstance(x, str) and x.strip() for x in nilai):
             raise ValueError(f"{nama} hanya berisi string tidak kosong")
@@ -157,7 +166,7 @@ def _muat_tambahan_proyek() -> None:
               "POLA_FOLDER_RAHASIA": POLA_FOLDER_RAHASIA, "POLA_ISI_RAHASIA": POLA_ISI_RAHASIA}
     try:
         isi = baca_tambahan_proyek(jalur)
-    except (ValueError, SyntaxError, re.error, OSError) as e:
+    except Exception as e:  # noqa: BLE001 - apa pun (mis. OverflowError) = berkas tidak sah, fail-closed
         raise DaftarProyekTidakSah(
             f"tools/daftar_rahasia_proyek.py tidak sah ({type(e).__name__}: {e}). Pagar menahan semua perintah sampai "
             f"berkas itu diperbaiki atau dihapus User. Format sah: {CONTOH_FORMAT}") from e

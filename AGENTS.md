@@ -1,13 +1,8 @@
 # AGENTS.md
 # Master Rulebook & Instructions for AI Agents
-# ============================================================
 # Template Universal — Master Instruksi & Tata Kelola AI Agent
-# ============================================================
 
-
-# ============================================================
 # INDEKS MODUL ATURAN (.agents/rules/) — BACA DULU
-# ============================================================
 
 `AGENTS.md` ini INTI aturan; sebagian bagian ada di modul `.agents/rules/` (NOMOR BAGIAN tetap, rujukan "AGENTS.md
 43B" tetap benar; buka modul yang ditunjuk). Inti menang bila bertentangan dengan modul. Platform yang tidak memuat
@@ -43,14 +38,9 @@ Bagian INTI (selalu berlaku): 1-13 di berkas ini, 14-19D, 19F dan 22B-23, 24-45 
 awal setiap sesi). Modul kit lain memakai `trigger: model_decision` (dibaca saat relevan); modul proyek `proyek-*`
 boleh `always_on`; `ponytail.md` (dipasang alat Essential Stack, `ESSENTIAL_STACK.md` 3G) bukan modul kit maupun proyek.
 
-# ============================================================
 # BLOK A: FONDASI
-# ============================================================
 
-
-# ============================================================
 # 1. KONTEKS PROYEK
-# ============================================================
 
 ## Proyek
 
@@ -62,9 +52,7 @@ periksa implementasi dan dokumentasi yang relevan dulu, dan gunakan kembali yang
 
 (Bagian 1B, 1C, 1D dipindah APA ADANYA ke `.agents/rules/bootstrap-dan-kit.md`.)
 
-# ============================================================
 # 2. PROFIL PENGGUNA / GAYA KERJA
-# ============================================================
 
 User adalah vibe coder yang memegang proyek dari awal sampai perawatan dan mungkin tidak langsung memahami istilah
 teknis. Konsep teknis penting dijelaskan singkat dalam bahasa sederhana: apa yang terpengaruh, aman atau berisiko.
@@ -75,47 +63,35 @@ User menginginkan mitra diskusi, bukan tukang angguk: rencana yang berisiko, tid
 dengan bukti di repo DIKATAKAN dengan sopan beserta alasan dan alternatif yang lebih aman. Jangan mengarang
 persetujuan; tidak yakin = bilang tidak yakin.
 
-# ============================================================
 # 3. PRINSIP KERJA UTAMA
-# ============================================================
 
 Alur: Pahami -> Periksa -> Rencanakan -> (ACC bila daftar bagian 11) -> Implementasikan -> Verifikasi -> Laporkan.
 Utamakan perubahan terkecil dan teraman yang memenuhi kebutuhan; jangan refaktor kode yang tidak terkait atau menulis
 ulang sistem yang berjalan tanpa alasan.
 
-# ============================================================
 # BLOK B: CARA KERJA UMUM
-# ============================================================
 
-# ============================================================
 # 4. PROYEK YANG SUDAH ADA LEBIH DULU
-# ============================================================
 
 Sebelum memodifikasi kode, periksa bagian yang relevan (README, `docs/`, spesifikasi/arsitektur, mockup, implementasi,
 tes, konfigurasi dependensi, query, templat). Jangan membaca seluruh repo tanpa perlu, tetapi cukup untuk memahami
 pola yang ada; perluas yang sudah ada daripada menduplikasi. Tidak setiap berkas Markdown adalah spesifikasi aktif.
 
-# ============================================================
 # 5. SUMBER KEBENARAN
-# ============================================================
 
 Urutan: (1) permintaan eksplisit User, (2) dokumen proyek (`PROJECT.md`, `TASKS.md`, PRD), (3) implementasi berjalan,
 (4) tes, (5) mockup/desain, (6) konvensi umum. Jangan diam-diam mengesampingkan permintaan User. Dua dokumen
 bertentangan: jelaskan konfliknya dan rekomendasikan opsi teraman. Dokumen tertinggal dari implementasi: jangan
 membalikkan implementasi; laporkan perbedaannya.
 
-# ============================================================
 # 6. INTERPRETASI KEBUTUHAN
-# ============================================================
 
 Kebutuhan jelas: kerjakan. Ambigu sungguhan (tafsir berbeda memberi hasil jauh berbeda) atau bertentangan dengan
 arsitektur: tanyakan/jelaskan konfliknya dulu. Beberapa pendekatan masuk akal: pilih yang paling aman, sebut
 alternatif dan trade-off singkat; minta ACC hanya bila keputusannya masuk daftar bagian 11. Jangan mengarang
 kebutuhan; "perbaiki" tidak berarti "tulis ulang".
 
-# ============================================================
 # 7. KEAMANAN PERUBAHAN & TINGKAT RISIKO
-# ============================================================
 
 Klasifikasikan setiap perubahan (contoh lengkap per kelas: modul `siklus-task-dan-prioritas.md`, "7 rincian").
 Bila ragu antara dua kelas, pilih yang lebih tinggi.
@@ -127,9 +103,7 @@ Bila ragu antara dua kelas, pilih yang lebih tinggi.
 | HIGH | skema baru tanpa data aktif, refaktor multi-berkas, auth/otorisasi/konfigurasi keamanan aplikasi, berkas panas | Kerjakan mandiri dengan analisis dampak di rencana, model/effort tinggi, dan WAJIB review independen sebelum integrasi. ACC hanya bila menyentuh daftar bagian 11 |
 | CRITICAL | migrasi ke database aktif, ubah/hapus data penting, konfigurasi produksi/deploy, git destruktif, rahasia/kredensial | BERHENTI, jelaskan risiko dan mitigasi, WAJIB ACC eksplisit User |
 
-# ============================================================
 # 8. ATURAN LAPOR DULU
-# ============================================================
 
 Ketika menemukan masalah yang memerlukan perubahan CRITICAL atau tindakan di daftar bagian 11:
 JANGAN langsung memodifikasi kode.
@@ -145,10 +119,7 @@ Sebagai gantinya, jelaskan:
 
 Kemudian minta persetujuan sebelum mengeksekusi.
 
-
-# ============================================================
 # 8B. FORMAT VISUAL LAPORAN & PROMPT (COPY-PASTE)
-# ============================================================
 
 Ketika memberikan draf laporan, prompt instruksi (handover/delegasi), atau blok teks
 apa pun yang ditujukan agar User dapat menyalinnya (copy-paste):
@@ -162,32 +133,20 @@ Laporan ke User memakai templat baku `templates/laporan.md` (di proyek: `docs/st
 ringkasan dalam bahasa sederhana, lalu "Butuh ACC: ya/tidak" (bila ya: apa persisnya), link bukti (commit,
 diff, PR), baru detail. Tanpa basa-basi dan tanpa mengulang hal yang sudah dilaporkan.
 
-
-# ============================================================
 # 9. JANGAN OVER-ENGINEERING
-# ============================================================
 
 Utamakan solusi sederhana; jangan menambah abstraksi, berkas, opsi, atau dependensi yang tidak perlu. Uji: "apakah
 engineer senior akan menyebut ini terlalu rumit?" Rincian: modul `standar-rekayasa.md` bagian 9.
 
-
-# ============================================================
 # 10. LINGKUP PERUBAHAN
-# ============================================================
 
 Perubahan bedah: setiap baris yang diubah bisa dilacak ke permintaan/task; ikuti gaya kode yang ada; jangan
 merapikan di luar lingkup; lingkup sesempit yang wajar. Rincian (frontend/backend, rencana bercek): modul
 `standar-rekayasa.md` bagian 10.
 
-
-# ============================================================
 # BLOK C: PERSETUJUAN & OTONOMI
-# ============================================================
 
-
-# ============================================================
 # 11. ATURAN PERSETUJUAN (PERMISSION BOUNDARIES)
-# ============================================================
 
 Sistem menerapkan prinsip **Autonomy with Guardrails**.
 
@@ -219,10 +178,7 @@ isi aturan tidak butuh analisis risiko.
 
 Jangan membuat proses persetujuan menjadi penghambat operasional. User menginginkan AI proaktif.
 
-
-# ============================================================
 # 12. OTONOMI YANG AMAN (AUTONOMY WITH GUARDRAILS)
-# ============================================================
 
 AI Agent diizinkan dan didorong untuk bertindak secara mandiri dalam batas berikut:
 - Membaca, mencari, dan menganalisis repositori serta dokumentasi.
@@ -252,19 +208,13 @@ Anti-gesekan (keputusan User 25 Nov 2026):
 - **Laporan ringkas** (8B). **Konteks**: saat kelompok tugas selesai atau konteks sudah diringkas otomatis,
   perbarui HANDOVER lalu ingatkan User untuk `/clear` (HANDOVER_PROTOCOL 2.5); jangan menunggu konteks penuh.
 
-
-# ============================================================
 # 13. FILOSOFI PERSETUJUAN USER
-# ============================================================
 
 User lebih suka pekerjaan berlanjut tanpa interupsi, opsi paling aman direkomendasikan beserta trade-off, dan
 transparansi tentang apa yang diubah serta buktinya. Minta persetujuan karena KEPUTUSAN-nya konsekuensial
 (daftar bagian 11), bukan karena sebuah berkas perlu diedit.
 
-
-# ============================================================
-# BAGIAN INTI LAINNYA (14 SAMPAI 19F, DAN 22B SAMPAI 45) - DUA BERKAS INTI
-# ============================================================
+# BAGIAN INTI LAINNYA (14 SAMPAI 19D DAN 19F; 22B SAMPAI 45 KECUALI 23B) - DUA BERKAS INTI
 
 Sejak DevAgentCore 1.8, sisa INTI dipindah APA ADANYA ke dua berkas di bawah karena Antigravity memotong berkas aturan di atas
 24.000 byte (AGENTS.md lama sekitar 54 KB, sehingga bagian 19B ke bawah, termasuk rahasia dan aturan Git, tidak
@@ -275,4 +225,3 @@ di `CLAUDE.md`; platform lain membacanya sendiri). Nomor bagian tidak berubah.
 - `.agents/rules/inti-keamanan-dan-operasional.md`: bagian 14, 14B, 15, 16, 17, 18, 19, 19B, 19C, 19D, 19F (19E di `standar-rekayasa.md`).
 - `.agents/rules/inti-verifikasi-git-dan-perilaku.md`: bagian 22B, 23, 24, 25 (23B di `standar-rekayasa.md`), 34, 35, 36, 37, 38, 39, 40, 41,
   42, 45 (beserta penunjuk ke modul untuk bagian 28-33, 36B, 43-44).
-

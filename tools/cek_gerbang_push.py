@@ -82,10 +82,15 @@ def main() -> int:
         hasil.append(("G2 cakupan berkas", "GAGAL", f"git diff gagal: {files}"))
     else:
         sys.path.insert(0, str(HERE))
-        import daftar_rahasia as DR  # noqa: E402
-        sampah = [f for f in daftar if any(re.search(p, f) for p in POLA_SAMPAH) or DR.adalah_berkas_rahasia(f)]
-        hasil.append(("G2 cakupan berkas", "GAGAL" if sampah else "LULUS",
-                      f"{len(daftar)} berkas; mencurigakan: {', '.join(sampah) if sampah else 'tidak ada'}"))
+        try:
+            import daftar_rahasia as DR  # noqa: E402
+        except Exception as e:  # noqa: BLE001 - mis. tools/daftar_rahasia_proyek.py tidak sah (fail-closed)
+            DR = None
+            hasil.append(("G2 cakupan berkas", "GAGAL", f"daftar rahasia tidak dapat dimuat: {e}"))
+        if DR is not None:
+            sampah = [f for f in daftar if any(re.search(p, f) for p in POLA_SAMPAH) or DR.adalah_berkas_rahasia(f)]
+            hasil.append(("G2 cakupan berkas", "GAGAL" if sampah else "LULUS",
+                          f"{len(daftar)} berkas; mencurigakan: {', '.join(sampah) if sampah else 'tidak ada'}"))
 
     # G3
     if a.hasil_tes and Path(a.hasil_tes).is_file():

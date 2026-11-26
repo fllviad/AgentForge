@@ -24,6 +24,9 @@ from pathlib import Path
 
 BATAS_BERKAS = 24000
 BATAS_TOTAL = 60000
+# Jatah kit sendiri: sisa 15.000 byte untuk proyek (proyek-identitas + modul proyek-* always_on). Kit yang lebih besar
+# dari ini GAGAL di mode --kit supaya proyek tidak kehabisan ruang (laporan Databeat 26 Nov 2026).
+BATAS_KIT_ALWAYS_ON = BATAS_TOTAL - 15000
 AMBANG = 0.9
 
 # ---- RUJUKAN -------------------------------------------------------------------------------------------------
@@ -56,7 +59,7 @@ ATURAN_KUNCI = [
     ("SATU-BERKAS", "struktur standar wajib; opsi 'AGENTS.md tetap satu berkas' dihapus (26 Nov 2026)",
      re.compile(r"opsi \(a\) 1D|SAMPAI HABIS"), LUAR_ATURAN + (".agents/hooks/test_antigravity.py",)),
     ("INTI-19E-23B", "19E dan 23B ada di standar-rekayasa.md, bukan inti always_on (26 Nov 2026)",
-     re.compile(r"\b(?:14-19F|22B-45)\b(?![^\n]{0,12}kecuali)"), LUAR_ATURAN),
+     re.compile(r"\b(?:14-19F|22B-45|14 SAMPAI 19F|22B SAMPAI 45(?!,? KECUALI))\b(?![^\n]{0,12}kecuali)"), LUAR_ATURAN),
     ("NAMA-PROYEK-DI-KIT", "nama proyek hanya di proyek-identitas.md, bukan di AGENTS.md/init_prompt (26 Nov 2026)",
      re.compile(r"\[NAMA PROYEK\]"), LUAR_ATURAN + (".agents/rules/proyek-identitas.md", "README.md", "TASKS.md",
                                                    "templates/OPERATIONS.md", "tools/cek_kit.py")),
@@ -111,7 +114,7 @@ def _always_on(p: Path) -> bool:
     return p.read_text(encoding="utf-8", errors="replace").replace("\r\n", "\n").startswith("---\ntrigger: always_on")
 
 
-def cek_ukuran(root: Path, h: Hasil) -> None:
+def cek_ukuran(root: Path, h: Hasil, mode_kit: bool = False) -> None:
     berkas = [root / "AGENTS.md"] + sorted((root / ".agents" / "rules").glob("*.md"))
     total = 0
     for p in berkas:
@@ -129,7 +132,10 @@ def cek_ukuran(root: Path, h: Hasil) -> None:
         h.gagal.append(f"UKURAN total AGENTS.md + modul always_on: {total} byte > {BATAS_TOTAL}")
     elif total >= BATAS_TOTAL * AMBANG:
         h.peringatan.append(f"UKURAN total AGENTS.md + modul always_on: {total} byte (>= 90% batas {BATAS_TOTAL})")
-    h.lulus.append(f"UKURAN: {len(berkas)} berkas, total always_on {total} byte")
+    if mode_kit and total > BATAS_KIT_ALWAYS_ON:
+        h.gagal.append(f"UKURAN kit: always_on {total} byte > jatah kit {BATAS_KIT_ALWAYS_ON}; proyek harus punya sisa "
+                       f"minimal {BATAS_TOTAL - BATAS_KIT_ALWAYS_ON} byte (rampingkan inti atau pindahkan ke modul model_decision)")
+    h.lulus.append(f"UKURAN: {len(berkas)} berkas, total always_on {total} byte, sisa untuk proyek {BATAS_TOTAL - total} byte")
 
 
 def cek_aturan(root: Path, h: Hasil) -> None:
@@ -170,9 +176,16 @@ def cek_proyek(root: Path, h: Hasil) -> None:
         if "[NAMA PROYEK]" in isi:
             h.gagal.append("PROYEK: proyek-identitas.md masih berisi placeholder [NAMA PROYEK]")
         diimpor = set()
+        dalam_kode = False
         for baris in isi.splitlines():
-            m_imp = re.match(r"^\s*(?:[-*]\s+)?@(\S+)\s*$", baris)  # baris import, boleh sebagai butir daftar
-            if m_imp:
+            if baris.lstrip().startswith(("```", "~~~")):
+                dalam_kode = not dalam_kode
+                continue
+            if dalam_kode:
+                continue  # Claude Code tidak mengimpor `@berkas` di dalam blok kode
+            baris = re.sub(r"`[^`]*`", "", baris)  # ...dan tidak di dalam kode sebaris
+            # Import = token `@jalur.md` di mana saja pada baris (butir daftar, atau diikuti catatan seperti `@x.md (catatan)`)
+            for m_imp in re.finditer(r"(?<![\w`@])@([\w./\\-]+\.md)(?![\w])", baris):
                 b = "@" + m_imp.group(1)
                 tujuan = ident.parent / m_imp.group(1)
                 diimpor.add(tujuan.resolve())
@@ -208,7 +221,7 @@ def cek_proyek(root: Path, h: Hasil) -> None:
 
 def jalankan(root: Path, mode_kit: bool) -> Hasil:
     h = Hasil()
-    cek_ukuran(root, h)
+    cek_ukuran(root, h, mode_kit)
     if mode_kit:
         cek_rujukan(root, h)
         cek_aturan(root, h)
@@ -261,6 +274,10 @@ def uji() -> int:
         kasus.append(("nama proyek di AGENTS.md -> GAGAL", any("NAMA-PROYEK" in x for x in jalankan(r, True).gagal)))
         (r / "AGENTS.md").write_text("Inti 14-19F dan 22B-45 selalu dibaca.\n", encoding="utf-8")
         kasus.append(("rentang inti lama 14-19F -> GAGAL", any("INTI-19E-23B" in x for x in jalankan(r, True).gagal)))
+        (r / "AGENTS.md").write_text("# BAGIAN INTI LAINNYA (14 SAMPAI 19F, DAN 22B SAMPAI 45)\n", encoding="utf-8")
+        kasus.append(("judul rentang inti lama '14 SAMPAI 19F' -> GAGAL", any("INTI-19E-23B" in x for x in jalankan(r, True).gagal)))
+        (r / "AGENTS.md").write_text("# BAGIAN INTI LAINNYA (14 SAMPAI 19D DAN 19F; 22B SAMPAI 45 KECUALI 23B)\n", encoding="utf-8")
+        kasus.append(("judul rentang inti baru -> tidak melanggar", not any("INTI-19E-23B" in x for x in jalankan(r, True).gagal)))
         (r / "AGENTS.md").write_text("ok\n", encoding="utf-8")
         (r / ".claude" / "agents" / "worker-kuat.md").write_text("---\nmodel: opus\n---\n", encoding="utf-8")
         kasus.append(("model subagen salah -> GAGAL", any("MODEL" in x for x in jalankan(r, True).gagal)))
@@ -274,6 +291,14 @@ def uji() -> int:
         (r / ".agents" / "rules" / "m.md").write_text("---\ntrigger: always_on\n---\n" + "x" * 25000, encoding="utf-8")
         kasus.append(("modul > 24.000 byte -> GAGAL", any("UKURAN" in x for x in jalankan(r, True).gagal)))
         (r / ".agents" / "rules" / "m.md").unlink()
+        for i in range(2):
+            (r / ".agents" / "rules" / f"k{i}.md").write_text("---\ntrigger: always_on\n---\n" + "x" * 23000, encoding="utf-8")
+        kasus.append(("kit always_on 46.000 byte -> GAGAL jatah kit (mode --kit)",
+                      any("jatah kit" in x for x in jalankan(r, True).gagal)))
+        kasus.append(("46.000 byte di proyek -> tidak melanggar jatah kit (batas total 60.000)",
+                      not any("jatah kit" in x for x in jalankan(r, False).gagal)))
+        for i in range(2):
+            (r / ".agents" / "rules" / f"k{i}.md").unlink()
         for i in range(3):
             (r / ".agents" / "rules" / f"t{i}.md").write_text("---\ntrigger: always_on\n---\n" + "x" * 20500, encoding="utf-8")
         kasus.append(("total always_on > 60.000 -> GAGAL", any("total" in x for x in jalankan(r, True).gagal)))
@@ -303,6 +328,19 @@ def uji() -> int:
         (r / ".agents" / "rules" / "proyek-identitas.md").write_text(
             "- Nama proyek: Uji\n@proyek-x.md\n\nDaftar modul proyek:\n- @proyek-y.md\n", encoding="utf-8")
         kasus.append(("import sebagai butir daftar (- @proyek-y.md) dikenali -> LULUS", not jalankan(r, False).gagal))
+        (r / ".agents" / "rules" / "proyek-identitas.md").write_text(
+            "- Nama proyek: Uji\n@proyek-x.md (catatan: modul struktur)\nLihat juga @proyek-y.md untuk aturan lain.\n", encoding="utf-8")
+        kasus.append(("import dengan catatan di baris yang sama (@x.md (catatan)) dikenali -> LULUS", not jalankan(r, False).gagal))
+        (r / ".agents" / "rules" / "proyek-identitas.md").write_text(
+            "- Nama proyek: Uji\n@proyek-x.md\n\nContoh:\n```\n@proyek-y.md\n```\nAtau `@proyek-y.md` sebaris.\n", encoding="utf-8")
+        kasus.append(("import di dalam blok kode / kode sebaris TIDAK dihitung -> GAGAL belum diimpor",
+                      any("belum diimpor" in x for x in jalankan(r, False).gagal)))
+        (r / ".agents" / "rules" / "proyek-identitas.md").write_text(
+            "- Nama proyek: Uji\n@proyek-x.md\n\n~~~\n@proyek-y.md\n~~~\n", encoding="utf-8")
+        kasus.append(("import di dalam blok ~~~ TIDAK dihitung -> GAGAL belum diimpor",
+                      any("belum diimpor" in x for x in jalankan(r, False).gagal)))
+        (r / ".agents" / "rules" / "proyek-identitas.md").write_text(
+            "- Nama proyek: Uji\n@proyek-x.md\n- @proyek-y.md\n", encoding="utf-8")
         (r / "tools" / "daftar_rahasia.py").write_text(
             (Path(__file__).resolve().parent / "daftar_rahasia.py").read_text(encoding="utf-8"), encoding="utf-8")
         (r / "tools" / "daftar_rahasia_proyek.py").write_text('POLA_FOLDER_RAHASIA = ["deploy/secrets"]\n', encoding="utf-8")
