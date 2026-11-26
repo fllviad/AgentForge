@@ -1,0 +1,310 @@
+#!/usr/bin/env python3
+"""Pemeriksa otomatis AgentForge: aturan yang DIPAKSA, bukan hanya ditulis (AgentForge 1.2).
+
+    python tools/cek_kit.py --kit     di folder KIT (CI kit, sebelum rilis): rujukan + ukuran + aturan kunci
+    python tools/cek_kit.py           di PROYEK (KIT_UPDATE langkah 6/8B, /mulai-sesi): ukuran + status pengaturan
+    python tools/cek_kit.py --uji     uji mandiri
+
+Pemeriksaan:
+  RUJUKAN  (kit)     setiap jalur kit yang disebut dalam `backtick` harus ada (satu aturan satu tempat).
+  UKURAN   (keduanya) AGENTS.md dan tiap modul .agents/rules/*.md <= 24.000 byte (batas Antigravity); total AGENTS.md
+                     + modul always_on <= 60.000 byte. PERINGATAN di 90% supaya dipecah sebelum terpotong.
+  ATURAN   (kit)     daftar ATURAN_KUNCI di bawah: kalimat yang menyalahi keputusan User ditolak di berkas mana pun.
+  PROYEK   (proyek)  identitas proyek terisi, git hook aktif, perintah-cek ada, status pengaturan kit tercatat.
+Exit 0 = lulus (peringatan boleh ada), 1 = ada GAGAL. Hanya pustaka standar.
+"""
+from __future__ import annotations
+
+import argparse
+import re
+import subprocess
+import sys
+import tempfile
+from pathlib import Path
+
+BATAS_BERKAS = 24000
+BATAS_TOTAL = 60000
+AMBANG = 0.9
+
+# ---- RUJUKAN -------------------------------------------------------------------------------------------------
+DIPERIKSA = ["*.md", "*.txt", ".agents/**/*.md", ".claude/**/*.md", "templates/**/*.md"]
+LEWATI_RUJUKAN = {"CHANGELOG.md", "RESOURCES.md"}  # riwayat dan katalog boleh menyebut berkas lama/luar
+AWALAN = (".agents/", ".claude/", "tools/", "templates/", "playbook/")
+ROOT_BERKAS = re.compile(r"^[A-Z][A-Z_]+(_ver\.claude)?\.(md|txt)$")
+ALIAS = {".agents/HANDOVER_PROTOCOL.md": "HANDOVER_PROTOCOL.md", ".agents/init_prompt.txt": "init_prompt.txt",
+         "docs/standards/pagar_proyek.contoh.py": "templates/pagar_proyek.contoh.py",
+         "docs/standards/laporan.md": "templates/laporan.md"}
+# Berkas yang DIBUAT di proyek (bukan bagian kit), jadi wajar tidak ada di folder kit.
+MILIK_PROYEK = {"PROJECT.md", "SPRINT_LOG.md", "HANDOVER.md", "GEMINI.md", "README.md", "TECH_DEBT.md", "OPERATIONS.md",
+                "THREAT_MODEL.md", "SECURITY.md", "DESIGN.md", "KAMUS.md", "SKILL.md", "ASAL-PEMASANGAN.txt",
+                "SOFTWARE_ENGINEERING_PLAYBOOK.md", "tools/perintah-cek", "tools/default-branch",
+                ".claude/settings.local.json", ".claude/hooks/pagar_proyek.py", ".claude/hooks/pagar_proyek_daftar.txt",
+                ".claude/hooks/test_pagar_proyek.py", "tools/daftar_rahasia_proyek.py",
+                ".agents/mcp_config.json", ".agents/workflows", ".agents/rules/ponytail.md", ".agents/hooks/.stop_state.json"}
+
+# ---- ATURAN KUNCI (keputusan User; satu baris = satu aturan yang dipaksa) ------------------------------------
+# (kode, keterangan, regex pelanggaran, berkas yang dikecualikan)
+LUAR_ATURAN = ("CHANGELOG.md", "RESOURCES.md", "playbook/", "tools/cek_kit.py")
+ATURAN_KUNCI = [
+    ("HIGH-MANDIRI", "task HIGH dikerjakan mandiri + review wajib; hanya CRITICAL/daftar 11 yang menunggu ACC (25 Nov 2026)",
+     re.compile(r"\bHIGH\b(?:/CRITICAL)?[^\n.]{0,80}\btunggu ACC", re.I), LUAR_ATURAN),
+    ("BATAS-SUBAGEN", "batas mutlak subagen paralel = 10 (25 Nov 2026)",
+     re.compile(r"(?:maks(?:imal|imum)?\.?|batas mutlak)\s*(?!10\b)\d+\s*subagen", re.I), LUAR_ATURAN),
+    ("PLATFORM", "platform agent hanya Claude Code dan Antigravity; Cursor/Copilot dihapus (26 Nov 2026)",
+     re.compile(r"\b(?:Cursor|Copilot)\b|cursorrules|copilot-instructions|windsurf", re.I),
+     ("CHANGELOG.md", "RESOURCES.md", "tools/cek_kit.py", "ESSENTIAL_STACK.md")),
+    ("SATU-BERKAS", "struktur standar wajib; opsi 'AGENTS.md tetap satu berkas' dihapus (26 Nov 2026)",
+     re.compile(r"opsi \(a\) 1D|SAMPAI HABIS"), LUAR_ATURAN + (".agents/hooks/test_antigravity.py",)),
+    ("INTI-19E-23B", "19E dan 23B ada di standar-rekayasa.md, bukan inti always_on (26 Nov 2026)",
+     re.compile(r"\b(?:14-19F|22B-45)\b(?![^\n]{0,12}kecuali)"), LUAR_ATURAN),
+    ("NAMA-PROYEK-DI-KIT", "nama proyek hanya di proyek-identitas.md, bukan di AGENTS.md/init_prompt (26 Nov 2026)",
+     re.compile(r"\[NAMA PROYEK\]"), LUAR_ATURAN + (".agents/rules/proyek-identitas.md", "README.md", "TASKS.md",
+                                                   "templates/OPERATIONS.md", "tools/cek_kit.py")),
+]
+# Model subagen (modul delegasi-dan-subagen, keputusan User 25 Nov 2026).
+MODEL_SUBAGEN = {"independent-reviewer": "sonnet", "worker-kuat": "sonnet", "worker": "sonnet",
+                 "specialist-security": "opus", "pencari": "haiku"}
+
+
+class Hasil:
+    def __init__(self) -> None:
+        self.gagal: list[str] = []
+        self.peringatan: list[str] = []
+        self.lulus: list[str] = []
+
+
+def _md_kit(root: Path):
+    for pola in DIPERIKSA:
+        for p in root.glob(pola):
+            if p.is_file():
+                yield p
+
+
+def cek_rujukan(root: Path, h: Hasil) -> None:
+    def ada(t: str):
+        t = ALIAS.get(t, t)
+        if t.startswith("docs/standards/"):
+            t = t[len("docs/standards/"):]
+        elif not t.startswith(AWALAN) and not ROOT_BERKAS.match(t):
+            return None
+        t = t.split("#", 1)[0].rstrip("/")
+        if t in MILIK_PROYEK:
+            return None
+        return (root / t).exists()
+
+    n = 0
+    for p in sorted(set(_md_kit(root))):
+        rel = p.relative_to(root).as_posix()
+        if p.name in LEWATI_RUJUKAN or rel.startswith("playbook/"):
+            continue
+        n += 1
+        for m in re.finditer(r"`([^`\s]+)`", p.read_text(encoding="utf-8", errors="replace")):
+            t = m.group(1).strip().rstrip(".,;:)")
+            if any(c in t for c in "<>*{}$[]|") or "://" in t:
+                continue
+            if ada(t) is False:
+                h.gagal.append(f"RUJUKAN {rel}: `{t}` tidak ada")
+    h.lulus.append(f"RUJUKAN: {n} berkas diperiksa")
+
+
+def _always_on(p: Path) -> bool:
+    return p.read_text(encoding="utf-8", errors="replace").replace("\r\n", "\n").startswith("---\ntrigger: always_on")
+
+
+def cek_ukuran(root: Path, h: Hasil) -> None:
+    berkas = [root / "AGENTS.md"] + sorted((root / ".agents" / "rules").glob("*.md"))
+    total = 0
+    for p in berkas:
+        if not p.is_file():
+            continue
+        n = len(p.read_bytes())
+        rel = p.relative_to(root).as_posix()
+        if p.name == "AGENTS.md" or _always_on(p):
+            total += n
+        if n > BATAS_BERKAS:
+            h.gagal.append(f"UKURAN {rel}: {n} byte > {BATAS_BERKAS} (dipotong Antigravity; pecah ke modul)")
+        elif n >= BATAS_BERKAS * AMBANG:
+            h.peringatan.append(f"UKURAN {rel}: {n} byte (>= 90% batas {BATAS_BERKAS}); pecah sebelum penuh")
+    if total > BATAS_TOTAL:
+        h.gagal.append(f"UKURAN total AGENTS.md + modul always_on: {total} byte > {BATAS_TOTAL}")
+    elif total >= BATAS_TOTAL * AMBANG:
+        h.peringatan.append(f"UKURAN total AGENTS.md + modul always_on: {total} byte (>= 90% batas {BATAS_TOTAL})")
+    h.lulus.append(f"UKURAN: {len(berkas)} berkas, total always_on {total} byte")
+
+
+def cek_aturan(root: Path, h: Hasil) -> None:
+    berkas = sorted({p for p in list(_md_kit(root)) + list(root.glob("playbook/*.md")) + list(root.glob("tools/*.py")) + list(root.glob(".agents/**/*.py"))
+                     + list(root.glob(".claude/**/*.py")) if p.is_file()})
+    for kode, ket, pola, kecuali in ATURAN_KUNCI:
+        for p in berkas:
+            rel = p.relative_to(root).as_posix()
+            if any(rel == k or rel.startswith(k) for k in kecuali if k.endswith("/")) or rel in kecuali:
+                continue
+            for i, baris in enumerate(p.read_text(encoding="utf-8", errors="replace").splitlines(), 1):
+                if pola.search(baris):
+                    h.gagal.append(f"ATURAN {kode} {rel}:{i}: menyalahi \"{ket}\"")
+    for nama, model in MODEL_SUBAGEN.items():
+        p = root / ".claude" / "agents" / f"{nama}.md"
+        if not p.is_file():
+            h.gagal.append(f"ATURAN MODEL: .claude/agents/{nama}.md tidak ada")
+            continue
+        m = re.search(r"^model:\s*(\S+)", p.read_text(encoding="utf-8"), re.M)
+        if not m or m.group(1) != model:
+            h.gagal.append(f"ATURAN MODEL: {nama} harus model {model} (tertulis: {m.group(1) if m else '-'})")
+    ver = (root / ".agentforge-version").read_text(encoding="utf-8").strip() if (root / ".agentforge-version").is_file() else ""
+    cl = root / "CHANGELOG.md"
+    if cl.is_file():
+        m = re.search(r"^## AgentForge (\S+)", cl.read_text(encoding="utf-8"), re.M)
+        if not m or m.group(1) != ver:
+            h.gagal.append(f"ATURAN VERSI: .agentforge-version ({ver or '-'}) beda dengan rilis teratas CHANGELOG "
+                           f"({m.group(1) if m else '-'})")
+    h.lulus.append(f"ATURAN: {len(ATURAN_KUNCI)} aturan kunci + model subagen + versi")
+
+
+def cek_proyek(root: Path, h: Hasil) -> None:
+    ident = root / ".agents" / "rules" / "proyek-identitas.md"
+    if not ident.is_file():
+        h.gagal.append("PROYEK: .agents/rules/proyek-identitas.md belum ada (salin templat kit lalu isi)")
+    else:
+        isi = ident.read_text(encoding="utf-8", errors="replace")
+        if "[NAMA PROYEK]" in isi:
+            h.gagal.append("PROYEK: proyek-identitas.md masih berisi placeholder [NAMA PROYEK]")
+        for baris in isi.splitlines():
+            b = baris.strip()
+            if b.startswith("@"):
+                tujuan = ident.parent / b[1:].strip()
+                if not tujuan.is_file():
+                    h.gagal.append(f"PROYEK: import `{b}` di proyek-identitas.md tidak menunjuk berkas yang ada (jalur "
+                                   "relatif terhadap .agents/rules/, mis. `@proyek-x.md`)")
+    drp = root / "tools" / "daftar_rahasia_proyek.py"
+    if drp.is_file():
+        try:
+            sys.path.insert(0, str(root / "tools"))
+            import daftar_rahasia as DR  # noqa: N812
+            tambahan = DR.baca_tambahan_proyek(str(drp))
+            h.lulus.append("PROYEK: daftar_rahasia_proyek.py menambah " +
+                           ", ".join(f"{k} {len(v)}" for k, v in tambahan.items()))
+        except Exception as e:  # noqa: BLE001
+            h.gagal.append(f"PROYEK: tools/daftar_rahasia_proyek.py tidak sah: {e}")
+    if not (root / ".agentforge-version").is_file():
+        h.gagal.append("PROYEK: .agentforge-version tidak ada")
+    if not (root / "tools" / "perintah-cek").is_file():
+        h.gagal.append("PROYEK: tools/perintah-cek belum dibuat (KIT_UPDATE.md 8B butir 3)")
+    r = subprocess.run(["git", "config", "core.hooksPath"], cwd=root, capture_output=True, text=True)
+    if r.stdout.strip() != "tools/git-hooks":
+        h.gagal.append("PROYEK: git hook belum aktif (git config core.hooksPath harus tools/git-hooks; 8B butir 2)")
+    pj = root / "docs" / "PROJECT.md"
+    if not pj.is_file() or "Status pengaturan kit" not in pj.read_text(encoding="utf-8", errors="replace"):
+        h.gagal.append("PROYEK: docs/PROJECT.md belum punya bagian \"Status pengaturan kit\" (KIT_UPDATE.md 8B)")
+    h.lulus.append("PROYEK: identitas, versi, perintah-cek, git hook, status pengaturan")
+
+
+def jalankan(root: Path, mode_kit: bool) -> Hasil:
+    h = Hasil()
+    cek_ukuran(root, h)
+    if mode_kit:
+        cek_rujukan(root, h)
+        cek_aturan(root, h)
+    else:
+        cek_proyek(root, h)
+    return h
+
+
+def cetak(h: Hasil) -> int:
+    for x in h.gagal:
+        print(f"GAGAL       {x}")
+    for x in h.peringatan:
+        print(f"PERINGATAN  {x}")
+    for x in h.lulus:
+        print(f"diperiksa   {x}")
+    print(f"RINGKASAN: {'LULUS' if not h.gagal else f'{len(h.gagal)} GAGAL'}"
+          f"{f', {len(h.peringatan)} peringatan' if h.peringatan else ''}.")
+    return 1 if h.gagal else 0
+
+
+def uji() -> int:
+    kasus = []
+    with tempfile.TemporaryDirectory() as t:
+        r = Path(t)
+        (r / ".agents" / "rules").mkdir(parents=True)
+        (r / ".claude" / "agents").mkdir(parents=True)
+        for nama, model in MODEL_SUBAGEN.items():
+            (r / ".claude" / "agents" / f"{nama}.md").write_text(f"---\nname: {nama}\nmodel: {model}\n---\n", encoding="utf-8")
+        (r / ".agentforge-version").write_text("9.9\n", encoding="utf-8")
+        (r / "CHANGELOG.md").write_text("## AgentForge 9.9 - x\n", encoding="utf-8")
+        (r / "AGENTS.md").write_text("Lihat `tools/ada.py`.\nTask HIGH: kerjakan mandiri.\n", encoding="utf-8")
+        (r / "tools").mkdir()
+        (r / "tools" / "ada.py").write_text("x = 1\n", encoding="utf-8")
+        kasus.append(("kit bersih -> LULUS", not jalankan(r, True).gagal))
+        (r / "AGENTS.md").write_text("Lihat `tools/hilang.py`.\n", encoding="utf-8")
+        kasus.append(("rujukan rusak -> GAGAL", any("RUJUKAN" in x for x in jalankan(r, True).gagal)))
+        (r / "AGENTS.md").write_text("Task HIGH/CRITICAL: plan mode, tunggu ACC User.\n", encoding="utf-8")
+        kasus.append(("HIGH tunggu ACC -> GAGAL", any("HIGH-MANDIRI" in x for x in jalankan(r, True).gagal)))
+        (r / "AGENTS.md").write_text("Task CRITICAL: plan mode, tunggu ACC User.\n", encoding="utf-8")
+        kasus.append(("CRITICAL tunggu ACC -> lolos", not jalankan(r, True).gagal))
+        (r / "AGENTS.md").write_text("Pakai maksimal 5 subagen.\n", encoding="utf-8")
+        kasus.append(("batas subagen selain 10 -> GAGAL", any("BATAS-SUBAGEN" in x for x in jalankan(r, True).gagal)))
+        (r / "AGENTS.md").write_text("Batas mutlak 10 subagen.\n", encoding="utf-8")
+        kasus.append(("batas 10 -> lolos", not jalankan(r, True).gagal))
+        (r / "AGENTS.md").write_text("Pindah ke Cursor bila kuota habis.\n", encoding="utf-8")
+        kasus.append(("platform Cursor -> GAGAL", any("PLATFORM" in x for x in jalankan(r, True).gagal)))
+        (r / "AGENTS.md").write_text("Adapter: `.cursorrules`.\n", encoding="utf-8")
+        kasus.append(("adapter .cursorrules -> GAGAL", any("PLATFORM" in x for x in jalankan(r, True).gagal)))
+        (r / "AGENTS.md").write_text("Proyek [NAMA PROYEK].\n", encoding="utf-8")
+        kasus.append(("nama proyek di AGENTS.md -> GAGAL", any("NAMA-PROYEK" in x for x in jalankan(r, True).gagal)))
+        (r / "AGENTS.md").write_text("Inti 14-19F dan 22B-45 selalu dibaca.\n", encoding="utf-8")
+        kasus.append(("rentang inti lama 14-19F -> GAGAL", any("INTI-19E-23B" in x for x in jalankan(r, True).gagal)))
+        (r / "AGENTS.md").write_text("ok\n", encoding="utf-8")
+        (r / ".claude" / "agents" / "worker-kuat.md").write_text("---\nmodel: opus\n---\n", encoding="utf-8")
+        kasus.append(("model subagen salah -> GAGAL", any("MODEL" in x for x in jalankan(r, True).gagal)))
+        (r / ".claude" / "agents" / "worker-kuat.md").write_text("---\nmodel: sonnet\n---\n", encoding="utf-8")
+        (r / ".agentforge-version").write_text("9.8\n", encoding="utf-8")
+        kasus.append(("versi beda CHANGELOG -> GAGAL", any("VERSI" in x for x in jalankan(r, True).gagal)))
+        (r / ".agentforge-version").write_text("9.9\n", encoding="utf-8")
+        (r / ".agents" / "rules" / "m.md").write_text("---\ntrigger: always_on\n---\n" + "x" * 22000, encoding="utf-8")
+        h = jalankan(r, True)
+        kasus.append(("modul 22.000 byte -> PERINGATAN, bukan GAGAL", h.peringatan and not h.gagal))
+        (r / ".agents" / "rules" / "m.md").write_text("---\ntrigger: always_on\n---\n" + "x" * 25000, encoding="utf-8")
+        kasus.append(("modul > 24.000 byte -> GAGAL", any("UKURAN" in x for x in jalankan(r, True).gagal)))
+        (r / ".agents" / "rules" / "m.md").unlink()
+        for i in range(3):
+            (r / ".agents" / "rules" / f"t{i}.md").write_text("---\ntrigger: always_on\n---\n" + "x" * 20500, encoding="utf-8")
+        kasus.append(("total always_on > 60.000 -> GAGAL", any("total" in x for x in jalankan(r, True).gagal)))
+        for i in range(3):
+            (r / ".agents" / "rules" / f"t{i}.md").unlink()
+        subprocess.run(["git", "init", "-q"], cwd=r, capture_output=True)
+        hp = jalankan(r, False)
+        kasus.append(("proyek belum diatur -> GAGAL identitas, perintah-cek, git hook, status",
+                      sum(1 for x in hp.gagal if x.startswith("PROYEK")) == 4))
+        (r / ".agents" / "rules" / "proyek-identitas.md").write_text("- Nama proyek: Uji\n", encoding="utf-8")
+        (r / "tools" / "perintah-cek").write_text("true\n", encoding="utf-8")
+        subprocess.run(["git", "config", "core.hooksPath", "tools/git-hooks"], cwd=r, capture_output=True)
+        (r / "docs").mkdir()
+        (r / "docs" / "PROJECT.md").write_text("## Status pengaturan kit\n", encoding="utf-8")
+        kasus.append(("proyek lengkap -> LULUS", not jalankan(r, False).gagal))
+        (r / ".agents" / "rules" / "proyek-identitas.md").write_text("- Nama proyek: Uji\n@.agents/rules/proyek-x.md\n",
+                                                                     encoding="utf-8")
+        (r / ".agents" / "rules" / "proyek-x.md").write_text("x\n", encoding="utf-8")
+        kasus.append(("import jalur dari root (salah) -> GAGAL", any("import" in x for x in jalankan(r, False).gagal)))
+        (r / ".agents" / "rules" / "proyek-identitas.md").write_text("- Nama proyek: Uji\n@proyek-x.md\n", encoding="utf-8")
+        kasus.append(("import jalur relatif -> LULUS", not jalankan(r, False).gagal))
+    gagal = 0
+    for label, ok in kasus:
+        gagal += not ok
+        print(f"{'LULUS' if ok else 'GAGAL'}  {label}")
+    print(f"\nRINGKASAN: {len(kasus) - gagal}/{len(kasus)} kasus sesuai harapan.")
+    return 1 if gagal else 0
+
+
+def main() -> int:
+    ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    ap.add_argument("--kit", action="store_true", help="mode folder kit (rujukan + ukuran + aturan kunci)")
+    ap.add_argument("--uji", action="store_true", help="uji mandiri")
+    a = ap.parse_args()
+    if a.uji:
+        return uji()
+    return cetak(jalankan(Path(__file__).resolve().parents[1], a.kit))
+
+
+if __name__ == "__main__":
+    sys.exit(main())

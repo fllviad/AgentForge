@@ -33,7 +33,7 @@ Setiap kali AI Agent menyajikan draf laporan resmi, prompt delegasi untuk sub-ag
 - **Satu blok = satu tujuan.** Jangan menggabungkan instruksi untuk dua agent di satu blok.
 
 ## AF.4 Platform continuity & Handover protocol
-Bila terjadi perpindahan platform AI (misal kuota Claude Code habis, lalu berpindah ke Gemini / Antigravity atau Cursor):
+Bila terjadi perpindahan platform AI (misal kuota Claude Code habis, lalu berpindah ke Gemini / Antigravity, atau sebaliknya):
 - Main Agent dan Independent Reviewer berpindah platform secara bersamaan.
 - Agent baru wajib membaca `docs/agent-operations/HANDOVER.md` dan `.agents/HANDOVER_PROTOCOL.md` sebelum memulai pekerjaan.
 - **Audit Kembali (Return Audit):** Ketika platform utama kembali aktif setelah digantikan platform lain, platform utama WAJIB menjalankan audit komprehensif atas seluruh komit dan perubahan yang dilakukan oleh platform pengganti sebelum mengambil task baru.
@@ -118,7 +118,7 @@ AI Agent MUST segera berhenti dan meminta arahan User ketika:
 19. **Ledakan token pada loop ReAct** (#81): satu perbaikan typo bisa memakai puluhan ribu token karena konteks dikirim ulang tiap siklus. Batasi keluaran terminal, delegasikan ke subagen, dan ringkas konteks berkala.
 20. **Penghemat token** (#130): kebocoran token ada di 4 tempat: keluaran terminal, membaca berkas satu per satu, log/JSON besar, dan jawaban agen sendiri. Angka hemat beda per cara kerja (contoh nyata pengguna: RTK sekitar 18% dari klaim 60 sampai 90%; uji pihak ketiga pada pemadat jawaban: 8,5%). Pasang, ukur sendiri, dan patuhi `AGENTS.md` 14B. Alatnya di katalog `RESOURCES.md` BLOK A.
 21. **Tim AI 5 langkah** (#108): satu folder, aturan tim (`AGENTS.md`/`CLAUDE.md`/`GEMINI.md`), anggota tim (subagen), agen utama sebagai koordinator, lalu jadwal berkala. Untuk agen pribadi (#161) mulai dari tugas ringan (ringkasan berita, pengingat, laporan mingguan) dan jangan langsung memberi akses berkas atau pembayaran.
-22. **Pilihan stack untuk pemula** (#117, #121, #122): IDE agen (Claude Code, Cursor, Antigravity), backend terkelola atau sendiri, pembayaran (internasional vs lokal), hosting serverless vs VPS. Daftar layanannya di katalog `RESOURCES.md` BLOK D; keputusan dicatat di `ARCHITECTURE.md` dengan ADR.
+22. **Pilihan stack untuk pemula** (#117, #121, #122): agen (Claude Code, Antigravity), backend terkelola atau sendiri, pembayaran (internasional vs lokal), hosting serverless vs VPS. Daftar layanannya di katalog `RESOURCES.md` BLOK D; keputusan dicatat di `ARCHITECTURE.md` dengan ADR.
 23. **Cara menjadi lebih baik** (#37): belajar evals untuk agen dan system design, bukan menambah langganan.
 
 **Tambahan 24 Nov 2026, bahan kedua (Threads/TikTok, nomor "B2-#n" di `RESOURCES.md` BLOK J):**

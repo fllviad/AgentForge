@@ -165,11 +165,11 @@ setup selesai di awal**.
 - `docs/TASKS.md` — backlog Sprint 1+ terdekomposisi (minimal 5 task `READY` atau `BACKLOG`)
 
 **B. Setup Tata Kelola:**
-- `AGENTS.md` dikustomisasi untuk proyek (isi `[NAMA PROYEK]`) + adapter platform tipis
+- `AGENTS.md` utuh dari kit + `.agents/rules/proyek-identitas.md` terisi + adapter platform tipis
   hanya untuk platform yang tidak membaca `AGENTS.md` otomatis (bagian 1B)
 - Kunci rahasia setiap platform yang dipakai menutup seluruh daftar rahasia (bagian 19C)
 - `GLOSSARY.md` di-copy (atau adaptasi istilah khusus proyek)
-- `init_prompt.txt` diadaptasi (isi identitas proyek)
+- `init_prompt.txt` disalin utuh (identitas proyek di `proyek-identitas.md`)
 - `HANDOVER_PROTOCOL.md` di `.agents/`
 
 **C. Setup Teknis:**
@@ -208,10 +208,9 @@ Sebelum User memberikan ACC untuk masuk Sprint 1, Main Agent WAJIB memverifikasi
 1. Dokumen fondasi lengkap & berisi: `PRD.md`, `APP_FLOW.md`, `DESIGN_SYSTEM.md`,
    `ARCHITECTURE.md` — tidak ada placeholder templat yang tersisa (definisi
    placeholder di `docs/TASKS.md`; label resmi seperti `[OPEN]` bukan placeholder)
-2. Tata kelola lengkap: `AGENTS.md` (adapted), adapter platform bila dibutuhkan (bagian 1B), `GLOSSARY.md`, `.agents/HANDOVER_PROTOCOL.md`, `.agents/init_prompt.txt`; tabel platform di `docs/PROJECT.md` terisi dan setiap platform punya kunci rahasia (bagian 19C)
-   - `.agents/rules/` utuh (semua modul) dan tabel indeks `AGENTS.md` ikut tersalin; pengecualian proyek existing opsi (a) 1D (tetap satu berkas; pilihan dicatat dulu di `docs/SPRINT_LOG.md` atau laporan 3B, lalu disalin ke `docs/PROJECT.md` saat T011).
-   - 2a (Tata kelola), opsi (a): PETA nomor bagian kit ke bagian `AGENTS.md` proyek (1B-1D, 20-22, 26-33, 36B, 43-44 dan lainnya yang diwakili modul); bagian kit yang belum ada ditambahkan ke `AGENTS.md` proyek (atas ACC, bagian 11) dan rujukan/indeks modul yang tidak ada dihapus; bukti pencarian judul tiap bagian di `AGENTS.md` proyek, tersimpan di `docs/PROJECT.md` (atau `docs/SPRINT_LOG.md` dulu).
-   - 2a (Tata kelola), opsi (b): PETA bagian `AGENTS.md` lama ke nomor bagian kit beserta penanda aturan khusus proyek, plus bukti deterministik tanpa selisih (tidak ada baris hilang, tidak ada aturan ganda selain judul dan petunjuk indeks).
+2. Tata kelola lengkap: `AGENTS.md` (utuh dari kit) + `proyek-identitas.md` terisi, adapter platform bila dibutuhkan (bagian 1B), `GLOSSARY.md`, `.agents/HANDOVER_PROTOCOL.md`, `.agents/init_prompt.txt`; tabel platform di `docs/PROJECT.md` terisi dan setiap platform punya kunci rahasia (bagian 19C)
+   - `.agents/rules/` utuh (semua modul) dan tabel indeks `AGENTS.md` ikut tersalin.
+   - 2a (Tata kelola), proyek existing: PETA bagian `AGENTS.md` lama ke nomor bagian kit beserta penanda aturan khusus proyek (dipindah ke `proyek-*.md`), plus bukti deterministik tanpa baris aturan yang hilang.
 3. Operasional lengkap & berisi: `docs/PROJECT.md` (termasuk versi kit, default branch, Feature Catalog), `docs/TASKS.md` (termasuk bagian Tech Debt), `docs/SPRINT_LOG.md`, `docs/agent-operations/HANDOVER.md` — tidak ada yang kosong
 4. Navigator lengkap: `README.md` — Sprint Calendar terisi, peta dokumentasi lengkap
 5. Sprint Calendar lengkap: seluruh sprint (0 sampai Hardening & Go Live) terencana

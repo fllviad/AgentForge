@@ -27,3 +27,19 @@ Aturan:
 2. Bila tidak ada ACC yang dibutuhkan, tulis "Butuh ACC: tidak" dan lanjutkan kerja; jangan menunggu jawaban.
 3. Hasil uji ditulis dengan angka (mis. "577/577 lulus"), bukan "semua aman".
 4. Pertanyaan yang tidak menghalangi kerja dikumpulkan di sini, bukan dikirim di tengah pekerjaan.
+
+## Laporan pembaruan kit (ke pemelihara AgentForge)
+
+Dipakai di akhir `KIT_UPDATE.md` (pembaruan kit di proyek). User meneruskannya ke pemelihara kit; hanya bagian yang
+menyangkut kit yang ditulis, urusan aplikasi proyek tidak.
+
+```
+UNTUK PEMELIHARA KIT - <nama proyek>, AgentForge <versi lama> -> <versi baru>
+1. Hasil: <diterapkan / sebagian / ditunda>; cabang + commit; tautan.
+2. Uji: test_guards <n/n>, test_git_hooks <n/n>, sinkron_adapter <hasil>, cek_kit <hasil>, test_pagar_proyek <n/n atau tidak ada>.
+3. Temuan kit (cacat, aturan bertentangan, positif palsu pagar): <butir + bukti> (atau "tidak ada").
+4. Perbaikan lokal yang layak dibawa ke kit: <jalur diff di logs/> (atau "tidak ada").
+5. Isi khusus proyek yang dipindah ke berkas proyek: <berkas -> tujuan> (atau "tidak ada").
+6. Langkah 8B: <status per butir; yang butuh User + tautannya>.
+7. Keputusan yang diminta dari User (soal kit): <butir + rekomendasi> (atau "tidak ada").
+```

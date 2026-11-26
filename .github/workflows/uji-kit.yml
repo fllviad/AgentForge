@@ -25,11 +25,12 @@ jobs:
       - name: Uji pagar Antigravity
         working-directory: kit
         run: python3 .agents/hooks/test_antigravity.py
-      - name: Sinkron adapter, playbook, rujukan
+      - name: Sinkron adapter, rujukan, ukuran, aturan kunci
         working-directory: kit
         run: |
           python3 tools/sinkron_adapter.py --cek
-          python3 tools/cek_rujukan.py
+          python3 tools/cek_kit.py --kit
+          python3 tools/cek_kit.py --uji
       - name: Alat kit
         working-directory: kit
         run: |

@@ -7,8 +7,9 @@ salinan TEKNIS daftar itu yang dipakai bersama oleh:
   - tools/pindai_rahasia.py        (pemindai isi diff / berkas)
   - tools/git-hooks/pre-commit     (kunci level Git, berlaku untuk SEMUA platform agent)
 
-Aturan paritas (AGENTS.md 19C butir 2-3): bila daftar di 19C berubah, ubah berkas ini
-dalam task yang sama, lalu jalankan `python .claude/hooks/test_guards.py`.
+Aturan paritas (AGENTS.md 19C butir 2-3): bila daftar bawaan di 19C berubah, ubah berkas ini
+dalam task yang sama, lalu jalankan `python .claude/hooks/test_guards.py`. Tambahan khusus proyek TIDAK ditulis di
+sini, melainkan di `tools/daftar_rahasia_proyek.py` (dibaca sebagai DATA di bagian bawah berkas ini).
 
 Hanya pustaka standar Python 3.8+. Tidak membaca isi berkas apa pun.
 """
@@ -45,7 +46,7 @@ POLA_BERKAS_RAHASIA = [
 ]
 
 # Folder yang SELURUH isinya rahasia, dicocokkan sebagai segmen jalur (mis. "deploy/secrets").
-# Kosong di kit; proyek mengisinya sendiri (berkas milik kit-tetapi-bandingkan, lihat KIT_UPDATE.md).
+# Kosong di kit; proyek mengisinya di `tools/daftar_rahasia_proyek.py` (bawah berkas ini).
 POLA_FOLDER_RAHASIA: list = []
 
 # Pola JALUR (akhiran jalur, bukan basename) untuk berkas yang namanya terlalu umum bila berdiri sendiri,
@@ -101,6 +102,60 @@ POLA_ISI_RAHASIA = [
         r"https?://[^\s:/@'\"]+:(?!\*|<|\$\{|\{\{|password\b|pass\b|changeme\b|xxx)[^\s@/'\"]{3,}@", re.IGNORECASE)),
 ]
 
+
+
+# --- Tambahan khusus proyek (AgentForge 1.2) -----------------------------------
+# Pola milik proyek ditulis di `tools/daftar_rahasia_proyek.py` (kelas PROYEK, tidak pernah ditimpa kit) supaya
+# berkas ini bisa ditimpa utuh saat pembaruan kit. Berkas itu dibaca sebagai DATA, TIDAK dijalankan: hanya boleh
+# berisi penugasan literal ke nama di bawah (string, atau pasangan (nama, regex) untuk POLA_ISI_RAHASIA), plus
+# docstring/komentar. Isinya hanya MENAMBAH daftar bawaan (tidak bisa menghapus atau menambah pengecualian).
+# Berkas yang tidak sah = galat = pagar menolak (fail-closed).
+NAMA_TAMBAHAN = ("POLA_BERKAS_RAHASIA", "POLA_JALUR_RAHASIA", "POLA_FOLDER_RAHASIA", "POLA_ISI_RAHASIA")
+
+
+def baca_tambahan_proyek(jalur: str) -> dict:
+    """Baca daftar_rahasia_proyek.py sebagai data. Galat (ValueError/SyntaxError) bila ada yang tidak sah."""
+    import ast
+    with open(jalur, encoding="utf-8") as f:
+        pohon = ast.parse(f.read(), filename=jalur)
+    hasil: dict = {}
+    for simpul in pohon.body:
+        if isinstance(simpul, ast.Expr) and isinstance(simpul.value, ast.Constant) and isinstance(simpul.value.value, str):
+            continue  # docstring
+        sasaran = simpul.targets if isinstance(simpul, ast.Assign) else [simpul.target] \
+            if isinstance(simpul, ast.AnnAssign) and simpul.value is not None else None
+        if not sasaran or len(sasaran) != 1 or not isinstance(sasaran[0], ast.Name) or sasaran[0].id not in NAMA_TAMBAHAN:
+            raise ValueError(f"baris {getattr(simpul, 'lineno', '?')}: hanya penugasan literal ke {', '.join(NAMA_TAMBAHAN)}")
+        nilai = ast.literal_eval(simpul.value)
+        if not isinstance(nilai, (list, tuple)):
+            raise ValueError(f"{sasaran[0].id} harus list")
+        nama = sasaran[0].id
+        if nama == "POLA_ISI_RAHASIA":
+            if not all(isinstance(x, (list, tuple)) and len(x) == 2 and all(isinstance(y, str) for y in x) for x in nilai):
+                raise ValueError("POLA_ISI_RAHASIA berisi pasangan (nama, regex) string")
+            nilai = [(n, re.compile(rx)) for n, rx in nilai]
+        elif not all(isinstance(x, str) and x.strip() for x in nilai):
+            raise ValueError(f"{nama} hanya berisi string tidak kosong")
+        hasil.setdefault(nama, []).extend(nilai)
+    return hasil
+
+
+def _muat_tambahan_proyek() -> None:
+    import os
+    jalur = os.path.join(os.path.dirname(os.path.abspath(__file__)), "daftar_rahasia_proyek.py")
+    if not os.path.isfile(jalur):
+        return
+    tujuan = {"POLA_BERKAS_RAHASIA": POLA_BERKAS_RAHASIA, "POLA_JALUR_RAHASIA": POLA_JALUR_RAHASIA,
+              "POLA_FOLDER_RAHASIA": POLA_FOLDER_RAHASIA, "POLA_ISI_RAHASIA": POLA_ISI_RAHASIA}
+    for nama, tambahan in baca_tambahan_proyek(jalur).items():
+        if nama == "POLA_ISI_RAHASIA":
+            ada = {n for n, _ in POLA_ISI_RAHASIA}
+            POLA_ISI_RAHASIA.extend(x for x in tambahan if x[0] not in ada)
+        else:
+            tujuan[nama].extend(x for x in tambahan if x not in tujuan[nama])
+
+
+_muat_tambahan_proyek()
 
 def _nama(path: str) -> str:
     """Ambil basename dari jalur Windows atau POSIX."""

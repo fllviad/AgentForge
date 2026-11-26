@@ -20,7 +20,7 @@
 | Uji kunci | `.claude/hooks/test_guards.py` | Daftar perintah yang harus DITOLAK dan yang harus LOLOS (bukti T014) |
 | Peran | `.claude/agents/*.md` | `independent-reviewer` (baca-saja, tanpa shell), `worker` (LOW/MEDIUM), `worker-kuat` (HIGH/CRITICAL, opus/high), `specialist-security`, `pencari` |
 | Alur kerja | `.claude/skills/*/SKILL.md` | `/mulai-sesi`, `/tutup-sesi`, `/gerbang-push`, `/review-independen`, `/delegasi`, `/audit-kembali`, `/cek-spesifikasi` (pola Spec-Driven Development: klarifikasi ambiguitas, konsistensi antar-dokumen, checklist mutu requirement) |
-| Paritas lintas platform | `tools/git-hooks/pre-commit`, `pre-push` | Menahan rahasia, push ke default branch, dan force push di level Git, berlaku untuk agent apa pun (Gemini, Cursor, dll.) |
+| Paritas lintas platform | `tools/git-hooks/pre-commit`, `pre-push` | Menahan rahasia, push ke default branch, dan force push di level Git, berlaku untuk agent apa pun (Claude Code dan Antigravity/Gemini) |
 
 ## AM.3 Batas
 - Hook dan aturan izin adalah **pagar**, bukan jaminan. Kepatuhan pada `AGENTS.md` tetap wajib; pagar menangkap kelalaian.

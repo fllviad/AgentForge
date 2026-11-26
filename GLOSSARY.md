@@ -436,7 +436,7 @@ Platform orkestrasi berskala besar untuk mengelola penyebaran, penyesuaian skala
 Struktur tiga lapis instruksi agen:
 - **Layer 1**: `AGENTS.md` di root - universal entry point yang selalu dibaca.
 - **Layer 2**: `.agents/` - SOP operasional agent di proyek target (`HANDOVER_PROTOCOL.md`, `init_prompt.txt`, opsional `rules/` dan `skills/`); tidak boleh bertentangan dengan `AGENTS.md`.
-- **Layer 3**: Konfigurasi native platform (`CLAUDE.md`, `.cursorrules`, dll.) - adapter tipis yang merujuk ke Layer 1 & 2.
+- **Layer 3**: Konfigurasi native platform (`CLAUDE.md` untuk Claude Code, `GEMINI.md` untuk Antigravity) - adapter tipis yang merujuk ke Layer 1 & 2.
 
 Jika terjadi perbedaan antar-layer, aturan di Layer 1 (`AGENTS.md`) selalu menang.
 
@@ -780,7 +780,7 @@ Pengujian regresi yang sengaja mengunci format keluaran secara ketat (misalnya f
 Tahapan eksekusi pengujian fungsional dan teknis terhadap aplikasi untuk memastikan kode bekerja sesuai kebutuhan tanpa menimbulkan kerusakan sampingan.
 
 ### Thin Adapter (Adapter Tipis) [AI]
-Berkas konfigurasi native platform (seperti `.cursorrules`, `CLAUDE.md`, `.windsurfrules`) yang hanya berfungsi sebagai jembatan tipis untuk merujuk ke `AGENTS.md` dan `.agents/`. Tidak boleh memuat aturan kebijakan utama secara duplikat, karena sumber kebijakan sejati tetap di Layer 1 dan Layer 2. Sejak DevAgentCore 1.4, adapter hanya dibuat untuk platform yang tidak membaca `AGENTS.md` secara otomatis.
+Berkas konfigurasi native platform (`CLAUDE.md` untuk Claude Code, `GEMINI.md` untuk Antigravity) yang hanya berfungsi sebagai jembatan tipis untuk merujuk ke `AGENTS.md` dan `.agents/`. Tidak boleh memuat aturan kebijakan utama secara duplikat, karena sumber kebijakan sejati tetap di Layer 1 dan Layer 2. Sejak DevAgentCore 1.4, adapter hanya dibuat untuk platform yang tidak membaca `AGENTS.md` secara otomatis.
 
 ### Thread Safety [Server & Deploy]
 Karakteristik kode program yang menjamin kebenaran pengolahan data ketika fungsi dijalankan oleh beberapa alur kerja (*threads*) komputasi secara bersamaan di dalam prosesor.
@@ -883,7 +883,7 @@ Aplikasi/IDE agent AI dari Google yang memakai model Gemini. Membaca `AGENTS.md`
 *Contoh*: Seperti karyawan baru yang hanya membaca map berlabel; map tanpa label diabaikan, dan halaman setelah halaman ke-24 tidak dibaca.
 
 ### Berkas INTI (`inti-*`) [Tata Kelola]
-Dua berkas di `.agents/rules/` berisi bagian 14-19F dan 22B-45 `AGENTS.md`. Statusnya sama dengan `AGENTS.md`: selalu berlaku dan selalu dibaca di awal sesi. Dipisah hanya karena batas ukuran berkas di Antigravity.  
+Dua berkas di `.agents/rules/` berisi bagian 14-19D, 19F dan 22B-23, 24-45 (19E dan 23B di `standar-rekayasa.md`) `AGENTS.md`. Statusnya sama dengan `AGENTS.md`: selalu berlaku dan selalu dibaca di awal sesi. Dipisah hanya karena batas ukuran berkas di Antigravity.  
 *Contoh*: Buku aturan yang dijilid menjadi tiga jilid; isinya tetap satu buku.
 
 ### Sinkron Adapter [Alat]

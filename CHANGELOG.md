@@ -4,6 +4,74 @@ Berkas ini adalah sumber resmi nomor versi kit. Proyek mencatat versi kit yang d
 
 ---
 
+## AgentForge 1.2 — 26 November 2026
+
+Status: **Menunggu penerimaan User.** Rilis pertama lewat cabang `rilis/1.2` + PR di repo
+https://github.com/fllviad/AgentForge. Semua butir di bawah adalah keputusan User 26 Nov 2026.
+
+**Update kit tanpa penggabungan manual**
+- Isi khusus proyek tidak lagi ditulis di berkas kit. Berkas proyek bernama tetap: `.agents/rules/proyek-identitas.md`
+  (BARU, templat; nama proyek dan daftar modul proyek), `.agents/rules/proyek-*.md` (aturan khusus proyek),
+  `.claude/hooks/pagar_proyek.py`, `.claude/hooks/test_pagar_proyek.py`, `tools/daftar_rahasia_proyek.py` (BARU,
+  dibaca otomatis oleh `daftar_rahasia.py`; hanya menambah, berkas rusak = pagar menolak).
+- `AGENTS.md` tanpa placeholder `[NAMA PROYEK]`; `CLAUDE.md` mengimpor `proyek-identitas.md` (yang mengimpor modul
+  proyek always_on). `init_prompt.txt` tanpa placeholder.
+- `banding_kit.py`: `AGENTS.md`, `CLAUDE.md`, semua `.agents/`, `.claude/`, `tools/` kini kelas TIMPA; BANDING hanya
+  `.claude/settings.json` (izin tambahan proyek disebut satu per satu) dan `.gitattributes`. Temuan baru: isi khusus
+  proyek di `AGENTS.md`/`daftar_rahasia.py`/`test_guards.py` beserta tujuan pindahnya, modul proyek tanpa awalan
+  `proyek-`, import proyek di `CLAUDE.md`.
+- Struktur standar wajib: opsi lama "AGENTS.md tetap satu berkas" (1D opsi a) dan pengecualian "SAMPAI HABIS" di
+  `test_antigravity.py` dihapus; proyek existing memindah aturan khususnya ke `proyek-*.md` (modul
+  `bootstrap-dan-kit.md` 1D, satu tempat; salinan prosedurnya di `PROMPT_PROYEK_BARU.txt`, `TASKS.md`, modul sprint
+  diganti rujukan).
+
+**Aturan yang dipaksa, bukan hanya ditulis**
+- `tools/cek_kit.py` (BARU, menggantikan `tools/cek_rujukan.py`): `--kit` = rujukan + ukuran + `ATURAN_KUNCI`
+  (HIGH mandiri, batas 10 subagen, platform hanya Claude Code/Antigravity, struktur standar, nama proyek hanya di
+  `proyek-identitas.md`) + model subagen + versi = CHANGELOG; mode proyek = ukuran + identitas terisi + git hook aktif
+  + `tools/perintah-cek` + "Status pengaturan kit". Dipakai CI kit, `KIT_UPDATE.md` langkah 6/8B, dan `/mulai-sesi`.
+  Saat pertama dijalankan, alat ini menemukan 5 sisa penyebutan adapter Cursor yang terlewat (sudah dibersihkan).
+- Penjaga ukuran: GAGAL di atas 24.000 byte per berkas aturan atau 60.000 byte total always_on, PERINGATAN di 90%.
+- Uji pagar baru: push ke `main` dari folder lain (`cd <folder> && git push origin main`, `git -C <folder> ...`)
+  ditolak; tambahan rahasia proyek dibaca sebagai data dan berkas proyek yang tidak sah ditolak. test_guards 598 kasus.
+
+**Pangkas dokumen (satu aturan satu tempat)**
+- `init_prompt.txt` bagian 3-6 (salinan aturan git/keamanan/prinsip/serah terima yang sudah basi, mis. "menambah
+  dependensi apa pun = ACC") diganti tabel rujukan: 12,9 KB menjadi 8,6 KB.
+- 19E (pelajaran database/biaya) dan 23B (pelajaran pengujian) dipindah APA ADANYA dari modul inti ke
+  `standar-rekayasa.md` (nomor bagian tetap): total always_on turun dari 55,3 KB (di atas ambang 90%) ke 50,2 KB,
+  menyisakan ruang untuk modul proyek.
+- Cursor dan Copilot dihapus sebagai platform agent (HANDOVER_PROTOCOL, prompt serah terima, modul platform, bootstrap,
+  README, GLOSSARY, TASKS, PROMPT_PROYEK_BARU); riwayatnya tetap di CHANGELOG.
+
+**Perbaikan hasil review independen (agent Pochi, Opus, 26 Nov 2026; sebelum push)**
+- Import modul proyek di `proyek-identitas.md` memakai jalur RELATIF terhadap berkas itu (`@proyek-x.md`), sesuai
+  cara Claude Code menghitung jalur import; `cek_kit.py` mode proyek memeriksa setiap baris import menunjuk berkas
+  yang ada; saran `banding_kit.py` ikut dibetulkan.
+- Rujukan "inti 14-19F dan 22B-45" di 8 berkas disesuaikan dengan pindahnya 19E/23B; polanya masuk `ATURAN_KUNCI`
+  (`INTI-19E-23B`). Teks "modul lain = model_decision" diperbarui (modul `proyek-*` boleh always_on).
+- `tools/daftar_rahasia_proyek.py` dibaca sebagai DATA (ast, hanya penugasan literal ke empat nama), tidak lagi
+  dijalankan sebagai kode; "hanya menambah" kini dipaksa; berkas yang tidak sah ditolak (fail-closed).
+  `banding_kit.py` dan `cek_kit.py` menampilkan isinya untuk ditinjau.
+- 19C, `platform-claude-code.md`, dan docstring `daftar_rahasia.py` tidak lagi menulis "daftar ditulis SEKALI di
+  sini, proyek menambah"; tambahan proyek ada di `daftar_rahasia_proyek.py`.
+- `PROMPT_PROYEK_BARU.txt`: aturan lama proyek existing dipindah ke `proyek-*.md`; kalimat "AGENTS.md gabungan
+  jangan ditimpa ulang" dihapus.
+- Rendah: penyebutan Cursor di playbook (master direkonstruksi dari pecahan, diedit, pecahan dibuat ulang; master
+  baru dikirim di luar kit), nama proyek di `CARA_PAKAI.md`/`KIT_UPDATE.md`/`ESSENTIAL_STACK.md` diganti umum,
+  "diadaptasi" di modul sprint dan T006, `ponytail.md` (alat Essential Stack) tidak disarankan diganti nama,
+  pemeriksaan rujukan diperketat, CRLF dikenali, `test_guards.py` menjalankan `test_pagar_proyek.py` bila ada,
+  `KIT_UPDATE.md` 4.3 menyebut gerbang push repo kit dan cara menimpa ref lokal bundle lama.
+
+**Lain-lain**
+- `ESSENTIAL_STACK.md` 0B butir 4: alat dipasang di luar folder proyek/worktree (`~/.agentforge/alat/<nama>`);
+  `KIT_UPDATE.md` 8B butir 7-8 memindahkannya dan menjalankan `cek_kit.py`.
+- Nomor versi `MAYOR.MINOR` (fitur) dan `MAYOR.MINOR.PATCH` (perbaikan); penanda kepala berkas tanpa nomor versi.
+- `KIT_UPDATE.md` bagian 4 (BARU): alur rilis kit (bundle -> cabang `rilis/<versi>` -> PR -> merge commit), review
+  lintas berkas sebelum rilis, templat laporan agent proyek ke pemelihara kit (`templates/laporan.md`).
+- Folder kit acuan = clone repo AgentForge; pembaruan diawali `git -C <folder kit> pull` (KIT_UPDATE langkah 1,
+  `PROMPT_PERBARUI_PROYEK.txt`, `CARA_PAKAI.md`).
+
 ## AgentForge 1.1 — 25 November 2026
 
 Paket tanpa duplikat (keputusan User 25 Nov 2026): di kit playbook HANYA berupa pecahan `playbook/` (berkas utuh
@@ -31,7 +99,7 @@ melaporkan berkas utuh/alat pecah di proyek sebagai tidak dipakai lagi. Penanda 
   `TUGAS_AGENT_AGENTFORGE_1.1.md` (uji sekali kit + push kit ke repo GitHub `fllviad/AgentForge`), keduanya di luar
   folder kit.
 
-Status: **Menunggu penerimaan User.** Naik versi karena AgentForge 1.0 sudah diterapkan di Pochi dan Databeat
+Status: **Diterima User (26 November 2026)**; diterapkan di Pochi dan Databeat, repo kit https://github.com/fllviad/AgentForge (tag v1.1). Naik versi karena AgentForge 1.0 sudah diterapkan di Pochi dan Databeat
 (keputusan User 25 Nov 2026), sehingga `banding_kit.py` perlu membedakan versi lama dan baru.
 
 **Lebih sedikit ACC, agent memutuskan sendiri (keputusan User 25 Nov 2026):**

@@ -46,7 +46,7 @@ POLA_KONFIG_AGENT = [
     r"(^|/)\.claude/hooks/",
     r"(^|/)\.claude/agents/",
     r"(^|/)tools/git-hooks/",
-    r"(^|/)tools/daftar_rahasia\.py$",
+    r"(^|/)tools/daftar_rahasia(_proyek)?\.py$",
     r"(^|/)\.mcp\.json$",
     r"(^|/)\.claude/skills/",
     r"(^|/)\.claude/hooks/",

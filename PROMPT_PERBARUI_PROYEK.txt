@@ -9,7 +9,9 @@ Di sesi agent PROYEK (folder kerja = root repo proyek), cukup ketik:
 
     <jalur folder AgentForge> baca semua dan implementasikan
 
-Contoh: C:\Users\ade\AgentForge_1.1 baca semua dan implementasikan
+Contoh: <folder .Coding>\AgentForge baca semua dan implementasikan
+
+(Folder kit acuan = hasil clone repo AgentForge. Agent menarik versi terbaru dulu: `git -C <folder kit> pull`.)
 
 Agent menemukan berkas ini di folder tersebut dan menjalankan seluruh alur di bawah. Kamu hanya diminta ACC
 di titik-titik yang disebut (disajikan sebagai daftar terkumpul, bukan tanya-jawab bertahap).
@@ -31,7 +33,8 @@ langkah berikut berurutan. Aturan kit (ACC, gerbang push, larangan rahasia 19C) 
      sesi memakai model lain, sebut di awal laporan lalu tetap bekerja.
    - Pastikan folder kerja = root repo proyek, pohon kerja bersih (`git status`), dan berada di cabang kerja,
      bukan default branch. Bila tidak, berhenti dan lapor.
-   - Catat versi kit proyek saat ini dari `docs/PROJECT.md` dan versi kit acuan dari `CHANGELOG.md` kit.
+   - Perbarui folder kit acuan: `git -C <folder kit> pull` (cabang `main`).
+   - Catat versi kit proyek (`.agentforge-version` proyek) dan versi kit acuan (`.agentforge-version` kit).
 
 1. BACA SEMUA BERKAS KIT (termasuk yang sudah pernah diterapkan)
    Baca seluruh isi kit acuan, bukan hanya yang berubah, supaya pemahamanmu utuh dan sesuai versi terbaru:
@@ -44,14 +47,16 @@ langkah berikut berurutan. Aturan kit (ACC, gerbang push, larangan rahasia 19C) 
 2. PERBARUI KIT DI PROYEK: `KIT_UPDATE.md` bagian 2 langkah 1-7
    Bandingkan dengan `tools/banding_kit.py` (baca-saja), laporkan, terapkan hanya yang di-ACC, uji (langkah 6
    wajib lulus semua), commit semua berkas kit ke repo di cabang kerja. Tangani temuan "KEAMANAN SEGERA" lebih
-   dulu (KIT_UPDATE.md bagian 3).
+   dulu (KIT_UPDATE.md bagian 3). Isi khusus proyek di berkas kit dipindah ke berkas `proyek-*` (KIT_UPDATE.md
+   bagian 1) sebelum berkas kit ditimpa.
 
 3. PASANG ESSENTIAL STACK: `KIT_UPDATE.md` langkah 8
    Tentukan jenis proyek, pasang langsung alat wajib inti + bersyarat yang belum terpasang (tanpa ACC per alat).
 
 3B. PENGATURAN PER PROYEK: `KIT_UPDATE.md` langkah 8B
    Uji pagar di mesin ini, git hook aktif, `tools/perintah-cek`, proteksi default branch (repo privat GitHub Free =
-   ADR otomatis), tautan fitur keamanan GitHub untuk User, sandbox. Catat di `docs/PROJECT.md` "Status pengaturan kit".
+   ADR otomatis), tautan fitur keamanan GitHub untuk User, sandbox, lokasi alat. Catat di `docs/PROJECT.md`
+   "Status pengaturan kit"; `python tools/cek_kit.py` harus LULUS.
 
 4. REKOMENDASI DARI RESOURCES.md: `KIT_UPDATE.md` langkah 10
    Kebutuhan tiap proyek berbeda. Baca SELURUH `RESOURCES.md` di kit acuan dan pilih yang benar-benar membantu
@@ -60,7 +65,8 @@ langkah berikut berurutan. Aturan kit (ACC, gerbang push, larangan rahasia 19C) 
 5. AUDIT KEPATUHAN PLAYBOOK: `KIT_UPDATE.md` langkah 9
    Daftar celah berbukti terhadap playbook.
 
-6. LAPORAN AKHIR (satu pesan, satu daftar konsolidasi)
+6. LAPORAN AKHIR (satu pesan, satu daftar konsolidasi) + LAPORAN UNTUK PEMELIHARA KIT
+   (bentuk tetap: `docs/standards/laporan.md` bagian "Laporan pembaruan kit"; hanya hal yang menyangkut kit)
    - Ringkasan pembaruan kit: berkas diterapkan / digabung / ditunda, hasil uji mentah, commit.
    - Yang sudah dipasang otomatis (Essential Stack) dan hasilnya.
    - Titik ACC yang masih terbuka, dikumpulkan: (a) daftar rekomendasi RESOURCES.md (alat di luar daftar wajib),

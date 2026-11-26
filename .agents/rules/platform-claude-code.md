@@ -41,8 +41,9 @@ Fakta dari dokumentasi resmi Claude Code (code.claude.com/docs; cek ulang saat p
 | `agents/pencari.md` | Pencari/perangkum murah, kembalikan `berkas:baris` | 43 (tabel model), 47B |
 | `skills/*/SKILL.md` | `/mulai-sesi`, `/tutup-sesi`, `/gerbang-push`, `/review-independen`, `/delegasi`, `/audit-kembali`, `/cek-spesifikasi` (mutu & konsistensi PRD/APP_FLOW/DESIGN_SYSTEM/ARCHITECTURE/TASKS sebelum kode; baca-saja) | HANDOVER 2.2-2.4, 36B, 43-44, 43B |
 
-Daftar rahasia teknis yang dipakai hook dan git hook ada di SATU berkas: `tools/daftar_rahasia.py`
-(salinan teknis 19C; bila 19C berubah, berkas ini diubah di task yang sama, lalu kedua uji dijalankan).
+Daftar rahasia teknis yang dipakai hook dan git hook: `tools/daftar_rahasia.py` (salinan teknis daftar bawaan 19C;
+bila 19C berubah, berkas ini diubah di task yang sama, lalu kedua uji dijalankan) ditambah data milik proyek
+`tools/daftar_rahasia_proyek.py` (hanya menambah; dibaca sebagai data, bukan dijalankan).
 
 ### Pemetaan tingkat model (bagian 43) ke Claude Code
 Contoh bawaan yang dicatat proyek di tabel Platform `docs/PROJECT.md` (nama model dapat berubah):
@@ -123,7 +124,7 @@ diakali dari mesin lokal:
      lalu `git commit -m uji -- .env.uji-kunci` harus DITOLAK pre-commit; lalu `git restore --staged
      .env.uji-kunci` dan hapus berkas uji itu.
    Simpan keluaran mentah di kolom Bukti T014 / session log.
-4. **Paritas lintas platform (19C butir 2-4):** platform lain (Gemini/Antigravity, Cursor, Copilot)
+4. **Paritas lintas platform (19C butir 2-4):** platform lain (Gemini/Antigravity)
    tidak memakai `.claude/`. Kunci minimum yang berlaku untuk SEMUA platform adalah git hook kit:
    `git config core.hooksPath tools/git-hooks` (dijalankan User atau atas ACC User). Git hook menahan
    commit berisi rahasia, push ke default branch, force push, dan hapus cabang remote. Kunci BACA

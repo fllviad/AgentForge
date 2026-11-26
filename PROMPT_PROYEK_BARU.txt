@@ -61,7 +61,7 @@ FILE WAJIB (Selalu Dibawa / Dibuat):
 | File | Lokasi di Proyek Target | Alasan |
 |---|---|---|
 | AGENTS.md | Root | Master rulebook universal (inti + tabel indeks modul) |
-| rules/*.md (6 modul DevAgentCore 1.7: git-dan-push, sprint-dan-siklus-task, delegasi-dan-subagen, dokumentasi-dan-laporan, ui-desain-dan-visual, bootstrap-dan-kit) | .agents/rules/ | Bagian AGENTS.md yang dipindah apa adanya; WAJIB ikut dibawa, nomor bagian tetap (kecuali proyek existing yang memilih opsi (a) 1D (pilihan dicatat dulu di `docs/SPRINT_LOG.md` atau laporan 3B, lalu disalin ke `docs/PROJECT.md` saat T011)) |
+| rules/*.md (6 modul DevAgentCore 1.7: git-dan-push, sprint-dan-siklus-task, delegasi-dan-subagen, dokumentasi-dan-laporan, ui-desain-dan-visual, bootstrap-dan-kit) | .agents/rules/ | Bagian AGENTS.md yang dipindah apa adanya; WAJIB ikut dibawa, nomor bagian tetap |
 | README.md | Root | Navigator proyek (status, peta dokumen, Sprint Calendar, versi kit) |
 | GLOSSARY.md | Root | Bantu user & agent pahami istilah |
 | PRD.md | Root | Kebutuhan produk |
@@ -74,8 +74,8 @@ FILE WAJIB (Selalu Dibawa / Dibuat):
 | PROJECT.md | docs/ | Ringkasan proyek, versi AI Starter Kit, default branch, Feature Catalog |
 | SPRINT_LOG.md | docs/ | Riwayat sprint |
 | HANDOVER.md | docs/agent-operations/ | Snapshot kondisi aktif |
-| Adapter platform tipis (mis. CLAUDE.md, GEMINI.md, .cursorrules) — HANYA untuk platform yang tidak membaca AGENTS.md otomatis | Root | Hanya merujuk ke AGENTS.md, tanpa menyalin aturan (AGENTS.md bagian 1B) |
-| (AgentForge 1.0) rules/*.md tambahan: inti-keamanan-dan-operasional, inti-verifikasi-git-dan-perilaku (INTI, WAJIB selalu ikut, juga pada opsi (a) 1D), siklus-task-dan-prioritas, standar-rekayasa, keamanan-agent-dan-konteks, platform-claude-code, platform-antigravity, fitur-ai-dalam-produk, siklus-hidup-proyek | .agents/rules/ | Bagian 14-19F dan 22B-45 (inti), 43C-43E, 46-51; modul non-inti ikut aturan penyalinan modul yang sama. Frontmatter `trigger:` jangan dihapus (Antigravity membuang modul tanpa frontmatter) |
+| Adapter platform tipis (CLAUDE.md untuk Claude Code, GEMINI.md untuk Antigravity) — HANYA untuk platform yang tidak membaca AGENTS.md otomatis | Root | Hanya merujuk ke AGENTS.md, tanpa menyalin aturan (AGENTS.md bagian 1B) |
+| (AgentForge 1.0) rules/*.md tambahan: inti-keamanan-dan-operasional, inti-verifikasi-git-dan-perilaku (INTI, WAJIB selalu ikut), siklus-task-dan-prioritas, standar-rekayasa, keamanan-agent-dan-konteks, platform-claude-code, platform-antigravity, fitur-ai-dalam-produk, siklus-hidup-proyek | .agents/rules/ | Bagian 14-19D, 19F dan 22B-23, 24-45 (19E dan 23B di `standar-rekayasa.md`) (inti), 43C-43E, 46-51; modul non-inti ikut aturan penyalinan modul yang sama. Frontmatter `trigger:` jangan dihapus (Antigravity membuang modul tanpa frontmatter) |
 | (AgentForge 1.0) prompts/*.md | .agents/prompts/ | Templat blok salin: delegasi worker, review independen, serah terima platform |
 | (AgentForge 1.0) ESSENTIAL_STACK.md, KIT_UPDATE.md | docs/standards/ | Daftar alat wajib inti + bersyarat; jalur pembaruan kit untuk proyek berjalan |
 | (AgentForge 1.1) playbook/ (INDEKS + berkas per bagian), CARA_PAKAI.md, templates/laporan.md -> laporan.md, templates/pagar_proyek.contoh.py | docs/standards/ | Standar mutu rekayasa terpecah (dibaca per blok, bukan dokumen status), contekan User, templat laporan, contoh pagar proyek |
@@ -207,7 +207,8 @@ B. Jika Proyek EXISTING (sudah ada developer):
    - Dokumentasikan mengapa dipertahankan (di docs/SPRINT_LOG.md; buat folder docs/ bila belum ada).
 
 4. COMBINE & REORGANIZE (Hari 3-4):
-   - Gabungkan aturan lama + standar AI Starter Kit.
+   - Aturan lama yang masih berlaku dipindah ke `.agents/rules/proyek-*.md` (identitas ke `proyek-identitas.md`);
+     `AGENTS.md` dan modul kit dipakai UTUH dari kit (modul bootstrap-dan-kit 1D).
    - Dokumen lama yang tumpang-tindih: ikuti alur konsolidasi AGENTS.md
      bagian 29 E (satukan ke satu md, md lama ke docs/arsip/ apa adanya,
      arahkan rujukan, hapus hanya setelah tidak dirujuk + ACC pengguna).
@@ -216,29 +217,9 @@ B. Jika Proyek EXISTING (sudah ada developer):
      dulu, lalu teksnya dibuang lewat alur konsolidasi AGENTS.md 29 E (modul dokumentasi-dan-laporan)
      (salinan asli ke docs/arsip/, atas ACC pengguna); konfigurasi kunci
      teknisnya dipertahankan (AGENTS.md 19C).
-   - Proyek existing yang sudah punya `AGENTS.md` sendiri memilih satu dari dua opsi:
-     (a) tetap satu berkas: modul `.agents/rules/` TIDAK disalin dan `AGENTS.md` proyek
-     tidak memakai tabel indeks modul; atau (b) pakai pola modul: salin `.agents/rules/`
-     dan tabel indeks DAN hapus bagian yang sama dari `AGENTS.md` proyek (atas ACC User),
-     lalu periksa dengan alat deterministik bahwa tidak ada baris yang hilang dan tidak
-     ada aturan ganda (modul bootstrap-dan-kit, 1D). Prosedur opsi (b), 3 langkah tegas:
-     (1) buat PETA tertulis (tabel) bagian AGENTS.md lama ke nomor bagian kit (inti atau
-     modul) dan tandai aturan proyek yang berbeda dari teks kit (aturan khusus proyek
-     dipertahankan di blok khusus proyek di AGENTS.md atau modul khusus proyek, tidak
-     ditimpa); (2) salin `.agents/rules/` dan tabel indeks, lalu pindahkan bagian sesuai
-     peta; (3) buktikan dengan alat deterministik (mis. perbandingan baris gabungan
-     inti+modul terhadap AGENTS.md lama) bahwa tidak ada baris hilang dan tidak ada aturan
-     ganda selain judul dan petunjuk indeks; simpan buktinya di docs/PROJECT.md atau
-     laporan 1D (butir gate 2a (Tata kelola) di TASKS.md).
-     Prosedur opsi (a), 3 langkah: (1) buat PETA nomor bagian kit ke bagian AGENTS.md proyek
-     (bagian 1B-1D, 20-22, 26-33, 36B, 43-44 dan lainnya yang diwakili modul); (2) bila ada
-     bagian kit yang belum ada di AGENTS.md proyek, tambahkan ke sana (atas ACC, bagian 11)
-     dan hapus/ganti rujukan "(modul xxx)" serta paragraf indeks modul yang menunjuk modul
-     yang tidak ada; (3) bukti: pencarian judul tiap bagian di AGENTS.md proyek, disimpan di
-     docs/PROJECT.md (atau docs/SPRINT_LOG.md dulu bila PROJECT.md belum ada); bukti ini
-     bagian butir gate 2a (Tata kelola) untuk opsi (a).
-     Pilihan (a)/(b) dicatat dulu di docs/SPRINT_LOG.md (atau laporan 3B), lalu disalin ke
-     docs/PROJECT.md saat T011.
+   - Proyek existing yang sudah punya `AGENTS.md` sendiri: STRUKTUR STANDAR kit (peta, pindahkan aturan khusus ke
+     `.agents/rules/proyek-*.md`, ambil `AGENTS.md` dan modul kit utuh, bukti tanpa baris hilang); prosedur lengkap
+     di modul bootstrap-dan-kit 1D (satu tempat).
    - Isi gap dengan dokumentasi baru.
    - Reorganisasi folder sesuai standar (atau adaptasi dengan hormat).
 
@@ -334,12 +315,11 @@ rahasia sejak awal dan setiap dokumen Sprint 0 bisa di-commit bertahap.
 
 5. Salin Berkas Kit ke Proyek Target (T004-T006; dilakukan di akhir Langkah 5, di cabang
    `sprint/sprint-0`, SEBELUM Langkah 6):
-   - Salin AGENTS.md, `.agents/rules/` utuh (semua modul; kecuali proyek existing opsi (a) 1D), HANDOVER_PROTOCOL.md dan
+   - Salin AGENTS.md, `.agents/rules/` utuh (semua modul) + isi `proyek-identitas.md`, HANDOVER_PROTOCOL.md dan
      init_prompt.txt ke `.agents/`, serta GLOSSARY.md ke root proyek target.
    - AGENTS.md kit mulai berlaku di repo target sejak berkas itu ada di repo dan ter-commit
-     di `sprint/sprint-0`. Proyek existing yang sudah menggabungkan AGENTS.md di Langkah 3B
-     butir 4 memakai hasil gabungan itu (jangan ditimpa ulang).
-   - Pengecualian: proyek existing yang memilih opsi (a) 1D tidak menyalin `.agents/rules/`.
+     di `sprint/sprint-0`. Proyek existing: aturan lamanya sudah dipindah ke `.agents/rules/proyek-*.md` di
+     Langkah 3B butir 4, jadi `AGENTS.md` tetap disalin utuh dari kit.
    - (AgentForge 1.0) Salin juga `.agents/prompts/`, `tools/` (termasuk `tools/git-hooks/`), dan playbook ke
      `docs/standards/`. Bila platform yang dipakai Claude Code: salin `CLAUDE.md` dan `.claude/` (tanpa
      `settings.local.json`), tambahkan `logs/`, `.claude/settings.local.json`, dan (bila Antigravity)
@@ -467,7 +447,7 @@ Setelah User ACC, populate Sprint Calendar di:
 
 Sebelum masuk Sprint 1, WAJIB verifikasi checklist Quality Gate Sprint 0
 (9 butir) di `docs/TASKS.md` bagian "Quality Gate Sprint 0". Checklist itu
-satu-satunya daftar resmi (termasuk butir 2a (Tata kelola) untuk proyek existing opsi (a) dan (b));
+satu-satunya daftar resmi (termasuk butir 2a (Tata kelola) untuk proyek existing);
 jangan membuat versi lain dan jangan menyalin butirnya ke sini.
 
 Jika ada checklist yang gagal: TIDAK BOLEH masuk Sprint 1. Tetap di Sprint 0

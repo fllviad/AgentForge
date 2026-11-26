@@ -1,6 +1,6 @@
 ---
 trigger: always_on
-description: 'INTI AGENTS.md bagian 22B-45 (data kosong, quality gate, verifikasi, debugging, commit & push, git destruktif, default branch, perilaku agent, prinsip akhir). Selalu berlaku.'
+description: 'INTI AGENTS.md bagian 22B-45 kecuali 23B (data kosong, quality gate, verifikasi, debugging, commit & push, git destruktif, default branch, perilaku agent, prinsip akhir). Selalu berlaku.'
 ---
 # INTI AGENTS.md (BAGIAN 22B SAMPAI 45) - VERIFIKASI, DEBUGGING, GIT, PERILAKU AGENT
 # Bagian dari INTI `AGENTS.md`, dipindah APA ADANYA sejak DevAgentCore 1.8 karena batas ukuran berkas aturan Antigravity
@@ -72,43 +72,11 @@ dan apa yang belum diverifikasi.
 
 
 # ============================================================
-# 23B. PELAJARAN PENGUJIAN: REGRESI, SLOT DATABASE & GOLDEN TEST (sejak DevAgentCore 1.5)
+# 23B. PELAJARAN PENGUJIAN: REGRESI, SLOT DATABASE & GOLDEN TEST
 # ============================================================
 
-1. **Regresi penuh boleh kapan saja**, asal pekerjaan lain (task di worktree,
-   dokumen, desain) tetap berjalan paralel; pohon yang sedang diregresi DIBEKUKAN
-   (tidak ada penggabungan baru). Regresi dijalankan pada pohon yang PERSIS akan
-   di-push, dan kode keluarnya dibaca dari berkas hasil, bukan dari keluaran yang
-   disalurkan lewat pipa (tee/tail dapat menyembunyikan kode keluar).
-2. **Bila proyek memakai database tes atau tes paralel: satu pintu menjalankan tes** (pembungkus) yang mengatur kunci database tes,
-   antrean, dan penolakan menjalankan seluruh tes tanpa sengaja.
-3. **Bila proyek memakai database tes, slot database tes paralel**: beberapa database tes (slot) membagi regresi
-   dan memangkas waktunya jauh (dalam praktik: dari hitungan jam menjadi puluhan menit).
-   Syarat mutlak: skema SEMUA slot harus identik dengan slot referensi SEBELUM
-   dipakai. Buktikan dengan sidik jari skema (kolom + constraint) dan salin skema
-   dari slot referensi, jangan mengandalkan penyiapan awal dari berkas skema dasar:
-   slot baru yang tertinggal dari migrasi menghasilkan puluhan kegagalan palsu.
-   Membuat slot dan mengubah skemanya = DDL di database (ACC User).
-4. **Tes yang menetapkan nama lingkungan atau nomor versi** (nama database, versi
-   aset) membaca dari sumber tunggal, bukan literal; literal membuat tes merah
-   begitu infrastruktur berubah.
-5. **Golden test (hash keluaran)**: rekam ulang HANYA dengan bukti. Prosedur yang
-   terbukti: kembalikan sementara perubahan yang disengaja (mis. nomor versi),
-   jalankan tes dengan hash lama; bila hijau, selisihnya hanya perubahan itu;
-   pulihkan perubahan, rekam hash baru, tulis buktinya di komentar tes. Dilarang
-   merekam ulang hanya untuk "membuat hijau". Untuk perubahan yang dihasilkan skrip
-   pemetaan (mekanis), buktikan dengan perbandingan byte demi byte (cmp) antara berkas
-   hasil dan keluaran skrip atas berkas lama; selisih hanya boleh perubahan yang
-   disengaja. Bila yang berubah hanya nomor versi aset, golden boleh menormalkan nomor
-   itu (dengan bukti bahwa normalisasi tidak bisa menyembunyikan perubahan isi) sehingga
-   hash lama tidak perlu direkam ulang.
-6. **Merah-lalu-hijau** untuk tes baru: simpan log merah dan hijau mentah, baris
-   pertama berisi perintahnya. Tes statis tanpa database ditandai agar jalan tanpa
-   kunci database.
-7. **Pengunci tersembunyi**: sebelum mengubah teks, konstanta, atau markup, cari
-   semua tes yang mengunci bagian itu (git grep di semua folder tes, termasuk
-   pemindai statis lintas modul), dan sebutkan daftarnya di prompt delegasi.
-
+Dipindah APA ADANYA ke modul `standar-rekayasa.md` (AgentForge 1.2; pelajaran rinci yang dibaca saat
+tugas terkait, supaya inti always_on tetap di bawah batas ukuran). Nomor bagian tetap.
 
 # ============================================================
 # 24. KETIKA SESUATU GAGAL

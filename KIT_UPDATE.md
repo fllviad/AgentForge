@@ -1,6 +1,6 @@
 # KIT UPDATE: jalur pembaruan proyek berjalan
 
-Cara memperbarui proyek yang SUDAH berjalan (mis. Pochi, Databeat) ke versi AgentForge yang lebih baru tanpa
+Cara memperbarui proyek yang SUDAH berjalan  ke versi AgentForge yang lebih baru tanpa
 menghapus aturan milik proyek dan tanpa melonggarkan pagar. Proyek baru tetap memakai `PROMPT_PROYEK_BARU.txt`.
 Di proyek, berkas ini disalin ke `docs/standards/KIT_UPDATE.md`.
 
@@ -17,11 +17,14 @@ baru proyek diperbarui, supaya berkas kit bisa disalin utuh tanpa pengecualian.
 
 ## 1. Daftar kepemilikan berkas
 
+Sejak AgentForge 1.2 isi khusus proyek TIDAK PERNAH ditulis di berkas kit; ia tinggal di berkas proyek bernama
+tetap, sehingga hampir semua berkas kit bisa ditimpa utuh tanpa penggabungan manual.
+
 | Kelas | Arti | Berkas (jalur di proyek) |
 |---|---|---|
-| **TIMPA** | Milik kit, ditulis/dihasilkan kit saja. Ditimpa dari kit setelah laporan + ACC | `.agents/skills/`, `.agents/agents/`, `.claude/skills/`, `.claude/agents/`, `.agents/prompts/`, `tools/sinkron_adapter.py`, `tools/cek_proteksi_branch.py`, `tools/banding_kit.py`, `tools/perintah-cek.contoh`, `.claude/hooks/run_hook.sh`, `.claude/hooks/stop_check.py`, `.agents/hooks/stop_antigravity.py`, `tools/buka_tautan.py`, `tools/pecah_playbook.py`, `.claude/hooks/catat_sesi.py`, `.agentforge-version`, `docs/standards/` (playbook + `playbook/`, `ESSENTIAL_STACK.md`, `KIT_UPDATE.md`, `CARA_PAKAI.md`, `laporan.md`, `pagar_proyek.contoh.py`) |
-| **BANDING** | Milik kit, tetapi sering disesuaikan proyek. Bandingkan isi, gabungkan; JANGAN timpa buta | `AGENTS.md` (bagian kit; bagian milik proyek dipertahankan), `CLAUDE.md`, `.agents/rules/` (modul kit yang diperluas proyek), `.agents/HANDOVER_PROTOCOL.md`, `.agents/init_prompt.txt`, `.claude/hooks/guard_*.py` dan `test_guards.py`, `.agents/hooks/` dan `.agents/hooks.json`, `.claude/settings.json`, `.gitattributes`, `tools/*.py` lainnya (`daftar_rahasia.py`, `pindai_rahasia.py`, `cek_*.py`, `bukti_review.py`), `tools/git-hooks/` |
-| **PROYEK** | Milik proyek. Tidak pernah ditimpa | `docs/` (kecuali `docs/standards/`), `GLOSSARY.md` (berisi istilah domain proyek; istilah kit baru ditambahkan manual), `README.md`, `PRD.md`, `APP_FLOW.md`, `DESIGN_SYSTEM.md`, `ARCHITECTURE.md`, `docs/TASKS.md`, `GEMINI.md`, `.claude/settings.local.json`, `.claude/hooks/pagar_proyek.py` dan `pagar_proyek_*`, `tools/perintah-cek`, `tools/default-branch`, modul `.agents/rules/` tambahan proyek, subagen/skill tambahan proyek, `logs/`, kode aplikasi |
+| **TIMPA** | Milik kit. Ditimpa dari kit setelah laporan + ACC. Isi beda = perbaikan lokal (bawa ke kit) atau isi khusus proyek (pindahkan ke berkas PROYEK di bawah), lalu timpa | `AGENTS.md`, `CLAUDE.md`, semua isi `.agents/` dan `.claude/` kecuali yang tercantum di PROYEK/BANDING, `tools/` (termasuk `tools/git-hooks/`), `.agentforge-version`, `docs/standards/` (playbook, `ESSENTIAL_STACK.md`, `KIT_UPDATE.md`, `CARA_PAKAI.md`, `laporan.md`, `pagar_proyek.contoh.py`) |
+| **BANDING** | Milik kit + tambahan proyek yang tidak bisa dipisah. Ambil versi kit, tambahkan kembali entri proyek (`banding_kit.py` menyebut entrinya) | `.claude/settings.json` (izin `deny`/`ask`/`allow` tambahan proyek), `.gitattributes` |
+| **PROYEK** | Milik proyek. Tidak pernah ditimpa | `.agents/rules/proyek-*.md` (identitas `proyek-identitas.md` + aturan khusus proyek), `.claude/hooks/pagar_proyek*` (larangan tambahan), `.claude/hooks/test_pagar_proyek*` (uji khusus proyek), `tools/daftar_rahasia_proyek.py` (pola rahasia tambahan), `tools/perintah-cek`, `tools/default-branch`, `docs/` (kecuali `docs/standards/`), `GLOSSARY.md`, `README.md`, `PRD.md`, `APP_FLOW.md`, `DESIGN_SYSTEM.md`, `ARCHITECTURE.md`, `GEMINI.md`, `.claude/settings.local.json`, subagen/skill tambahan proyek, `logs/`, kode aplikasi |
 
 Berkas kit yang tidak dibawa ke proyek: `RESOURCES.md` (katalog alat milik User; dibaca dari folder kit acuan,
 lokasinya dicatat di `docs/PROJECT.md`), `PROMPT_PROYEK_BARU.txt`, `CHANGELOG.md`,
@@ -29,8 +32,9 @@ lokasinya dicatat di `docs/PROJECT.md`), `PROMPT_PROYEK_BARU.txt`, `CHANGELOG.md
 
 ## 2. Prosedur
 
-1. **Siapkan.** Ekstrak paket AgentForge baru di LUAR repo proyek. Pastikan pohon kerja proyek bersih
-   (`git status`) dan berada di cabang kerja, bukan default branch.
+1. **Siapkan.** Folder kit acuan (hasil clone repo AgentForge, di LUAR repo proyek) diperbarui dulu:
+   `git -C <folder kit> pull` di cabang `main`. Pastikan pohon kerja proyek bersih (`git status`) dan berada di
+   cabang kerja, bukan default branch.
 2. **Bandingkan (baca-saja).** Dari root proyek:
    `python tools/banding_kit.py --kit <folder AgentForge baru>`
    (bila proyek belum punya alat ini, jalankan salinan dari folder kit: `python <kit>/tools/banding_kit.py --kit <kit> --proyek .`).
@@ -41,12 +45,15 @@ lokasinya dicatat di `docs/PROJECT.md`), `PROMPT_PROYEK_BARU.txt`, `CHANGELOG.md
    warisan. Untuk setiap berkas BANDING yang BEDA, sebutkan apakah perbedaannya perbaikan lokal proyek
    (dibawa ke kit dulu), penyesuaian khusus proyek (dipertahankan), atau versi kit yang lebih baru (diambil).
 4. **ACC.** User memilih per berkas atau per kelas. Tanpa ACC, tidak ada yang ditimpa.
-5. **Terapkan.** Timpa berkas TIMPA yang di-ACC; gabungkan berkas BANDING baris demi baris (perbaikan proyek +
-   perubahan kit). Jangan pernah menyalin kit di atas berkas PROYEK.
+5. **Terapkan.** Pindahkan dulu isi khusus proyek dari berkas kit ke berkas PROYEK (temuan `banding_kit.py`
+   menyebut tujuannya), lalu timpa berkas TIMPA yang di-ACC; untuk BANDING ambil versi kit dan tambahkan kembali
+   entri proyek. `proyek-identitas.md` yang belum ada disalin dari templat kit lalu diisi. Jangan pernah menyalin
+   kit di atas berkas PROYEK.
 6. **Uji.** Templat `docs/standards/pagar_proyek.contoh.py` ikut disalin (kelas TIMPA; dipakai `test_guards.py`).
    Skill pihak ketiga di `.agents/skills/` dilaporkan `sinkron_adapter.py` sebagai INFO, bukan kegagalan.
-   `python .claude/hooks/test_guards.py`, `python tools/git-hooks/test_git_hooks.py`, dan
-   `python tools/sinkron_adapter.py --cek`. `python .agents/hooks/test_antigravity.py` dijalankan oleh agent
+   `python .claude/hooks/test_guards.py`, `python tools/git-hooks/test_git_hooks.py`,
+   `python tools/sinkron_adapter.py --cek`, `python tools/cek_kit.py` (GAGAL UKURAN wajib beres di sini; GAGAL PROYEK
+   boleh tersisa sampai langkah 8B selesai), dan `python .claude/hooks/test_pagar_proyek.py` bila ada. `python .agents/hooks/test_antigravity.py` dijalankan oleh agent
    ANTIGRAVITY (saat proyek dibuka di Antigravity), bukan oleh agent Claude Code.
    Semua WAJIB lulus. Pagar yang gagal diuji = pembaruan belum selesai.
 7. **Catat dan commit.** Versi kit baru dan lokasi folder kit acuan (tempat `RESOURCES.md`) di `docs/PROJECT.md`,
@@ -79,7 +86,10 @@ lokasinya dicatat di `docs/PROJECT.md`), `PROMPT_PROYEK_BARU.txt`, `CHANGELOG.md
        biasanya tidak tersedia). Agent mencatat hasil yang dilaporkan User.
     6. **Sandbox:** macOS/Linux/WSL = User mengetik `/sandbox` di Claude Code; Windows biasa = catat "tidak tersedia".
     7. **Essential Stack:** langkah 8 (termasuk alat yang terpasang tetapi belum di PATH; perbaiki PATH User saja,
-       jangan menyalin PATH sistem ke PATH User).
+       jangan menyalin PATH sistem ke PATH User). Alat yang terpasang di dalam folder proyek/worktree dipindah ke
+       lokasi bersama `ESSENTIAL_STACK.md` 0B butir 4.
+    8. **Pemeriksaan otomatis:** `python tools/cek_kit.py` harus LULUS (identitas proyek, git hook, perintah-cek,
+       status pengaturan, ukuran berkas aturan). Hasilnya dicatat di "Status pengaturan kit".
 9. **Audit kepatuhan playbook.** Kit yang tersalin belum berarti proyek mematuhi playbook. Agen memeriksa proyek
    terhadap setiap bagian `docs/standards/playbook/INDEKS.md` yang relevan dengan jenis
    proyeknya (keamanan, rahasia dan gitleaks, rate limit, backup, CI, tes termasuk E2E, observabilitas,
@@ -105,7 +115,7 @@ lokasinya dicatat di `docs/PROJECT.md`), `PROMPT_PROYEK_BARU.txt`, `CHANGELOG.md
 ## 3. Kasus khusus
 
 - **KEAMANAN SEGERA: perintah PowerShell tidak terjaga.** Proyek dari DevAgentCore 1.8 atau lebih lama
-  (terbukti: Pochi, Databeat) memakai matcher hook `Bash` saja dan/atau `guard_bash.py` yang hanya memeriksa
+  (terbukti di dua proyek pertama) memakai matcher hook `Bash` saja dan/atau `guard_bash.py` yang hanya memeriksa
   alat `Bash`; perintah lewat alat PowerShell lolos tanpa pagar kit. `banding_kit.py` melaporkannya sebagai
   "KEAMANAN SEGERA". Perbaiki LEBIH DULU walau bagian lain kit ditunda, atas ACC User:
   1. Bila `guard_bash.py` proyek BEDA-ISI (ada perbaikan/pengecualian lokal): JANGAN timpa utuh. Gabungkan
@@ -118,7 +128,7 @@ lokasinya dicatat di `docs/PROJECT.md`), `PROMPT_PROYEK_BARU.txt`, `CHANGELOG.md
      `pagar_proyek`) dilakukan kemudian lewat prosedur bagian 2.
 - **Pengecualian lokal di berkas pagar kit** (`guard_bash.py`, `guard_files.py`, dll.) yang tidak ada di kit:
   bawa ke kit dulu bila umum (contoh: `rm -rf logs/<sub>` dari Databeat sudah masuk kit), atau pindahkan ke
-  `pagar_proyek.py` bila khusus proyek dan berupa LARANGAN tambahan. Pelonggaran khusus proyek tidak bisa
+  `pagar_proyek.py` bila khusus proyek dan berupa LARANGAN tambahan (uji khususnya ke `test_pagar_proyek.py`). Pelonggaran khusus proyek tidak bisa
   dipindah ke `pagar_proyek.py` (kontrak hanya melonggarkan ASK ssh/scp/sftp); laporkan ke User untuk diputuskan.
 - **Perubahan perilaku yang disengaja setelah pembaruan:** `ssh`/`scp`/`sftp` (termasuk `-i <kunci>`) kini ASK,
   bukan allow. Ini keputusan User 24 Nov 2026, bukan regresi; `banding_kit.py` melaporkannya di temuan warisan.
@@ -139,10 +149,32 @@ lokasinya dicatat di `docs/PROJECT.md`), `PROMPT_PROYEK_BARU.txt`, `CHANGELOG.md
   "PAGAR AgentForge" (ikut bila berkas pagar diperbarui).
 - **Nama subagen berbeda** (mis. `reviewer-independen` vs `independent-reviewer`): laporkan; User memilih satu
   nama, rujukan di skill/aturan disesuaikan.
-- **`AGENTS.md` tidak dipecah** (mis. demi Cursor): sah. Syaratnya `GEMINI.md` mewajibkan membaca `AGENTS.md`
-  "SAMPAI HABIS"; `test_antigravity.py` menerima mitigasi ini. Bagian kit diperbarui di dalam berkas utuh itu.
-- **Daftar rahasia diperluas proyek:** gabungkan, jangan pilih salah satu. Folder rahasia khusus proyek diisi di
-  `POLA_FOLDER_RAHASIA` (`tools/daftar_rahasia.py`); izin `deny` tambahan di `.claude/settings.json` dipertahankan.
+- **`AGENTS.md` tidak dipecah / isi khusus proyek di berkas kit:** sejak 1.2 tidak didukung lagi. Pindahkan isi
+  khusus proyek ke `proyek-*.md` (modul `bootstrap-dan-kit.md` 1D), lalu timpa berkas kit.
+- **Daftar rahasia diperluas proyek:** tambahan proyek ditulis di `tools/daftar_rahasia_proyek.py`
+  (`POLA_FOLDER_RAHASIA`, `POLA_BERKAS_RAHASIA`, `POLA_JALUR_RAHASIA`, `POLA_ISI_RAHASIA`; hanya menambah), lalu
+  `tools/daftar_rahasia.py` ditimpa dari kit; izin `deny` tambahan di `.claude/settings.json` dipertahankan.
 - **Hook bentuk exec `python`:** kembali ke `sh run_hook.sh` kecuali `sh` benar-benar tidak tersedia
   (modul `platform-claude-code.md`, "Bentuk hook dan matcher").
 - **Alat Essential Stack:** setelah pembaruan, `/mulai-sesi` mengecek wajib inti + bersyarat sesuai jenis proyek.
+
+## 4. Untuk pemelihara kit (rilis)
+
+1. **Nomor versi:** `MAYOR.MINOR` untuk rilis fitur (1.2, 1.3), `MAYOR.MINOR.PATCH` untuk perbaikan kecil (1.2.1).
+   Nilai aktif di `.agentforge-version`, sama dengan rilis teratas `CHANGELOG.md` (`tools/cek_kit.py --kit` memaksa).
+   Penanda di kepala berkas tidak memuat nomor versi (cukup "AgentForge"), supaya rilis tidak perlu menyapu berkas.
+2. **Sebelum rilis:** semua uji kit lulus (`.github/workflows/uji-kit.yml`), `python tools/cek_kit.py --kit` LULUS,
+   lalu review lintas berkas oleh Independent Reviewer baru: cari aturan yang saling bertentangan yang tidak
+   tertangkap `ATURAN_KUNCI`; aturan baru yang ternyata bisa dipaksa ditambahkan ke `ATURAN_KUNCI` di
+   `tools/cek_kit.py` atau ke uji pagar.
+3. **Rilis lewat PR:** pemelihara mengirim bundle git berisi cabang `rilis/<versi>` dan tag `v<versi>`. Agent
+   proyek yang ditunjuk User menarik cabang itu ke folder kit acuan, push cabang dan tag ke repo AgentForge setelah User
+   mengetik "push", lalu membuka tautan PR (`tools/buka_tautan.py`). User membuat PR dan merge dengan
+   "Create a merge commit" (bukan squash, supaya tag tetap di riwayat `main`). Push langsung ke `main` repo kit
+   tetap DILARANG (pagar menolaknya). Gerbang push repo kit (pengganti G1-G8 proyek): semua uji `uji-kit.yml`
+   lulus di cabang rilis, `tools/cek_kit.py --kit` LULUS, review independen LULUS, `tools/pindai_rahasia.py --diff
+   main` bersih, dan User mengetik "push". Bila bundle perbaikan memakai nama cabang/tag yang sama, ref lokal lama
+   ditimpa saat mengambil bundle (`git fetch <bundle> +rilis/<versi>:rilis/<versi>` dan
+   `+refs/tags/v<versi>:refs/tags/v<versi>`; atas ACC User karena menimpa cabang yang belum di-merge).
+4. **Laporan agent proyek ke pemelihara:** bentuk tetap di `docs/standards/laporan.md` bagian "Laporan pembaruan
+   kit" (temuan kit, keputusan yang diminta, hasil uji, diff perbaikan lokal).

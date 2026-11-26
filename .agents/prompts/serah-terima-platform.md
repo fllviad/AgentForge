@@ -1,6 +1,6 @@
 # Templat Serah Terima Pindah Platform (HANDOVER_PROTOCOL 2.1-2.4)
 
-Dipakai agent LAMA sebelum pindah (mis. kuota Claude Code habis -> Gemini/Antigravity atau Cursor),
+Dipakai agent LAMA sebelum pindah (mis. kuota Claude Code habis -> Gemini/Antigravity, atau sebaliknya),
 SETELAH `/tutup-sesi` (atau 12 langkah HANDOVER_PROTOCOL 2.3) selesai. Main Agent dan Independent
 Reviewer pindah BERSAMA. Agent lama menyiapkan dua blok: satu untuk Main Agent baru, satu untuk Reviewer
 baru di platform tujuan. Bila tidak ada yang perlu ditempel ke salah satunya, tulis eksplisit
