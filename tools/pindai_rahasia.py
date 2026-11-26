@@ -25,7 +25,11 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-import daftar_rahasia as DR  # noqa: E402
+try:
+    import daftar_rahasia as DR  # noqa: E402
+except ValueError as _e:  # tools/daftar_rahasia_proyek.py tidak sah: tolak (fail-closed) dengan pesan jelas
+    print(f"PINDAI RAHASIA GAGAL: {_e}", file=sys.stderr)
+    sys.exit(2)
 
 PENANDA_ABAIKAN = "pindai-rahasia: abaikan"
 PEMBATAS_KOMIT = "@@KOMIT "

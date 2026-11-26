@@ -2,7 +2,7 @@
 trigger: always_on
 description: 'INTI AGENTS.md bagian 14-19F kecuali 19E (dependensi, database, guardrail operasional, rahasia, insiden, konten eksternal). Selalu berlaku.'
 ---
-# INTI AGENTS.md (BAGIAN 14 SAMPAI 19F) - DEPENDENSI, DATABASE, GUARDRAIL OPERASIONAL, RAHASIA
+# INTI AGENTS.md (BAGIAN 14 SAMPAI 19D DAN 19F; 19E DI standar-rekayasa.md) - DEPENDENSI, DATABASE, GUARDRAIL OPERASIONAL, RAHASIA
 # Bagian dari INTI `AGENTS.md`, dipindah APA ADANYA sejak DevAgentCore 1.8 karena batas ukuran berkas aturan Antigravity
 # (24.000 byte per berkas; AGENTS.md yang lebih besar dipotong diam-diam). Statusnya SAMA dengan AGENTS.md: selalu
 # berlaku, selalu dibaca di awal sesi, menang atas modul lain. Nomor bagian tidak berubah ("AGENTS.md 19C" tetap benar).

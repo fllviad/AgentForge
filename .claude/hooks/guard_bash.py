@@ -35,8 +35,11 @@ ROOT = os.environ.get("CLAUDE_PROJECT_DIR") or str(Path(__file__).resolve().pare
 sys.path.insert(0, str(Path(ROOT) / "tools"))
 try:
     import daftar_rahasia as DR  # noqa: N812
-except Exception:
-    DR = None
+    GALAT_DR = ""
+except ModuleNotFoundError:
+    DR, GALAT_DR = None, "tools/daftar_rahasia.py tidak ditemukan"
+except Exception as _e:  # noqa: BLE001 - mis. tools/daftar_rahasia_proyek.py tidak sah (fail-closed)
+    DR, GALAT_DR = None, str(_e)
 
 DEFAULT_BRANCH_TETAP = {"main", "master"}
 SHELL = {"bash", "sh", "zsh", "dash", "ksh", "fish", "pwsh", "powershell", "powershell.exe", "pwsh.exe",
@@ -1373,8 +1376,8 @@ def main() -> int:
     if not cmd.strip():
         return 0
     if DR is None:
-        print("PAGAR GAGAL DIMUAT: tools/daftar_rahasia.py tidak ditemukan. Perintah ditahan sampai "
-              "pagar diperbaiki (lapor ke User).", file=sys.stderr)
+        print(f"PAGAR GAGAL DIMUAT: {GALAT_DR}. Perintah ditahan sampai pagar diperbaiki (lapor ke User).",
+              file=sys.stderr)
         return 2
     # Periksa dua bentuk: (1) sambungan baris digabung seperti shell, (2) apa adanya (baris baru = pemisah).
     # Keputusan digabung; tolak menang. Bentuk kedua menangkap backtick-baris-baru yang di bash bukan sambungan.

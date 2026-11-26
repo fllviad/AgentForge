@@ -2,7 +2,7 @@
 
 Daftar skill, plugin, MCP, dan alat WAJIB untuk proyek AgentForge: wajib inti (semua proyek) dan wajib bersyarat
 (wajib begitu syaratnya terpenuhi). Diputuskan User 24 Nov 2026 (ACC User; komposisi inti/bersyarat dari laporan
-Pochi dan Databeat). Katalog lengkap dan alasan tiap alat ada di `RESOURCES.md` (di folder kit
+dua proyek pertama). Katalog lengkap dan alasan tiap alat ada di `RESOURCES.md` (di folder kit
 acuan, tidak masuk repo proyek; tempat mencari alat di luar daftar wajib); berkas ini
 hanya memuat yang wajib, cara memasang, cara terpanggil, dan aturan bila bentrok.
 

@@ -584,9 +584,29 @@ def main() -> int:
         r5 = subprocess.run([sys.executable, "-I", "-c", kode2, tmp5], capture_output=True, text=True, timeout=60)
         cek.append(("daftar_rahasia: tanpa berkas proyek -> folder proyek bukan rahasia", r0.stdout.strip() == "False False"))
         cek.append(("daftar_rahasia_proyek.py menambah folder rahasia", r1.stdout.strip() == "True False"))
-        cek.append(("daftar_rahasia_proyek.py rusak -> impor gagal (pagar fail-closed)", r2.returncode != 0))
-        cek.append(("daftar_rahasia_proyek.py berisi kode (import) -> ditolak, tidak dijalankan", r3.returncode != 0))
-        cek.append(("daftar_rahasia_proyek.py mencoba mengosongkan daftar -> ditolak", r4.returncode != 0))
+        tidak_sah = lambda r: r.returncode != 0 and "daftar_rahasia_proyek.py tidak sah" in r.stderr
+        cek.append(("daftar_rahasia_proyek.py rusak -> impor gagal dengan pesan jelas (fail-closed)", tidak_sah(r2)))
+        cek.append(("daftar_rahasia_proyek.py berisi kode (import) -> ditolak, tidak dijalankan", tidak_sah(r3)))
+        cek.append(("daftar_rahasia_proyek.py mencoba mengosongkan daftar -> ditolak", tidak_sah(r4)))
+        (Path(tmp5) / "daftar_rahasia_proyek.py").write_text('POLA_FOLDER_RAHASIA = ["x"]\nPOLA_FOLDER_RAHASIA += ["y"]\n',
+                                                              encoding="utf-8")
+        r7 = subprocess.run([sys.executable, "-I", "-c", kode, tmp5], capture_output=True, text=True, timeout=60)
+        cek.append(("daftar_rahasia_proyek.py memakai += -> ditolak dengan contoh format", tidak_sah(r7) and "Format sah" in r7.stderr))
+        (Path(tmp5) / "daftar_rahasia_proyek.py").write_bytes(b'\xef\xbb\xbfPOLA_FOLDER_RAHASIA = ["Deploy/Secrets"]\n')
+        r8 = subprocess.run([sys.executable, "-I", "-c", kode, tmp5], capture_output=True, text=True, timeout=60)
+        cek.append(("daftar_rahasia_proyek.py ber-BOM + huruf besar -> diterima dan cocok", r8.stdout.strip() == "True False"))
+        # Ujung ke ujung: guard_bash dengan berkas proyek tidak sah -> semua perintah ditahan, pesan menyebut berkasnya.
+        (Path(tmp5) / "proj" / ".claude" / "hooks").mkdir(parents=True)
+        (Path(tmp5) / "proj" / "tools").mkdir()
+        _sh.copy(HERE / "guard_bash.py", Path(tmp5) / "proj" / ".claude" / "hooks" / "guard_bash.py")
+        _sh.copy(ROOT / "tools" / "daftar_rahasia.py", Path(tmp5) / "proj" / "tools" / "daftar_rahasia.py")
+        (Path(tmp5) / "proj" / "tools" / "daftar_rahasia_proyek.py").write_text("POLA_BERKAS_RAHASIA.extend(['x'])\n",
+                                                                               encoding="utf-8")
+        r9 = subprocess.run([sys.executable, str(Path(tmp5) / "proj" / ".claude" / "hooks" / "guard_bash.py")],
+                            input=json.dumps({"tool_name": "Bash", "tool_input": {"command": "ls"}}), capture_output=True,
+                            text=True, timeout=60, env=dict(os.environ, CLAUDE_PROJECT_DIR=str(Path(tmp5) / "proj")))
+        cek.append(("guard_bash: daftar_rahasia_proyek.py tidak sah -> ditahan, pesan menyebut berkas proyek",
+                    r9.returncode == 2 and "daftar_rahasia_proyek.py tidak sah" in r9.stderr))
         cek.append(("daftar_rahasia_proyek.py pola isi (nama, regex) dipakai; bawaan tetap", r5.stdout.strip() == "True True"))
     # Uji khusus proyek (AgentForge 1.2): .claude/hooks/test_pagar_proyek.py dijalankan bila ada dan wajib lulus.
     tpp = HERE / "test_pagar_proyek.py"

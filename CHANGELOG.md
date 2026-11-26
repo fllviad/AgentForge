@@ -4,6 +4,29 @@ Berkas ini adalah sumber resmi nomor versi kit. Proyek mencatat versi kit yang d
 
 ---
 
+## AgentForge 1.2.1 — 26 November 2026
+
+Status: **Menunggu penerimaan User.** Perbaikan kecil di atas 1.2 dari catatan review ulang agent Pochi (Opus);
+dirilis lewat cabang `rilis/1.2.1` + PR. Proyek menerapkan 1.2.1 langsung (tidak perlu menerapkan 1.2 dulu).
+
+- `tools/daftar_rahasia_proyek.py` yang tidak sah tetap menahan semua perintah (fail-closed), tetapi pesannya kini
+  jelas: "daftar_rahasia_proyek.py tidak sah (...)" beserta contoh format sah, di `guard_bash.py`, `guard_files.py`,
+  dan `pindai_rahasia.py` (sebelumnya menyesatkan: "daftar_rahasia.py tidak ditemukan"). Berkas ber-BOM (editor
+  Windows) diterima; pola berkas/jalur/folder proyek dinormalkan ke huruf kecil supaya benar-benar cocok.
+  `KIT_UPDATE.md` bagian 3 memuat contoh format sah.
+- `cek_kit.py` mode proyek: modul `proyek-*.md` yang always_on wajib diimpor di `proyek-identitas.md` (tanpa itu
+  Claude Code tidak memuatnya). `KIT_UPDATE.md` 8B butir 9: User memastikan lewat `/memory`.
+- `banding_kit.py` menampilkan regex pola isi tambahan proyek.
+- CI kit (`.github/workflows/uji-kit.yml`): pada event pull_request langkah "Ambil kode" gagal (`GITHUB_SHA` = komit
+  merge `refs/pull/<n>/merge` tidak ikut `git clone`; PR #1). Kini `GITHUB_REF` diambil eksplisit sebelum checkout
+  (tetap tanpa action pihak ketiga). Disimulasikan lokal untuk ref PR dan ref cabang.
+- `cek_kit.py`: baris import juga dikenali sebagai butir daftar (`- @proyek-x.md`); uji mode proyek untuk
+  `daftar_rahasia_proyek.py` sah dan tidak sah.
+- Uji: test_guards 601 (pesan galat diperiksa, `+=`, BOM + huruf besar, uji ujung ke ujung guard_bash dengan berkas
+  proyek tidak sah); cek_kit --uji 24.
+- Teks: judul berkas inti menyebut 19E/23B di `standar-rekayasa.md`, GLOSSARY tanpa "diadaptasi", contoh nama
+  session log tanpa Cursor, `ESSENTIAL_STACK.md` tanpa nama proyek, `AGENTS.md` menyebut `ponytail.md`.
+
 ## AgentForge 1.2 — 26 November 2026
 
 Status: **Menunggu penerimaan User.** Rilis pertama lewat cabang `rilis/1.2` + PR di repo
