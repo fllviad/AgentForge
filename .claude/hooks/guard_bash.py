@@ -969,55 +969,21 @@ def tanpa_kutip(cmd: str) -> str:
     return re.sub(r"'[^']*'|\"(?:\\.|[^\"\\])*\"", "''", cmd)
 
 
-def target_berkutip(cmd: str) -> list[str]:
-    """Target pengalihan/tee yang ditulis berkutip (`> ".env"`, `tee 'AGENTS.md'`), dicari HANYA dari `>`/`tee` yang
-    berada di LUAR kutip. Kejadian nyata di Pochi setelah 1.2.5: `>` di dalam pesan commit
-    (`Co-Authored-By: X <a@b.com>`) sempat dipasangkan dengan kutip berikutnya dan menolak commit biasa."""
-    hasil, i, n, kutip = [], 0, len(cmd), ""
-    while i < n:
-        c = cmd[i]
-        if kutip:
-            if c == "\\" and kutip == '"' and i + 1 < n:
-                i += 2
-                continue
-            if c == kutip:
-                kutip = ""
-            i += 1
-            continue
-        if c in "'\"":
-            kutip = c
-            i += 1
-            continue
-        j = -1
-        if c == ">":
-            j = i + 1
-            while j < n and cmd[j] in ">|":
-                j += 1
-        elif cmd.startswith("tee", i) and (i == 0 or not (cmd[i - 1].isalnum() or cmd[i - 1] in "_-./")) \
-                and i + 3 < n and cmd[i + 3].isspace():
-            j = i + 3
-            while True:
-                while j < n and cmd[j].isspace():
-                    j += 1
-                if j < n and cmd[j] == "-":
-                    while j < n and not cmd[j].isspace():
-                        j += 1
-                    continue
-                break
-        if j >= 0:
-            while j < n and cmd[j].isspace():
-                j += 1
-            if j < n and cmd[j] in "'\"":
-                q, k = cmd[j], j + 1
-                while k < n and cmd[k] != q:
-                    k += 2 if (q == '"' and cmd[k] == "\\") else 1
-                hasil.append(cmd[j + 1:k])
-                i = k + 1
-                continue
-            i = max(j, i + 1)
-            continue
-        i += 1
-    return hasil
+_GANTI_KHUSUS = {" ": "\x00", "&": "\x01", ";": "\x02", "|": "\x03", "<": "\x04", ">": "\x05"}
+# Lookahead: kecocokan TUMPANG-TINDIH, supaya `>` di dalam kutip tidak menelan pengalihan sungguhan sesudahnya
+# (`echo "<a@b>" > ".env"` lolos di 1.2.5).
+_POLA_BERKUTIP = re.compile(r"(?=(?:>>?\|?|>&|\btee\b(?:\s+-\S+)*)\s*(?:'([^']+)'|\"([^\"]+)\"))")
+_POLA_PESAN_COMMIT = re.compile(r"\bgit\s+(?:-\S+\s+)*commit\b[^\n;&|]*?(?:\s-m\s*|\s--message[=\s]\s*)\"((?:\\.|[^\"\\])*)\"")
+
+
+def dalam_trailer_commit(cmd: str, posisi: int) -> bool:
+    """Satu-satunya pengecualian pada deteksi target berkutip 1.2.5 (kejadian nyata Pochi, 27 Nov 2026): `>` penutup
+    alamat surel di trailer pesan commit (`Co-Authored-By: X <a@b.com>"`). Diabaikan HANYA bila ketiganya benar:
+    tepat sebelum `>` ada `<nama@domain`, perintahnya `git commit`, dan `>` berada di dalam argumen -m/--message
+    berkutip ganda. Deteksi lain tidak diubah, jadi tidak ada perintah lain yang menjadi lebih longgar."""
+    if not re.search(r"<[^<>\s\"']+@[^<>\s\"']+$", cmd[:posisi]):
+        return False
+    return any(m.start(1) <= posisi < m.end(1) for m in _POLA_PESAN_COMMIT.finditer(cmd))
 
 
 def periksa_target_tulis(target: str):
@@ -1032,14 +998,19 @@ def periksa_target_tulis(target: str):
 
 
 def cek_pengalihan(cmd: str):
-    for t in target_berkutip(cmd):  # utuh, termasuk spasi dan & ; | (mis. "R&D/.git/config")
+    # Deteksi target berkutip = deteksi 1.2.5 (regex), dikurangi SATU pengecualian sempit `dalam_trailer_commit`.
+    # Isi target diperiksa utuh (spasi dan & ; | < > ikut), dan `>& "berkas"` ikut diperiksa (1.2.6).
+    berkutip = [(m.group(1) or m.group(2)) for m in _POLA_BERKUTIP.finditer(cmd)
+                if not dalam_trailer_commit(cmd, m.start())]
+    for t in berkutip:
         periksa_target_tulis(t)
-    cmd = tanpa_kutip(cmd)
+    cmd = tanpa_kutip(cmd) + " " + " ".join("> " + "".join(_GANTI_KHUSUS.get(c, c) for c in t) for t in berkutip)
     for m in re.finditer(r"(?<![<0-9&])<(?![<(])\s*([^\s;|&<>]+)", cmd):  # masukan: cat < .env
         if DR and DR.adalah_berkas_rahasia(m.group(1).strip("'\"")):
             tolak("Membaca berkas rahasia lewat pengalihan masukan dilarang (AGENTS.md 19C).")
-    for m in re.finditer(r"(?:>>?\|?|\btee\b(?:\s+-\S+)*)\s*([^\s;|&<>]+)", cmd):
-        periksa_target_tulis(m.group(1).strip("'\""))
+    kembali = {v: k for k, v in _GANTI_KHUSUS.items()}
+    for m in re.finditer(r"(?:>>?\|?|>&|\btee\b(?:\s+-\S+)*)\s*([^\s;|&<>]+)", cmd):
+        periksa_target_tulis("".join(kembali.get(c, c) for c in m.group(1).strip("'\"")))
 
 
 def cek_dependensi(tok: list[str]):

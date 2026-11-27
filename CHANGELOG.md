@@ -6,16 +6,26 @@ Berkas ini adalah sumber resmi nomor versi kit. Proyek mencatat versi kit yang d
 
 ## AgentForge 1.2.6 — 27 November 2026
 
-Status: **Menunggu penerimaan User.** Patch karena KEJADIAN NYATA saat 1.2.5 diterapkan di Pochi.
+Status: **Menunggu penerimaan User.** Patch karena KEJADIAN NYATA saat 1.2.5 diterapkan di Pochi. Draf pertama
+(6d116df) gagal review karena mengganti deteksi dan meloloskan perintah yang ditolak 1.2.5; versi ini memakai deteksi
+1.2.5 utuh dan hanya MENGURANGI satu kasus.
 
-- **Positif palsu yang menolak commit biasa diperbaiki.** `git commit -m "... Co-Authored-By: X <a@b.com>" -- <berkas>;
-  echo "selesai"` ditolak sebagai "menulis ke berkas pagar": pemeriksaan target berkutip dari 1.2.5 memasangkan `>`
-  di dalam pesan commit dengan kutip berikutnya. Kini target berkutip dicari HANYA dari `>`/`tee` yang berada di luar
-  kutip (pelacak kutip, bukan regex). Ikut beres: `git commit -m "ganti x -> 'AGENTS.md'"` tidak lagi salah ditolak.
-- **Target berkutip berisi `&`, `;`, `|` diperiksa utuh:** `> "R&D/.git/config"`, `> "a;b/.env"` kini ditolak.
+- **Commit dengan trailer surel tidak lagi salah ditolak.** `git commit -m "... Co-Authored-By: X <a@b.com>" -- <berkas>;
+  echo "selesai"` sempat ditolak sebagai "menulis ke berkas pagar" (`>` penutup alamat surel dipasangkan dengan kutip
+  berikutnya). Satu-satunya pengecualian: `>` diabaikan HANYA bila tepat sebelumnya ada `<nama@domain`, perintahnya
+  `git commit`, dan `>` berada di dalam argumen `-m/--message` berkutip ganda.
+- **Lebih ketat, tidak ada yang lebih longgar:** pencarian target berkutip kini tumpang-tindih (`echo "<a@b>" > ".env"`
+  sebelumnya lolos karena `>` di dalam kutip menelan pengalihan sesudahnya); isi target diperiksa utuh termasuk
+  `& ; | < >` (`> "R&D/.git/config"`); `>& "berkas"` ikut diperiksa.
+- **Bukti perbandingan per kasus** (semua kasus test_guards dijalankan pada tiga versi): dibanding 1.2.5 hanya dua kasus
+  trailer commit yang berubah menjadi lolos; dibanding draf 6d116df tidak ada; tujuh bentuk yang lolos di 1.2.5 kini
+  ditolak. Enam regresi dari review draf (komentar berapostrof, backslash, PowerShell `\`/backtick, `/usr/bin/tee`)
+  menjadi kasus uji dan tetap DITOLAK.
+- Diterima sebagai positif palsu langka (tidak diubah): `git commit -m "ganti x -> 'AGENTS.md'"` tetap ditolak; tulis
+  ulang pesannya atau pakai `git commit -F <berkas>`.
 - Teks: docstring `periksa_refspec_ambil` tidak lagi menyebut `. origin/main:main`; rujukan pesan menjadi 36B; jumlah
   kasus di entri 1.2.5 dikoreksi (12).
-- Uji: test_guards 779 (6 kasus baru merah di 1.2.5, termasuk bentuk persis kejadian Pochi).
+- Uji: test_guards 790.
 
 ## AgentForge 1.2.5 — 27 November 2026
 
