@@ -517,7 +517,12 @@ def refspec_ke_default(a: str, defaults) -> bool:
 
 
 def remote_bernama(nama: str, cwd: str) -> bool:
-    """True bila `nama` adalah remote yang terdaftar di repo (bukan jalur/URL/folder lokal)."""
+    """True bila `nama` adalah remote yang terdaftar di repo `cwd` (bukan jalur/URL/folder lokal). Untuk `git -C <folder>`
+    yang diperiksa repo folder itu, bukan repo proyek (kejadian nyata Databeat 1.2.6: remote proyek tidak bernama
+    `origin`, sehingga `git -C <folder kit> pull --ff-only origin main` salah ditolak). Folder yang tidak bisa dibaca
+    git (mis. berisi `$VAR`) = tidak terdaftar = tolak."""
+    if any(c in cwd for c in "$`%"):
+        return False
     if not nama or nama.startswith("-"):
         return False
     return nama in (git_out(["remote"], cwd) or "").split()
@@ -560,6 +565,7 @@ OPSI_GIT_BENDERA = ("-p", "--paginate", "-P", "--no-pager", "--bare", "--no-repl
 
 def cek_git(tok: list[str], cwd: str, dari_xargs: bool):
     lokasi_lain = False
+    cwd_git = cwd  # folder repo yang dituju git setelah semua `-C` (diterapkan berurutan seperti git)
     i = 1
     while i < len(tok) and tok[i].startswith("-"):
         t = tok[i]
@@ -572,6 +578,8 @@ def cek_git(tok: list[str], cwd: str, dari_xargs: bool):
             i += 2 if t in ("-c", "--config-env") else 1
         elif t in ("-C", "--git-dir", "--work-tree", "--namespace") or t.startswith(("--git-dir=", "--work-tree=")):
             lokasi_lain = True
+            if t == "-C" and i + 1 < len(tok):
+                cwd_git = os.path.join(cwd_git, tok[i + 1])
             i += 1 if "=" in t else 2
         elif t in OPSI_GIT_BERNILAI or t.startswith(tuple(o + "=" for o in OPSI_GIT_BERNILAI if o.startswith("--"))):
             i += 1 if "=" in t else 2
@@ -689,9 +697,9 @@ def cek_git(tok: list[str], cwd: str, dari_xargs: bool):
         cur = cabang_efektif(cwd, lokasi_lain)
         pos_args = posisional(args)
         if sub == "pull":
-            periksa_refspec_ambil("pull", pos_args, cwd, defaults)
+            periksa_refspec_ambil("pull", pos_args, cwd_git, defaults)
         ff_resmi = sub == "pull" and "--ff-only" in args and (len(pos_args) < 2 or pos_args[1] in defaults) \
-            and (not pos_args or remote_bernama(pos_args[0], cwd))
+            and (not pos_args or remote_bernama(pos_args[0], cwd_git))
         if (cur in defaults or cur == "?") and not ff_resmi:
             tolak(f"`git {sub}` pada default branch (atau cabang tidak pasti) mengubah default branch lokal; perubahan "
                   "ke default branch hanya lewat PR yang di-merge User (AGENTS.md 36). Sinkron pasca-merge memakai "
@@ -800,7 +808,7 @@ def cek_git(tok: list[str], cwd: str, dari_xargs: bool):
     elif sub == "fetch":
         if any(opsi(a, "--stdin", "--refmap") for a in args):
             tolak("`git fetch --stdin/--refmap` membaca refspec dari luar perintah; tulis refspec langsung (AGENTS.md 36).")
-        periksa_refspec_ambil("fetch", posisional(args), cwd, defaults)
+        periksa_refspec_ambil("fetch", posisional(args), cwd_git, defaults)
 
     elif sub in ("subtree", "send-pack", "push-to-checkout"):
         if any(a.split(":")[-1].replace("refs/heads/", "") in defaults for a in args if not a.startswith("-")):

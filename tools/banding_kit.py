@@ -335,6 +335,37 @@ def temuan_isi_proyek(proyek: Path, kit: Path, b: dict[str, tuple[str, str]]) ->
     return list(isi_proyek_per_berkas(proyek, kit, b).values())
 
 
+def isi_kit_pada_versi_proyek(proyek: Path, kit: Path, jalur: str) -> bytes | None:
+    """Isi berkas kit pada tag versi proyek (`v<versi>` di folder kit), atau None bila tidak bisa dipastikan."""
+    v = versi(proyek)
+    if not re.fullmatch(r"\d+(\.\d+){1,2}", v) or not (kit / ".git").exists():
+        return None
+    asal = next((k for k, tujuan in PETA_ROOT.items() if tujuan == jalur), jalur)
+    for rujukan in (f"v{v}", v):
+        try:
+            r = subprocess.run(["git", "-C", str(kit), "show", f"{rujukan}:{asal}"], capture_output=True, timeout=20)
+        except Exception:  # noqa: BLE001
+            return None
+        if r.returncode == 0:
+            return r.stdout
+    return None
+
+
+def keterangan_versi(proyek: Path, kit: Path, jalur: str, kelas: str, sumber: Path) -> str:
+    """Keterangan untuk BEDA-ISI (temuan Databeat 1.2.5/1.2.6): TIMPA yang identik dengan kit versi proyek = murni
+    tertinggal versi; BANDING yang di kit tidak berubah sejak versi proyek = beda hanya tambahan proyek."""
+    lama = isi_kit_pada_versi_proyek(proyek, kit, jalur)
+    if lama is None:
+        return ""
+    sama = lambda a, b: normal(a.decode("utf-8", "replace")) == normal(b.decode("utf-8", "replace"))
+    v = versi(proyek)
+    if kelas == "TIMPA" and sama(lama, (proyek / jalur).read_bytes()):
+        return f" [TERTINGGAL VERSI: identik dengan kit v{v}, tanpa perubahan lokal; aman ditimpa]"
+    if kelas == "BANDING" and sama(lama, sumber.read_bytes()):
+        return f" [KIT TIDAK BERUBAH sejak v{v}: beda = tambahan proyek saja; pertahankan versi proyek]"
+    return ""
+
+
 def banding(kit: Path, proyek: Path) -> tuple[list[tuple[str, str, str, str]], list[str]]:
     baris = []
     peta = peta_kit(kit)
@@ -354,7 +385,10 @@ def banding(kit: Path, proyek: Path) -> tuple[list[tuple[str, str, str, str]], l
         if lama:  # dua nama berdampingan
             dipadankan.update(lama)
             baris.append((jalur, kelas, "GANTI-NAMA", f"nama lama juga ada: {', '.join(lama)}; {SARAN_GANTI_NAMA}"))
-        baris.append((jalur, kelas, status, SARAN.get((kelas, status), "-")))
+        saran = SARAN.get((kelas, status), "-")
+        if status == "BEDA-ISI" and kelas in ("TIMPA", "BANDING"):
+            saran += keterangan_versi(proyek, kit, jalur, kelas, sumber)
+        baris.append((jalur, kelas, status, saran))
     # Berkas proyek di folder kelolaan kit yang tidak ada di kit (mis. modul tambahan, subagen bernama lain).
     for folder in (".claude/hooks", ".claude/agents", ".claude/skills", ".agents/rules", ".agents/hooks",
                    ".agents/agents", ".agents/skills", "tools"):
@@ -372,6 +406,32 @@ def _versi_tidak_valid_aman(kit: Path) -> bool:
     with tempfile.TemporaryDirectory() as t:
         (Path(t) / ".agentforge-version").write_text("--output=x\n", encoding="utf-8")
         return _dasar_kit(Path(t), kit, "AGENTS.md", kit / "AGENTS.md")[1] == "kit sekarang"
+
+
+def _uji_keterangan_versi() -> bool:
+    """Kit git sementara dengan tag v1.0: TIMPA proyek = isi kit v1.0 -> TERTINGGAL VERSI; BANDING kit tak berubah ->
+    KIT TIDAK BERUBAH; TIMPA proyek yang diubah lokal -> tanpa keterangan."""
+    with tempfile.TemporaryDirectory() as t:
+        k, p = Path(t) / "kit", Path(t) / "proyek"
+        for d in (k / "tools", p / "tools"):
+            d.mkdir(parents=True)
+        (k / "tools" / "a.py").write_text("v1\n", encoding="utf-8")
+        (k / "tools" / "b.py").write_text("v1\n", encoding="utf-8")
+        (k / ".gitattributes").write_text("* text=auto\n", encoding="utf-8")
+        g = lambda *x: subprocess.run(["git", "-C", str(k), "-c", "user.email=u@x", "-c", "user.name=u", *x],
+                                      capture_output=True)
+        g("init", "-q"); g("add", "-A"); g("commit", "-q", "-m", "1"); g("tag", "v1.0")
+        (k / "tools" / "a.py").write_text("v2\n", encoding="utf-8")
+        (k / "tools" / "b.py").write_text("v2\n", encoding="utf-8")
+        g("commit", "-qam", "2")
+        (p / ".agentforge-version").write_text("1.0\n", encoding="utf-8")
+        (p / "tools" / "a.py").write_text("v1\n", encoding="utf-8")
+        (p / "tools" / "b.py").write_text("v1 lokal\n", encoding="utf-8")
+        (p / ".gitattributes").write_text("* text=auto\nvendor/** -text\n", encoding="utf-8")
+        ka = keterangan_versi(p, k, "tools/a.py", "TIMPA", k / "tools" / "a.py")
+        kb = keterangan_versi(p, k, "tools/b.py", "TIMPA", k / "tools" / "b.py")
+        kg = keterangan_versi(p, k, ".gitattributes", "BANDING", k / ".gitattributes")
+        return "TERTINGGAL VERSI" in ka and kb == "" and "KIT TIDAK BERUBAH" in kg
 
 
 def ps_literal(x) -> str:
@@ -512,6 +572,7 @@ def uji() -> int:
              and not any(ln.startswith("Copy-Item") and "delegasi-dan-subagen.md" in ln for ln in skrip_powershell(kit, pr, baris).splitlines())),
             ("versi proyek tidak valid (mis. opsi git) tidak diteruskan ke git show",
              _versi_tidak_valid_aman(kit)),
+            ("keterangan versi: TIMPA tertinggal versi dan BANDING kit tetap dikenali", _uji_keterangan_versi()),
             ("alat sama -> SAMA", b.get("tools/cek_gerbang_push.py") == ("TIMPA", "SAMA")),
             ("skill kit belum ada -> TIMPA/BARU", b.get(".agents/skills/a/SKILL.md") == ("TIMPA", "BARU")),
             ("ESSENTIAL_STACK dipetakan ke docs/standards", b.get("docs/standards/ESSENTIAL_STACK.md") == ("TIMPA", "BARU")),
