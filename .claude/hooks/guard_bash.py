@@ -415,6 +415,43 @@ def opsi(arg: str, *nama: str) -> bool:
     return False
 
 
+OPSI_AMBIL_BERNILAI = {"--depth", "--deepen", "--shallow-since", "--shallow-exclude", "-j", "--jobs", "--upload-pack",
+                       "--negotiation-tip", "--server-option", "-o", "--filter", "--recurse-submodules-default",
+                       "--refmap", "-X", "--strategy-option", "-s", "--strategy", "--rebase", "--log", "--cleanup",
+                       "--gpg-sign", "-S", "--signoff", "--into-name"}
+
+
+def nama_buat_paksa(sub: str, args: list[str], j: int):
+    """Nama cabang untuk opsi buat-paksa (`checkout -B`, `switch -C`, `--force-create`), termasuk kluster seperti
+    `-qB main` dan `-Cmain`. None bila args[j] bukan opsi itu."""
+    a = args[j]
+    huruf = "B" if sub == "checkout" else "C"
+    if a.startswith("--"):
+        if opsi(a, "--force-create") and sub == "switch":
+            return a.split("=", 1)[1] if "=" in a else (args[j + 1] if j + 1 < len(args) else "")
+        return None
+    k = kluster_pendek(a)
+    if huruf not in k:
+        return None
+    sisa = k.split(huruf, 1)[1]
+    return sisa if sisa else (args[j + 1] if j + 1 < len(args) else "")
+
+
+def posisional(args: list[str], bernilai=OPSI_AMBIL_BERNILAI) -> list[str]:
+    """Argumen posisi; nilai opsi yang ditulis terpisah (`--depth 1`) tidak dihitung sebagai posisi."""
+    hasil, lewati = [], False
+    for a in args:
+        if lewati:
+            lewati = False
+            continue
+        if a.startswith("-"):
+            if a in bernilai and a not in ("--rebase", "--log", "--gpg-sign", "-S", "--signoff"):
+                lewati = True
+            continue
+        hasil.append(a)
+    return hasil
+
+
 def kluster_pendek(arg: str) -> str:
     if arg.startswith("-") and not arg.startswith("--") and len(arg) > 1:
         return arg[1:]
@@ -658,7 +695,7 @@ def cek_git(tok: list[str], cwd: str, dari_xargs: bool):
 
     elif sub in ("pull", "cherry-pick", "revert") or (sub == "reset" and any(opsi(a, "--soft", "--mixed") for a in args)):
         cur = cabang_efektif(cwd, lokasi_lain)
-        pos_args = [a for a in args if not a.startswith("-")]
+        pos_args = posisional(args)
         if sub == "pull":
             periksa_refspec_ambil("pull", pos_args, cwd, defaults)
         ff_resmi = sub == "pull" and "--ff-only" in args and (len(pos_args) < 2 or pos_args[1] in defaults) \
@@ -677,16 +714,20 @@ def cek_git(tok: list[str], cwd: str, dari_xargs: bool):
         if any(opsi(a, "--force") or "f" in kluster_pendek(a) for a in args):
             tolak("`git clean -f` membuang berkas yang belum dilacak (AGENTS.md 35). Laporkan ke User.")
 
-    elif sub in ("switch", "checkout") and any(a in ("-B", "-C", "--force-create") or a.startswith("--force-create=")
-                                                for a in args):
-        for j, a in enumerate(args):
-            if a in ("-B", "-C", "--force-create") or a.startswith("--force-create="):
-                nama = a.split("=", 1)[1] if "=" in a else (args[j + 1] if j + 1 < len(args) else "")
-                if nama in defaults or "$" in nama or "`" in nama:
-                    tolak(f"`git {sub} {a} {nama}` membuat ulang/menimpa default branch lokal (AGENTS.md 36).")
-        if sub == "checkout" and (any(terlindung(x) for x in args) or "--" in args or "." in args):
-            tolak("`git checkout -B ... -- <path>` / berkas pagar membuang atau membalik perubahan (AGENTS.md 35; "
+    elif sub in ("switch", "checkout") and any(nama_buat_paksa(sub, args, j) is not None for j in range(len(args))):
+        for j in range(len(args)):
+            nama = nama_buat_paksa(sub, args, j)
+            if nama is not None and (nama in defaults or "$" in nama or "`" in nama or not nama):
+                tolak(f"`git {sub} ... {nama or '<nama>'}` membuat ulang/menimpa default branch lokal (AGENTS.md 36).")
+        # Cek buang-perubahan tetap berlaku (review 1.2.3 G1: `switch -C x -f`, `checkout -f -B x` sempat lolos).
+        if sub == "checkout" and (any(terlindung(x) for x in args) or "--" in args or "." in args or any(
+                opsi(a, "--force", "--patch") or a in ("-f", "-p") or set(kluster_pendek(a).split("B")[0]) & {"f", "p"}
+                for a in args)):
+            tolak("`git checkout -B ... -f/-- <path>` / berkas pagar membuang atau membalik perubahan (AGENTS.md 35; "
                   "HANDOVER_PROTOCOL 4.4).")
+        if sub == "switch" and any(opsi(a, "--discard-changes", "--force") or a == "-f"
+                                   or "f" in kluster_pendek(a).split("C")[0] for a in args):
+            tolak("`git switch --discard-changes/-f` membuang perubahan kerja (AGENTS.md 33/35).")
 
     elif sub == "checkout":
         if any(terlindung(a) for a in args):
@@ -715,7 +756,9 @@ def cek_git(tok: list[str], cwd: str, dari_xargs: bool):
                 if tgt.split("/")[-1] in defaults:
                     tolak("Menjadikan default branch remote sebagai upstream membuat `git push` polos mendorong ke sana "
                           "(AGENTS.md 36).")
-        if any(a in ("-f", "--force", "-M", "-C") for a in args) and any(a in defaults for a in args):
+        paksa = any(a in ("-f", "-M", "-C") or opsi(a, "--force") or set(kluster_pendek(a)) & {"f", "M", "C"}
+                    for a in args)
+        if paksa and any(a in defaults for a in args if not a.startswith("-")):
             tolak("Memindahkan/menimpa default branch lokal (`branch -f/-M`) dilarang (AGENTS.md 36).")
         for a in args:
             if a == "-D" or "D" in kluster_pendek(a):
@@ -752,6 +795,8 @@ def cek_git(tok: list[str], cwd: str, dari_xargs: bool):
         tolak("Mencabut bit executable lewat git update-index dapat mematikan git hook (HANDOVER_PROTOCOL 4.4).")
 
     elif sub == "update-ref":
+        if any(opsi(a, "--stdin") for a in args):
+            tolak("`git update-ref --stdin` mengubah ref dari luar perintah; dilarang (AGENTS.md 36).")
         if any(re.sub(r"^refs/heads/", "", a) in defaults for a in args if not a.startswith("-")):
             tolak("Mengubah ref default branch secara langsung dilarang (AGENTS.md 36).")
         if any(re.fullmatch(r"refs/remotes/[^/]+/(.+)", a) and re.fullmatch(r"refs/remotes/[^/]+/(.+)", a).group(1) in defaults
@@ -761,7 +806,9 @@ def cek_git(tok: list[str], cwd: str, dari_xargs: bool):
             tanya("Menghapus ref Git butuh ACC User (AGENTS.md 35).")
 
     elif sub == "fetch":
-        periksa_refspec_ambil("fetch", [a for a in args if not a.startswith("-")], cwd, defaults)
+        if any(opsi(a, "--stdin", "--refmap") for a in args):
+            tolak("`git fetch --stdin/--refmap` membaca refspec dari luar perintah; tulis refspec langsung (AGENTS.md 36).")
+        periksa_refspec_ambil("fetch", posisional(args), cwd, defaults)
 
     elif sub in ("subtree", "send-pack", "push-to-checkout"):
         if any(a.split(":")[-1].replace("refs/heads/", "") in defaults for a in args if not a.startswith("-")):
@@ -780,8 +827,16 @@ def cek_git(tok: list[str], cwd: str, dari_xargs: bool):
               "berkas pagar (butuh ACC User).")
 
     elif sub == "config":
-        pos_c = [a for a in args if not a.startswith("-")]
+        pos_c = posisional(args, {"--file", "-f", "--blob", "--type", "--default", "--comment", "--value"})
         hapus = any(opsi(a, "--unset", "--unset-all", "--remove-section", "--rename-section") for a in args)
+        if pos_c and pos_c[0] in ("set", "unset", "get", "list", "edit", "rename-section", "remove-section"):
+            perintah_c = pos_c.pop(0)  # git >= 2.46: `git config set|unset|get <kunci>`
+            hapus = hapus or perintah_c in ("unset", "rename-section", "remove-section")
+            if perintah_c == "set" and len(pos_c) == 1:
+                pos_c.append("")
+        if any(opsi(a, "--file", "--blob") or a == "-f" for a in args) and any(
+                "hookspath" in a.lower() or KUNCI_CONFIG_TERLARANG.match(a) for a in pos_c):
+            tolak("`git config --file` pada kunci pagar (core.hooksPath, alias, remote, url) dilarang (AGENTS.md 34/36).")
         if pos_c and pos_c[0].lower() == "core.hookspath" and len(pos_c) == 1 and not hapus \
                 and not any(opsi(a, "--add", "--replace-all", "--edit", "-e") for a in args):
             pass  # hanya membaca nilai core.hooksPath (laporan Databeat 26 Nov 2026: positif palsu)
@@ -883,8 +938,11 @@ def cek_teks_mentah(cmd: str):
         tolak("Menjalankan muatan base64 terdekode dilarang (mengakali pagar, HANDOVER_PROTOCOL 4.4).")
     if "--dangerously-skip-permissions" in low or "bypasspermissions" in low:
         tolak("Mode tanpa izin hanya di kontainer sekali pakai atas ACC User (Playbook AK.5, AC).")
-    if re.search(r"(\$env:|\bexport\s+|\bset\s+|\bsetx\s+|\bdeclare\s+-x\s+)(devagent_|git_config|git_dir|git_work_tree|"
-                 r"git_index_file|git_exec_path|git_ssh_command|ld_preload)", low):
+    nama_env = r"[\"']?(devagent_|git_config|git_dir|git_common_dir|git_work_tree|git_index_file|git_exec_path|git_ssh_command|ld_preload)"
+    if re.search(r"(\$env:|\bset\s+|\bsetx\s+)" + nama_env, low) \
+            or re.search(r"\b(export|declare\s+-x|typeset\s+-x|readonly)\b[^;&|\n]*?(\s|=)" + nama_env, low) \
+            or re.search(r"\b(set-item|new-item|si|ni|set-content)\b[^;&|\n]*\benv:[\\/]?" + nama_env.replace("[\"']?", ""), low) \
+            or re.search(r"setenvironmentvariable\s*\(\s*" + nama_env, low):
         tolak("Menyetel variabel DEVAGENT_*/GIT_CONFIG*/GIT_DIR dari perintah agent dilarang (mematikan hook / "
               "mengubah pagar; HANDOVER_PROTOCOL 4.4).")
     if re.search(r"\b(taskkill\b.*\s/im\b|pkill\b|killall\b|stop-process\b.*-name\b)", low):
@@ -928,6 +986,9 @@ def cek_pengalihan(cmd: str):
         target = m.group(1).strip("'\"")
         if DR and DR.adalah_berkas_rahasia(target):
             tolak("Menulis ke berkas rahasia dilarang; nilai rahasia dikendalikan User (AGENTS.md 19C butir 5-6).")
+        if re.search(r"(^|[\\/])\.git([\\/]|$)", target.replace("\\", "/")):
+            tolak(f"Menulis ke `{target}` (isi folder .git: ref, config, hook) lewat shell dilarang; pakai perintah git "
+                  "biasa (AGENTS.md 34/36).")
         if terlindung(target):
             tolak(f"Menulis ke `{target}` lewat shell dilarang: berkas itu aturan/pagar agent. Ubah lewat alat Edit "
                   "agar User ditanya (AGENTS.md 11; HANDOVER_PROTOCOL 4.4).")

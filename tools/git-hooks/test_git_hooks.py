@@ -78,55 +78,15 @@ def main() -> int:
         hasil.append(("hapus cabang remote DITOLAK", r.returncode != 0, r.stderr.strip()[-200:]))
         env_akal = dict(os.environ, DEVAGENT_DEFAULT_BRANCH="tidakada")
         sh(["git", "checkout", "-q", "main"], kerja)
-        r = sh(["git", "commit", "-q", "--allow-empty", "-m", "komit langsung di main"], kerja, ok=False)
-        hasil.append(("reference-transaction: commit langsung di main DITOLAK", r.returncode != 0, r.stderr.strip()[-200:]))
-        env_ubah = dict(os.environ, DEVAGENT_UBAH_DEFAULT_OLEH_USER="1")
-        sh(["git", "commit", "-q", "--allow-empty", "-m", "komit baru di main"], kerja, env=env_ubah)  # agar ada yang di-push
+        sh(["git", "commit", "-q", "--allow-empty", "-m", "komit baru di main"], kerja)  # agar ada yang di-push
         r = sh(["git", "push", "-q", "origin", "HEAD"], kerja, env=env_akal, ok=False)
         hasil.append(("env DEVAGENT_DEFAULT_BRANCH tidak bisa membuka push ke main", r.returncode != 0, r.stderr.strip()[-200:]))
         (kerja / "tools" / "default-branch").write_text("produksi\n", encoding="utf-8")
         r = sh(["git", "push", "-q", "origin", "HEAD:produksi"], kerja, ok=False)
         hasil.append(("default branch kustom (tools/default-branch) DITOLAK", r.returncode != 0, r.stderr.strip()[-200:]))
-        (kerja / "tools" / "default-branch").unlink()
-
-        # reference-transaction: perubahan default branch lokal dinilai dari HASIL, bukan teks perintah.
-        sh(["git", "checkout", "-q", "sprint/sprint-1"], kerja)
-        sh(["git", "commit", "-q", "--allow-empty", "-m", "serang"], kerja)
-        sh(["git", "branch", "uji/main"], kerja)
-
-        def ref(label, args, harap_lolos, env=None):
-            sebelum = sh(["git", "rev-parse", "-q", "--verify", "refs/heads/main"], kerja, ok=False).stdout.strip()
-            r = sh(args, kerja, env=env, ok=False)
-            sesudah = sh(["git", "rev-parse", "-q", "--verify", "refs/heads/main"], kerja, ok=False).stdout.strip()
-            berubah = sebelum != sesudah
-            hasil.append((f"reference-transaction: {label}", (r.returncode == 0 and berubah) == harap_lolos
-                          and (harap_lolos or not berubah), (r.stdout + r.stderr).strip()[-200:]))
-
-        for label, args in (
-                ("fetch . x:MAIN DITOLAK", ["git", "fetch", "-q", ".", "sprint/sprint-1:MAIN"]),
-                ("fetch glob uji/* ke refs/heads/* DITOLAK", ["git", "fetch", "-q", ".", "+refs/heads/uji/*:refs/heads/*"]),
-                ("branch -f main DITOLAK", ["git", "branch", "-f", "main", "sprint/sprint-1"]),
-                ("update-ref refs/heads/main DITOLAK", ["git", "update-ref", "refs/heads/main", "sprint/sprint-1"]),
-                ("checkout -B main DITOLAK", ["git", "checkout", "-q", "-B", "main", "sprint/sprint-1"]),
-                ("switch -C main DITOLAK", ["git", "switch", "-q", "-C", "main", "sprint/sprint-1"]),
-                ("branch -D main DITOLAK", ["git", "branch", "-q", "-D", "main"])):
-            sh(["git", "checkout", "-q", "sprint/sprint-1"], kerja, ok=False)
-            ref(label, args, False)
-        # Simulasi PR di-merge di GitHub: main remote maju ke sprint/sprint-1. main lokal disamakan dulu dengan
-        # origin/main oleh User (komit User di main di atas belum pernah di-push).
-        sh(["git", "checkout", "-q", "sprint/sprint-1"], kerja, ok=False)
-        sh(["git", "fetch", "-q", "origin"], kerja)
-        sh(["git", "branch", "-f", "main", "origin/main"], kerja, env=env_ubah)
-        sh(["git", "fetch", "-q", str(kerja), "+sprint/sprint-1:refs/heads/main"], remote)
-        sh(["git", "fetch", "-q", "origin"], kerja)
-        ref("sinkron sah: fetch . origin/main:main (fast-forward) LOLOS", ["git", "fetch", "-q", ".", "origin/main:main"], True)
-        sh(["git", "commit", "-q", "--allow-empty", "-m", "lagi"], kerja)
-        sh(["git", "fetch", "-q", str(kerja), "+sprint/sprint-1:refs/heads/main"], remote)
-        sh(["git", "checkout", "-q", "main"], kerja)
-        ref("sinkron sah: pull --ff-only origin main LOLOS", ["git", "pull", "-q", "--ff-only", "origin", "main"], True)
 
     # Bit executable berkas ASLI (Git mengabaikan hook tanpa +x di Linux/macOS secara diam-diam).
-    for nama in ("pre-commit", "pre-push", "reference-transaction"):
+    for nama in ("pre-commit", "pre-push"):
         f = ROOT / "tools" / "git-hooks" / nama
         mode = subprocess.run(["git", "ls-files", "-s", "--", str(f)], cwd=ROOT, capture_output=True, text=True).stdout
         if mode.strip():

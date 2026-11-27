@@ -165,7 +165,4 @@ Aturan ini memfasilitasi integrasi rilis yang aman dan nyaman bagi User:
    - Sebut judul (maks 72 karakter) dan deskripsi PR juga di chat, supaya User bisa
      menempelnya bila tautan terlalu panjang.
    - Setelah User mengabarkan merge selesai: ikuti butir 8, lalu majukan default
-     branch lokal tanpa pindah cabang: `git fetch <remote>` lalu `git fetch . <remote>/<default>:<default>`.
-     Git hook `reference-transaction` hanya mengizinkan default branch lokal maju ke salinan remotenya
-     (fast-forward); `git fetch <remote> <default>:<default>` ditolak hook karena git menulis default branch lokal
-     sebelum salinan remotenya.
+     branch lokal dengan `git fetch <remote> <default>:<default>` (tanpa pindah cabang).

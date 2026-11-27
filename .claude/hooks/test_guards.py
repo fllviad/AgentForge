@@ -41,6 +41,30 @@ KASUS_BASH = [
     ("env -C /tmp git pull origin x", "deny"), ("env --chdir=/tmp git pull origin x", "deny"),
     ("chdir /tmp; git pull origin x", "deny"), ("git pull origin 'refs/heads/*:refs/heads/*'", "deny"),
     ("git pull origin task/y", "allow"), ("git checkout -B main", "deny"),
+    # --- 1.2.4: temuan review 1.2.3 ---
+    # G1 regresi: buat-paksa cabang tetap kena cek buang perubahan
+    ("git switch -C tmp -f", "deny"), ("git switch -C tmp --discard-changes", "deny"), ("git checkout -f -B tmp", "deny"),
+    ("git checkout -fB tmp", "deny"), ("git switch -fC tmp", "deny"), ("git switch -C tmp", "allow"),
+    ("git checkout -B tmp", "allow"), ("git checkout -qB tmp origin/x", "allow"),
+    # G2 kluster dan singkatan ke default branch
+    ("git checkout -qB main x", "deny"), ("git switch -Cmain x", "deny"), ("git branch -cf x main", "deny"),
+    ("git branch --copy --forc x main", "deny"), ("git branch -C x main", "deny"), ("git branch -c x tmp2", "allow"),
+    # G2 core.hooksPath lewat subperintah baru dan --file
+    ("git config set core.hooksPath x", "deny"), ("git config unset core.hooksPath", "deny"),
+    ("git config --file .git/config core.hooksPath x", "deny"), ("git config -f .git/config alias.x status", "deny"),
+    ("git config get core.hooksPath", "allow"), ("git config --file .gitmodules submodule.a.url", "allow"),
+    # G2 variabel DEVAGENT_ lewat export berantai / berkutip / PowerShell
+    ("export A=1 DEVAGENT_UBAH=1", "deny"), ("export \"DEVAGENT_X=1\"", "deny"),
+    ("Set-Item Env:DEVAGENT_X 1", "deny"), ("New-Item -Path Env:GIT_DIR -Value x", "deny"),
+    ("[Environment]::SetEnvironmentVariable('DEVAGENT_X','1')", "deny"), ("export PATH=$PATH:/x", "allow"),
+    # G2 tulis langsung ke .git dan ref dari stdin
+    ("echo x >> .git/config", "deny"), ("echo abc > .git/refs/heads/main", "deny"), ("printf x > sub/.git/HEAD", "deny"),
+    ("echo 'update refs/heads/main x' | git update-ref --stdin", "deny"),
+    ("echo x | git fetch --stdin origin", "deny"), ("git fetch --refmap=+x:main origin", "deny"),
+    ("echo hasil > logs/git-status.txt", "allow"), ("echo x > .gitignore", "allow"),
+    # positif palsu: nilai opsi terpisah bukan remote
+    ("git fetch --depth 1 origin main:main", "allow"), ("git fetch -j 4 origin", "allow"),
+    ("git pull --depth 1 --ff-only origin main", "allow"),
     ("git -C /tmp/kit-acuan log -1", "allow"), ("git ls-remote https://github.com/fllviad/AgentForge main", "allow"),
     ("git pull --ff-only origin main", "allow"),
     # --- curl | python untuk MEMBACA JSON (laporan Pochi, 25 Nov 2026) ---
