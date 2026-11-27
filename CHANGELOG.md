@@ -4,6 +4,50 @@ Berkas ini adalah sumber resmi nomor versi kit. Proyek mencatat versi kit yang d
 
 ---
 
+## AgentForge 1.2.4 — 27 November 2026
+
+Status: **Menunggu penerimaan User.** Rilis pengganti 1.2.3 (1.2.3 gagal review independen dan tidak pernah
+di-push). Berisi semua perbaikan pagar teks 1.2.3, TANPA git hook `reference-transaction`, ditambah perbaikan temuan
+review 1.2.3.
+
+**Tujuan pagar (keputusan User 27 Nov 2026):** mencegah KECELAKAAN agent (salah ketik, perintah keliru), bukan kebal
+terhadap pengelakan yang disengaja. Pagar dan hook berjalan di komputer yang sama dengan agent, jadi tidak bisa
+dijamin tanpa celah. Gerbang yang sesungguhnya untuk default branch: semua perubahan masuk lewat PR yang di-merge
+User sendiri.
+
+- **Hook `reference-transaction` (dari 1.2.3) dihapus.** Review membuktikan hook itu memblokir `git gc`/`git pack-refs`,
+  menambah sekitar 900 ms per commit di Windows, dan tetap bisa dielakkan. Sinkron pasca-merge (`git-dan-push.md`
+  butir 9) kembali ke `git fetch <remote> <default>:<default>`.
+- **Regresi 1.2.3 diperbaiki (G1):** `switch -C x -f`, `switch -C x --discard-changes`, `checkout -f -B x`, dan kluster
+  `-fB`/`-fC` kembali ditolak (pemeriksaan buat-paksa cabang sempat melewati cek buang-perubahan).
+- **Tambalan murah (G2):** kluster dan singkatan ke default branch (`checkout -qB main`, `switch -Cmain`,
+  `branch -cf x main`, `branch --copy --forc x main`); `core.hooksPath` lewat `git config set|unset` (git >= 2.46) dan
+  `git config --file`; variabel `DEVAGENT_*`/`GIT_DIR` lewat `export` berantai atau berkutip, `Set-Item`/`New-Item Env:`,
+  dan `[Environment]::SetEnvironmentVariable`; menulis ke isi folder `.git` lewat pengalihan shell (`> .git/...`);
+  `git update-ref --stdin`, `git fetch --stdin`, `git fetch --refmap`.
+- **Positif palsu diperbaiki:** nilai opsi yang ditulis terpisah (`git fetch --depth 1 origin main:main`, `-j 4`) tidak
+  lagi dibaca sebagai nama remote.
+- Dari 1.2.3 (tetap ikut): nama default branch tanpa peka huruf, refspec glob, `remote.*.fetch/url` dan `url.*`,
+  `git remote add/set-url` ditanyakan, `env -C`/`chdir` dilacak, sumber fetch/pull harus remote terdaftar, salinan
+  remote tidak boleh ditulis dari sumber lain, `checkout -B`/`switch -C` ke default, `--exec-path=`, positif palsu
+  `git fetch me@host:master`, `git -C <kit> pull --ff-only` dikunci tes, `cek_kit` pagar kode terpisah, uji
+  `ps_literal`.
+- Uji: test_guards 755 (25 kasus baru merah di 1.2.3), test_git_hooks 16, cek_kit --uji 32, banding_kit --uji 40.
+
+**Koreksi klaim lama:** entri 1.2.2 dan 1.2.3 serta pesan sesi kit pernah menyebut default branch di GitHub juga
+dijaga aturan GitHub. Untuk repo PRIVAT di paket GitHub Free itu salah: branch protection dan ruleset hanya tersedia
+di repo publik, atau repo privat dengan GitHub Pro/Team/Enterprise. Di repo privat Free, pelindungnya hanya pagar
+agent, git hook pre-push, dan User yang me-merge PR.
+
+**Batas yang diketahui (tidak ditambal, butuh pengelakan sengaja):** menulis ref/config lewat skrip (mis. Python yang
+membuka berkas `.git`), `--work-tree=<lain> commit`, alias shell, dan cara lain yang tidak memakai bentuk perintah
+yang dikenali pagar. Default branch lokal yang rusak dipulihkan dari GitHub atau `git reflog`.
+
+## AgentForge 1.2.3 — 27 November 2026 (TIDAK DIRILIS)
+
+Gagal review independen (hook `reference-transaction` memblokir `git gc`, memperlambat commit, regresi G1). Tidak
+pernah di-push; isinya tanpa hook masuk 1.2.4.
+
 ## AgentForge 1.2.2 — 26 November 2026
 
 Status: **Menunggu penerimaan User.** Perbaikan dari penerapan 1.2.1 di Pochi dan Databeat dan sisa catatan review

@@ -11,8 +11,8 @@ Di sesi agent PROYEK (folder kerja = root repo proyek), cukup ketik:
 
 Contoh: <folder .Coding>\AgentForge baca semua dan implementasikan
 
-(Folder kit acuan = hasil clone repo AgentForge. User menarik versi terbaru dulu di folder kit: `git pull`.
- Agent hanya memeriksa dengan membaca: `git -C <folder kit> log -1` dan `git ls-remote <url kit> main` harus sama.)
+(Folder kit acuan = hasil clone repo AgentForge. Agent menarik versi terbaru dulu: `git -C <folder kit> pull --ff-only`
+ (fast-forward saja; tanpa `--ff-only` ditolak pagar). Bila gagal, User menarik sendiri di folder kit.)
 
 Agent menemukan berkas ini di folder tersebut dan menjalankan seluruh alur di bawah. Kamu hanya diminta ACC
 di titik-titik yang disebut (disajikan sebagai daftar terkumpul, bukan tanya-jawab bertahap).
@@ -34,8 +34,8 @@ langkah berikut berurutan. Aturan kit (ACC, gerbang push, larangan rahasia 19C) 
      sesi memakai model lain, sebut di awal laporan lalu tetap bekerja.
    - Pastikan folder kerja = root repo proyek, pohon kerja bersih (`git status`), dan berada di cabang kerja,
      bukan default branch. Bila tidak, berhenti dan lapor.
-   - Pastikan folder kit acuan di komit `main` terbaru (cek baca-saja `git ls-remote`); bila belum, minta User
-     menjalankan `git pull` di folder kit. Pagar sengaja menolak `git -C <folder kit> pull` dari sesi proyek.
+   - Perbarui folder kit acuan: `git -C <folder kit> pull --ff-only` (cabang `main`). Bila fast-forward gagal,
+     minta User menarik sendiri di folder kit.
    - Catat versi kit proyek (`.agentforge-version` proyek) dan versi kit acuan (`.agentforge-version` kit).
 
 1. BACA SEMUA BERKAS KIT (termasuk yang sudah pernah diterapkan)

@@ -176,12 +176,14 @@ def cek_proyek(root: Path, h: Hasil) -> None:
         if "[NAMA PROYEK]" in isi:
             h.gagal.append("PROYEK: proyek-identitas.md masih berisi placeholder [NAMA PROYEK]")
         diimpor = set()
-        dalam_kode = False
+        pagar_kode = ""  # pembuka blok kode yang aktif (``` atau ~~~); blok hanya ditutup pagar sejenis
         for baris in isi.splitlines():
-            if baris.lstrip().startswith(("```", "~~~")):
-                dalam_kode = not dalam_kode
+            b0 = baris.lstrip()
+            pagar = "```" if b0.startswith("```") else ("~~~" if b0.startswith("~~~") else "")
+            if pagar and (not pagar_kode or pagar == pagar_kode):
+                pagar_kode = "" if pagar_kode else pagar
                 continue
-            if dalam_kode:
+            if pagar_kode:
                 continue  # Claude Code tidak mengimpor `@berkas` di dalam blok kode
             baris = re.sub(r"`[^`]*`", "", baris)  # ...dan tidak di dalam kode sebaris
             # Import = token `@jalur.md` di mana saja pada baris (butir daftar, atau diikuti catatan seperti `@x.md (catatan)`)
@@ -339,6 +341,10 @@ def uji() -> int:
             "- Nama proyek: Uji\n@proyek-x.md\n\n~~~\n@proyek-y.md\n~~~\n", encoding="utf-8")
         kasus.append(("import di dalam blok ~~~ TIDAK dihitung -> GAGAL belum diimpor",
                       any("belum diimpor" in x for x in jalankan(r, False).gagal)))
+        (r / ".agents" / "rules" / "proyek-identitas.md").write_text(
+            "- Nama proyek: Uji\n@proyek-x.md\n\n```\n~~~\n```\n@proyek-y.md\n", encoding="utf-8")
+        kasus.append(("~~~ di dalam blok ``` tidak menutup/membuka blok -> import sesudahnya dihitung -> LULUS",
+                      not jalankan(r, False).gagal))
         (r / ".agents" / "rules" / "proyek-identitas.md").write_text(
             "- Nama proyek: Uji\n@proyek-x.md\n- @proyek-y.md\n", encoding="utf-8")
         (r / "tools" / "daftar_rahasia.py").write_text(

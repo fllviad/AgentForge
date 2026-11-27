@@ -503,6 +503,8 @@ def uji() -> int:
              and "GLOSSARY.md" not in skrip_powershell(kit, pr, baris)),
             ("skrip PowerShell: ganti nama modul proyek ditulis sebagai komentar",
              "# Rename-Item" in skrip_powershell(kit, pr, baris) and "proyek-struktur-x.md" in skrip_powershell(kit, pr, baris)),
+            ("ps_literal: kutip tunggal biasa dan tipografis digandakan, $ dan ` tidak diekspansi",
+             ps_literal("C:\\a'b\u2019c $x `y") == "'C:\\a''b\u2019\u2019c $x `y'"),
             ("skrip PowerShell: $kit/$proyek berupa string kutip tunggal",
              "$kit = '" in skrip_powershell(kit, pr, baris) and "$proyek = '" in skrip_powershell(kit, pr, baris)),
             ("skrip PowerShell: berkas TIMPA berisi ISI PROYEK disalin hanya setelah tanda # dihapus",
