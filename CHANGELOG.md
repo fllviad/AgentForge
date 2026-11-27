@@ -4,6 +4,19 @@ Berkas ini adalah sumber resmi nomor versi kit. Proyek mencatat versi kit yang d
 
 ---
 
+## AgentForge 1.2.6 — 27 November 2026
+
+Status: **Menunggu penerimaan User.** Patch karena KEJADIAN NYATA saat 1.2.5 diterapkan di Pochi.
+
+- **Positif palsu yang menolak commit biasa diperbaiki.** `git commit -m "... Co-Authored-By: X <a@b.com>" -- <berkas>;
+  echo "selesai"` ditolak sebagai "menulis ke berkas pagar": pemeriksaan target berkutip dari 1.2.5 memasangkan `>`
+  di dalam pesan commit dengan kutip berikutnya. Kini target berkutip dicari HANYA dari `>`/`tee` yang berada di luar
+  kutip (pelacak kutip, bukan regex). Ikut beres: `git commit -m "ganti x -> 'AGENTS.md'"` tidak lagi salah ditolak.
+- **Target berkutip berisi `&`, `;`, `|` diperiksa utuh:** `> "R&D/.git/config"`, `> "a;b/.env"` kini ditolak.
+- Teks: docstring `periksa_refspec_ambil` tidak lagi menyebut `. origin/main:main`; rujukan pesan menjadi 36B; jumlah
+  kasus di entri 1.2.5 dikoreksi (12).
+- Uji: test_guards 779 (6 kasus baru merah di 1.2.5, termasuk bentuk persis kejadian Pochi).
+
 ## AgentForge 1.2.5 — 27 November 2026
 
 Status: **Menunggu penerimaan User.** Patch kecil hasil review 1.2.4; tidak ada perubahan lain.
@@ -16,7 +29,7 @@ Status: **Menunggu penerimaan User.** Patch kecil hasil review 1.2.4; tidak ada 
   `refs/remotes/...`) kembali ditolak seperti 1.2.2; sinkron sah tetap `git pull --ff-only origin main` atau
   `git fetch origin main:main`.
 - Dua pesan penolakan pagar yang masih menyebut cara lama 1.2.3 diperbarui.
-- Uji: test_guards 768 (11 kasus baru merah di 1.2.4).
+- Uji: test_guards 768 (12 kasus baru merah di 1.2.4: 8 pengalihan + 4 refspec).
 - Dicatat tanpa diperbaiki (RENDAH): beberapa positif palsu langka; kasus `-j`/`--depth` belum mengunci semua bentuk;
   kalimat "remote terdaftar" di entri 1.2.4 terlalu luas (pemeriksaan memakai daftar `git remote`).
 

@@ -525,8 +525,7 @@ def remote_bernama(nama: str, cwd: str) -> bool:
 
 def periksa_refspec_ambil(sub: str, pos_args: list[str], cwd: str, defaults) -> None:
     """Refspec pada fetch/pull. pos_args[0] = remote/jalur/URL (bukan refspec), sisanya refspec. Ke default branch
-    lokal hanya boleh dari default branch remote terdaftar (`origin main:main`) atau dari salinan remotenya
-    (`. origin/main:main`); salinan remote (`refs/remotes/<r>/<default>`) tidak boleh ditulis dari sumber lain."""
+    lokal hanya boleh dari default branch remote terdaftar (`origin main:main`); salinan remote (`refs/remotes/<r>/<default>`) tidak boleh ditulis dari sumber lain."""
     sumber = pos_args[0] if pos_args else ""
     for a in pos_args[1:]:
         src, dst = (a.split(":", 1) + [""])[:2] if ":" in a else (a, "")
@@ -546,7 +545,7 @@ def periksa_refspec_ambil(sub: str, pos_args: list[str], cwd: str, defaults) -> 
             if not dari_remote:
                 tolak(f"`git {sub} {sumber} {a}` menimpa default branch lokal dari sumber selain default branch remote "
                       f"terdaftar; sinkron sah: `git pull --ff-only origin {d}` atau `git fetch origin {d}:{d}` "
-                      "(AGENTS.md 36 butir 8-9).")
+                      "(AGENTS.md 36B butir 8-9).")
 
 
 # Opsi global git (sebelum subperintah). Yang tidak dikenal = tolak: opsi bernilai yang tak dikenal bisa menggeser
@@ -970,24 +969,77 @@ def tanpa_kutip(cmd: str) -> str:
     return re.sub(r"'[^']*'|\"(?:\\.|[^\"\\])*\"", "''", cmd)
 
 
+def target_berkutip(cmd: str) -> list[str]:
+    """Target pengalihan/tee yang ditulis berkutip (`> ".env"`, `tee 'AGENTS.md'`), dicari HANYA dari `>`/`tee` yang
+    berada di LUAR kutip. Kejadian nyata di Pochi setelah 1.2.5: `>` di dalam pesan commit
+    (`Co-Authored-By: X <a@b.com>`) sempat dipasangkan dengan kutip berikutnya dan menolak commit biasa."""
+    hasil, i, n, kutip = [], 0, len(cmd), ""
+    while i < n:
+        c = cmd[i]
+        if kutip:
+            if c == "\\" and kutip == '"' and i + 1 < n:
+                i += 2
+                continue
+            if c == kutip:
+                kutip = ""
+            i += 1
+            continue
+        if c in "'\"":
+            kutip = c
+            i += 1
+            continue
+        j = -1
+        if c == ">":
+            j = i + 1
+            while j < n and cmd[j] in ">|":
+                j += 1
+        elif cmd.startswith("tee", i) and (i == 0 or not (cmd[i - 1].isalnum() or cmd[i - 1] in "_-./")) \
+                and i + 3 < n and cmd[i + 3].isspace():
+            j = i + 3
+            while True:
+                while j < n and cmd[j].isspace():
+                    j += 1
+                if j < n and cmd[j] == "-":
+                    while j < n and not cmd[j].isspace():
+                        j += 1
+                    continue
+                break
+        if j >= 0:
+            while j < n and cmd[j].isspace():
+                j += 1
+            if j < n and cmd[j] in "'\"":
+                q, k = cmd[j], j + 1
+                while k < n and cmd[k] != q:
+                    k += 2 if (q == '"' and cmd[k] == "\\") else 1
+                hasil.append(cmd[j + 1:k])
+                i = k + 1
+                continue
+            i = max(j, i + 1)
+            continue
+        i += 1
+    return hasil
+
+
+def periksa_target_tulis(target: str):
+    if DR and DR.adalah_berkas_rahasia(target):
+        tolak("Menulis ke berkas rahasia dilarang; nilai rahasia dikendalikan User (AGENTS.md 19C butir 5-6).")
+    if re.search(r"(^|[\\/])\.git([\\/]|$)", target.replace("\\", "/")):
+        tolak(f"Menulis ke `{target}` (isi folder .git: ref, config, hook) lewat shell dilarang; pakai perintah git "
+              "biasa (AGENTS.md 34/36).")
+    if terlindung(target):
+        tolak(f"Menulis ke `{target}` lewat shell dilarang: berkas itu aturan/pagar agent. Ubah lewat alat Edit "
+              "agar User ditanya (AGENTS.md 11; HANDOVER_PROTOCOL 4.4).")
+
+
 def cek_pengalihan(cmd: str):
-    # Target berkutip (`> ".env"`, `tee 'AGENTS.md'`) ditambahkan kembali LENGKAP dengan `>` supaya ikut diperiksa di
-    # bawah; sebelum 1.2.5 hanya namanya yang ditambahkan sehingga tidak pernah cocok (review 1.2.4).
-    berkutip = re.findall(r"(?:>>?\|?|\btee\b(?:\s+-\S+)*)\s*(?:'([^']+)'|\"([^\"]+)\")", cmd)
-    cmd = tanpa_kutip(cmd) + " " + " ".join("> " + (a or b).replace(" ", "\x00") for a, b in berkutip)
+    for t in target_berkutip(cmd):  # utuh, termasuk spasi dan & ; | (mis. "R&D/.git/config")
+        periksa_target_tulis(t)
+    cmd = tanpa_kutip(cmd)
     for m in re.finditer(r"(?<![<0-9&])<(?![<(])\s*([^\s;|&<>]+)", cmd):  # masukan: cat < .env
         if DR and DR.adalah_berkas_rahasia(m.group(1).strip("'\"")):
             tolak("Membaca berkas rahasia lewat pengalihan masukan dilarang (AGENTS.md 19C).")
     for m in re.finditer(r"(?:>>?\|?|\btee\b(?:\s+-\S+)*)\s*([^\s;|&<>]+)", cmd):
-        target = m.group(1).strip("'\"").replace("\x00", " ")
-        if DR and DR.adalah_berkas_rahasia(target):
-            tolak("Menulis ke berkas rahasia dilarang; nilai rahasia dikendalikan User (AGENTS.md 19C butir 5-6).")
-        if re.search(r"(^|[\\/])\.git([\\/]|$)", target.replace("\\", "/")):
-            tolak(f"Menulis ke `{target}` (isi folder .git: ref, config, hook) lewat shell dilarang; pakai perintah git "
-                  "biasa (AGENTS.md 34/36).")
-        if terlindung(target):
-            tolak(f"Menulis ke `{target}` lewat shell dilarang: berkas itu aturan/pagar agent. Ubah lewat alat Edit "
-                  "agar User ditanya (AGENTS.md 11; HANDOVER_PROTOCOL 4.4).")
+        periksa_target_tulis(m.group(1).strip("'\""))
 
 
 def cek_dependensi(tok: list[str]):

@@ -71,6 +71,14 @@ KASUS_BASH = [
     ("echo x | tee \"AGENTS.md\"", "deny"), ("echo x | tee -a '.env'", "deny"),
     ("echo x > \"folder berspasi/.env\"", "deny"), ("echo x > \"logs/hasil uji.txt\"", "allow"),
     ("echo x > 'logs/a.txt'", "allow"), ("git commit -m \"a > b\"", "allow"),
+    # --- 1.2.6: kejadian nyata Pochi (positif palsu `>` di dalam pesan commit) dan sisa catatan review 1.2.5 ---
+    ("git commit -m \"chore(kit): 1.2.5\n\nCo-Authored-By: Claude <noreply@anthropic.com>\" -- .agentforge-version AGENTS.md; echo \"selesai\"", "allow"),
+    ("git commit -m \"chore(kit): terapkan 1.2.5 Co-Authored-By: Claude <noreply@anthropic.com>\" -- .claude/hooks/guard_bash.py tools/daftar_rahasia.py; echo \"selesai\"", "allow"),
+    ("git commit -m \"x Co-Authored-By: A <a@b.com>\" -- .agentforge-version .claude/settings.json && git log -1 --format=\"%h\"", "allow"),
+    ("git commit -m \"ganti x -> 'AGENTS.md'\"", "allow"), ("git commit -m 'a > \"b\"' && echo \"ok\"", "allow"),
+    ("echo \"a > b\" > \"logs/x.txt\"", "allow"),
+    ("echo x > \"R&D/.git/config\"", "deny"), ("echo x > \"a;b/.env\"", "deny"), ("echo x>\".env\"", "deny"),
+    ("echo \"Co <a@b>\" > \".env\"", "deny"), ("echo x | tee -a \"AGENTS.md\"", "deny"),
     ("git -C /tmp/kit-acuan log -1", "allow"), ("git ls-remote https://github.com/fllviad/AgentForge main", "allow"),
     ("git pull --ff-only origin main", "allow"),
     # --- curl | python untuk MEMBACA JSON (laporan Pochi, 25 Nov 2026) ---
