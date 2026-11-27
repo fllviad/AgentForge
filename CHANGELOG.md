@@ -4,6 +4,22 @@ Berkas ini adalah sumber resmi nomor versi kit. Proyek mencatat versi kit yang d
 
 ---
 
+## AgentForge 1.2.5 — 27 November 2026
+
+Status: **Menunggu penerimaan User.** Patch kecil hasil review 1.2.4; tidak ada perubahan lain.
+
+- **Menulis ke berkas terlindung lewat nama berkutip kini ditolak** (lubang lama sejak 1.2.1, bisa terjadi tanpa
+  sengaja karena mengutip nama berkas itu kebiasaan normal): `echo x > ".env"`, `> '.env'`, `> "AGENTS.md"`,
+  `>> ".claude/settings.json"`, `>> ".git/config"`, `tee "AGENTS.md"`, termasuk jalur berspasi. Penyebab: nama
+  berkutip diambil tetapi ditambahkan tanpa tanda `>`, sehingga pemeriksaan sesudahnya tidak pernah melihatnya.
+- **Kelonggaran sisa 1.2.3 dihapus:** `git fetch . origin/main:main` (juga `+origin/main:main`, `-f`, bentuk
+  `refs/remotes/...`) kembali ditolak seperti 1.2.2; sinkron sah tetap `git pull --ff-only origin main` atau
+  `git fetch origin main:main`.
+- Dua pesan penolakan pagar yang masih menyebut cara lama 1.2.3 diperbarui.
+- Uji: test_guards 768 (11 kasus baru merah di 1.2.4).
+- Dicatat tanpa diperbaiki (RENDAH): beberapa positif palsu langka; kasus `-j`/`--depth` belum mengunci semua bentuk;
+  kalimat "remote terdaftar" di entri 1.2.4 terlalu luas (pemeriksaan memakai daftar `git remote`).
+
 ## AgentForge 1.2.4 — 27 November 2026
 
 Status: **Menunggu penerimaan User.** Rilis pengganti 1.2.3 (1.2.3 gagal review independen dan tidak pernah
