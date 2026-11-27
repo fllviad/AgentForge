@@ -509,6 +509,11 @@ def jalankan_semua(rinci: bool, akar_umum: Path) -> int:
             (Path(tkit) / "a" / "b").mkdir(parents=True)
             for d in (tkit, tspasi):
                 subprocess.run(["git", "init", "-q", "-b", "main", d], capture_output=True)
+            for d in (tkit, tspasi):  # remote yang HANYA ada di folder kit, tidak di repo proyek (kejadian Databeat 1.2.6)
+                subprocess.run(["git", "-C", d, "remote", "add", "kitremote", "https://example.invalid/k.git"],
+                               capture_output=True)
+                subprocess.run(["git", "-C", d, "remote", "add", "origin", "https://example.invalid/kit.git"],
+                               capture_output=True)  # clone kit selalu punya origin
             wt = Path(tkit) / "wt-proyek"
             subprocess.run(["git", "-C", tmp2, "worktree", "add", "-q", "--detach", str(wt)], capture_output=True)
             W = wt.as_posix()
@@ -573,6 +578,13 @@ def jalankan_semua(rinci: bool, akar_umum: Path) -> int:
                 ("git checkout -B sprint/x -- .", "deny"), ("git checkout -B sprint/x HEAD AGENTS.md", "deny"),
                 # 7. sinkron resmi lewat -C tetap boleh (fast-forward saja)
                 (f"git -C {K} pull --ff-only", "allow"), (f"git -C {K} pull --ff-only origin main", "allow"),
+                # 1.2.7: remote dicek di repo tujuan -C (kejadian nyata Databeat: remote proyek bukan `origin`)
+                (f"git -C {K} pull --ff-only kitremote main", "allow"),
+                (f'git -C "{KS}" pull --ff-only kitremote main', "allow"),
+                (f"git -C {K} fetch kitremote main:main", "allow"),
+                (f"git -C {K} pull --ff-only bukanremote main", "deny"),
+                ("git pull --ff-only kitremote main", "deny"), ("git fetch kitremote main:main", "deny"),
+                (f"git -C {K} -C $X pull --ff-only kitremote main", "deny"),
                 # 8. --exec-path=<folder>
                 ("git --exec-path=/tmp/x status", "deny"), ("git --exec-path", "allow"),
                 # 9. positif palsu: URL scp-style sebagai sumber fetch

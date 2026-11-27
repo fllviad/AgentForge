@@ -41,9 +41,20 @@ lokasinya dicatat di `docs/PROJECT.md`), `PROMPT_PROYEK_BARU.txt`, `CHANGELOG.md
 1. **Siapkan.** Folder kit acuan (hasil clone repo AgentForge, di LUAR repo proyek) diperbarui dulu:
    `git -C <folder kit> pull --ff-only` (cabang `main` folder kit; agent boleh menjalankannya karena hanya
    fast-forward). `git -C <folder kit> pull` tanpa `--ff-only` ditolak pagar (pengecualiannya dicoba di 1.2.2 dan
-   bocor di review independen). Bila fast-forward gagal, User yang menarik di folder kit. Pastikan pohon kerja proyek bersih (`git status`) dan
-   berada di cabang kerja, bukan default branch.
-2. **Bandingkan (baca-saja).** Dari root proyek:
+   bocor di review independen). Remote yang disebut (mis. `origin main`) diperiksa di repo folder kit, bukan repo
+   proyek (sejak 1.2.7). Bila fast-forward gagal, User yang menarik di folder kit. Pastikan pohon kerja proyek bersih
+   (`git status`) dan berada di cabang kerja, bukan default branch.
+
+   **Cabang kerja pembaruan kit (pola baku, temuan Databeat):** buat cabang BARU dari cabang sprint aktif
+   (mis. `task/KIT-<versi>`), jangan melanjutkan cabang kit lama yang tertinggal. Setelah selesai, gabungkan dari
+   repo utama yang sedang berada di cabang sprint (cwd = sprint); pagar mengizinkannya. `git merge`/`git cherry-pick`
+   yang dijalankan di worktree LAIN ditolak pagar (cabang tujuan tidak pasti, dan agent tidak bisa pindah folder
+   permanen), jadi langkah seperti itu dijalankan User. Sebelum menghapus worktree atau folder, cek dan lepas dulu
+   junction di dalamnya (mis. `node_modules`): penghapusan bisa mengikuti junction dan merusak folder utama.
+2. **Bandingkan (baca-saja).** Jalankan `banding_kit.py` dari FOLDER KIT (versi kit terbaru), bukan salinan lama di
+   proyek. Untuk berkas BEDA-ISI, saran memberi keterangan bila bisa dipastikan dari tag versi proyek di folder
+   kit: `[TERTINGGAL VERSI ...]` (TIMPA identik dengan kit versi proyek, aman ditimpa) dan `[KIT TIDAK BERUBAH ...]`
+   (BANDING yang bedanya hanya tambahan proyek). Dari root proyek:
    `python tools/banding_kit.py --kit <folder AgentForge baru>`
    (bila proyek belum punya alat ini, jalankan salinan dari folder kit: `python <kit>/tools/banding_kit.py --kit <kit> --proyek .`).
    Status: `SAMA`; `BEDA-NAMA` (isi sama setelah nama kit dinormalkan, aman diambil dari kit); `BEDA-ISI` (isi

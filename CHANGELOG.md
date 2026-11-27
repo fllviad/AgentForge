@@ -4,6 +4,24 @@ Berkas ini adalah sumber resmi nomor versi kit. Proyek mencatat versi kit yang d
 
 ---
 
+## AgentForge 1.2.7 — 27 November 2026
+
+Status: **Menunggu penerimaan User.** Patch karena KEJADIAN NYATA saat 1.2.5 dan 1.2.6 diterapkan di Databeat.
+
+- **Salah tolak pada alur resmi diperbaiki:** `git -C <folder kit> pull --ff-only origin main` ditolak di Databeat
+  dengan pesan yang menyarankan perintah itu sendiri. Sebab: nama remote (`origin`) diperiksa di repo PROYEK, padahal
+  `-C` menunjuk folder kit; remote Databeat tidak bernama `origin`. Kini remote untuk `pull`/`fetch` diperiksa di repo
+  tujuan `-C` (diterapkan berurutan seperti git). Folder `-C` yang tidak bisa dipastikan (mis. `$VAR`) tetap ditolak.
+- **`banding_kit.py`:** saran untuk berkas BEDA-ISI memberi keterangan bila bisa dipastikan dari tag versi proyek di
+  folder kit: `[TERTINGGAL VERSI ...]` untuk TIMPA yang identik dengan kit versi proyek (aman ditimpa), dan
+  `[KIT TIDAK BERUBAH ...]` untuk BANDING yang bedanya hanya tambahan proyek. Status tidak berubah.
+- **`KIT_UPDATE.md`:** pola baku cabang pembaruan kit (cabang baru dari sprint, gabung dari repo utama; merge/cherry-pick
+  di worktree lain dijalankan User); jalankan `banding_kit.py` dari folder kit; peringatan junction sebelum menghapus
+  worktree. **`HANDOVER_PROTOCOL.md` 2.2:** cek proses latar yatim setelah sesi tertutup tiba-tiba.
+- Uji: test_guards 801 (3 kasus baru merah di 1.2.6), banding_kit --uji 41.
+- Dicatat tanpa diubah (pagar tidak disentuh selain butir pertama): positif palsu `git grep`/`sed` dengan pola `.*`,
+  pesan `git add $VAR`; catatan review 1.2.6 (trailer + komentar berapostrof, `>& tee`).
+
 ## AgentForge 1.2.6 — 27 November 2026
 
 Status: **Menunggu penerimaan User.** Patch karena KEJADIAN NYATA saat 1.2.5 diterapkan di Pochi. Dua draf gagal

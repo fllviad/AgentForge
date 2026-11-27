@@ -133,6 +133,11 @@ Contoh skenario operasional:
 Ketika Main Agent baru mengambil alih pekerjaan (sesi baru atau platform baru),
 jalankan urutan verifikasi berikut:
 
+0. **Sesi sebelumnya tertutup tiba-tiba?** Subagen latar dan proses latar (mis. regresi) bisa yatim dan tetap
+   berjalan; tulisan "stopped" di sesi baru tidak berarti prosesnya mati. Sebelum menjalankan ulang, cek PID dan
+   berkas keluaran terakhirnya (`tasklist`, isi `logs/`). Jangan menjalankan dua regresi bersamaan pada pohon yang
+   sama. Tutup hanya PID yang terbukti milik sesi sebelumnya (AGENTS.md 19, 26 butir 2).
+
 1. **Baca Navigator Proyek (`README.md`)**: Ini adalah file prioritas PERTAMA.
    Pahami status proyek, fase aktif, Sprint Calendar, dan peta dokumentasi.
 
