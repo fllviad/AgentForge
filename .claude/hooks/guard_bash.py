@@ -969,7 +969,6 @@ def tanpa_kutip(cmd: str) -> str:
     return re.sub(r"'[^']*'|\"(?:\\.|[^\"\\])*\"", "''", cmd)
 
 
-_GANTI_KHUSUS = {" ": "\x00", "&": "\x01", ";": "\x02", "|": "\x03", "<": "\x04", ">": "\x05"}
 # Lookahead: kecocokan TUMPANG-TINDIH, supaya `>` di dalam kutip tidak menelan pengalihan sungguhan sesudahnya
 # (`echo "<a@b>" > ".env"` lolos di 1.2.5).
 _POLA_BERKUTIP = re.compile(r"(?=(?:>>?\|?|>&|\btee\b(?:\s+-\S+)*)\s*(?:'([^']+)'|\"([^\"]+)\"))")
@@ -980,7 +979,7 @@ def dalam_trailer_commit(cmd: str, posisi: int) -> bool:
     """Satu-satunya pengecualian pada deteksi target berkutip 1.2.5 (kejadian nyata Pochi, 27 Nov 2026): `>` penutup
     alamat surel di trailer pesan commit (`Co-Authored-By: X <a@b.com>"`). Diabaikan HANYA bila ketiganya benar:
     tepat sebelum `>` ada `<nama@domain`, perintahnya `git commit`, dan `>` berada di dalam argumen -m/--message
-    berkutip ganda. Deteksi lain tidak diubah, jadi tidak ada perintah lain yang menjadi lebih longgar."""
+    berkutip ganda. Deteksi lain sama dengan 1.2.5 (dibuktikan per kasus pada test_guards)."""
     if not re.search(r"<[^<>\s\"']+@[^<>\s\"']+$", cmd[:posisi]):
         return False
     return any(m.start(1) <= posisi < m.end(1) for m in _POLA_PESAN_COMMIT.finditer(cmd))
@@ -999,18 +998,17 @@ def periksa_target_tulis(target: str):
 
 def cek_pengalihan(cmd: str):
     # Deteksi target berkutip = deteksi 1.2.5 (regex), dikurangi SATU pengecualian sempit `dalam_trailer_commit`.
-    # Isi target diperiksa utuh (spasi dan & ; | < > ikut), dan `>& "berkas"` ikut diperiksa (1.2.6).
+    # Isi target berkutip juga diperiksa utuh lewat periksa_target_tulis, dan `>& "berkas"` ikut diperiksa (1.2.6).
     berkutip = [(m.group(1) or m.group(2)) for m in _POLA_BERKUTIP.finditer(cmd)
                 if not dalam_trailer_commit(cmd, m.start())]
     for t in berkutip:
         periksa_target_tulis(t)
-    cmd = tanpa_kutip(cmd) + " " + " ".join("> " + "".join(_GANTI_KHUSUS.get(c, c) for c in t) for t in berkutip)
+    cmd = tanpa_kutip(cmd) + " " + " ".join("> " + t.replace(" ", "\x00") for t in berkutip)  # bentuk 1.2.5
     for m in re.finditer(r"(?<![<0-9&])<(?![<(])\s*([^\s;|&<>]+)", cmd):  # masukan: cat < .env
         if DR and DR.adalah_berkas_rahasia(m.group(1).strip("'\"")):
             tolak("Membaca berkas rahasia lewat pengalihan masukan dilarang (AGENTS.md 19C).")
-    kembali = {v: k for k, v in _GANTI_KHUSUS.items()}
     for m in re.finditer(r"(?:>>?\|?|>&|\btee\b(?:\s+-\S+)*)\s*([^\s;|&<>]+)", cmd):
-        periksa_target_tulis("".join(kembali.get(c, c) for c in m.group(1).strip("'\"")))
+        periksa_target_tulis(m.group(1).strip("'\"").replace("\x00", " "))
 
 
 def cek_dependensi(tok: list[str]):
