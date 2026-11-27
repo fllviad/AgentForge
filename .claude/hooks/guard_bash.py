@@ -523,13 +523,6 @@ def remote_bernama(nama: str, cwd: str) -> bool:
     return nama in (git_out(["remote"], cwd) or "").split()
 
 
-def salinan_remote(src: str, d: str, cwd: str) -> bool:
-    """True bila `src` menunjuk salinan remote default branch: `<remote>/<d>` atau `refs/remotes/<remote>/<d>`
-    dengan <remote> terdaftar."""
-    m = re.fullmatch(r"(?:refs/remotes/)?([^/]+)/(.+)", src.lstrip("+"))
-    return bool(m) and m.group(2).casefold() == d.casefold() and remote_bernama(m.group(1), cwd)
-
-
 def periksa_refspec_ambil(sub: str, pos_args: list[str], cwd: str, defaults) -> None:
     """Refspec pada fetch/pull. pos_args[0] = remote/jalur/URL (bukan refspec), sisanya refspec. Ke default branch
     lokal hanya boleh dari default branch remote terdaftar (`origin main:main`) atau dari salinan remotenya
@@ -550,10 +543,10 @@ def periksa_refspec_ambil(sub: str, pos_args: list[str], cwd: str, defaults) -> 
         if nama_ref(dst) in defaults:
             d = nama_ref(dst)
             dari_remote = remote_bernama(sumber, cwd) and nama_ref(src).casefold() == d.casefold()
-            dari_salinan = sumber == "." and salinan_remote(src.lstrip("+"), d, cwd)
-            if not (dari_remote or dari_salinan):
+            if not dari_remote:
                 tolak(f"`git {sub} {sumber} {a}` menimpa default branch lokal dari sumber selain default branch remote "
-                      f"terdaftar; sinkron sah: `git fetch origin` lalu `git fetch . origin/{d}:{d}` (AGENTS.md 36).")
+                      f"terdaftar; sinkron sah: `git pull --ff-only origin {d}` atau `git fetch origin {d}:{d}` "
+                      "(AGENTS.md 36 butir 8-9).")
 
 
 # Opsi global git (sebelum subperintah). Yang tidak dikenal = tolak: opsi bernilai yang tak dikenal bisa menggeser
@@ -703,7 +696,7 @@ def cek_git(tok: list[str], cwd: str, dari_xargs: bool):
         if (cur in defaults or cur == "?") and not ff_resmi:
             tolak(f"`git {sub}` pada default branch (atau cabang tidak pasti) mengubah default branch lokal; perubahan "
                   "ke default branch hanya lewat PR yang di-merge User (AGENTS.md 36). Sinkron pasca-merge memakai "
-                  "`git pull --ff-only origin <default>` (36B butir 8). Folder kit acuan ditarik User sendiri di folder itu.")
+                  "`git pull --ff-only origin <default>` (36B butir 8). Folder kit acuan: `git -C <folder kit> pull --ff-only`.")
 
     elif sub == "reset":
         if any(opsi(a, "--hard", "--merge", "--keep") for a in args):
@@ -978,12 +971,15 @@ def tanpa_kutip(cmd: str) -> str:
 
 
 def cek_pengalihan(cmd: str):
-    cmd = tanpa_kutip(cmd) + " " + " ".join(re.findall(r"(?:>>?\|?|tee)\s*['\"]([^'\"]+)['\"]", cmd))
+    # Target berkutip (`> ".env"`, `tee 'AGENTS.md'`) ditambahkan kembali LENGKAP dengan `>` supaya ikut diperiksa di
+    # bawah; sebelum 1.2.5 hanya namanya yang ditambahkan sehingga tidak pernah cocok (review 1.2.4).
+    berkutip = re.findall(r"(?:>>?\|?|\btee\b(?:\s+-\S+)*)\s*(?:'([^']+)'|\"([^\"]+)\")", cmd)
+    cmd = tanpa_kutip(cmd) + " " + " ".join("> " + (a or b).replace(" ", "\x00") for a, b in berkutip)
     for m in re.finditer(r"(?<![<0-9&])<(?![<(])\s*([^\s;|&<>]+)", cmd):  # masukan: cat < .env
         if DR and DR.adalah_berkas_rahasia(m.group(1).strip("'\"")):
             tolak("Membaca berkas rahasia lewat pengalihan masukan dilarang (AGENTS.md 19C).")
     for m in re.finditer(r"(?:>>?\|?|\btee\b(?:\s+-\S+)*)\s*([^\s;|&<>]+)", cmd):
-        target = m.group(1).strip("'\"")
+        target = m.group(1).strip("'\"").replace("\x00", " ")
         if DR and DR.adalah_berkas_rahasia(target):
             tolak("Menulis ke berkas rahasia dilarang; nilai rahasia dikendalikan User (AGENTS.md 19C butir 5-6).")
         if re.search(r"(^|[\\/])\.git([\\/]|$)", target.replace("\\", "/")):

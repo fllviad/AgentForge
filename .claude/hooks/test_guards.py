@@ -65,6 +65,12 @@ KASUS_BASH = [
     # positif palsu: nilai opsi terpisah bukan remote
     ("git fetch --depth 1 origin main:main", "allow"), ("git fetch -j 4 origin", "allow"),
     ("git pull --depth 1 --ff-only origin main", "allow"),
+    # --- 1.2.5: target pengalihan berkutip (lolos sejak 1.2.1) ---
+    ("echo x > \".env\"", "deny"), ("echo x > '.env'", "deny"), ("echo x > \"AGENTS.md\"", "deny"),
+    ("echo x >> \".claude/settings.json\"", "deny"), ("echo x >> \".git/config\"", "deny"),
+    ("echo x | tee \"AGENTS.md\"", "deny"), ("echo x | tee -a '.env'", "deny"),
+    ("echo x > \"folder berspasi/.env\"", "deny"), ("echo x > \"logs/hasil uji.txt\"", "allow"),
+    ("echo x > 'logs/a.txt'", "allow"), ("git commit -m \"a > b\"", "allow"),
     ("git -C /tmp/kit-acuan log -1", "allow"), ("git ls-remote https://github.com/fllviad/AgentForge main", "allow"),
     ("git pull --ff-only origin main", "allow"),
     # --- curl | python untuk MEMBACA JSON (laporan Pochi, 25 Nov 2026) ---
@@ -506,7 +512,8 @@ def jalankan_semua(rinci: bool, akar_umum: Path) -> int:
                 ("git pull origin +task/x-main:main", "deny"), ("git pull origin x:heads/main", "deny"),
                 ("git fetch origin x:heads/main", "deny"), ("git fetch origin +task/x-main:main", "deny"),
                 ("git fetch origin main:main", "allow"), ("git fetch origin refs/heads/main:refs/heads/main", "allow"),
-                ("git fetch . origin/main:main", "allow"), ("git fetch . refs/remotes/origin/main:main", "allow"),
+                ("git fetch . origin/main:main", "deny"), ("git fetch . refs/remotes/origin/main:main", "deny"),
+                ("git fetch . +origin/main:main", "deny"), ("git fetch -f . origin/main:main", "deny"),
                 ("git fetch . lain/main:main", "deny"), ("git fetch . sprint/x:main", "deny"),
                 ("git fetch . x:refs/remotes/origin/main", "deny"), ("git fetch origin x:refs/remotes/origin/main", "deny"),
                 ("git fetch origin main:refs/remotes/origin/main", "allow"),
