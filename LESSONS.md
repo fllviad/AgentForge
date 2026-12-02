@@ -8,7 +8,7 @@ Catatan masalah yang SUDAH DISELESAIKAN beserta aturan pencegahnya, supaya agent
 - Entri ditulis oleh agent yang menyelesaikan perbaikan, pada task yang sama, sebelum task ditutup.
 
 ## Cara agent memakai dokumen ini
-- Tidak dibaca utuh setiap task (hemat konteks). Sebelum menyentuh suatu area, cari entri berlabel area itu (mis. `grep -n "database" docs/LESSONS.md`) dan ikuti aturan pencegahnya.
+- Tidak dibaca utuh setiap task (hemat konteks). Sebelum menyentuh suatu area, cari entri berlabel area itu dengan `grep -n "^- Label:.*database" docs/LESSONS.md` (ganti `database` dengan area yang disentuh; pola `^- Label:` supaya baris legenda di atas tidak ikut cocok) dan ikuti aturan pencegahnya.
 - Pelajaran yang berlaku umum diusulkan naik ke kit lewat blok "UNTUK PEMELIHARA KIT" di laporan (templat `docs/standards/laporan.md`). Kenaikan ke aturan proyek (`.agents/rules/proyek-*.md`) atau ke kit hanya atas persetujuan User; tidak otomatis, supaya aturan tidak membengkak.
 - Entri yang sudah tidak berlaku tidak dihapus: tandai `Status: usang` beserta alasannya.
 

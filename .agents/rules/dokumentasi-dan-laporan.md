@@ -64,7 +64,7 @@ Dibuat dari templat kit saat bootstrap (atau saat pembaruan kit, bila belum ada)
 `DATABASE.md` dengan "Tidak berlaku: <alasan>". Entri `LESSONS.md` WAJIB setelah bug yang lolos ke data asli atau
 pengguna, insiden, review independen TIDAK LULUS, atau kesalahan yang terulang; ditulis pada task yang sama sebelum
 task ditutup. Agent tidak membaca `LESSONS.md` utuh setiap task: sebelum menyentuh suatu area, ia mencari entri
-berlabel area itu. Pelajaran yang berlaku umum diusulkan ke pemelihara kit (laporan); kenaikannya ke aturan hanya atas
+berlabel area itu (`grep -n "^- Label:.*<area>" docs/LESSONS.md`; peta standar-rekayasa 46). Pelajaran yang berlaku umum diusulkan ke pemelihara kit (laporan); kenaikannya ke aturan hanya atas
 persetujuan User.
 
 **Daftar Risiko** (`PROJECT.md`): risiko yang SENGAJA diterima (mis. kondisi balapan kuota yang belum ditangani,
@@ -96,8 +96,8 @@ WAJIB mendata seluruh fitur yang sudah ada saat kit diterapkan.
 
 ### C. Catatan Lokasi File
 
-- **Di kit acuan AI_Starter_Kit**: Hanya `TASKS.md` yang tersedia sebagai
-  template (di root, untuk kesederhanaan katalog). `PROJECT.md`,
+- **Di kit acuan AI_Starter_Kit**: `TASKS.md` serta (sejak AgentForge 1.3.0) `DATABASE.md`, `CODE.md`, dan
+  `LESSONS.md` tersedia sebagai templat di root kit (disalin ke `docs/` proyek saat bootstrap). `PROJECT.md`,
   `SPRINT_LOG.md`, dan `HANDOVER.md` TIDAK ada di kit; semuanya dibuat baru saat
   bootstrap (Sprint 0, T010-T012).
 

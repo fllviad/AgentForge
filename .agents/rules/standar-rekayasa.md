@@ -34,17 +34,18 @@ Hanya ada pecahan ini (tanpa berkas utuh); master utuh disimpan User di luar kit
 | Menulis atau mengubah kode (fungsi, util, komponen, modul baru) | AR.1-AR.6 + `docs/CODE.md` |
 | Menulis atau mengubah tes, tiruan (mock), atau data tes | AR.7, AQ.10, O |
 | Memperbaiki bug atau insiden | AR.8 (metode debugging), lalu entri `docs/LESSONS.md` bila berarti |
+| SEBELUM task di area mana pun (database, migrasi, waktu, uang, galat, tes, ...) | cari entri berlabel area itu di `docs/LESSONS.md` (`grep -n "^- Label:.*<area>" docs/LESSONS.md`) dan ikuti aturan pencegahnya |
 | Review independen atau sebelum merge | AR.9 (checklist code review) |
 | Rilis aplikasi (versi, catatan rilis) | AP.7 |
-| Uang, stok, gaji, pajak, laporan periode | AN, G.3, O.4 (property-based) |
-| Tanggal, jam, shift, jadwal, zona waktu | AA.1, AN.2 |
-| Unggah berkas / impor CSV-Excel | I.4, AN.4 |
+| Uang, stok, gaji, pajak, laporan periode | AN, AQ.3-AQ.4 + invarian `docs/DATABASE.md`, G.3, O.4 (property-based) |
+| Tanggal, jam, shift, jadwal, zona waktu | AA.1, AN.2, AQ.3, AR.6 |
+| Unggah berkas / impor CSV-Excel | I.4, AN.4, AQ.11 (bila menimpa data) |
 | Data pribadi, HR, pelanggan, ekspor data | V (seluruhnya), G.4, S.1 |
 | Integrasi pihak ketiga, webhook, pembayaran | F.2, J.2, V.3, E.2 (idempotensi) |
 | Fitur yang memakai LLM | Y (seluruhnya) + modul `fitur-ai-dalam-produk.md` (49) |
 | UI / komponen / aksesibilitas | D (seluruhnya) + modul `ui-desain-dan-visual.md` |
 | Dependensi baru, CI, Docker | N (termasuk N.3), M |
-| Deploy, monitoring, insiden, backup (Sprint Hardening) | R, S, T, W, AG.5 |
+| Deploy, monitoring, insiden, backup (Sprint Hardening) | R, S, T, W, AG.5, AQ.11 (pemulihan cadangan) |
 | Konfigurasi agent, MCP, hook | AK, AM + modul 47, 48 |
 
 # ============================================================

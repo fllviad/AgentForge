@@ -69,9 +69,11 @@ lokasinya dicatat di `docs/PROJECT.md`), `PROMPT_PROYEK_BARU.txt`, `CHANGELOG.md
    entri proyek. `proyek-identitas.md` yang belum ada disalin dari templat kit lalu diisi. Jangan pernah menyalin
    kit di atas berkas PROYEK.
 
-   **Pagar berlaku seketika.** Hook pagar membaca berkasnya dari folder proyek pada SETIAP perintah, jadi pagar
-   baru aktif begitu berkasnya tersalin atau digabung ke folder yang dipakai sesi, tanpa menunggu sesi baru. Uji
-   langsung pagar (8B butir 1) boleh dijalankan di sesi yang sama.
+   **Isi pagar berlaku seketika.** Skrip hook pagar dibaca dari folder proyek pada SETIAP perintah, jadi perubahan
+   ISI skrip (`guard_*.py`, `daftar_rahasia*.py`) aktif begitu berkasnya tersalin atau digabung ke folder yang dipakai
+   sesi (terbukti di proyek berjalan, 27 Nov 2026). Perubahan PENDAFTARAN hook di `.claude/settings.json` (hook baru
+   atau pola pencocok baru) belum terbukti berlaku tanpa sesi baru: untuk perubahan seperti itu, uji langsung di sesi
+   baru.
 
    **Berkas berpagar disalin USER, bukan agent.** Pagar menolak `cp`/`mv`/`rm` ke berkas aturan dan pagar
    (`daftar_rahasia.py`, `guard_*.py`, `.agents/rules/`, dan sebagainya), dan mengetik ulang berkas besar lewat

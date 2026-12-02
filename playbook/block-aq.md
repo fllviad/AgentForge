@@ -2,7 +2,7 @@
 
 # BLOCK AQ — DESAIN DATABASE UNTUK SEMUA STACK (BARU, AgentForge 1.3.0)
 
-Blok ini berlaku untuk database apa pun (PostgreSQL, MySQL, SQLite, dan lainnya). Isinya hanya aturan yang lahir dari insiden nyata di proyek yang memakai kit; aturan umum yang sudah ditangkap linter, kompiler, atau tes (gaya penamaan, ORM atau SQL mentah, normalisasi bentuk ke-N) sengaja tidak diwajibkan. Pilihan konkret proyek (konvensi, kamus data, invarian) dicatat di `docs/DATABASE.md`; berkas proyek boleh menambah aturan, tidak boleh melonggarkan blok ini. Rincian topik khusus: G (isolasi, pool, hapus), AN (uang, waktu, audit), R (expand/contract), V (data pribadi).
+Blok ini berlaku untuk database apa pun (PostgreSQL, MySQL, SQLite, dan lainnya). Sebagian besar aturannya lahir dari insiden nyata di proyek yang memakai kit (ditandai "Contoh nyata"); sisanya (AQ.2 butir 1-2, AQ.13) praktik umum yang sengaja diringkas. Aturan yang sudah ditangkap linter, kompiler, atau tes (gaya penamaan, ORM atau SQL mentah, normalisasi bentuk ke-N) tidak diwajibkan. Butir yang sudah ada di aturan inti hanya dirujuk, tidak diulang. Pilihan konkret proyek (konvensi, kamus data, invarian) dicatat di `docs/DATABASE.md`; berkas proyek boleh menambah aturan, tidak boleh melonggarkan blok ini. Rincian topik khusus: G (isolasi, pool, hapus), AN (uang, waktu, audit), R (expand/contract), V (data pribadi).
 
 ## AQ.1 Sebelum menulis query atau skema
 - Baca skema NYATA lebih dulu (berkas skema/migrasi, atau `SELECT` ke database tes); dilarang menebak nama tabel atau kolom. Rujuk `docs/DATABASE.md` untuk konvensi dan arti kolom.
@@ -23,7 +23,7 @@ Blok ini berlaku untuk database apa pun (PostgreSQL, MySQL, SQLite, dan lainnya)
 
 ## AQ.4 Integritas dijaga di database
 - Pakai constraint: `NOT NULL`, `CHECK` (termasuk lintas kolom, mis. transfer wajib punya akun tujuan), `UNIQUE` pada kunci alami, dan foreign key dengan aturan hapus yang dipilih per relasi: `RESTRICT` untuk referensi utama, `CASCADE` hanya untuk anak murni, `SET NULL` untuk jejak.
-- Invarian data proyek (mis. saldo = saldo awal + efek semua transaksi; total = jumlah rincian) ditulis di `docs/DATABASE.md` dan diuji setiap kali fitur menyentuh data itu. Contoh nyata: tujuh cacat lintas fitur (batal lunas, hapus massal, transfer antar kantong, impor) merusak saldo karena fitur baru tidak memeriksa invarian fitur lain.
+- Invarian data proyek (mis. saldo = saldo awal + efek semua transaksi; total = jumlah rincian) ditulis di `docs/DATABASE.md` dan diuji setiap kali fitur menyentuh data itu. Contoh nyata: beberapa cacat lintas fitur (batal lunas, hapus massal, transfer antar kantong, impor) merusak saldo karena fitur baru tidak memeriksa invarian fitur lain.
 - Nilai turunan sebaiknya dihitung; bila disimpan, sediakan pemeriksa konsistensi.
 
 ## AQ.5 Penghapusan dan catatan otomatis
@@ -43,8 +43,8 @@ Blok ini berlaku untuk database apa pun (PostgreSQL, MySQL, SQLite, dan lainnya)
 
 ## AQ.9 Migrasi
 - Setiap perubahan skema = berkas migrasi bernomor berurutan; dilarang mengubah skema langsung di konsol. Migrasi yang sudah dijalankan di luar mesin lokal tidak boleh diubah; koreksi = migrasi baru.
-- Migrasi hanya MENAMBAH; perubahan yang memutus (ganti nama, ubah tipe, hapus kolom) memakai expand/contract (R, G.5).
-- Satu langkah migrasi = satu transaksi bersama kenaikan versinya. Versi tercatat (mis. `user_version`, atau tabel pelacak dengan checksum berkas); pencatatan "sudah diterapkan" harus berdasar bukti objek, bukan tanda manual.
+- Migrasi hanya MENAMBAH; perubahan yang memutus (ganti nama, ubah tipe, hapus kolom) memakai expand/contract (R, G.5). Untuk aplikasi satu-pengguna yang memigrasi saat dibuka (mis. desktop dengan SQLite), membangun ulang tabel dalam satu langkah migrasi boleh, asal ada cadangan otomatis sebelumnya dan diuji dari skema lama berisi data.
+- Satu langkah migrasi = satu transaksi bersama kenaikan versinya. Versi tercatat (mis. `user_version` yang naik di transaksi yang sama, atau tabel pelacak dengan checksum berkas). Bila migrasi bisa "ditandai sudah diterapkan" tanpa dijalankan (mis. untuk database yang dibuat dari skema dasar), penandaan itu wajib memeriksa bukti objek (tabel/kolom benar-benar ada), bukan tanda manual.
 - Cadangan dibuat sebelum migrasi ke data asli; aplikasi menolak berjalan pada skema yang lebih baru dari yang dikenalnya tanpa menyentuh data.
 - Galat `ALTER` tidak boleh dibuang diam-diam. Membangun ulang tabel yang punya foreign key mengikuti prosedur resmi database (mis. di SQLite mematikan foreign key di luar transaksi).
 - Migrasi diuji dari skema lama yang BERISI DATA, bukan hanya dari database kosong.
@@ -53,9 +53,8 @@ Blok ini berlaku untuk database apa pun (PostgreSQL, MySQL, SQLite, dan lainnya)
 - Pipeline deploy menolak mengganti aplikasi bila ada migrasi tertunda.
 - Agent boleh menulis berkas migrasi; menjalankannya ke database asli wajib ACC User (AGENTS.md 11).
 
-## AQ.10 Database tes
-- Koneksi tes dijaga di KODE, bukan disiplin: daftar nama database tes yang sah tetap, dan saat tes berjalan koneksi gagal-tertutup bila tidak mengarah ke database tes. Contoh nyata: data uji sempat masuk ke database produksi.
-- Satu pintu menjalankan tes (pembungkus dengan kunci per slot database tes); seed manual atau skrip lain dilarang menulis ke database tes di luar pintu itu.
+## AQ.10 Database tes (bila proyek memakai database tes yang persisten)
+- Penjaga koneksi tes di kode dan satu pintu menjalankan tes: aturan inti 16 butir 6 dan standar-rekayasa 23B butir 2-3 (tidak diulang di sini). Tambahan: seed manual atau skrip lain dilarang menulis ke database tes di luar pintu itu. Contoh nyata: seed untuk tangkapan layar di luar kunci tes mengotori regresi. Proyek yang memakai berkas database sementara per tes (mis. folder temp) cukup memastikan tes tidak pernah membuka database asli.
 - Pembersih data tes menyaring menurut TARGET baris yang dibuat tes, bukan menurut jenis aksi; jejak bertipe lain yang dibuat tes ikut terhapus.
 - Sebelum menyalahkan kode atas kegagalan tes massal, periksa dulu dengan `SELECT` apakah ada data asing di database tes.
 
@@ -69,7 +68,7 @@ Blok ini berlaku untuk database apa pun (PostgreSQL, MySQL, SQLite, dan lainnya)
 - Indeks untuk foreign key dan kolom yang dipakai filter; jalur daftar tidak menjalankan query per baris (N+1); daftar panjang memakai pagination. Ukur sebelum mengoptimasi (Q). Untuk aplikasi lokal satu pengguna, ini prioritas rendah.
 
 ## AQ.14 Data pribadi di jejak audit
-- Masa simpan data pribadi di jejak audit (IP, nama, perangkat) ditetapkan sejak tabel dibuat; data pribadi tidak disimpan di kolom JSON bebas (V, standar-rekayasa 46C).
+- Lihat Block V dan standar-rekayasa 46C butir 5 (masa simpan, minimisasi); tidak diulang di sini.
 
 ---
 

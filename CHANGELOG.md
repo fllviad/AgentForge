@@ -7,8 +7,10 @@ Berkas ini adalah sumber resmi nomor versi kit. Proyek mencatat versi kit yang d
 ## AgentForge 1.3.0 — 2 Desember 2026
 
 Status: **Menunggu penerimaan User.** Rilis fitur: panduan desain database dan desain kode untuk semua stack, serta
-catatan pelajaran per proyek. Isinya disusun dari laporan baca-saja dua proyek yang memakai kit (masalah nyata,
-konvensi yang terbukti) dan riset praktik AGENTS.md/penamaan/migrasi. Pagar tidak disentuh; aturan always_on tidak
+catatan pelajaran per proyek. Isinya disusun dari laporan baca-saja dua proyek yang memakai kit (aplikasi desktop
+SQLite dan aplikasi web PostgreSQL: masalah nyata, konvensi yang terbukti) dan riset praktik AGENTS.md, penamaan, dan
+migrasi. Sebagian besar aturan Block AQ/AR ditandai "Contoh nyata"; sisanya praktik umum yang diringkas, dan butir yang
+sudah ada di aturan inti (16, 23B, 25, 46C) hanya dirujuk. Pagar tidak disentuh; aturan always_on tidak
 bertambah (semua dibaca hanya bila task menyentuh database atau kode).
 
 - **Playbook Block AQ (desain database, semua stack):** cek skema nyata sebelum menulis query; klaim perilaku database
@@ -32,13 +34,22 @@ bertambah (semua dibaca hanya bila task menyentuh database atau kode).
   Nama `LESSONS.md` dipilih karena paling umum dipakai di repo yang dikerjakan agent dan "lessons learned" adalah
   istilah baku.
 - **Disambungkan ke alur kit:** peta task -> blok (standar-rekayasa 46); tabel dokumen B3 + **Daftar Risiko** di
-  `PROJECT.md` (modul dokumentasi-dan-laporan); langkah 6B akhir sesi (HANDOVER_PROTOCOL 2.3); butir 8 laporan
-  pemelihara (kandidat pelajaran untuk kit); tabel bootstrap dan Gate Sprint 0; `ARCHITECTURE.md` bagian 2 merujuk
+  `PROJECT.md` (modul dokumentasi-dan-laporan, termasuk bagian C lokasi templat); langkah 6B akhir sesi
+  (HANDOVER_PROTOCOL 2.3); butir 8 laporan pemelihara (kandidat pelajaran untuk kit); tabel bootstrap; Gate Sprint 0
+  di modul DAN di templat `TASKS.md` (task baru T017 + butir checklist); peta task -> blok termasuk sisi BACA
+  `LESSONS.md` (cari per label sebelum menyentuh area), uang/waktu/impor/pemulihan; checklist AR.9 di reviewer
+  independen, modul delegasi, dan templat prompt review; padanan dokumen populer (playbook AD.3); `ARCHITECTURE.md` bagian 2 merujuk
   `docs/DATABASE.md`; `KIT_UPDATE.md` 8B butir 10 dan `PROMPT_PERBARUI_PROYEK.txt` 3B (buat dokumen baru dari kode
   nyata); `banding_kit.py` melaporkan "DOKUMEN BARU" bila templat belum ada di `docs/` proyek.
 - **Koreksi dokumen:** `KIT_UPDATE.md` 8B butir 9: menu `/memory` hanya menampilkan auto-memory, bukan berkas aturan;
   bukti modul termuat diganti (agent menyebut isi khas `proyek-identitas.md` tanpa membuka berkas). Catatan baru:
-  pagar berlaku SEKETIKA setelah berkasnya tersalin, tanpa menunggu sesi baru.
+  ISI skrip pagar berlaku seketika setelah tersalin (terbukti); perubahan pendaftaran hook di `settings.json` belum
+  terbukti tanpa sesi baru, jadi diuji di sesi baru.
+- Perbaikan hasil review independen sebelum push: AR.2 tidak lagi menyuruh menghapus util (ikut AGENTS.md 10/18);
+  duplikasi dengan aturan inti diganti rujukan; templat `DATABASE.md` menampung migrasi otomatis aplikasi desktop,
+  perilaku database terbukti, dan operasi berkas destruktif; contoh di `CODE.md` dinetralkan; pola pencarian
+  `LESSONS.md` tidak lagi cocok dengan baris legenda; "galat" di AR.3 diperjelas sebagai kegagalan (hasil kosong yang
+  sah tetap boleh).
 - Master playbook disusun ulang dari pecahan (bukti bolak-balik SINKRON) lalu ditambah; master baru diserahkan ke
   User untuk disimpan di luar kit. Uji: banding_kit --uji 42.
 

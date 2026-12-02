@@ -37,10 +37,11 @@ Setiap fitur yang berstatus `DONE` WAJIB didata di tabel **FEATURE CATALOG** pad
 | TRD (Technical Requirement), ARCHITECTURE.md | `ARCHITECTURE.md` (stack, integrasi, ADR) |
 | AFD (App Flow), UX_FLOWS.md | `APP_FLOW.md` |
 | DBD (Design Brief), DESIGN_SYSTEM.md | `DESIGN_SYSTEM.md` |
-| BSD (Backend Schema), DATABASE.md | `ARCHITECTURE.md` bagian skema/model data (berkas skema terpisah boleh, asal tidak menduplikasi status task) |
+| BSD (Backend Schema), DATABASE.md | `docs/DATABASE.md` (sejak AgentForge 1.3.0: konvensi, kamus data, invarian; Block AQ) + ringkasan entitas di `ARCHITECTURE.md` bagian 2 |
 | API.md, API_GUIDE.md | `ARCHITECTURE.md` bagian kontrak API |
 | SECURITY.md | `ARCHITECTURE.md` bagian 4 sampai 5 (ancaman, kontrol) + checklist I.7 |
-| CODE_STYLE.md | konfigurasi linter/formatter + bagian konvensi di `AGENTS.md`/modul aturan |
+| CODE_STYLE.md, CODING_STANDARDS.md | `docs/CODE.md` (sejak AgentForge 1.3.0: lapisan, pola galat, validasi, pola tes; Block AR) + konfigurasi linter/formatter |
+| LESSONS.md, LEARNINGS.md, catatan masalah dan solusi | `docs/LESSONS.md` (sejak AgentForge 1.3.0; modul dokumentasi-dan-laporan B3) |
 | TESTING.md | `ARCHITECTURE.md` bagian strategi tes + blok O |
 | IPD (Implementation Plan) | `docs/TASKS.md` + Sprint Calendar |
 | AGENTS.md / CLAUDE.md / GEMINI.md | `AGENTS.md` + adapter tipis per platform |

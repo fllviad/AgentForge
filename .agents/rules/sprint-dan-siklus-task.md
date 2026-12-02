@@ -211,7 +211,7 @@ Sebelum User memberikan ACC untuk masuk Sprint 1, Main Agent WAJIB memverifikasi
 2. Tata kelola lengkap: `AGENTS.md` (utuh dari kit) + `proyek-identitas.md` terisi, adapter platform bila dibutuhkan (bagian 1B), `GLOSSARY.md`, `.agents/HANDOVER_PROTOCOL.md`, `.agents/init_prompt.txt`; tabel platform di `docs/PROJECT.md` terisi dan setiap platform punya kunci rahasia (bagian 19C)
    - `.agents/rules/` utuh (semua modul) dan tabel indeks `AGENTS.md` ikut tersalin.
    - 2a (Tata kelola), proyek existing: PETA bagian `AGENTS.md` lama ke nomor bagian kit beserta penanda aturan khusus proyek (dipindah ke `proyek-*.md`), plus bukti deterministik tanpa baris aturan yang hilang.
-3. Operasional lengkap & berisi: `docs/PROJECT.md` (termasuk versi kit, default branch, Feature Catalog), `docs/TASKS.md` (termasuk bagian Tech Debt), `docs/SPRINT_LOG.md`, `docs/agent-operations/HANDOVER.md` — tidak ada yang kosong; sejak AgentForge 1.3.0 juga `docs/DATABASE.md` dan `docs/CODE.md` terisi (boleh "Tidak berlaku: <alasan>") dan `docs/LESSONS.md` ada
+3. Operasional lengkap & berisi: `docs/PROJECT.md` (termasuk versi kit, default branch, Feature Catalog), `docs/TASKS.md` (termasuk bagian Tech Debt), `docs/SPRINT_LOG.md`, `docs/agent-operations/HANDOVER.md` — tidak ada yang kosong; sejak AgentForge 1.3.0 juga `docs/DATABASE.md` dan `docs/CODE.md` terisi (boleh `[OPEN]` atau "Tidak berlaku: <alasan>") dan `docs/LESSONS.md` ada (task T017 di templat `TASKS.md`)
 4. Navigator lengkap: `README.md` — Sprint Calendar terisi, peta dokumentasi lengkap
 5. Sprint Calendar lengkap: seluruh sprint (0 sampai Hardening & Go Live) terencana
 6. Backlog Sprint 1 minimal 5 task `READY` atau `BACKLOG`

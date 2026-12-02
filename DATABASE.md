@@ -10,7 +10,8 @@ Cara mengisi: tulis yang BENAR-BENAR dipakai di kode (bukti: berkas skema/migras
 - Database dan versi: `[mis. PostgreSQL 16 / SQLite bawaan]`
 - Cara kode mengakses database: `[mis. psycopg2 dengan parameter terikat / ORM X / rusqlite]`
 - Lokasi skema dan migrasi: `[mis. db/schema.sql + db/migrations/NNN_nama.sql]`
-- Siapa menjalankan migrasi ke data asli: User (ACC), dengan cadangan dulu (AGENTS.md 11; AQ.9)
+- Siapa dan kapan migrasi dijalankan ke data asli: `[mis. User dengan ACC + cadangan dulu (server) / otomatis saat aplikasi desktop dibuka, dengan cadangan otomatis sebelumnya]` (AGENTS.md 11; AQ.9)
+- Perilaku database yang SUDAH dibuktikan (AQ.1), beserta tes atau `SELECT` pembuktinya: `[mis. foreign key aktif secara bawaan: tes X; zona sesi: UTC]`
 
 ## 2. Konvensi penamaan
 | Objek | Konvensi | Contoh dari skema proyek |
@@ -62,4 +63,5 @@ Fungsi/klausa tunggal untuk batas paket, peran, tenant, atau batas riwayat yang 
 - Pelacak versi: `[mis. PRAGMA user_version / tabel schema_migrations + checksum]`
 - Cadangan sebelum migrasi: `[cara dan lokasi]`
 - Database tes: `[nama-nama yang sah, satu pintu menjalankan tes, penjaga di kode]` (AQ.10)
+- Operasi destruktif pada berkas data (pulihkan cadangan, impor yang menimpa): salinan pengaman dan jalan mundur yang diuji (AQ.11): `[fungsi dan tes, atau "Tidak berlaku"]`
 - Hal yang pernah salah dan aturannya: rujuk entri `docs/LESSONS.md` berlabel `database`/`migrasi`.
