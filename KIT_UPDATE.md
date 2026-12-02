@@ -69,6 +69,12 @@ lokasinya dicatat di `docs/PROJECT.md`), `PROMPT_PROYEK_BARU.txt`, `CHANGELOG.md
    entri proyek. `proyek-identitas.md` yang belum ada disalin dari templat kit lalu diisi. Jangan pernah menyalin
    kit di atas berkas PROYEK.
 
+   **Isi pagar berlaku seketika.** Skrip hook pagar dibaca dari folder proyek pada SETIAP perintah, jadi perubahan
+   ISI skrip (`guard_*.py`, `daftar_rahasia*.py`) aktif begitu berkasnya tersalin atau digabung ke folder yang dipakai
+   sesi (terbukti di proyek berjalan, 27 Nov 2026). Perubahan PENDAFTARAN hook di `.claude/settings.json` (hook baru
+   atau pola pencocok baru) belum terbukti berlaku tanpa sesi baru: untuk perubahan seperti itu, uji langsung di sesi
+   baru.
+
    **Berkas berpagar disalin USER, bukan agent.** Pagar menolak `cp`/`mv`/`rm` ke berkas aturan dan pagar
    (`daftar_rahasia.py`, `guard_*.py`, `.agents/rules/`, dan sebagainya), dan mengetik ulang berkas besar lewat
    Edit (`daftar_rahasia.py`, `cek_kit.py`, `test_guards.py`) berisiko salah satu karakter lalu mengunci semua alat.
@@ -119,8 +125,15 @@ lokasinya dicatat di `docs/PROJECT.md`), `PROMPT_PROYEK_BARU.txt`, `CHANGELOG.md
        lokasi bersama `ESSENTIAL_STACK.md` 0B butir 4.
     8. **Pemeriksaan otomatis:** `python tools/cek_kit.py` harus LULUS (identitas proyek, git hook, perintah-cek,
        status pengaturan, ukuran berkas aturan). Hasilnya dicatat di "Status pengaturan kit".
-    9. **Bukti modul proyek termuat (User, Claude Code):** User mengetik `/memory` di sesi Claude Code proyek;
-       `proyek-identitas.md` dan setiap modul proyek always_on harus tercantum. Hasilnya dicatat agent.
+    9. **Bukti modul proyek termuat (Claude Code):** menu `/memory` hanya menampilkan auto-memory, BUKAN berkas
+       aturan, jadi tidak bisa dipakai sebagai bukti. Bukti yang sah: di sesi baru, agent menyebut isi khas
+       `proyek-identitas.md` (mis. nama proyek) tanpa membuka berkas apa pun. User cukup memeriksa `/memory` untuk
+       catatan auto-memory yang bertentangan dengan aturan kit sekarang (mis. instruksi lama yang kini dilarang).
+       Hasilnya dicatat agent.
+    10. **Dokumen desain dan pelajaran (sejak 1.3.0):** bila `docs/DATABASE.md`, `docs/CODE.md`, atau
+       `docs/LESSONS.md` belum ada, buat dari templat kit (`DATABASE.md`, `CODE.md`, `LESSONS.md` di root kit) dan isi
+       dari kode NYATA proyek (baca-saja: skema, migrasi, pola yang dipakai). `LESSONS.md` boleh diisi dari riwayat
+       yang sudah tercatat (TASKS, ADR, HANDOVER, session log) dengan bukti; jangan mengarang.
 9. **Audit kepatuhan playbook.** Kit yang tersalin belum berarti proyek mematuhi playbook. Agen memeriksa proyek
    terhadap setiap bagian `docs/standards/playbook/INDEKS.md` yang relevan dengan jenis
    proyeknya (keamanan, rahasia dan gitleaks, rate limit, backup, CI, tes termasuk E2E, observabilitas,

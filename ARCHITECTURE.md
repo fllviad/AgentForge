@@ -39,6 +39,8 @@ Daftar komponen teknologi yang benar-benar digunakan dalam proyek beserta status
 
 ## 2. DATA MODELS (SCHEMA)
 
+Konvensi, kamus data, invarian, dan kebijakan hapus dicatat lengkap di `docs/DATABASE.md` (playbook Block AQ); bagian ini hanya ringkasan entitas utama.
+
 Gambaran struktural entitas data utama yang tersimpan di dalam sistem.  
 *(Ringkas tabel-tabel utama yang penting untuk memahami arsitektur; skema lengkap tetap merujuk pada berkas migrasi database aktual).*
 

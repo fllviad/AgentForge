@@ -36,7 +36,8 @@ menggantikan ketergantungan pada model kursi tetap yang kaku:
   `git diff`, file kode, log hasil test runner, dan status merge-tree — bukan hanya
   membaca laporan ringkasan Main Agent atau Worker.
 - Memvalidasi pemenuhan Quality Gates, Adaptive Definition of Done (DoD), dan kriteria penerimaan.
-- Memberikan masukan objektif mengenai risiko, regresi, dan kualitas kode.
+- Memberikan masukan objektif mengenai risiko, regresi, dan kualitas kode, memakai checklist code review
+  playbook AR.9 (urut keparahan; setiap temuan dengan skenario gagal yang konkret).
 
 ### 4. Worker (Sub-Agent Eksekutor Sementara)
 - Sub-agent sementara yang dipanggil sesuai kebutuhan spesifik, BUKAN kursi permanen.

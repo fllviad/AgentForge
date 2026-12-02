@@ -16,7 +16,8 @@ LINGKUP
 
 BACA UTUH SEBELUM MENILAI
 - AGENTS.md inti + modul: <daftar modul terkait>.
-- Playbook blok: <huruf blok, mis. H, F.3, AN> (docs/standards/playbook/INDEKS.md).
+- Playbook blok: <huruf blok, mis. H, F.3, AN> (docs/standards/playbook/INDEKS.md), SELALU termasuk AR.9
+  (checklist code review); untuk skema, query, atau data juga AQ dan docs/DATABASE.md (invarian, kebijakan hapus).
 
 BUKTI (berkas mentah; baris pertama = perintah persis)
 - logs/review/<ID>/diff.patch, files.txt, log.txt, merge-base.txt, merge-tree.txt, eol.txt, secrets.txt, tests.txt

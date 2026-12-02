@@ -31,5 +31,10 @@ Bawaan tim kecil: PaaS terkelola, atau satu VPS + Docker Compose + reverse proxy
 ## AP.6 Insiden & hotfix
 Pulihkan layanan dulu (rollback/maintenance mode) atas ACC pemilik, analisis akar masalah sesudahnya, post-mortem tanpa menyalahkan. Hotfix di cabang `hotfix/<id>` dari default branch: perubahan terkecil + tes reproduksi, gerbang push tetap penuh, PR di-merge pemilik, perbaikan dipastikan ikut di cabang kerja aktif.
 
+## AP.7 Versi dan catatan rilis aplikasi (BARU, AgentForge 1.3.0)
+- Versi aplikasi memakai SemVer (MAYOR.MINOR.PATCH) dan setiap rilis diberi tag git.
+- `CHANGELOG.md` aplikasi ditulis untuk PENGGUNA, dalam bahasa pengguna, dengan kelompok Ditambahkan / Diubah / Diperbaiki / Keamanan; perubahan data atau migrasi yang terasa pengguna disebut.
+- Catatan rilis disusun saat rilis dari task yang selesai, bukan direkonstruksi belakangan.
+
 ---
 

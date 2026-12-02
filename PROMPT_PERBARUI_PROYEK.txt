@@ -61,6 +61,8 @@ langkah berikut berurutan. Aturan kit (ACC, gerbang push, larangan rahasia 19C) 
    Uji pagar di mesin ini, git hook aktif, `tools/perintah-cek`, proteksi default branch (repo privat GitHub Free =
    ADR otomatis), tautan fitur keamanan GitHub untuk User, sandbox, lokasi alat. Catat di `docs/PROJECT.md`
    "Status pengaturan kit"; `python tools/cek_kit.py` harus LULUS.
+   Sejak 1.3.0: bila `docs/DATABASE.md`, `docs/CODE.md`, atau `docs/LESSONS.md` belum ada, buat dari templat kit
+   dan isi dari kode nyata proyek (8B butir 10); `banding_kit.py` menyebutnya sebagai "DOKUMEN BARU".
 
 4. REKOMENDASI DARI RESOURCES.md: `KIT_UPDATE.md` langkah 10
    Kebutuhan tiap proyek berbeda. Baca SELURUH `RESOURCES.md` di kit acuan dan pilih yang benar-benar membantu

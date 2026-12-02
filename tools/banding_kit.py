@@ -47,7 +47,7 @@ FOLDER_PETA = {"playbook": "docs/standards/playbook"}
 FOLDER_SAMA = [".agents", ".claude", "tools"]
 # Tidak pernah dibandingkan (milik kit acuan saja, atau templat dokumen proyek yang sudah diisi).
 LEWATI = ["RESOURCES.md", "PROMPT_PROYEK_BARU.txt", "PROMPT_PERBARUI_PROYEK.txt", "CHANGELOG.md", "TUGAS_USER_*.md", "README.md", "PRD.md",
-          "APP_FLOW.md", "DESIGN_SYSTEM.md", "ARCHITECTURE.md", "TASKS.md", "templates/*", "*/__pycache__/*",
+          "APP_FLOW.md", "DESIGN_SYSTEM.md", "ARCHITECTURE.md", "TASKS.md", "DATABASE.md", "CODE.md", "LESSONS.md", "templates/*", "*/__pycache__/*",
           "*.pyc", ".claude/settings.local.json", "tools/pecah_playbook.py"]
 
 # Kelas kepemilikan (pola pertama yang cocok menang). Jalur = jalur di PROYEK.
@@ -331,6 +331,19 @@ def isi_proyek_per_berkas(proyek: Path, kit: Path, b: dict[str, tuple[str, str]]
     return t
 
 
+TEMPLAT_DOKUMEN_DOCS = ("DATABASE.md", "CODE.md", "LESSONS.md")  # sejak 1.3.0: templat root kit -> docs/ proyek
+
+
+def temuan_templat_docs(proyek: Path, kit: Path) -> list[str]:
+    """Templat dokumen proyek (sejak 1.3.0) yang ada di kit tetapi belum ada di `docs/` proyek."""
+    kurang = [n for n in TEMPLAT_DOKUMEN_DOCS if (kit / n).is_file() and not (proyek / "docs" / n).is_file()]
+    if not kurang:
+        return []
+    return [f"DOKUMEN BARU belum ada di proyek: {', '.join('docs/' + n for n in kurang)}. Buat dari templat kit dan isi "
+            "dari kode nyata proyek (KIT_UPDATE.md langkah 8B butir 10; proyek tanpa database mengisi DATABASE.md "
+            "dengan \"Tidak berlaku: <alasan>\")."]
+
+
 def temuan_isi_proyek(proyek: Path, kit: Path, b: dict[str, tuple[str, str]]) -> list[str]:
     return list(isi_proyek_per_berkas(proyek, kit, b).values())
 
@@ -398,7 +411,8 @@ def banding(kit: Path, proyek: Path) -> tuple[list[tuple[str, str, str, str]], l
                 baris.append((rel, "PROYEK", "HANYA-PROYEK",
                               "biarkan; periksa apakah padanan kit bernama lain (mis. nama subagen)"))
     b = {j: (k, s) for j, k, s, _ in baris}
-    return baris, temuan_warisan(proyek, kit) + temuan_isi(proyek, kit, b) + temuan_isi_proyek(proyek, kit, b)
+    return baris, (temuan_warisan(proyek, kit) + temuan_isi(proyek, kit, b) + temuan_isi_proyek(proyek, kit, b)
+                   + temuan_templat_docs(proyek, kit))
 
 
 def _versi_tidak_valid_aman(kit: Path) -> bool:
@@ -406,6 +420,21 @@ def _versi_tidak_valid_aman(kit: Path) -> bool:
     with tempfile.TemporaryDirectory() as t:
         (Path(t) / ".agentforge-version").write_text("--output=x\n", encoding="utf-8")
         return _dasar_kit(Path(t), kit, "AGENTS.md", kit / "AGENTS.md")[1] == "kit sekarang"
+
+
+def _uji_templat_docs() -> bool:
+    """docs/DATABASE.md belum ada -> disebut; docs/CODE.md ada -> tidak disebut; kit tanpa templat -> tanpa temuan."""
+    with tempfile.TemporaryDirectory() as t:
+        k, p = Path(t) / "kit", Path(t) / "proyek"
+        k.mkdir(); (p / "docs").mkdir(parents=True)
+        for n in TEMPLAT_DOKUMEN_DOCS:
+            (k / n).write_text("templat\n", encoding="utf-8")
+        (p / "docs" / "CODE.md").write_text("isi\n", encoding="utf-8")
+        t1 = temuan_templat_docs(p, k)
+        ok = len(t1) == 1 and "docs/DATABASE.md" in t1[0] and "docs/LESSONS.md" in t1[0] and "docs/CODE.md" not in t1[0]
+        for n in TEMPLAT_DOKUMEN_DOCS:
+            (k / n).unlink()
+        return ok and temuan_templat_docs(p, k) == []
 
 
 def _uji_keterangan_versi() -> bool:
@@ -573,6 +602,7 @@ def uji() -> int:
             ("versi proyek tidak valid (mis. opsi git) tidak diteruskan ke git show",
              _versi_tidak_valid_aman(kit)),
             ("keterangan versi: TIMPA tertinggal versi dan BANDING kit tetap dikenali", _uji_keterangan_versi()),
+            ("templat dokumen 1.3.0 belum ada di proyek -> temuan DOKUMEN BARU", _uji_templat_docs()),
             ("alat sama -> SAMA", b.get("tools/cek_gerbang_push.py") == ("TIMPA", "SAMA")),
             ("skill kit belum ada -> TIMPA/BARU", b.get(".agents/skills/a/SKILL.md") == ("TIMPA", "BARU")),
             ("ESSENTIAL_STACK dipetakan ke docs/standards", b.get("docs/standards/ESSENTIAL_STACK.md") == ("TIMPA", "BARU")),

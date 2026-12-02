@@ -48,9 +48,28 @@ Menjelaskan **STATUS TERKINI**, **FITUR YANG ADA**, dan **RIWAYAT**. Sifatnya
 
 | Dokumen | Lokasi | Sifat | Fungsi |
 |---|---|---|---|
-| `PROJECT.md` | `docs/` | Pelacak (hidup) | Overview proyek, tech stack, kondisi terkini, versi kit, default branch, **Feature Catalog** |
+| `PROJECT.md` | `docs/` | Pelacak (hidup) | Overview proyek, tech stack, kondisi terkini, versi kit, default branch, **Feature Catalog**, **Daftar Risiko** |
 | `TASKS.md` | `docs/` | Pelacak (hidup) | Sumber kebenaran status task + Sprint Calendar + bagian Tech Debt |
 | `SPRINT_LOG.md` | `docs/` | Pelacak (hidup) | Riwayat resmi Sprint & evaluasi periodik |
+
+### B3. Dokumen Desain dan Pelajaran (sejak AgentForge 1.3.0, di `docs/`)
+
+| Dokumen | Sifat | Fungsi |
+|---|---|---|
+| `DATABASE.md` | Spesifikasi (diperbarui saat skema berubah) | Konvensi, tipe baku, kamus data, invarian, kebijakan hapus, satu sumber batas hak; aturan umum: playbook Block AQ |
+| `CODE.md` | Spesifikasi (diperbarui saat pola berubah) | Lapisan, pola galat, validasi, konstanta/waktu, pola tes, pola yang dihindari; aturan umum: playbook Block AR |
+| `LESSONS.md` | Pelacak (bertambah) | Masalah yang SUDAH diselesaikan: penyebab, solusi, aturan pencegah, bukti, label area |
+
+Dibuat dari templat kit saat bootstrap (atau saat pembaruan kit, bila belum ada). Proyek tanpa database mengisi
+`DATABASE.md` dengan "Tidak berlaku: <alasan>". Entri `LESSONS.md` WAJIB setelah bug yang lolos ke data asli atau
+pengguna, insiden, review independen TIDAK LULUS, atau kesalahan yang terulang; ditulis pada task yang sama sebelum
+task ditutup. Agent tidak membaca `LESSONS.md` utuh setiap task: sebelum menyentuh suatu area, ia mencari entri
+berlabel area itu (`grep -n "^- Label:.*<area>" docs/LESSONS.md`; peta standar-rekayasa 46). Pelajaran yang berlaku umum diusulkan ke pemelihara kit (laporan); kenaikannya ke aturan hanya atas
+persetujuan User.
+
+**Daftar Risiko** (`PROJECT.md`): risiko yang SENGAJA diterima (mis. kondisi balapan kuota yang belum ditangani,
+ketergantungan pada satu layanan) dengan kolom: risiko, dampak, alasan diterima, pemicu tinjau ulang. Masalah yang
+akan diperbaiki tetap task `[DEBT]` di `TASKS.md`.
 
 **Tech Debt (utang teknis)** (sejak DevAgentCore 1.2 tidak ada berkas `TECH_DEBT.md` terpisah): pekerjaan
 perbaikannya dicatat sebagai task berlabel `[DEBT]` di bagian "TECH DEBT"
@@ -77,8 +96,8 @@ WAJIB mendata seluruh fitur yang sudah ada saat kit diterapkan.
 
 ### C. Catatan Lokasi File
 
-- **Di kit acuan AI_Starter_Kit**: Hanya `TASKS.md` yang tersedia sebagai
-  template (di root, untuk kesederhanaan katalog). `PROJECT.md`,
+- **Di kit acuan AI_Starter_Kit**: `TASKS.md` serta (sejak AgentForge 1.3.0) `DATABASE.md`, `CODE.md`, dan
+  `LESSONS.md` tersedia sebagai templat di root kit (disalin ke `docs/` proyek saat bootstrap). `PROJECT.md`,
   `SPRINT_LOG.md`, dan `HANDOVER.md` TIDAK ada di kit; semuanya dibuat baru saat
   bootstrap (Sprint 0, T010-T012).
 
