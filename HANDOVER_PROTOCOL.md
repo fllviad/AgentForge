@@ -226,6 +226,10 @@ Sebelum sesi Main Agent diakhiri atau sebelum berpindah platform, lakukan
 6. **Catat Temuan Independent Reviewer**: Rangkum hasil evaluasi dan rekomendasi
    dari Reviewer.
 
+6B. **Catat Pelajaran (bila ada)**: Bila sesi ini menyelesaikan bug yang lolos ke data asli atau pengguna,
+   insiden, review TIDAK LULUS, atau kesalahan yang terulang, tulis entri di `docs/LESSONS.md` (format di berkas
+   itu; modul dokumentasi-dan-laporan B3).
+
 7. **Perbarui `docs/TASKS.md`**: Perbarui status task di `docs/TASKS.md` jika
    ada perubahan status yang sah dan terverifikasi (jangan ubah ke DONE tanpa
    bukti!).

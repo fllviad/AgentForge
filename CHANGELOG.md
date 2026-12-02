@@ -4,6 +4,44 @@ Berkas ini adalah sumber resmi nomor versi kit. Proyek mencatat versi kit yang d
 
 ---
 
+## AgentForge 1.3.0 — 2 Desember 2026
+
+Status: **Menunggu penerimaan User.** Rilis fitur: panduan desain database dan desain kode untuk semua stack, serta
+catatan pelajaran per proyek. Isinya disusun dari laporan baca-saja dua proyek yang memakai kit (masalah nyata,
+konvensi yang terbukti) dan riset praktik AGENTS.md/penamaan/migrasi. Pagar tidak disentuh; aturan always_on tidak
+bertambah (semua dibaca hanya bila task menyentuh database atau kode).
+
+- **Playbook Block AQ (desain database, semua stack):** cek skema nyata sebelum menulis query; klaim perilaku database
+  dibuktikan dulu; satu konvensi dan satu kolom satu makna; uang bulat/NUMERIC dengan batas atas di server; satu
+  helper zona waktu bisnis dan "sekarang" disuntikkan; integritas lewat constraint; invarian data diuji; kebijakan
+  hapus per tabel dan arti "dihapus pengguna" untuk catatan otomatis; operasi multi-langkah satu transaksi; fungsi baca
+  tidak menulis; satu sumber aturan batas hak; migrasi (bernomor, tidak diubah setelah jalan, hanya menambah, satu
+  transaksi, pelacak berbukti, cadangan, uji dari skema lama berisi data, tanpa efek samping saat impor, deploy
+  menolak migrasi tertunda); database tes dijaga di kode dan satu pintu; operasi berkas destruktif dengan jalan mundur
+  teruji; kunci dedup diuji data nyata; masa simpan data pribadi di jejak audit.
+- **Playbook Block AR (desain kode, semua stack):** cari dan pakai ulang yang ada (anti-duplikasi, anti-pergeseran
+  arsitektur); lapisan tipis di batas masuk; galat tidak ditelan dan disensor di satu tempat; validasi berwenang di
+  server; konstanta bernama; helper tanggal lokal; desain tes (impor kode produksi, tiruan memeriksa aturan yang sama,
+  normalisasi waktu, tes invarian/konkurensi/semua-atau-tidak); **metode debugging** tujuh langkah; **checklist code
+  review** yang kini dipakai reviewer independen (`.claude/agents/independent-reviewer.md`).
+- **Playbook AP.7:** versi aplikasi (SemVer, tag) dan catatan rilis untuk pengguna.
+- **Templat proyek baru** (root kit -> `docs/` proyek): `DATABASE.md` (konvensi, tipe baku, kamus data, invarian,
+  kebijakan hapus, batas hak, migrasi/database tes), `CODE.md` (lapisan, pola galat, validasi, konstanta/waktu, pola
+  tes, pola yang dihindari), `LESSONS.md` (masalah yang sudah selesai: penyebab, solusi, aturan pencegah, bukti, label
+  area; kapan wajib ditulis; dicari per label, tidak dibaca utuh; kenaikan ke aturan hanya atas persetujuan User).
+  Nama `LESSONS.md` dipilih karena paling umum dipakai di repo yang dikerjakan agent dan "lessons learned" adalah
+  istilah baku.
+- **Disambungkan ke alur kit:** peta task -> blok (standar-rekayasa 46); tabel dokumen B3 + **Daftar Risiko** di
+  `PROJECT.md` (modul dokumentasi-dan-laporan); langkah 6B akhir sesi (HANDOVER_PROTOCOL 2.3); butir 8 laporan
+  pemelihara (kandidat pelajaran untuk kit); tabel bootstrap dan Gate Sprint 0; `ARCHITECTURE.md` bagian 2 merujuk
+  `docs/DATABASE.md`; `KIT_UPDATE.md` 8B butir 10 dan `PROMPT_PERBARUI_PROYEK.txt` 3B (buat dokumen baru dari kode
+  nyata); `banding_kit.py` melaporkan "DOKUMEN BARU" bila templat belum ada di `docs/` proyek.
+- **Koreksi dokumen:** `KIT_UPDATE.md` 8B butir 9: menu `/memory` hanya menampilkan auto-memory, bukan berkas aturan;
+  bukti modul termuat diganti (agent menyebut isi khas `proyek-identitas.md` tanpa membuka berkas). Catatan baru:
+  pagar berlaku SEKETIKA setelah berkasnya tersalin, tanpa menunggu sesi baru.
+- Master playbook disusun ulang dari pecahan (bukti bolak-balik SINKRON) lalu ditambah; master baru diserahkan ke
+  User untuk disimpan di luar kit. Uji: banding_kit --uji 42.
+
 ## AgentForge 1.2.7 — 27 November 2026
 
 Status: **Menunggu penerimaan User.** Patch karena KEJADIAN NYATA saat 1.2.5 dan 1.2.6 diterapkan di Databeat.

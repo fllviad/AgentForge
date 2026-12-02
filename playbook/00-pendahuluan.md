@@ -62,6 +62,8 @@
   - [BLOCK AN: INTEGRITAS DATA BISNIS — UANG, WAKTU, AUDIT TRAIL (BARU)](#block-an--integritas-data-bisnis--uang-waktu-audit-trail-baru)
   - [BLOCK AO: PETA PENERAPAN PLAYBOOK KE AGENTFORGE_VER.CLAUDE (BARU)](#block-ao--peta-penerapan-playbook-ke-agentforge_verclaude-baru)
   - [BLOCK AP: SIKLUS HIDUP PROYEK, CI/CD & INFRA MINIMUM, MAINTENANCE (BARU)](#block-ap--siklus-hidup-proyek-cicd--infra-minimum-maintenance-baru)
+  - [BLOCK AQ: DESAIN DATABASE UNTUK SEMUA STACK (BARU)](#block-aq--desain-database-untuk-semua-stack-baru-agentforge-130)
+  - [BLOCK AR: DESAIN KODE UNTUK SEMUA STACK (BARU)](#block-ar--desain-kode-untuk-semua-stack-baru-agentforge-130)
 - [PART 2 — ENGINEERING PLAYBOOK COMPREHENSIVE AUDIT REPORT](#part-2--engineering-playbook-comprehensive-audit-report)
   - [PART 2B — AUDIT VER.CLAUDE & TABEL PERBANDINGAN v3.5 vs v4.0](#part-2b--audit-verclaude--tabel-perbandingan-v35-vs-v40)
 - [PART 3 — VERIFIED ENGINEERING STANDARDS & OFFICIAL REFERENCES](#part-3--verified-engineering-standards--official-references)

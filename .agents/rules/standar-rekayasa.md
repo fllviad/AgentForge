@@ -30,7 +30,12 @@ Hanya ada pecahan ini (tanpa berkas utuh); master utuh disimpan User di luar kit
 | Menyusun / mengubah `ARCHITECTURE.md`, memilih stack | C, AH, AI, K, Z |
 | Form, input, endpoint baru | E.2, F.2, F.3, I.3 |
 | Login, sesi, password, peran, multi-tenant | H (seluruhnya), F.3 |
-| Query, skema, migrasi, transaksi | G, L, R.2, AN.4 |
+| Query, skema, migrasi, transaksi | AQ (seluruhnya) + `docs/DATABASE.md`, G, L, R.2, AN.4 |
+| Menulis atau mengubah kode (fungsi, util, komponen, modul baru) | AR.1-AR.6 + `docs/CODE.md` |
+| Menulis atau mengubah tes, tiruan (mock), atau data tes | AR.7, AQ.10, O |
+| Memperbaiki bug atau insiden | AR.8 (metode debugging), lalu entri `docs/LESSONS.md` bila berarti |
+| Review independen atau sebelum merge | AR.9 (checklist code review) |
+| Rilis aplikasi (versi, catatan rilis) | AP.7 |
 | Uang, stok, gaji, pajak, laporan periode | AN, G.3, O.4 (property-based) |
 | Tanggal, jam, shift, jadwal, zona waktu | AA.1, AN.2 |
 | Unggah berkas / impor CSV-Excel | I.4, AN.4 |

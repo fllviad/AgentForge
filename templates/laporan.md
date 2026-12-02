@@ -42,4 +42,5 @@ UNTUK PEMELIHARA KIT - <nama proyek>, AgentForge <versi lama> -> <versi baru>
 5. Isi khusus proyek yang dipindah ke berkas proyek: <berkas -> tujuan> (atau "tidak ada").
 6. Langkah 8B: <status per butir; yang butuh User + tautannya>.
 7. Keputusan yang diminta dari User (soal kit): <butir + rekomendasi> (atau "tidak ada").
+8. Kandidat pelajaran untuk kit (entri `docs/LESSONS.md` yang berlaku umum): <L-nnn + ringkasan> (atau "tidak ada").
 ```
