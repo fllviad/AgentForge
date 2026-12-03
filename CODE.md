@@ -2,7 +2,7 @@
 
 Dokumen ini mencatat PILIHAN KONKRET cara menulis kode di proyek ini: lapisan, pola galat, validasi, dan contoh dari kode proyek sendiri. Aturan umumnya ada di playbook Block AR (berlaku untuk semua stack); dokumen ini boleh menambah aturan, tidak boleh melonggarkan Block AR. Lokasi di proyek: `docs/CODE.md`.
 
-Cara mengisi: tulis yang BENAR-BENAR dipakai, dengan rujukan berkas nyata sebagai contoh "begini di proyek ini". Hindari kalimat umum ("tulis kode bersih"); tulis keputusan yang mengubah perilaku agent ("galat domain dilempar sebagai DomainError(kode, pesan); di batas HTTP diubah menjadi status 4xx dengan pesan untuk pengguna"). Agent membaca bagian yang relevan sebelum menulis kode, dan memperbaruinya bila task mengubah pola.
+Cara mengisi: tulis yang BENAR-BENAR dipakai, dengan rujukan berkas nyata sebagai contoh "begini di proyek ini". Hindari kalimat umum ("tulis kode bersih"); tulis keputusan yang mengubah perilaku agent ("galat domain dilempar sebagai DomainError(kode, pesan); di batas HTTP diubah menjadi status 4xx dengan pesan untuk pengguna"). Agent membaca bagian yang relevan sebelum menulis kode, dan memperbaruinya bila task mengubah pola. Rujuk nama fungsi, tes, konstanta, atau berkas, bukan nomor baris (nomor baris cepat bergeser; AR.5).
 
 ---
 
@@ -19,7 +19,7 @@ Cara mengisi: tulis yang BENAR-BENAR dipakai, dengan rujukan berkas nyata sebaga
 | Akses data | `[...]` | Query dan transaksi | `[...]` |
 | Satu-satunya pemanggil backend (frontend) | `[...]` | | `[...]` |
 
-Berkas besar yang tidak boleh ditambah logika baru (AR.2): `[daftar, atau "Tidak ada"]`.
+Berkas yang ditandai "terlalu besar" (tidak ditambah logika baru; AR.2): `[daftar, atau "Tidak ada"]`.
 
 ## 3. Pola galat
 - Tipe galat domain: `[...]`

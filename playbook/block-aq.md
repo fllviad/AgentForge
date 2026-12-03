@@ -2,7 +2,7 @@
 
 # BLOCK AQ — DESAIN DATABASE UNTUK SEMUA STACK (BARU, AgentForge 1.3.0)
 
-Blok ini berlaku untuk database apa pun (PostgreSQL, MySQL, SQLite, dan lainnya). Sebagian besar aturannya lahir dari insiden nyata di proyek yang memakai kit (ditandai "Contoh nyata"); sisanya (AQ.2 butir 1-2, AQ.13) praktik umum yang sengaja diringkas. Aturan yang sudah ditangkap linter, kompiler, atau tes (gaya penamaan, ORM atau SQL mentah, normalisasi bentuk ke-N) tidak diwajibkan. Butir yang sudah ada di aturan inti hanya dirujuk, tidak diulang. Pilihan konkret proyek (konvensi, kamus data, invarian) dicatat di `docs/DATABASE.md`; berkas proyek boleh menambah aturan, tidak boleh melonggarkan blok ini. Rincian topik khusus: G (isolasi, pool, hapus), AN (uang, waktu, audit), R (expand/contract), V (data pribadi).
+Blok ini berlaku untuk database apa pun (PostgreSQL, MySQL, SQLite, dan lainnya). Sebagian besar aturannya lahir dari insiden nyata di proyek yang memakai kit (ditandai "Contoh nyata"); butir tanpa "Contoh nyata" adalah praktik umum yang sengaja diringkas. Aturan yang sudah ditangkap linter, kompiler, atau tes (gaya penamaan, ORM atau SQL mentah, normalisasi bentuk ke-N) tidak diwajibkan. Butir yang sudah ada di aturan inti hanya dirujuk, tidak diulang. Pilihan konkret proyek (konvensi, kamus data, invarian) dicatat di `docs/DATABASE.md`; berkas proyek boleh menambah aturan, tidak boleh melonggarkan blok ini. Rincian topik khusus: G (isolasi, pool, hapus), AN (uang, waktu, audit), R (expand/contract), V (data pribadi).
 
 ## AQ.1 Sebelum menulis query atau skema
 - Baca skema NYATA lebih dulu (berkas skema/migrasi, atau `SELECT` ke database tes); dilarang menebak nama tabel atau kolom. Rujuk `docs/DATABASE.md` untuk konvensi dan arti kolom.

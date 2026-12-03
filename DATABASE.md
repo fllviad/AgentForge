@@ -2,7 +2,7 @@
 
 Dokumen ini mencatat PILIHAN KONKRET database proyek ini: konvensi, kamus data, invarian, dan kebijakan hapus. Aturan umumnya ada di playbook Block AQ (berlaku untuk semua stack); dokumen ini boleh menambah aturan, tidak boleh melonggarkan Block AQ. Lokasi di proyek: `docs/DATABASE.md`.
 
-Cara mengisi: tulis yang BENAR-BENAR dipakai di kode (bukti: berkas skema/migrasi), bukan rencana. Bagian yang belum berlaku diisi "Tidak berlaku: <alasan>"; jangan dikosongkan. Agent membaca dokumen ini sebelum menulis query, skema, atau migrasi (Block AQ.1), dan memperbaruinya bila task mengubah skema. Ringkasan entitas utama tetap di `ARCHITECTURE.md` bagian 2.
+Cara mengisi: tulis yang BENAR-BENAR dipakai di kode (bukti: berkas skema/migrasi), bukan rencana. Bagian yang belum berlaku diisi "Tidak berlaku: <alasan>"; jangan dikosongkan. Agent membaca dokumen ini sebelum menulis query, skema, atau migrasi (Block AQ.1), dan memperbaruinya bila task mengubah skema. Rujuk nama fungsi, tes, konstanta, atau berkas, bukan nomor baris (nomor baris cepat bergeser; AR.5). Ringkasan entitas utama tetap di `ARCHITECTURE.md` bagian 2.
 
 ---
 

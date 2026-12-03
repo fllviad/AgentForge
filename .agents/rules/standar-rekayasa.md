@@ -70,6 +70,8 @@ checklist birokrasi).
    penting tercatat di jejak audit (Playbook AN).
 7. **Tes:** minimal satu tes jalur bahagia + satu jalur negatif/otorisasi; logika hitung memakai tes
    berbasis sifat bila memungkinkan; tes baru dibuktikan merah dulu (23B butir 6).
+8. **Invarian proyek diuji:** bila task menyentuh data yang punya invarian di `docs/DATABASE.md` (mis. saldo =
+   saldo awal + efek transaksi), tes invarian itu ikut dijalankan atau ditambah (Playbook AQ.4).
 
 # ============================================================
 # 46C. DATA PRIBADI (UU PDP NO. 27/2022 + PP 33/2026) UNTUK AGENT
@@ -231,6 +233,9 @@ menggantikannya.
    jumlah baris terdampak), menolak database produksi tanpa konfirmasi eksplisit, dan ada tes yang
    membuktikannya. Menambah alat berulang di folder terlacak butuh ACC User (usulkan lokasi, pemenuhan
    syarat di atas, dan tes pembuktinya).
+8. **Cek proses hidup lintas OS**: `os.kill(pid, 0)` bukan pemeriksa "proses masih hidup" di Windows (di sana
+   sinyal 0 bisa menghentikan proses atau gagal dengan galat lain). Pakai cara per OS (mis. `tasklist /FI "PID eq
+   <pid>"` atau pustaka seperti psutil) dan uji di Windows bila proyek dipakai di Windows.
 
 # ============================================================
 # 23B. PELAJARAN PENGUJIAN: REGRESI, SLOT DATABASE & GOLDEN TEST (sejak DevAgentCore 1.5)
@@ -269,3 +274,6 @@ menggantikannya.
 7. **Pengunci tersembunyi**: sebelum mengubah teks, konstanta, atau markup, cari
    semua tes yang mengunci bagian itu (git grep di semua folder tes, termasuk
    pemindai statis lintas modul), dan sebutkan daftarnya di prompt delegasi.
+8. **Merge setelah tes membaca kode keluar, bukan teks**: bila tes dijalankan di latar atau lewat berkas log,
+   tulis kode keluarnya ke berkas (mis. `echo $? > tes.exit`) dan baca angka itu sebelum merge/komit; jangan
+   menyimpulkan lulus dari potongan log atau dari tidak adanya kata "FAIL".

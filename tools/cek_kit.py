@@ -167,7 +167,21 @@ def cek_aturan(root: Path, h: Hasil) -> None:
     h.lulus.append(f"ATURAN: {len(ATURAN_KUNCI)} aturan kunci + model subagen + versi")
 
 
+def cek_templat_docs(root: Path, h: Hasil) -> None:
+    """PERINGATAN (bukan GAGAL) bila docs/DATABASE.md atau docs/CODE.md masih memuat isian templat (temuan Databeat 1.3.0)."""
+    for nama in ("DATABASE.md", "CODE.md"):
+        f = root / "docs" / nama
+        if not f.is_file():
+            continue
+        isi = f.read_text(encoding="utf-8", errors="replace")
+        n = isi.count("[mis.") + isi.count("[...]")
+        if n:
+            h.peringatan.append(f"PROYEK: docs/{nama} masih memuat {n} isian templat (`[mis.` / `[...]`); isi dari kode nyata "
+                                "atau tulis \"Tidak berlaku: <alasan>\"")
+
+
 def cek_proyek(root: Path, h: Hasil) -> None:
+    cek_templat_docs(root, h)
     ident = root / ".agents" / "rules" / "proyek-identitas.md"
     if not ident.is_file():
         h.gagal.append("PROYEK: .agents/rules/proyek-identitas.md belum ada (salin templat kit lalu isi)")
@@ -355,6 +369,14 @@ def uji() -> int:
                       not hp.gagal and any("POLA_FOLDER_RAHASIA 1" in x for x in hp.lulus)))
         (r / "tools" / "daftar_rahasia_proyek.py").write_text("import os\n", encoding="utf-8")
         kasus.append(("daftar_rahasia_proyek.py tidak sah -> GAGAL", any("tidak sah" in x for x in jalankan(r, False).gagal)))
+        (r / "tools" / "daftar_rahasia_proyek.py").unlink()
+        (r / "docs" / "DATABASE.md").write_text("- Database: `[mis. SQLite]`\n| `[...]` |\n", encoding="utf-8")
+        hp = jalankan(r, False)
+        kasus.append(("docs/DATABASE.md berisi isian templat -> PERINGATAN, bukan GAGAL",
+                      not hp.gagal and any("DATABASE.md" in x and "2 isian" in x for x in hp.peringatan)))
+        (r / "docs" / "DATABASE.md").write_text("- Database: SQLite 3.45\n", encoding="utf-8")
+        kasus.append(("docs/DATABASE.md sudah diisi -> tanpa peringatan templat",
+                      not any("isian templat" in x for x in jalankan(r, False).peringatan)))
     gagal = 0
     for label, ok in kasus:
         gagal += not ok
