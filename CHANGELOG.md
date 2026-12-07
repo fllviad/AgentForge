@@ -25,6 +25,12 @@ tidak disentuh; aturan always_on tidak bertambah.
 - **Aturan dan playbook:** 46B butir 8 (invarian proyek diuji bila task menyentuhnya); 19E butir 8 (`os.kill(pid, 0)`
   bukan cek proses hidup di Windows); 23B butir 8 (merge setelah tes membaca kode keluar dari berkas, bukan teks log);
   pengantar Block AQ tidak lagi menyebut butir praktik umum satu per satu (daftar lama tidak lengkap).
+- **Perbaikan hasil review independen 1.3.1:** kasus tes G5 memaksa `core.autocrlf=false` di repo sementara (Git for
+  Windows memasang `autocrlf=true` di config sistem sehingga tesnya tidak menguji apa-apa); `cek_kit.py` hanya
+  menghitung slot templat berkutip balik (kode nyata seperti `params![...]` tidak lagi memicu peringatan);
+  skrip PowerShell tidak mengomentari BEDA-NAMA dan menghitung terpisah berkas yang disalin dan yang dikomentari;
+  `--dasar` yang tidak sah ditolak dengan pesan jelas; 19E butir 8 menjelaskan perilaku pasti `os.kill` di Windows;
+  23B butir 8 memberi padanan PowerShell (`$LASTEXITCODE`).
 
 ---
 

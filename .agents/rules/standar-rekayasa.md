@@ -233,9 +233,11 @@ menggantikannya.
    jumlah baris terdampak), menolak database produksi tanpa konfirmasi eksplisit, dan ada tes yang
    membuktikannya. Menambah alat berulang di folder terlacak butuh ACC User (usulkan lokasi, pemenuhan
    syarat di atas, dan tes pembuktinya).
-8. **Cek proses hidup lintas OS**: `os.kill(pid, 0)` bukan pemeriksa "proses masih hidup" di Windows (di sana
-   sinyal 0 bisa menghentikan proses atau gagal dengan galat lain). Pakai cara per OS (mis. `tasklist /FI "PID eq
-   <pid>"` atau pustaka seperti psutil) dan uji di Windows bila proyek dipakai di Windows.
+8. **Cek proses hidup lintas OS**: `os.kill(pid, 0)` DILARANG sebagai pemeriksa "proses masih hidup" di
+   Windows: di sana 0 sama dengan `CTRL_C_EVENT`, jadi panggilan itu mengirim Ctrl+C ke grup konsol (bisa menghentikan
+   proses lain, termasuk pemanggil), dan sinyal lain selain CTRL_C/CTRL_BREAK langsung mematikan proses lewat
+   TerminateProcess. Pakai cara per OS (mis. `tasklist /FI "PID eq <pid>"` atau pustaka seperti psutil) dan uji di
+   Windows bila proyek dipakai di Windows.
 
 # ============================================================
 # 23B. PELAJARAN PENGUJIAN: REGRESI, SLOT DATABASE & GOLDEN TEST (sejak DevAgentCore 1.5)
@@ -275,5 +277,5 @@ menggantikannya.
    semua tes yang mengunci bagian itu (git grep di semua folder tes, termasuk
    pemindai statis lintas modul), dan sebutkan daftarnya di prompt delegasi.
 8. **Merge setelah tes membaca kode keluar, bukan teks**: bila tes dijalankan di latar atau lewat berkas log,
-   tulis kode keluarnya ke berkas (mis. `echo $? > tes.exit`) dan baca angka itu sebelum merge/komit; jangan
-   menyimpulkan lulus dari potongan log atau dari tidak adanya kata "FAIL".
+   tulis kode keluarnya ke berkas (bash: `echo $? > tes.exit`; PowerShell: `$LASTEXITCODE | Out-File tes.exit`) dan
+   baca angka itu sebelum merge/komit; jangan menyimpulkan lulus dari potongan log atau dari tidak adanya kata "FAIL".

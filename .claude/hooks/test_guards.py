@@ -863,8 +863,10 @@ def jalankan_semua(rinci: bool, akar_umum: Path) -> int:
         subprocess.run(["git", "init", "-q", "-b", "main"], cwd=Path(tmp5) / "proj", capture_output=True)
         for berkas, pesan in (("a.txt", "awal"),):
             (Path(tmp5) / "proj" / berkas).write_text(pesan, encoding="utf-8")
-        _git = lambda *arg: subprocess.run(["git", "-c", "user.email=u@x", "-c", "user.name=u", *arg],
-                                           cwd=Path(tmp5) / "proj", capture_output=True)
+        # core.autocrlf=false: Git for Windows memasang autocrlf=true di config sistem, yang mengubah CRLF jadi LF saat
+        # add sehingga kasus G5 di bawah tidak menguji apa-apa (temuan review 1.3.1).
+        _git = lambda *arg: subprocess.run(["git", "-c", "user.email=u@x", "-c", "user.name=u", "-c", "core.autocrlf=false",
+                                            *arg], cwd=Path(tmp5) / "proj", capture_output=True)
         _git("add", "a.txt"); _git("commit", "-q", "-m", "awal"); _git("checkout", "-q", "-b", "sprint/x")
         (Path(tmp5) / "proj" / "b.txt").write_text("b", encoding="utf-8")
         _git("add", "b.txt"); _git("commit", "-q", "-m", "b")

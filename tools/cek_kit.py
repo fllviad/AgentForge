@@ -174,7 +174,7 @@ def cek_templat_docs(root: Path, h: Hasil) -> None:
         if not f.is_file():
             continue
         isi = f.read_text(encoding="utf-8", errors="replace")
-        n = isi.count("[mis.") + isi.count("[...]")
+        n = isi.count("`[mis.") + isi.count("`[...]`")  # hanya slot templat berkutip balik; kode nyata (params![...]) bukan slot
         if n:
             h.peringatan.append(f"PROYEK: docs/{nama} masih memuat {n} isian templat (`[mis.` / `[...]`); isi dari kode nyata "
                                 "atau tulis \"Tidak berlaku: <alasan>\"")
@@ -374,6 +374,11 @@ def uji() -> int:
         hp = jalankan(r, False)
         kasus.append(("docs/DATABASE.md berisi isian templat -> PERINGATAN, bukan GAGAL",
                       not hp.gagal and any("DATABASE.md" in x and "2 isian" in x for x in hp.peringatan)))
+        (r / "docs" / "DATABASE.md").write_text("- Database: SQLite 3.45\n", encoding="utf-8")
+        (r / "docs" / "DATABASE.md").write_text("- Query: `conn.execute(sql, params![a, b])`, makro params![...]\n",
+                                                encoding="utf-8")
+        kasus.append(("docs/DATABASE.md berisi kode nyata params![...] (bukan slot berkutip balik) -> tanpa peringatan templat",
+                      not any("isian templat" in x for x in jalankan(r, False).peringatan)))
         (r / "docs" / "DATABASE.md").write_text("- Database: SQLite 3.45\n", encoding="utf-8")
         kasus.append(("docs/DATABASE.md sudah diisi -> tanpa peringatan templat",
                       not any("isian templat" in x for x in jalankan(r, False).peringatan)))
