@@ -152,7 +152,8 @@ Rincian di `HANDOVER_PROTOCOL.md` 2.5.
 # ============================================================
 
 1. **Dilarang `git stash` di repositori yang memakai worktree paralel**: stash
-   dipakai bersama semua worktree dan pernah menukar pekerjaan dua task.
+   dipakai bersama semua worktree dan pernah menukar pekerjaan dua task. Di repositori tanpa worktree paralel,
+   `git stash` biasa boleh (sejak 1.3.2); `stash drop` dan `stash clear` tetap butuh ACC (bagian 35).
 2. **Satu pemegang per berkas panas** dan **satu task berisiko tinggi per waktu**
    (skema/migrasi, hapus data, keamanan, deploy) di seluruh sesi.
 3. **Mode otonom**: task yang bermasalah dihentikan dan dicatat di berkas blocker,

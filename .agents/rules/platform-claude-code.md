@@ -27,7 +27,7 @@ Fakta dari dokumentasi resmi Claude Code (code.claude.com/docs; cek ulang saat p
 
 | Berkas | Fungsi | Aturan yang ditegakkan |
 |---|---|---|
-| `settings.json` | `deny` baca berkas rahasia yang namanya pasti; `deny` force push/reset hard/staging massal/PR via CLI; `ask` untuk setiap `git push`; mendaftarkan dua hook PreToolUse + satu hook Stop | 19C, 34, 35, 36, 36B |
+| `settings.json` | `deny` baca berkas rahasia yang namanya pasti; `deny` force push/reset hard/staging massal/PR via CLI; tanpa `ask` untuk `git push` sejak 1.3.2 (push ke default branch tetap ditolak hook dan `pre-push`; aturan "push hanya setelah User mengetik push" tetap berlaku, bagian 34 dan 36B); mendaftarkan dua hook PreToolUse + satu hook Stop | 19C, 34, 35, 36, 36B |
 | `hooks/guard_bash.py` | Pagar perintah shell (lihat docstring berkas untuk daftar lengkap) | 14, 14B, 15-16, 19, 19C, 34-36, 36B, 43F, HANDOVER 4.4 |
 | `hooks/guard_files.py` | Pagar Read/Edit/Write/Grep/Glob: berkas rahasia ditolak; ubah `AGENTS.md`/modul/konfigurasi agent = ask | 11, 19C, HANDOVER 4.4 |
 | `hooks/stop_check.py` | Hook Stop: menjalankan perintah di `tools/perintah-cek` (bila ada) setiap agent mau mengakhiri giliran; gagal = agent kembali bekerja dengan keluaran error. Berkas tidak ada = diam. Isi berkas = perintah CEPAT (typecheck/lint/tes unit pengunci), dibuat dari `tools/perintah-cek.contoh` di gerbang Sprint 0 atau task pertama Sprint 1, ubah = ACC User | 23, 23B (bukti, bukan klaim) |

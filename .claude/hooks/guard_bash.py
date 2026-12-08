@@ -763,8 +763,8 @@ def cek_git(tok: list[str], cwd: str, dari_xargs: bool):
         for a in args:
             if a == "-D" or "D" in kluster_pendek(a):
                 tolak("`git branch -D` dilarang; jangan mengakali `-d` yang menolak (AGENTS.md 33/35).")
-        if any(opsi(a, "--delete") or a == "-d" or "d" in kluster_pendek(a) for a in args):
-            tanya("Menghapus cabang lokal butuh ACC User (AGENTS.md 33). Setujui hanya bila cabang sudah digabung.")
+        # `git branch -d` (huruf kecil) ditolak git sendiri untuk cabang yang belum digabung, dan `-D` ditolak di atas,
+        # jadi hanya cabang yang sudah digabung yang bisa terhapus: tidak perlu bertanya lagi (1.3.2).
 
     elif sub == "stash":
         if args and args[0] in ("list", "show"):
@@ -772,7 +772,9 @@ def cek_git(tok: list[str], cwd: str, dari_xargs: bool):
         wt = git_out(["worktree", "list"], cwd)
         if len([ln for ln in wt.splitlines() if ln.strip()]) > 1:
             tolak("`git stash` dilarang di repositori ber-worktree paralel (AGENTS.md 43F butir 1).")
-        tanya("`git stash` menyembunyikan perubahan kerja; pastikan User setuju (AGENTS.md 43F).")
+        if args and args[0] in ("drop", "clear"):
+            tanya("`git stash drop/clear` membuang perubahan yang disimpan; butuh ACC User (AGENTS.md 35).")
+        # stash biasa/push/pop/apply: boleh (1.3.2); tetap dilarang di repositori ber-worktree paralel (di atas).
 
     elif sub == "merge":
         cur = cabang_efektif(cwd, lokasi_lain)

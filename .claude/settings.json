@@ -56,10 +56,7 @@
             "Bash(gh pr create *)",
             "Bash(gh pr merge *)"
         ],
-        "ask": [
-            "Bash(git push *)",
-            "Bash(git push)"
-        ],
+        "ask": [],
         "allow": [
             "Bash(python tools/buka_tautan.py:*)",
             "Bash(python3 tools/buka_tautan.py:*)",

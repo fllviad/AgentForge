@@ -40,7 +40,8 @@ lokasinya dicatat di `docs/PROJECT.md`), `PROMPT_PROYEK_BARU.txt`, `CHANGELOG.md
 
 1. **Siapkan.** Folder kit acuan (hasil clone repo AgentForge, di LUAR repo proyek) diperbarui dulu:
    `git -C <folder kit> pull --ff-only` (cabang `main` folder kit; agent boleh menjalankannya karena hanya
-   fast-forward). `git -C <folder kit> pull` tanpa `--ff-only` ditolak pagar (pengecualiannya dicoba di 1.2.2 dan
+   fast-forward). Tulis jalur folder kit SECARA HARFIAH: `git -C "$K" pull` dengan variabel shell ditolak pagar karena
+   tujuannya tidak bisa dipastikan (laporan Pochi 1.3.1). `git -C <folder kit> pull` tanpa `--ff-only` ditolak pagar (pengecualiannya dicoba di 1.2.2 dan
    bocor di review independen). Remote yang disebut (mis. `origin main`) diperiksa di repo folder kit, bukan repo
    proyek (sejak 1.2.7). Bila fast-forward gagal, User yang menarik di folder kit. Pastikan pohon kerja proyek bersih
    (`git status`) dan berada di cabang kerja, bukan default branch.

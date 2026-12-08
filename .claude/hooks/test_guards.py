@@ -311,7 +311,8 @@ KASUS_BASH = [
     ("cat src/*.ts", "allow"),
     ("printenv HOME", "ask"), ("sudo systemctl restart nginx", "ask"),
     # --- butuh ACC (ask) ---
-    ("git branch -d task/T1", "ask"), ("git rebase sprint/sprint-1", "ask"),
+    ("git branch -d task/T1", "allow"), ("git branch -D task/T1", "deny"), ("git stash", "allow"),
+    ("git stash push -m x", "allow"), ("git stash pop", "allow"), ("git stash drop", "ask"), ("git stash clear", "ask"), ("git rebase sprint/sprint-1", "ask"),
     ("git config core.hooksPath tools/git-hooks", "ask"), ("gh auth login", "ask"),
     ("npm install lodash", "allow"), ("pnpm add zod", "allow"), ("pip install requests", "ask"),
     ("uv add httpx", "allow"), ("npx -y some-tool", "ask"), ("npx create-thing@latest", "ask"),
@@ -883,10 +884,20 @@ def jalankan_semua(rinci: bool, akar_umum: Path) -> int:
         baris_g5 = next((ln for ln in rg5.stdout.splitlines() if "G5" in ln), "")
         cek.append(("cek_gerbang_push: G5 lewat --diff memeriksa berkas cabang (c.txt ber-CRLF -> GAGAL)",
                     "GAGAL" in baris_g5 and "Traceback" not in rg5.stderr))
+        # 1.3.2: --offline memakai ref remote-tracking bila ada (default lokal bisa basi) dan mencetak basisnya
+        _git("update-ref", "refs/remotes/origin/main", "HEAD~1")
+        rg6 = subprocess.run([sys.executable, str(Path(tmp5) / "proj" / "tools" / "cek_gerbang_push.py"), "--default", "main",
+                              "--offline"], capture_output=True, text=True, timeout=60, cwd=Path(tmp5) / "proj")
+        g5_6 = next((ln for ln in rg6.stdout.splitlines() if "G5" in ln), "")
+        cek.append(("cek_gerbang_push --offline: ref remote-tracking dipakai sebagai basis (1 berkas, bukan 2) dan dicetak",
+                    "Basis pembanding: origin/main" in rg6.stdout and "AKHIR BARIS: 1 berkas" in g5_6))
     # Uji khusus proyek (AgentForge 1.2): .claude/hooks/test_pagar_proyek.py dijalankan bila ada dan wajib lulus.
     tpp = HERE / "test_pagar_proyek.py"
     if tpp.is_file():
         r6 = subprocess.run([sys.executable, str(tpp)], capture_output=True, text=True, timeout=600, cwd=str(ROOT))
+        if r6.returncode != 0:  # jangan menelan keluaran: kegagalan tanpa keterangan tidak bisa diselidiki
+            print("--- test_pagar_proyek.py gagal; 30 baris terakhir:")
+            print("\n".join((r6.stdout + "\n" + r6.stderr).strip().splitlines()[-30:]))
         cek.append(("test_pagar_proyek.py (uji khusus proyek) lulus", r6.returncode == 0))
     for label, ok in cek:
         total += 1
