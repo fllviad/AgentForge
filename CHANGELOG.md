@@ -4,6 +4,36 @@ Berkas ini adalah sumber resmi nomor versi kit. Proyek mencatat versi kit yang d
 
 ---
 
+## AgentForge 1.3.1 — 3 Desember 2026
+
+Status: **Menunggu penerimaan User.** Rilis perbaikan dari laporan penerapan 1.3.0 di proyek web (Databeat). Pagar
+tidak disentuh; aturan always_on tidak bertambah.
+
+- **`cek_gerbang_push.py` G5:** memanggil `cek_akhir_baris.py --diff <basis> --ref <cabang>` alih-alih mengirim seluruh
+  daftar berkas sebagai argumen. Diff besar di Windows sebelumnya gagal dengan WinError 206 (baris perintah terlalu
+  panjang). Tes baru: G5 lewat `--diff` menangkap berkas cabang ber-CRLF.
+- **`banding_kit.py` melindungi perubahan lokal:** keterangan BEDA-ISI untuk TIMPA kini tiga macam: `[TERTINGGAL
+  VERSI]`, `[DIUBAH LOKAL]`, `[TIDAK BISA DIPASTIKAN]` (tag versi proyek tidak ada di folder kit). Skrip PowerShell
+  menulis dua yang terakhir sebagai komentar, jadi perbaikan lokal di berkas kit tidak tertimpa diam-diam. Opsi baru
+  `--dasar <tag>` memilih tag kit pembanding.
+- **`banding_kit.py` melaporkan "BAGIAN BARU"** bila `docs/PROJECT.md` belum punya bagian "Daftar Risiko" (berkas
+  PROYEK tidak pernah ditimpa kit, jadi bagian baru sebelumnya tidak terlihat).
+- **`cek_kit.py` mode proyek:** PERINGATAN bila `docs/DATABASE.md` atau `docs/CODE.md` masih memuat isian templat
+  (`[mis.` / `[...]`).
+- **Templat:** contoh entri `LESSONS.md` memakai `L-NNN`; `DATABASE.md` dan `CODE.md` meminta rujukan nama fungsi/tes,
+  bukan nomor baris (AR.5); slot berkas besar di `CODE.md` memakai istilah AR.2 ("terlalu besar").
+- **Aturan dan playbook:** 46B butir 8 (invarian proyek diuji bila task menyentuhnya); 19E butir 8 (`os.kill(pid, 0)`
+  bukan cek proses hidup di Windows); 23B butir 8 (merge setelah tes membaca kode keluar dari berkas, bukan teks log);
+  pengantar Block AQ tidak lagi menyebut butir praktik umum satu per satu (daftar lama tidak lengkap).
+- **Perbaikan hasil review independen 1.3.1:** kasus tes G5 memaksa `core.autocrlf=false` di repo sementara (Git for
+  Windows memasang `autocrlf=true` di config sistem sehingga tesnya tidak menguji apa-apa); `cek_kit.py` hanya
+  menghitung slot templat berkutip balik (kode nyata seperti `params![...]` tidak lagi memicu peringatan);
+  skrip PowerShell tidak mengomentari BEDA-NAMA dan menghitung terpisah berkas yang disalin dan yang dikomentari;
+  `--dasar` yang tidak sah ditolak dengan pesan jelas; 19E butir 8 menjelaskan perilaku pasti `os.kill` di Windows;
+  23B butir 8 memberi padanan PowerShell (`$LASTEXITCODE`).
+
+---
+
 ## AgentForge 1.3.0 — 2 Desember 2026
 
 Status: **Menunggu penerimaan User.** Rilis fitur: panduan desain database dan desain kode untuk semua stack, serta

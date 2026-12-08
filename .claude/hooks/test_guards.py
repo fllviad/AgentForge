@@ -863,8 +863,10 @@ def jalankan_semua(rinci: bool, akar_umum: Path) -> int:
         subprocess.run(["git", "init", "-q", "-b", "main"], cwd=Path(tmp5) / "proj", capture_output=True)
         for berkas, pesan in (("a.txt", "awal"),):
             (Path(tmp5) / "proj" / berkas).write_text(pesan, encoding="utf-8")
-        _git = lambda *arg: subprocess.run(["git", "-c", "user.email=u@x", "-c", "user.name=u", *arg],
-                                           cwd=Path(tmp5) / "proj", capture_output=True)
+        # core.autocrlf=false: Git for Windows memasang autocrlf=true di config sistem, yang mengubah CRLF jadi LF saat
+        # add sehingga kasus G5 di bawah tidak menguji apa-apa (temuan review 1.3.1).
+        _git = lambda *arg: subprocess.run(["git", "-c", "user.email=u@x", "-c", "user.name=u", "-c", "core.autocrlf=false",
+                                            *arg], cwd=Path(tmp5) / "proj", capture_output=True)
         _git("add", "a.txt"); _git("commit", "-q", "-m", "awal"); _git("checkout", "-q", "-b", "sprint/x")
         (Path(tmp5) / "proj" / "b.txt").write_text("b", encoding="utf-8")
         _git("add", "b.txt"); _git("commit", "-q", "-m", "b")
@@ -872,6 +874,15 @@ def jalankan_semua(rinci: bool, akar_umum: Path) -> int:
                              "--offline"], capture_output=True, text=True, timeout=60, cwd=Path(tmp5) / "proj")
         cek.append(("cek_gerbang_push: daftar_rahasia_proyek.py tidak sah -> G2 GAGAL dengan pesan, bukan jejak galat",
                     "Traceback" not in rg.stderr and "daftar rahasia tidak dapat dimuat" in rg.stdout and rg.returncode != 0))
+        # 1.3.1: G5 memakai --diff (tanpa daftar berkas sebagai argumen; WinError 206 di Windows untuk diff besar)
+        _sh.copy(ROOT / "tools" / "cek_akhir_baris.py", Path(tmp5) / "proj" / "tools" / "cek_akhir_baris.py")
+        (Path(tmp5) / "proj" / "c.txt").write_text("c\r\n", encoding="utf-8", newline="")
+        _git("add", "c.txt"); _git("commit", "-q", "-m", "c")
+        rg5 = subprocess.run([sys.executable, str(Path(tmp5) / "proj" / "tools" / "cek_gerbang_push.py"), "--default", "main",
+                              "--offline"], capture_output=True, text=True, timeout=60, cwd=Path(tmp5) / "proj")
+        baris_g5 = next((ln for ln in rg5.stdout.splitlines() if "G5" in ln), "")
+        cek.append(("cek_gerbang_push: G5 lewat --diff memeriksa berkas cabang (c.txt ber-CRLF -> GAGAL)",
+                    "GAGAL" in baris_g5 and "Traceback" not in rg5.stderr))
     # Uji khusus proyek (AgentForge 1.2): .claude/hooks/test_pagar_proyek.py dijalankan bila ada dan wajib lulus.
     tpp = HERE / "test_pagar_proyek.py"
     if tpp.is_file():

@@ -118,7 +118,9 @@ def main() -> int:
         hasil.append(("G4 pindai rahasia", "LULUS", ringkas))
 
     # G5
-    r = subprocess.run([sys.executable, str(HERE / "cek_akhir_baris.py"), "--ref", cabang, *daftar],
+    # --diff membaca daftar berkas di dalam alatnya sendiri: daftar panjang tidak dikirim sebagai argumen (di Windows
+    # diff besar gagal dengan WinError 206, baris perintah terlalu panjang; kejadian nyata, AgentForge 1.3.1).
+    r = subprocess.run([sys.executable, str(HERE / "cek_akhir_baris.py"), "--diff", basis, "--ref", cabang],
                        capture_output=True, text=True)
     hasil.append(("G5 akhir baris", "LULUS" if r.returncode == 0 else "GAGAL", r.stdout.strip().splitlines()[-1] if r.stdout else r.stderr.strip()))
 

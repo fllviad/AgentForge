@@ -344,17 +344,44 @@ def temuan_templat_docs(proyek: Path, kit: Path) -> list[str]:
             "dengan \"Tidak berlaku: <alasan>\")."]
 
 
+BAGIAN_BARU_PROYEK = {"docs/PROJECT.md": [("Daftar Risiko", "1.3.0", "modul dokumentasi-dan-laporan B3")]}
+
+
+def temuan_bagian_baru(proyek: Path) -> list[str]:
+    """Bagian baru (sejak versi kit tertentu) yang diharapkan ada di berkas PROYEK yang tidak pernah ditimpa kit."""
+    t = []
+    for jalur, daftar in BAGIAN_BARU_PROYEK.items():
+        f = proyek / jalur
+        if not f.is_file():
+            continue
+        isi = f.read_text(encoding="utf-8", errors="replace").lower()
+        for judul, sejak, rujukan in daftar:
+            if judul.lower() not in isi:
+                t.append(f"BAGIAN BARU belum ada di `{jalur}`: \"{judul}\" (sejak AgentForge {sejak}; {rujukan}).")
+    return t
+
+
 def temuan_isi_proyek(proyek: Path, kit: Path, b: dict[str, tuple[str, str]]) -> list[str]:
     return list(isi_proyek_per_berkas(proyek, kit, b).values())
 
 
+DASAR_TAG: str | None = None  # --dasar <tag kit lama>; bawaan: tag dari .agentforge-version proyek
+
+
+def rujukan_dasar(proyek: Path) -> list[str]:
+    """Rujukan git di folder kit untuk "kit versi proyek": --dasar bila diberikan, kalau tidak v<versi> lalu <versi>."""
+    if DASAR_TAG:
+        return [DASAR_TAG] if re.fullmatch(r"[A-Za-z0-9][\w./-]*", DASAR_TAG) else []
+    v = versi(proyek)
+    return [f"v{v}", v] if re.fullmatch(r"\d+(\.\d+){1,2}", v) else []
+
+
 def isi_kit_pada_versi_proyek(proyek: Path, kit: Path, jalur: str) -> bytes | None:
     """Isi berkas kit pada tag versi proyek (`v<versi>` di folder kit), atau None bila tidak bisa dipastikan."""
-    v = versi(proyek)
-    if not re.fullmatch(r"\d+(\.\d+){1,2}", v) or not (kit / ".git").exists():
+    if not rujukan_dasar(proyek) or not (kit / ".git").exists():
         return None
     asal = next((k for k, tujuan in PETA_ROOT.items() if tujuan == jalur), jalur)
-    for rujukan in (f"v{v}", v):
+    for rujukan in rujukan_dasar(proyek):
         try:
             r = subprocess.run(["git", "-C", str(kit), "show", f"{rujukan}:{asal}"], capture_output=True, timeout=20)
         except Exception:  # noqa: BLE001
@@ -364,18 +391,33 @@ def isi_kit_pada_versi_proyek(proyek: Path, kit: Path, jalur: str) -> bytes | No
     return None
 
 
-def keterangan_versi(proyek: Path, kit: Path, jalur: str, kelas: str, sumber: Path) -> str:
-    """Keterangan untuk BEDA-ISI (temuan Databeat 1.2.5/1.2.6): TIMPA yang identik dengan kit versi proyek = murni
-    tertinggal versi; BANDING yang di kit tidak berubah sejak versi proyek = beda hanya tambahan proyek."""
+def keadaan_lokal(proyek: Path, kit: Path, jalur: str) -> str:
+    """Untuk berkas TIMPA yang beda: "tertinggal" (sama dengan kit versi proyek), "diubah" (diubah lokal), atau
+    "tidak-pasti" (tag kit versi proyek tidak ada di folder kit, atau berkas tidak ada di tag itu)."""
     lama = isi_kit_pada_versi_proyek(proyek, kit, jalur)
     if lama is None:
-        return ""
-    sama = lambda a, b: normal(a.decode("utf-8", "replace")) == normal(b.decode("utf-8", "replace"))
-    v = versi(proyek)
-    if kelas == "TIMPA" and sama(lama, (proyek / jalur).read_bytes()):
-        return f" [TERTINGGAL VERSI: identik dengan kit v{v}, tanpa perubahan lokal; aman ditimpa]"
-    if kelas == "BANDING" and sama(lama, sumber.read_bytes()):
-        return f" [KIT TIDAK BERUBAH sejak v{v}: beda = tambahan proyek saja; pertahankan versi proyek]"
+        return "tidak-pasti"
+    sama = normal(lama.decode("utf-8", "replace")) == normal((proyek / jalur).read_bytes().decode("utf-8", "replace"))
+    return "tertinggal" if sama else "diubah"
+
+
+def keterangan_versi(proyek: Path, kit: Path, jalur: str, kelas: str, sumber: Path) -> str:
+    """Keterangan untuk BEDA-ISI: TIMPA tertinggal versi / diubah lokal / tidak bisa dipastikan; BANDING yang di kit
+    tidak berubah sejak versi proyek = beda hanya tambahan proyek (temuan Databeat 1.2.5-1.3.0)."""
+    dasar = (rujukan_dasar(proyek) or ["(tidak ada)"])[0]
+    if kelas == "TIMPA":
+        k = keadaan_lokal(proyek, kit, jalur)
+        if k == "tertinggal":
+            return f" [TERTINGGAL VERSI: identik dengan kit {dasar}, tanpa perubahan lokal; aman ditimpa]"
+        if k == "diubah":
+            return (f" [DIUBAH LOKAL: beda dengan kit {dasar}; JANGAN ditimpa sebelum perbaikan lokal dibawa ke kit "
+                    "(skrip PowerShell menulisnya sebagai komentar)]")
+        return (f" [TIDAK BISA DIPASTIKAN: tag kit {dasar} tidak ada di folder kit (jalankan `git -C <kit> fetch --tags` "
+                "atau beri --dasar <tag>); periksa manual sebelum menimpa]")
+    lama = isi_kit_pada_versi_proyek(proyek, kit, jalur)
+    if kelas == "BANDING" and lama is not None and \
+            normal(lama.decode("utf-8", "replace")) == normal(sumber.read_bytes().decode("utf-8", "replace")):
+        return f" [KIT TIDAK BERUBAH sejak {dasar}: beda = tambahan proyek saja; pertahankan versi proyek]"
     return ""
 
 
@@ -412,7 +454,7 @@ def banding(kit: Path, proyek: Path) -> tuple[list[tuple[str, str, str, str]], l
                               "biarkan; periksa apakah padanan kit bernama lain (mis. nama subagen)"))
     b = {j: (k, s) for j, k, s, _ in baris}
     return baris, (temuan_warisan(proyek, kit) + temuan_isi(proyek, kit, b) + temuan_isi_proyek(proyek, kit, b)
-                   + temuan_templat_docs(proyek, kit))
+                   + temuan_templat_docs(proyek, kit) + temuan_bagian_baru(proyek))
 
 
 def _versi_tidak_valid_aman(kit: Path) -> bool:
@@ -420,6 +462,16 @@ def _versi_tidak_valid_aman(kit: Path) -> bool:
     with tempfile.TemporaryDirectory() as t:
         (Path(t) / ".agentforge-version").write_text("--output=x\n", encoding="utf-8")
         return _dasar_kit(Path(t), kit, "AGENTS.md", kit / "AGENTS.md")[1] == "kit sekarang"
+
+
+def _uji_bagian_baru() -> bool:
+    with tempfile.TemporaryDirectory() as t:
+        p = Path(t)
+        (p / "docs").mkdir()
+        (p / "docs" / "PROJECT.md").write_text("# Proyek\n", encoding="utf-8")
+        ada = temuan_bagian_baru(p)
+        (p / "docs" / "PROJECT.md").write_text("# Proyek\n## Daftar Risiko\n", encoding="utf-8")
+        return len(ada) == 1 and "Daftar Risiko" in ada[0] and temuan_bagian_baru(p) == []
 
 
 def _uji_templat_docs() -> bool:
@@ -435,6 +487,13 @@ def _uji_templat_docs() -> bool:
         for n in TEMPLAT_DOKUMEN_DOCS:
             (k / n).unlink()
         return ok and temuan_templat_docs(p, k) == []
+
+
+def _uji_dasar_tidak_sah() -> bool:
+    with tempfile.TemporaryDirectory() as t:
+        r = subprocess.run([sys.executable, str(Path(__file__).resolve()), "--kit", t, "--proyek", t, "--dasar=--x"],
+                           capture_output=True, text=True, timeout=60)
+        return r.returncode == 2 and "bukan nama tag yang sah" in r.stderr
 
 
 def _uji_keterangan_versi() -> bool:
@@ -460,7 +519,30 @@ def _uji_keterangan_versi() -> bool:
         ka = keterangan_versi(p, k, "tools/a.py", "TIMPA", k / "tools" / "a.py")
         kb = keterangan_versi(p, k, "tools/b.py", "TIMPA", k / "tools" / "b.py")
         kg = keterangan_versi(p, k, ".gitattributes", "BANDING", k / ".gitattributes")
-        return "TERTINGGAL VERSI" in ka and kb == "" and "KIT TIDAK BERUBAH" in kg
+        ok = "TERTINGGAL VERSI" in ka and "DIUBAH LOKAL" in kb and "KIT TIDAK BERUBAH" in kg
+        # skrip PowerShell: tertinggal disalin, diubah lokal dikomentari
+        baris = [("tools/a.py", "TIMPA", "BEDA-ISI", ""), ("tools/b.py", "TIMPA", "BEDA-ISI", "")]
+        sk = skrip_powershell(k, p, baris).splitlines()
+        ok = ok and any("1 berkas disalin, 1 berkas dikomentari" in ln for ln in sk) \
+            and any(ln.startswith("Copy-Item") and "a.py" in ln for ln in sk) \
+            and any(ln.startswith("# Copy-Item") and "b.py" in ln for ln in sk) \
+            and not any(ln.startswith("Copy-Item") and "b.py" in ln for ln in sk) and any("DIUBAH LOKAL" in ln for ln in sk)
+        # tanpa tag versi proyek: tidak bisa dipastikan, dikomentari
+        (p / ".agentforge-version").write_text("9.9\n", encoding="utf-8")
+        kc = keterangan_versi(p, k, "tools/a.py", "TIMPA", k / "tools" / "a.py")
+        sk2 = skrip_powershell(k, p, baris[:1]).splitlines()
+        # BEDA-NAMA (isi sama setelah nama kit dinormalkan) tetap disalin walau tag tidak ada
+        sk3 = skrip_powershell(k, p, [("tools/b.py", "TIMPA", "BEDA-NAMA", "")]).splitlines()
+        ok = ok and any(ln.startswith("Copy-Item") and "b.py" in ln for ln in sk3)
+        ok = ok and "TIDAK BISA DIPASTIKAN" in kc and not any(ln.startswith("Copy-Item") and "a.py" in ln for ln in sk2)
+        # --dasar menimpa tag dari versi proyek
+        global DASAR_TAG
+        DASAR_TAG = "v1.0"
+        try:
+            ok = ok and "TERTINGGAL VERSI" in keterangan_versi(p, k, "tools/a.py", "TIMPA", k / "tools" / "a.py")
+        finally:
+            DASAR_TAG = None
+        return ok
 
 
 def ps_literal(x) -> str:
@@ -481,7 +563,7 @@ def skrip_powershell(kit: Path, proyek: Path, baris) -> str:
            "# HANYA setelah laporan banding disetujui dan isi khusus proyek sudah dipindah ke proyek-*.md.",
            "# Tinjau baris demi baris dulu. Berkas PROYEK dan BANDING (settings.json, .gitattributes) tidak disentuh.",
            "$kit = " + ps_literal(kit), "$proyek = " + ps_literal(proyek), ""]
-    n = 0
+    n = nk = 0
     berisi = isi_proyek_per_berkas(proyek, kit, {j: (k, st) for j, k, st, _ in baris})
     for jalur, kelas, status, _ in baris:
         if kelas == "TIMPA" and status in ("BARU", "BEDA-ISI", "BEDA-NAMA") and jalur in peta:
@@ -490,9 +572,22 @@ def skrip_powershell(kit: Path, proyek: Path, baris) -> str:
             if jalur in berisi:
                 out.append(f"# PERHATIAN: {jalur} berisi ISI PROYEK; pindahkan dulu ke proyek-*.md, lalu hapus tanda # di bawah.")
                 tanda = "# "
+            elif status == "BEDA-ISI" and (proyek / jalur).is_file():  # BEDA-NAMA = isi sama, aman disalin
+                k = keadaan_lokal(proyek, kit, jalur)
+                if k == "diubah":
+                    out.append(f"# DIUBAH LOKAL: {jalur} berisi perubahan lokal; bawa perbaikannya ke kit dulu (laporan "
+                               "pemelihara), JANGAN timpa. Hapus tanda # di bawah hanya bila perubahan lokal memang dibuang.")
+                    tanda = "# "
+                elif k == "tidak-pasti":
+                    out.append(f"# TIDAK BISA DIPASTIKAN: {jalur} (tag kit versi proyek tidak ada di folder kit). Periksa "
+                               "manual dengan git show <tag lama>:<jalur>, lalu hapus tanda # di bawah bila aman.")
+                    tanda = "# "
             out.append(f'{tanda}New-Item -ItemType Directory -Force -Path (Split-Path "$proyek\\{w(jalur)}") | Out-Null')
             out.append(f'{tanda}Copy-Item -LiteralPath "$kit\\{w(asal)}" -Destination "$proyek\\{w(jalur)}" -Force')
-            n += 1
+            if tanda:
+                nk += 1
+            else:
+                n += 1
     aturan = proyek / ".agents" / "rules"
     ganti = []
     for f in sorted(aturan.glob("*.md")) if aturan.is_dir() else []:
@@ -500,7 +595,7 @@ def skrip_powershell(kit: Path, proyek: Path, baris) -> str:
             ganti.append(f'# Rename-Item -LiteralPath "$proyek\\.agents\\rules\\{f.name}" -NewName "proyek-{f.name}"')
     if ganti:
         out += ["", "# Ganti nama modul proyek (hapus tanda # bila setuju; perbarui juga rujukan import di proyek-identitas.md):"] + ganti
-    out += ["", f"# {n} berkas disalin. Setelah ini beri tahu agent: ia mencocokkan dengan cmp lalu menjalankan uji."]
+    out += ["", f"# {n} berkas disalin, {nk} berkas dikomentari (tinjau alasannya di atas). Setelah ini beri tahu agent: ia mencocokkan dengan cmp lalu menjalankan uji."]
     return "\n".join(out) + "\n"
 
 
@@ -602,7 +697,9 @@ def uji() -> int:
             ("versi proyek tidak valid (mis. opsi git) tidak diteruskan ke git show",
              _versi_tidak_valid_aman(kit)),
             ("keterangan versi: TIMPA tertinggal versi dan BANDING kit tetap dikenali", _uji_keterangan_versi()),
+            ("--dasar tidak sah -> galat argumen jelas (exit 2), bukan diabaikan diam-diam", _uji_dasar_tidak_sah()),
             ("templat dokumen 1.3.0 belum ada di proyek -> temuan DOKUMEN BARU", _uji_templat_docs()),
+            ("bagian baru Daftar Risiko belum ada di docs/PROJECT.md -> temuan BAGIAN BARU", _uji_bagian_baru()),
             ("alat sama -> SAMA", b.get("tools/cek_gerbang_push.py") == ("TIMPA", "SAMA")),
             ("skill kit belum ada -> TIMPA/BARU", b.get(".agents/skills/a/SKILL.md") == ("TIMPA", "BARU")),
             ("ESSENTIAL_STACK dipetakan ke docs/standards", b.get("docs/standards/ESSENTIAL_STACK.md") == ("TIMPA", "BARU")),
@@ -672,6 +769,7 @@ def main() -> int:
     ap.add_argument("--rinci", action="store_true", help="tampilkan juga berkas yang SAMA")
     ap.add_argument("--skrip-powershell", action="store_true",
                     help="cetak skrip PowerShell untuk USER: salin berkas TIMPA yang baru/beda dan ganti nama modul proyek")
+    ap.add_argument("--dasar", metavar="TAG", help="tag kit versi lama sebagai pembanding (bawaan: v<.agentforge-version proyek>)")
     ap.add_argument("--uji", action="store_true", help="uji mandiri")
     ap.add_argument("--uji-salin", action="store_true", help="uji pagar di proyek sementara hasil salin kit")
     a = ap.parse_args()
@@ -681,9 +779,13 @@ def main() -> int:
         return uji_salin()
     if not a.kit:
         ap.error("--kit wajib (atau --uji)")
+    if a.dasar and not re.fullmatch(r"[A-Za-z0-9][\w./-]*", a.dasar):
+        ap.error(f"--dasar {a.dasar!r} bukan nama tag yang sah (huruf/angka di depan; hanya huruf, angka, '.', '/', '_', '-')")
     kit, pr = Path(a.kit).resolve(), Path(a.proyek).resolve()
     if not (kit / "AGENTS.md").is_file():
         ap.error(f"{kit} bukan folder kit (AGENTS.md tidak ada)")
+    global DASAR_TAG
+    DASAR_TAG = a.dasar
     baris, warisan = banding(kit, pr)
     if a.skrip_powershell:
         print(skrip_powershell(kit, pr, baris), end="")

@@ -53,8 +53,10 @@ lokasinya dicatat di `docs/PROJECT.md`), `PROMPT_PROYEK_BARU.txt`, `CHANGELOG.md
    junction di dalamnya (mis. `node_modules`): penghapusan bisa mengikuti junction dan merusak folder utama.
 2. **Bandingkan (baca-saja).** Jalankan `banding_kit.py` dari FOLDER KIT (versi kit terbaru), bukan salinan lama di
    proyek. Untuk berkas BEDA-ISI, saran memberi keterangan bila bisa dipastikan dari tag versi proyek di folder
-   kit: `[TERTINGGAL VERSI ...]` (TIMPA identik dengan kit versi proyek, aman ditimpa) dan `[KIT TIDAK BERUBAH ...]`
-   (BANDING yang bedanya hanya tambahan proyek). Dari root proyek:
+   kit: `[TERTINGGAL VERSI ...]` (TIMPA identik dengan kit versi proyek, aman ditimpa), `[DIUBAH LOKAL ...]` (TIMPA
+   yang diubah di proyek: bawa perbaikannya ke kit dulu, jangan ditimpa), `[TIDAK BISA DIPASTIKAN ...]` (tag versi
+   proyek tidak ada di folder kit: `git -C <kit> fetch --tags`, atau beri `--dasar <tag>`), dan `[KIT TIDAK BERUBAH
+   ...]` (BANDING yang bedanya hanya tambahan proyek). Dari root proyek:
    `python tools/banding_kit.py --kit <folder AgentForge baru>`
    (bila proyek belum punya alat ini, jalankan salinan dari folder kit: `python <kit>/tools/banding_kit.py --kit <kit> --proyek .`).
    Status: `SAMA`; `BEDA-NAMA` (isi sama setelah nama kit dinormalkan, aman diambil dari kit); `BEDA-ISI` (isi
@@ -79,8 +81,10 @@ lokasinya dicatat di `docs/PROJECT.md`), `PROMPT_PROYEK_BARU.txt`, `CHANGELOG.md
    (`daftar_rahasia.py`, `guard_*.py`, `.agents/rules/`, dan sebagainya), dan mengetik ulang berkas besar lewat
    Edit (`daftar_rahasia.py`, `cek_kit.py`, `test_guards.py`) berisiko salah satu karakter lalu mengunci semua alat.
    Jalan yang terbukti aman: agent menjalankan `python tools/banding_kit.py --kit <folder kit> --skrip-powershell`
-   dan menyerahkan keluarannya ke User (skrip PowerShell yang menyalin semua berkas TIMPA yang baru/beda dan
-   menyiapkan ganti nama modul proyek ke `proyek-*.md` sebagai baris komentar). User meninjau lalu menjalankannya
+   dan menyerahkan keluarannya ke User (skrip PowerShell yang menyalin berkas TIMPA yang baru/beda dan
+   menyiapkan ganti nama modul proyek ke `proyek-*.md` sebagai baris komentar). Sejak 1.3.1 berkas TIMPA yang
+   DIUBAH LOKAL atau TIDAK BISA DIPASTIKAN ditulis sebagai baris komentar (`# Copy-Item ...`) dengan alasannya;
+   perubahan lokal tidak tertimpa diam-diam. User meninjau lalu menjalankannya
    SENDIRI di PowerShell. Agent lalu mencocokkan hasilnya dengan `cmp` terhadap kit dan melaporkannya. Berkas kecil
    berpagar boleh diubah lewat Edit (pagar menanyakan; User menyetujui). Ganti nama modul proyek dan menghapus
    berkas lama (mis. `databeat-khusus.md`) juga dikerjakan User lewat skrip itu.

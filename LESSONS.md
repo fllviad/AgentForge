@@ -19,7 +19,7 @@ Catatan masalah yang SUDAH DISELESAIKAN beserta aturan pencegahnya, supaya agent
 
 ## Format entri
 
-### L-001: [judul singkat, menyebut pola kegagalan, bukan gejala]
+### L-NNN: [judul singkat, menyebut pola kegagalan, bukan gejala]
 - Tanggal: YYYY-MM-DD
 - Label: `[area]`, `[area]`
 - Masalah: apa yang terjadi dan dampaknya (siapa/apa yang terdampak).
