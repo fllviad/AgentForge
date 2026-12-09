@@ -763,8 +763,12 @@ def cek_git(tok: list[str], cwd: str, dari_xargs: bool):
         for a in args:
             if a == "-D" or "D" in kluster_pendek(a):
                 tolak("`git branch -D` dilarang; jangan mengakali `-d` yang menolak (AGENTS.md 33/35).")
-        # `git branch -d` (huruf kecil) ditolak git sendiri untuk cabang yang belum digabung, dan `-D` ditolak di atas,
-        # jadi hanya cabang yang sudah digabung yang bisa terhapus: tidak perlu bertanya lagi (1.3.2).
+        # `-d` + paksa (`-d -f`, `-df`, `-fd`, `--delete --force`) setara `-D` menurut git: ditolak sama (review 1.3.2).
+        hapus = any(a == "-d" or opsi(a, "--delete") or "d" in kluster_pendek(a) for a in args)
+        paksa_hapus = any(a == "-f" or opsi(a, "--force") or "f" in kluster_pendek(a) for a in args)
+        if hapus and paksa_hapus:
+            tolak("`git branch -d` dengan `-f/--force` setara `-D` dan dilarang (AGENTS.md 33/35).")
+        # `git branch -d` polos ditolak git sendiri untuk cabang yang belum digabung: tidak perlu bertanya lagi (1.3.2).
 
     elif sub == "stash":
         if args and args[0] in ("list", "show"):

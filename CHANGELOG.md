@@ -15,7 +15,8 @@ tanpa pagar). Pagar yang menolak (default branch, force push, rahasia, staging m
     `pre-push`; aturan "push hanya setelah User mengetik push" (bagian 34 dan 36B) tetap berlaku sebagai aturan agent.
   - `guard_bash`: `git stash` biasa (push/pop/apply) tidak ditanyakan lagi; `stash drop` dan `stash clear` tetap
     ditanyakan; `git stash` di repositori ber-worktree paralel tetap ditolak (43F). `git branch -d` tidak ditanyakan
-    lagi (git sendiri menolak cabang yang belum digabung dan `-D` tetap ditolak).
+    lagi (git sendiri menolak cabang yang belum digabung). `-D` dan bentuk setaranya (`-d -f`, `-df`, `-fd`,
+    `--delete --force`) ditolak; celah `-d` + force ditemukan review independen sebelum rilis dan ditutup dengan tes.
   - Yang tetap ditanyakan: DDL/migrasi database, pasang paket global atau unduh-lalu-jalan, tulis ulang histori,
     ubah remote/config git/login, perintah yang bisa membaca `.env`, dan edit berkas pagar.
   - Catatan penerapan: `settings.json` berkelas BANDING (tidak ditimpa kit). Proyek yang ingin ikut melonggarkan harus

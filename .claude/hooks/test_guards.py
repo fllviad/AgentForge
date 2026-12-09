@@ -311,7 +311,10 @@ KASUS_BASH = [
     ("cat src/*.ts", "allow"),
     ("printenv HOME", "ask"), ("sudo systemctl restart nginx", "ask"),
     # --- butuh ACC (ask) ---
-    ("git branch -d task/T1", "allow"), ("git branch -D task/T1", "deny"), ("git stash", "allow"),
+    ("git branch -d task/T1", "allow"), ("git branch -D task/T1", "deny"),
+    ("git branch -d -f task/T1", "deny"), ("git branch -df task/T1", "deny"), ("git branch -fd task/T1", "deny"),
+    ("git branch --delete --force task/T1", "deny"), ("git branch --delete task/T1", "allow"),
+    ("git branch -f -d task/T1", "deny"), ("git branch --force -d task/T1", "deny"), ("git stash", "allow"),
     ("git stash push -m x", "allow"), ("git stash pop", "allow"), ("git stash drop", "ask"), ("git stash clear", "ask"), ("git rebase sprint/sprint-1", "ask"),
     ("git config core.hooksPath tools/git-hooks", "ask"), ("gh auth login", "ask"),
     ("npm install lodash", "allow"), ("pnpm add zod", "allow"), ("pip install requests", "ask"),
