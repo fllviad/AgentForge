@@ -59,12 +59,14 @@ def main() -> int:
     hasil: list[tuple[str, str, str]] = []  # (gerbang, status, catatan)
 
     # Basis pembanding = default branch REMOTE terbaru (default lokal bisa basi).
+    # --offline tidak fetch, tetapi tetap memakai ref remote-tracking bila ada (default lokal bisa tertinggal ratusan
+    # komit dan membuat G2/G4/G5/G6 memeriksa ratusan berkas yang bukan bagian cabang; temuan Databeat 1.3.1).
     basis = a.default
     if not a.offline:
         kode_f, out_f = git("fetch", "--quiet", a.remote, a.default, boleh_gagal=True)
-        _, ada = git("rev-parse", "--verify", "--quiet", f"refs/remotes/{a.remote}/{a.default}", boleh_gagal=True)
-        if ada:
-            basis = f"{a.remote}/{a.default}"
+    _, ada = git("rev-parse", "--verify", "--quiet", f"refs/remotes/{a.remote}/{a.default}", boleh_gagal=True)
+    if ada:
+        basis = f"{a.remote}/{a.default}"
     _, ver = git("version")
     m_ver = re.search(r"(\d+)\.(\d+)", ver)
     git_baru = bool(m_ver) and (int(m_ver.group(1)), int(m_ver.group(2))) >= (2, 38)
@@ -170,7 +172,8 @@ def main() -> int:
         print(f"{s:<12} {g:<28} {c}")
     gagal = [g for g, s, _ in hasil if s == "GAGAL"]
     g3 = next(s for g, s, _ in hasil if g.startswith("G3"))
-    print(f"Basis pembanding: {basis}")
+    print(f"Basis pembanding: {basis}" + (" (offline: tanpa fetch, memakai ref remote-tracking terakhir)"
+                                          if a.offline and basis != a.default else ""))
     print(f"\nLaporan: {laporan}")
     if gagal:
         print("HASIL: BERHENTI - gerbang gagal: " + ", ".join(gagal) + ". DILARANG push (36B butir 2).")

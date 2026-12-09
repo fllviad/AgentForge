@@ -17,6 +17,7 @@ Hanya pustaka standar.
 from __future__ import annotations
 
 import argparse
+import difflib
 import fnmatch
 import json
 import re
@@ -376,11 +377,30 @@ def rujukan_dasar(proyek: Path) -> list[str]:
     return [f"v{v}", v] if re.fullmatch(r"\d+(\.\d+){1,2}", v) else []
 
 
+def jalur_asal_di_kit(kit: Path, jalur: str) -> str:
+    """Jalur berkas di kit untuk jalur proyek (balikan arah salin: berkas root, folder sama, dan folder yang dipetakan
+    ulang seperti playbook/ -> docs/standards/playbook/). Bila berkasnya sudah tidak ada di kit sekarang, tebak dari
+    PETA_ROOT lalu jalur yang sama."""
+    asal = peta_kit(kit).get(jalur)
+    if asal is not None:
+        return asal.relative_to(kit).as_posix()
+    return next((k for k, tujuan in PETA_ROOT.items() if tujuan == jalur), jalur)
+
+
+def tag_ada(kit: Path, rujukan: str) -> bool:
+    try:
+        r = subprocess.run(["git", "-C", str(kit), "rev-parse", "--verify", "--quiet", f"{rujukan}^{{commit}}"],
+                           capture_output=True, timeout=20)
+    except Exception:  # noqa: BLE001
+        return False
+    return r.returncode == 0
+
+
 def isi_kit_pada_versi_proyek(proyek: Path, kit: Path, jalur: str) -> bytes | None:
     """Isi berkas kit pada tag versi proyek (`v<versi>` di folder kit), atau None bila tidak bisa dipastikan."""
     if not rujukan_dasar(proyek) or not (kit / ".git").exists():
         return None
-    asal = next((k for k, tujuan in PETA_ROOT.items() if tujuan == jalur), jalur)
+    asal = jalur_asal_di_kit(kit, jalur)
     for rujukan in rujukan_dasar(proyek):
         try:
             r = subprocess.run(["git", "-C", str(kit), "show", f"{rujukan}:{asal}"], capture_output=True, timeout=20)
@@ -391,11 +411,33 @@ def isi_kit_pada_versi_proyek(proyek: Path, kit: Path, jalur: str) -> bytes | No
     return None
 
 
+def beda_baris(a: str, b: str) -> tuple[int, int]:
+    """Jumlah baris (ditambah, dihapus) dari a ke b setelah nama kit dinormalkan."""
+    tambah = hapus = 0
+    for ln in difflib.unified_diff(normal(a).splitlines(), normal(b).splitlines(), lineterm="", n=0):
+        if ln.startswith("+") and not ln.startswith("+++"):
+            tambah += 1
+        elif ln.startswith("-") and not ln.startswith("---"):
+            hapus += 1
+    return tambah, hapus
+
+
+def ket_beda_kit_baru(proyek: Path, jalur: str, sumber: Path) -> str:
+    """"beda dengan kit baru: N baris": terlihat langsung bila perbaikan lokal sudah diadopsi kit."""
+    t, h = beda_baris((proyek / jalur).read_text(encoding="utf-8", errors="replace"),
+                      sumber.read_text(encoding="utf-8", errors="replace"))
+    return f"beda dengan kit baru: {t + h} baris (+{t}/-{h})" if t + h else "isi sama dengan kit baru (hanya beda penulisan)"
+
+
 def keadaan_lokal(proyek: Path, kit: Path, jalur: str) -> str:
     """Untuk berkas TIMPA yang beda: "tertinggal" (sama dengan kit versi proyek), "diubah" (diubah lokal), atau
-    "tidak-pasti" (tag kit versi proyek tidak ada di folder kit, atau berkas tidak ada di tag itu)."""
+    "tidak-pasti" (tag kit versi proyek tidak ada di folder kit) atau "tidak-ada-di-tag" (tag ada, berkas tidak ada
+    di tag itu)."""
     lama = isi_kit_pada_versi_proyek(proyek, kit, jalur)
     if lama is None:
+        rujukan = rujukan_dasar(proyek)
+        if rujukan and (kit / ".git").exists() and any(tag_ada(kit, r) for r in rujukan):
+            return "tidak-ada-di-tag"
         return "tidak-pasti"
     sama = normal(lama.decode("utf-8", "replace")) == normal((proyek / jalur).read_bytes().decode("utf-8", "replace"))
     return "tertinggal" if sama else "diubah"
@@ -410,8 +452,11 @@ def keterangan_versi(proyek: Path, kit: Path, jalur: str, kelas: str, sumber: Pa
         if k == "tertinggal":
             return f" [TERTINGGAL VERSI: identik dengan kit {dasar}, tanpa perubahan lokal; aman ditimpa]"
         if k == "diubah":
-            return (f" [DIUBAH LOKAL: beda dengan kit {dasar}; JANGAN ditimpa sebelum perbaikan lokal dibawa ke kit "
-                    "(skrip PowerShell menulisnya sebagai komentar)]")
+            return (f" [DIUBAH LOKAL: beda dengan kit {dasar}; {ket_beda_kit_baru(proyek, jalur, sumber)}; JANGAN ditimpa "
+                    "sebelum perbaikan lokal dibawa ke kit (skrip PowerShell menulisnya sebagai komentar)]")
+        if k == "tidak-ada-di-tag":
+            return (f" [TIDAK BISA DIPASTIKAN: tag kit {dasar} ada, tetapi berkas ini tidak ada di tag itu (berkas buatan "
+                    "proyek atau dari versi lain); periksa manual sebelum menimpa]")
         return (f" [TIDAK BISA DIPASTIKAN: tag kit {dasar} tidak ada di folder kit (jalankan `git -C <kit> fetch --tags` "
                 "atau beri --dasar <tag>); periksa manual sebelum menimpa]")
     lama = isi_kit_pada_versi_proyek(proyek, kit, jalur)
@@ -535,6 +580,17 @@ def _uji_keterangan_versi() -> bool:
         sk3 = skrip_powershell(k, p, [("tools/b.py", "TIMPA", "BEDA-NAMA", "")]).splitlines()
         ok = ok and any(ln.startswith("Copy-Item") and "b.py" in ln for ln in sk3)
         ok = ok and "TIDAK BISA DIPASTIKAN" in kc and not any(ln.startswith("Copy-Item") and "a.py" in ln for ln in sk2)
+        # berkas di folder yang dipetakan ulang (playbook/ -> docs/standards/playbook/) dikenali dari tag
+        (k / "playbook").mkdir(exist_ok=True)
+        (k / "playbook" / "x.md").write_text("lama\n", encoding="utf-8")
+        (p / "docs" / "standards" / "playbook").mkdir(parents=True, exist_ok=True)
+        (p / "docs" / "standards" / "playbook" / "x.md").write_text("lama\n", encoding="utf-8")
+        for perintah in (["add", "playbook/x.md"], ["commit", "-q", "-m", "pb"], ["tag", "v1.1"]):
+            subprocess.run(["git", "-c", "user.email=u@x", "-c", "user.name=u", "-C", str(k), *perintah], capture_output=True)
+        (p / ".agentforge-version").write_text("1.1\n", encoding="utf-8")
+        ok = ok and keadaan_lokal(p, k, "docs/standards/playbook/x.md") == "tertinggal"
+        ok = ok and keadaan_lokal(p, k, "docs/standards/playbook/tidak-ada.md") == "tidak-ada-di-tag"
+        ok = ok and "beda dengan kit baru" in keterangan_versi(p, k, "tools/b.py", "TIMPA", k / "tools" / "b.py")
         # --dasar menimpa tag dari versi proyek
         global DASAR_TAG
         DASAR_TAG = "v1.0"
@@ -575,8 +631,13 @@ def skrip_powershell(kit: Path, proyek: Path, baris) -> str:
             elif status == "BEDA-ISI" and (proyek / jalur).is_file():  # BEDA-NAMA = isi sama, aman disalin
                 k = keadaan_lokal(proyek, kit, jalur)
                 if k == "diubah":
-                    out.append(f"# DIUBAH LOKAL: {jalur} berisi perubahan lokal; bawa perbaikannya ke kit dulu (laporan "
-                               "pemelihara), JANGAN timpa. Hapus tanda # di bawah hanya bila perubahan lokal memang dibuang.")
+                    out.append(f"# DIUBAH LOKAL: {jalur} berisi perubahan lokal ({ket_beda_kit_baru(proyek, jalur, peta[jalur])}); "
+                               "bawa perbaikannya ke kit dulu (laporan pemelihara), JANGAN timpa. Hapus tanda # di bawah "
+                               "hanya bila perubahan lokal memang dibuang atau sudah diadopsi kit.")
+                    tanda = "# "
+                elif k == "tidak-ada-di-tag":
+                    out.append(f"# TIDAK BISA DIPASTIKAN: {jalur} (tag kit versi proyek ada, tetapi berkas ini tidak ada di "
+                               "tag itu). Periksa manual, lalu hapus tanda # di bawah bila aman.")
                     tanda = "# "
                 elif k == "tidak-pasti":
                     out.append(f"# TIDAK BISA DIPASTIKAN: {jalur} (tag kit versi proyek tidak ada di folder kit). Periksa "

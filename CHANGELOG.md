@@ -4,6 +4,38 @@ Berkas ini adalah sumber resmi nomor versi kit. Proyek mencatat versi kit yang d
 
 ---
 
+## AgentForge 1.3.2 — 9 Desember 2026
+
+Status: **Menunggu penerimaan User.** Perbaikan dari laporan penerapan 1.3.1 di dua proyek (Pochi dan Databeat),
+ditambah pelonggaran izin yang diminta User (kurangi pertanyaan di tengah kerja, tetap lebih aman daripada mode
+tanpa pagar). Pagar yang menolak (default branch, force push, rahasia, staging massal) tidak dilonggarkan.
+
+- **Pelonggaran izin (Claude Code):**
+  - `settings.json`: aturan `ask` untuk `git push` dihapus. Push ke default branch tetap ditolak `guard_bash` dan hook
+    `pre-push`; aturan "push hanya setelah User mengetik push" (bagian 34 dan 36B) tetap berlaku sebagai aturan agent.
+  - `guard_bash`: `git stash` biasa (push/pop/apply) tidak ditanyakan lagi; `stash drop` dan `stash clear` tetap
+    ditanyakan; `git stash` di repositori ber-worktree paralel tetap ditolak (43F). `git branch -d` tidak ditanyakan
+    lagi (git sendiri menolak cabang yang belum digabung). `-D` dan bentuk setaranya (`-d -f`, `-df`, `-fd`,
+    `--delete --force`) ditolak; celah `-d` + force ditemukan review independen sebelum rilis dan ditutup dengan tes.
+  - Yang tetap ditanyakan: DDL/migrasi database, pasang paket global atau unduh-lalu-jalan, tulis ulang histori,
+    ubah remote/config git/login, perintah yang bisa membaca `.env`, dan edit berkas pagar.
+  - Catatan penerapan: `settings.json` berkelas BANDING (tidak ditimpa kit). Proyek yang ingin ikut melonggarkan harus
+    mengosongkan `permissions.ask` di `.claude/settings.json`-nya sendiri (berkas pagar: lewat Edit dengan ACC User).
+  - Antigravity tidak diubah (masih menanyakan setiap push).
+- **`banding_kit.py`:** berkas playbook pecahan (`docs/standards/playbook/*`) kini dicari di tag lama lewat peta jalur
+  kit (sebelumnya selalu `[TIDAK BISA DIPASTIKAN]`); pesan "tag tidak ada di folder kit" dipisah dari "tag ada, berkas
+  tidak ada di tag itu"; `[DIUBAH LOKAL]` menyebut jumlah baris beda dengan kit baru (terlihat bila perbaikan lokal
+  sudah diadopsi kit). Tes baru, terbukti merah tanpa perbaikan.
+- **`cek_gerbang_push.py --offline`:** tetap memakai ref remote-tracking `origin/<default>` bila ada (tanpa fetch),
+  dan keluarannya menyebut basis yang dipakai. Sebelumnya default lokal yang basi membuat G2/G4/G5/G6 memeriksa
+  ratusan berkas di luar cabang. Tes baru, terbukti merah dengan versi lama.
+- **`cek_kit.py` mode proyek:** PERINGATAN bila baris "Versi kit" di `docs/PROJECT.md` tidak memuat versi dari
+  `.agentforge-version`.
+- **`test_guards.py`:** kasus `test_pagar_proyek.py` mencetak 30 baris terakhir keluarannya bila gagal.
+- **`KIT_UPDATE.md`:** jalur folder kit pada `git -C ... pull` ditulis harfiah (variabel shell ditolak pagar).
+
+---
+
 ## AgentForge 1.3.1 — 3 Desember 2026
 
 Status: **Menunggu penerimaan User.** Rilis perbaikan dari laporan penerapan 1.3.0 di proyek web (Databeat). Pagar

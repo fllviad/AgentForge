@@ -180,8 +180,25 @@ def cek_templat_docs(root: Path, h: Hasil) -> None:
                                 "atau tulis \"Tidak berlaku: <alasan>\"")
 
 
+def cek_versi_di_project(root: Path, h: Hasil) -> None:
+    """PERINGATAN bila baris "Versi kit" di docs/PROJECT.md tidak memuat versi dari .agentforge-version (temuan
+    Databeat 1.3.1: pembaruan kit lupa mengubah catatan versi di PROJECT.md)."""
+    v = root / ".agentforge-version"
+    p = root / "docs" / "PROJECT.md"
+    if not v.is_file() or not p.is_file():
+        return
+    versi = v.read_text(encoding="utf-8", errors="replace").strip()
+    for ln in p.read_text(encoding="utf-8", errors="replace").splitlines():
+        if re.search(r"versi kit", ln, re.IGNORECASE):
+            if versi and versi not in re.findall(r"\d+\.\d+(?:\.\d+)?", ln):
+                h.peringatan.append(f"PROYEK: docs/PROJECT.md baris \"Versi kit\" tidak memuat {versi} (isi .agentforge-version); "
+                                    "perbarui catatannya setelah pembaruan kit")
+            return
+
+
 def cek_proyek(root: Path, h: Hasil) -> None:
     cek_templat_docs(root, h)
+    cek_versi_di_project(root, h)
     ident = root / ".agents" / "rules" / "proyek-identitas.md"
     if not ident.is_file():
         h.gagal.append("PROYEK: .agents/rules/proyek-identitas.md belum ada (salin templat kit lalu isi)")
@@ -379,6 +396,14 @@ def uji() -> int:
                                                 encoding="utf-8")
         kasus.append(("docs/DATABASE.md berisi kode nyata params![...] (bukan slot berkutip balik) -> tanpa peringatan templat",
                       not any("isian templat" in x for x in jalankan(r, False).peringatan)))
+        (r / ".agentforge-version").write_text("9.9\n", encoding="utf-8")
+        (r / "docs" / "PROJECT.md").write_text("## Status pengaturan kit\n- Versi kit: AgentForge 9.8\n", encoding="utf-8")
+        kasus.append(("Versi kit di PROJECT.md beda dengan .agentforge-version -> PERINGATAN, bukan GAGAL",
+                      any("Versi kit" in x and "9.9" in x for x in jalankan(r, False).peringatan)
+                      and not jalankan(r, False).gagal))
+        (r / "docs" / "PROJECT.md").write_text("## Status pengaturan kit\n- Versi kit: AgentForge 9.9\n", encoding="utf-8")
+        kasus.append(("Versi kit di PROJECT.md sama -> tanpa peringatan versi",
+                      not any("Versi kit" in x for x in jalankan(r, False).peringatan)))
         (r / "docs" / "DATABASE.md").write_text("- Database: SQLite 3.45\n", encoding="utf-8")
         kasus.append(("docs/DATABASE.md sudah diisi -> tanpa peringatan templat",
                       not any("isian templat" in x for x in jalankan(r, False).peringatan)))

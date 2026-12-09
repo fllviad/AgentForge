@@ -14,7 +14,7 @@
 | Lapisan | Berkas | Fungsi |
 |---|---|---|
 | Adapter | `CLAUDE.md` | `@AGENTS.md` + catatan khusus Claude Code (plan mode, subagen bernama, skill) |
-| Izin | `.claude/settings.json` | `deny` baca berkas rahasia; `deny` force push / reset hard / staging massal / PR via CLI; `ask` untuk setiap `git push`. (Instal dependensi, migrasi, DDL, `sudo` ditanyakan oleh hook; `WebFetch` mengikuti izin bawaan Claude Code per domain.) |
+| Izin | `.claude/settings.json` | `deny` baca berkas rahasia; `deny` force push / reset hard / staging massal / PR via CLI; push ke default branch ditolak oleh hook (sejak 1.3.2 push ke cabang lain tidak lagi ditanyakan per perintah; aturan "push hanya setelah User mengetik push" tetap berlaku). (Instal dependensi, migrasi, DDL, `sudo` ditanyakan oleh hook; `WebFetch` mengikuti izin bawaan Claude Code per domain.) |
 | Kunci teknis | `.claude/hooks/guard_bash.py`, `guard_files.py`, peluncur `run_hook.sh` (pilih Python otomatis, tahan bila tidak ada) | Penegakan 19C, 34, 35, 36, 43F, HANDOVER_PROTOCOL 4.4 yang tidak bisa diungkapkan lewat pola izin saja |
 | Cek selesai | `.claude/hooks/stop_check.py` + `tools/perintah-cek` (diisi proyek) | Agent tidak bisa mengakhiri giliran selama typecheck/lint/tes pengunci merah (bukti, bukan klaim) |
 | Uji kunci | `.claude/hooks/test_guards.py` | Daftar perintah yang harus DITOLAK dan yang harus LOLOS (bukti T014) |

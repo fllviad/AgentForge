@@ -60,8 +60,9 @@ Pengelolaan Worktree:
   dibersihkan) dicatat, lalu dibersihkan di task bersih-bersih akhir sprint
   (bagian 43B G). Menghapus cabang tetap mengikuti bagian 35.
 - `git worktree remove` untuk worktree yang bersih dan sudah digabung boleh dilakukan Main
-  Agent. Menghapus cabangnya tetap butuh ACC, dan `git branch -d` yang menolak (cabang belum
-  digabung) JANGAN diakali dengan `-D`.
+  Agent. Menghapus cabang lokal yang sudah digabung boleh dengan `git branch -d` tanpa ACC tambahan
+  (sejak 1.3.2); `git branch -d` yang menolak (cabang belum digabung) JANGAN diakali dengan `-D`:
+  menghapus cabang yang belum digabung tetap butuh ACC (bagian 35).
 
 
 # ============================================================
