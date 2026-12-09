@@ -255,7 +255,21 @@ def temuan_isi(proyek: Path, kit: Path, b: dict[str, tuple[str, str]]) -> list[s
             ip = json.loads(sp.read_text(encoding="utf-8")).get("permissions", {})
             ik = json.loads(sk.read_text(encoding="utf-8")).get("permissions", {})
             tambah = {k: sorted(set(ip.get(k, [])) - set(ik.get(k, []))) for k in ("deny", "ask", "allow")}
+            # Entri yang ada di kit versi proyek tetapi dihapus di kit baru bukan "izin milik proyek" (temuan Databeat
+            # 1.3.2: ask git push dihapus kit 1.3.2 lalu disarankan dikembalikan).
+            lama = isi_kit_pada_versi_proyek(proyek, kit, ".claude/settings.json")
+            try:
+                il = json.loads(lama.decode("utf-8")).get("permissions", {}) if lama else {}
+            except (ValueError, AttributeError):
+                il = {}
+            dihapus = {k: [x for x in v if x in il.get(k, [])] for k, v in tambah.items()}
+            dihapus = {k: v for k, v in dihapus.items() if v}
+            tambah = {k: [x for x in v if x not in dihapus.get(k, [])] for k, v in tambah.items()}
             tambah = {k: v for k, v in tambah.items() if v}
+            if dihapus:
+                t.append("`.claude/settings.json`: DIHAPUS KIT sejak " + (rujukan_dasar(proyek) or ["versi proyek"])[0]
+                         + " (opsional dipertahankan; ikuti kit bila setuju dengan perubahannya, lihat CHANGELOG): "
+                         + "; ".join(f"{k}: {', '.join(v)}" for k, v in dihapus.items()) + ".")
             if tambah:
                 t.append("`.claude/settings.json`: ambil versi kit lalu tambahkan kembali izin milik proyek: "
                          + "; ".join(f"{k}: {', '.join(v)}" for k, v in tambah.items())
@@ -507,6 +521,27 @@ def _versi_tidak_valid_aman(kit: Path) -> bool:
     with tempfile.TemporaryDirectory() as t:
         (Path(t) / ".agentforge-version").write_text("--output=x\n", encoding="utf-8")
         return _dasar_kit(Path(t), kit, "AGENTS.md", kit / "AGENTS.md")[1] == "kit sekarang"
+
+
+def _uji_settings_dihapus_kit() -> bool:
+    with tempfile.TemporaryDirectory() as t:
+        k, p = Path(t) / "kit", Path(t) / "proyek"
+        for d in (k / ".claude", p / ".claude"):
+            d.mkdir(parents=True)
+        g = lambda *a: subprocess.run(["git", "-c", "user.email=u@x", "-c", "user.name=u", "-C", str(k), *a], capture_output=True)
+        g("init", "-q")
+        lama = {"permissions": {"deny": ["Read(.env)"], "ask": ["Bash(git push)"]}}
+        (k / ".claude" / "settings.json").write_text(json.dumps(lama), encoding="utf-8")
+        g("add", "."); g("commit", "-q", "-m", "v1"); g("tag", "v1.0")
+        (k / ".claude" / "settings.json").write_text(json.dumps({"permissions": {"deny": ["Read(.env)"], "ask": []}}), encoding="utf-8")
+        g("commit", "-qam", "v2")
+        proyek_set = {"permissions": {"deny": ["Read(.env)"], "ask": ["Bash(git push)", "Bash(npm publish)"]}}
+        (p / ".claude" / "settings.json").write_text(json.dumps(proyek_set), encoding="utf-8")
+        (p / ".agentforge-version").write_text("1.0\n", encoding="utf-8")
+        w = [x for x in temuan_isi(p, k, {".claude/settings.json": ("BANDING", "BEDA-ISI")}) if "settings.json" in x]
+        dh = [x for x in w if "DIHAPUS KIT" in x]
+        mp = [x for x in w if "izin milik proyek" in x]
+        return len(dh) == 1 and "git push" in dh[0] and len(mp) == 1 and "npm publish" in mp[0] and "git push" not in mp[0]
 
 
 def _uji_bagian_baru() -> bool:
@@ -761,6 +796,7 @@ def uji() -> int:
             ("--dasar tidak sah -> galat argumen jelas (exit 2), bukan diabaikan diam-diam", _uji_dasar_tidak_sah()),
             ("templat dokumen 1.3.0 belum ada di proyek -> temuan DOKUMEN BARU", _uji_templat_docs()),
             ("bagian baru Daftar Risiko belum ada di docs/PROJECT.md -> temuan BAGIAN BARU", _uji_bagian_baru()),
+            ("settings.json: entri yang dihapus kit -> DIHAPUS KIT, bukan izin milik proyek", _uji_settings_dihapus_kit()),
             ("alat sama -> SAMA", b.get("tools/cek_gerbang_push.py") == ("TIMPA", "SAMA")),
             ("skill kit belum ada -> TIMPA/BARU", b.get(".agents/skills/a/SKILL.md") == ("TIMPA", "BARU")),
             ("ESSENTIAL_STACK dipetakan ke docs/standards", b.get("docs/standards/ESSENTIAL_STACK.md") == ("TIMPA", "BARU")),

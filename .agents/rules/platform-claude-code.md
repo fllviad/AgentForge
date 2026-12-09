@@ -193,6 +193,12 @@ Panduan isi daftar putih baca-saja (celah yang ditemukan di Databeat; jangan dil
   `curl | python` tanpa itu tetap ditolak (pipe-to-shell).
 - **Heredoc dengan kutipan bertumpuk** di Bash dapat gagal ("unexpected EOF"). Jangan memperbaiki kutipan
   berulang-ulang: tulis skrip ke berkas di `logs/` lewat alat Write, lalu jalankan berkas itu.
+- **Teks perintah di dalam data** (heredoc atau string yang memuat kalimat seperti `git stash` atau `rm -rf`, mis.
+  skrip pengubah dokumen) dapat ditolak pagar, karena isi heredoc sengaja ikut diperiksa (pagar tidak bisa
+  membedakan data dari perintah dengan pasti). Jangan mengakali pagar; tulis skrip ke berkas di `logs/` lewat alat
+  Write, lalu jalankan berkas itu (laporan Pochi 1.3.2).
+- **`git -C <folder kit> pull --ff-only` dengan pengalihan** (`2>&1 | tail -2`, `> log`) lolos sejak 1.3.3;
+  sebelumnya hanya bentuk tanpa pengalihan.
 - **Commit penutup merge**: `git add <berkas>` lalu `git commit --no-edit` (pengecualian bagian 34).
 
 ### Lapisan isolasi dan jejak sesi (AgentForge 1.1)

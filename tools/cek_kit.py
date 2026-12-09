@@ -188,12 +188,13 @@ def cek_versi_di_project(root: Path, h: Hasil) -> None:
     if not v.is_file() or not p.is_file():
         return
     versi = v.read_text(encoding="utf-8", errors="replace").strip()
-    for ln in p.read_text(encoding="utf-8", errors="replace").splitlines():
-        if re.search(r"versi kit", ln, re.IGNORECASE):
-            if versi and versi not in re.findall(r"\d+\.\d+(?:\.\d+)?", ln):
-                h.peringatan.append(f"PROYEK: docs/PROJECT.md baris \"Versi kit\" tidak memuat {versi} (isi .agentforge-version); "
-                                    "perbarui catatannya setelah pembaruan kit")
-            return
+    # Hanya baris berlabel "Versi kit:" (boleh diawali "- " atau "**"), bukan kalimat yang sekadar menyebut "versi kit"
+    # (temuan Databeat 1.3.2: kalimat pengantar di baris 4 membuat peringatan tidak pernah hilang).
+    baris = [ln for ln in p.read_text(encoding="utf-8", errors="replace").splitlines()
+             if re.match(r"^\s*(?:[-*]\s+)?(?:\*\*)?versi kit\W{0,3}:", ln, re.IGNORECASE)]
+    if baris and versi and not any(versi in re.findall(r"\d+\.\d+(?:\.\d+)?", ln) for ln in baris):
+        h.peringatan.append(f"PROYEK: docs/PROJECT.md baris \"Versi kit:\" tidak memuat {versi} (isi .agentforge-version); "
+                            "perbarui catatannya setelah pembaruan kit")
 
 
 def cek_proyek(root: Path, h: Hasil) -> None:
@@ -401,6 +402,10 @@ def uji() -> int:
         kasus.append(("Versi kit di PROJECT.md beda dengan .agentforge-version -> PERINGATAN, bukan GAGAL",
                       any("Versi kit" in x and "9.9" in x for x in jalankan(r, False).peringatan)
                       and not jalankan(r, False).gagal))
+        (r / "docs" / "PROJECT.md").write_text("Isi: tech stack, kondisi terkini, versi kit, default branch.\n\n"
+                                                "**Versi kit: AgentForge 9.9** (diperbarui)\n", encoding="utf-8")
+        kasus.append(("kalimat pengantar menyebut 'versi kit' sebelum baris versi -> baris berlabel yang diperiksa",
+                      not any("Versi kit" in x for x in jalankan(r, False).peringatan)))
         (r / "docs" / "PROJECT.md").write_text("## Status pengaturan kit\n- Versi kit: AgentForge 9.9\n", encoding="utf-8")
         kasus.append(("Versi kit di PROJECT.md sama -> tanpa peringatan versi",
                       not any("Versi kit" in x for x in jalankan(r, False).peringatan)))
