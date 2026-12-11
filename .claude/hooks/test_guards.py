@@ -312,7 +312,9 @@ KASUS_BASH = [
     ("printenv HOME", "ask"), ("sudo systemctl restart nginx", "ask"),
     # --- butuh ACC (ask) ---
     ("git branch -d task/T1", "allow"), ("git branch -D task/T1", "deny"),
-    ("git branch -d -f task/T1", "deny"), ("git branch -df task/T1", "deny"), ("git branch -fd task/T1", "deny"),
+    ("git branch -d -f task/T1", "deny"),
+    ("git pull --ff-only origin main 2>&1 | tail -2", "allow"), ("git pull --ff-only origin main 2>/dev/null", "allow"),
+    ("git pull --ff-only origin main > log.txt", "allow"), ("git branch -df task/T1", "deny"), ("git branch -fd task/T1", "deny"),
     ("git branch --delete --force task/T1", "deny"), ("git branch --delete task/T1", "allow"),
     ("git branch -f -d task/T1", "deny"), ("git branch --force -d task/T1", "deny"), ("git stash", "allow"),
     ("git stash push -m x", "allow"), ("git stash pop", "allow"), ("git stash drop", "ask"), ("git stash clear", "ask"), ("git rebase sprint/sprint-1", "ask"),
@@ -502,6 +504,9 @@ def jalankan_semua(rinci: bool, akar_umum: Path) -> int:
                       ("git push -u origin \"$(git branch --show-current)\"", "deny"),
                       ("git pull origin sprint", "deny"), ("git cherry-pick sprint~3..sprint", "deny"),
                       ("git reset --soft sprint", "deny"), ("git pull --ff-only origin main", "allow"),
+                      ("git pull --ff-only origin main 2>&1 | tail -2", "allow"), ("git pull origin sprint 2>&1", "deny"),
+                      ("git pull --ff-only origin sprint 2>&1 | tail -2", "deny"), ("git pull 2>&1 origin sprint", "deny"),
+                      ("git pull --ff-only origin main 2> origin", "allow"), ("git pull --ff-only 2> x origin sprint", "deny"),
                       ("git push -u origin HEAD:sprint/sprint-2", "allow"), ("git status", "allow")]
         # AgentForge 1.2.2: menarik repo LAIN (folder kit acuan) diizinkan; semua celah ke repo proyek ditolak.
         P2 = Path(tmp2).as_posix()
@@ -582,6 +587,7 @@ def jalankan_semua(rinci: bool, akar_umum: Path) -> int:
                 ("git checkout -B sprint/x -- .", "deny"), ("git checkout -B sprint/x HEAD AGENTS.md", "deny"),
                 # 7. sinkron resmi lewat -C tetap boleh (fast-forward saja)
                 (f"git -C {K} pull --ff-only", "allow"), (f"git -C {K} pull --ff-only origin main", "allow"),
+                (f"git -C {K} pull --ff-only 2>&1 | tail -2", "allow"), (f"git -C {B2} pull --ff-only origin sprint 2>&1", "deny"),
                 # 1.2.7: remote dicek di repo tujuan -C (kejadian nyata Databeat: remote proyek bukan `origin`)
                 (f"git -C {K} pull --ff-only kitremote main", "allow"),
                 (f'git -C "{KS}" pull --ff-only kitremote main', "allow"),

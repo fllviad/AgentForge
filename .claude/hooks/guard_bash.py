@@ -695,6 +695,20 @@ def cek_git(tok: list[str], cwd: str, dari_xargs: bool):
 
     elif sub in ("pull", "cherry-pick", "revert") or (sub == "reset" and any(opsi(a, "--soft", "--mixed") for a in args)):
         cur = cabang_efektif(cwd, lokasi_lain)
+        # Token pengalihan (`2>&1`, `>log`, `2> /dev/null`) bukan argumen git; targetnya diperiksa cek_pengalihan.
+        # Tanpa ini `git -C <kit> pull --ff-only 2>&1 | tail -2` ditolak (temuan Pochi 1.3.1/1.3.2).
+        args_git, lewat = [], False
+        for a in args:
+            if lewat:
+                lewat = False
+                continue
+            if re.fullmatch(r"(?:\d*|&)(?:>>?|<)(?:&\d+|&-)?", a):
+                lewat = not a.endswith(("&1", "&2", "&-")) and "&" not in a[1:]
+                continue
+            if re.match(r"^(?:\d*|&)(?:>>?|<)", a):
+                continue
+            args_git.append(a)
+        args = args_git
         pos_args = posisional(args)
         if sub == "pull":
             periksa_refspec_ambil("pull", pos_args, cwd_git, defaults)

@@ -4,6 +4,27 @@ Berkas ini adalah sumber resmi nomor versi kit. Proyek mencatat versi kit yang d
 
 ---
 
+## AgentForge 1.3.3 — 9 Desember 2026
+
+Status: **Menunggu penerimaan User.** Perbaikan dari laporan penerapan 1.3.2 di Pochi dan Databeat. Tidak ada
+pelonggaran baru selain bentuk pengalihan pada `git pull --ff-only` yang memang sudah diizinkan.
+
+- **`cek_kit.py` (SEDANG, Databeat):** peringatan "Versi kit" hanya memeriksa baris berlabel `Versi kit:` (boleh
+  diawali `- ` atau `**`), bukan kalimat pertama yang menyebut "versi kit". Sebelumnya peringatan tidak pernah hilang
+  bila kalimat pengantar menyebut "versi kit" sebelum baris versinya. Tes baru, terbukti merah dengan versi lama.
+- **`banding_kit.py` (RENDAH, Databeat):** entri `settings.json` yang ada di kit versi proyek tetapi dihapus kit baru
+  (mis. `ask` git push di 1.3.2) dilaporkan sebagai "DIHAPUS KIT (opsional dipertahankan)", bukan "izin milik proyek"
+  yang disarankan dikembalikan. Tes baru, terbukti merah.
+- **`guard_bash.py` (RENDAH, Pochi):** token pengalihan (`2>&1`, `> log`, `2> /dev/null`) tidak lagi dihitung sebagai
+  argumen `git pull`, jadi `git -C <folder kit> pull --ff-only 2>&1 | tail -2` lolos seperti bentuk polosnya. Target
+  pengalihan tetap diperiksa `cek_pengalihan`; pull tanpa `--ff-only` di default branch tetap ditolak. Tes baru (8 kasus),
+  terbukti merah dengan pagar 1.3.2.
+- **Modul platform-claude-code, "Gesekan yang diketahui" (RENDAH, Pochi):** teks perintah di dalam heredoc/string
+  (mis. kalimat dokumen tentang `git stash`) dapat ditolak pagar karena isi heredoc sengaja diperiksa; jalan keluarnya
+  menulis skrip ke berkas lalu menjalankannya. Pagar tidak diubah untuk ini (risiko celah lebih besar daripada gesekannya).
+
+---
+
 ## AgentForge 1.3.2 — 9 Desember 2026
 
 Status: **Menunggu penerimaan User.** Perbaikan dari laporan penerapan 1.3.1 di dua proyek (Pochi dan Databeat),
