@@ -257,19 +257,21 @@ def temuan_isi(proyek: Path, kit: Path, b: dict[str, tuple[str, str]]) -> list[s
             tambah = {k: sorted(set(ip.get(k, [])) - set(ik.get(k, []))) for k in ("deny", "ask", "allow")}
             # Entri yang ada di kit versi proyek tetapi dihapus di kit baru bukan "izin milik proyek" (temuan Databeat
             # 1.3.2: ask git push dihapus kit 1.3.2 lalu disarankan dikembalikan).
-            lama = isi_kit_pada_versi_proyek(proyek, kit, ".claude/settings.json")
-            try:
-                il = json.loads(lama.decode("utf-8")).get("permissions", {}) if lama else {}
-            except (ValueError, AttributeError):
-                il = {}
-            dihapus = {k: [x for x in v if x in il.get(k, [])] for k, v in tambah.items()}
-            dihapus = {k: v for k, v in dihapus.items() if v}
-            tambah = {k: [x for x in v if x not in dihapus.get(k, [])] for k, v in tambah.items()}
+            # Riwayat semua tag kit, bukan hanya tag versi proyek: entri yang dipertahankan proyek tetap dikenali
+            # pada pembaruan berikutnya (temuan Databeat 1.3.3).
+            riwayat = izin_settings_per_tag(kit)
+            dihapus: dict[str, list[str]] = {}
+            for k, v in tambah.items():
+                for x in v:
+                    di = tag_penghapusan(riwayat, k, x)
+                    if di:
+                        dihapus.setdefault(di, []).append(f"{k}: {x}")
+            sudah = {x.split(": ", 1)[1] for v in dihapus.values() for x in v}
+            tambah = {k: [x for x in v if x not in sudah] for k, v in tambah.items()}
             tambah = {k: v for k, v in tambah.items() if v}
-            if dihapus:
-                t.append("`.claude/settings.json`: DIHAPUS KIT sejak " + (rujukan_dasar(proyek) or ["versi proyek"])[0]
-                         + " (opsional dipertahankan; ikuti kit bila setuju dengan perubahannya, lihat CHANGELOG): "
-                         + "; ".join(f"{k}: {', '.join(v)}" for k, v in dihapus.items()) + ".")
+            for di, isi in sorted(dihapus.items()):
+                t.append(f"`.claude/settings.json`: DIPERTAHANKAN PROYEK, dihapus kit di {di} (sah bila disengaja; ikuti "
+                         "kit bila setuju dengan perubahannya, lihat CHANGELOG): " + ", ".join(isi) + ".")
             if tambah:
                 t.append("`.claude/settings.json`: ambil versi kit lalu tambahkan kembali izin milik proyek: "
                          + "; ".join(f"{k}: {', '.join(v)}" for k, v in tambah.items())
@@ -425,6 +427,42 @@ def isi_kit_pada_versi_proyek(proyek: Path, kit: Path, jalur: str) -> bytes | No
     return None
 
 
+def _kunci_versi(tag: str) -> tuple[int, ...]:
+    return tuple(int(x) for x in re.findall(r"\d+", tag))
+
+
+def izin_settings_per_tag(kit: Path) -> list[tuple[str, dict]]:
+    """[(tag, permissions)] untuk semua tag `v<angka>` di folder kit, urut versi naik; kosong bila bukan repo git."""
+    if not (kit / ".git").exists():
+        return []
+    try:
+        r = subprocess.run(["git", "-C", str(kit), "tag", "-l", "v[0-9]*"], capture_output=True, text=True, timeout=20)
+    except Exception:  # noqa: BLE001
+        return []
+    hasil = []
+    for tag in sorted((x for x in r.stdout.split() if re.fullmatch(r"v\d+(\.\d+)*", x)), key=_kunci_versi):
+        try:
+            s = subprocess.run(["git", "-C", str(kit), "show", f"{tag}:.claude/settings.json"], capture_output=True,
+                               timeout=20)
+            izin = json.loads(s.stdout.decode("utf-8")).get("permissions", {}) if s.returncode == 0 else None
+        except Exception:  # noqa: BLE001
+            izin = None
+        if isinstance(izin, dict):
+            hasil.append((tag, izin))
+    return hasil
+
+
+def tag_penghapusan(riwayat: list[tuple[str, dict]], jenis: str, entri: str) -> str | None:
+    """Tag pertama yang tidak lagi memuat entri yang pernah ada di tag kit sebelumnya; None bila tidak pernah ada."""
+    pernah = False
+    for tag, izin in riwayat:
+        ada = entri in izin.get(jenis, [])
+        if pernah and not ada:
+            return tag
+        pernah = pernah or ada
+    return None
+
+
 def beda_baris(a: str, b: str) -> tuple[int, int]:
     """Jumlah baris (ditambah, dihapus) dari a ke b setelah nama kit dinormalkan."""
     tambah = hapus = 0
@@ -534,14 +572,19 @@ def _uji_settings_dihapus_kit() -> bool:
         (k / ".claude" / "settings.json").write_text(json.dumps(lama), encoding="utf-8")
         g("add", "."); g("commit", "-q", "-m", "v1"); g("tag", "v1.0")
         (k / ".claude" / "settings.json").write_text(json.dumps({"permissions": {"deny": ["Read(.env)"], "ask": []}}), encoding="utf-8")
-        g("commit", "-qam", "v2")
+        g("commit", "-qam", "v2"); g("tag", "v2.0")
         proyek_set = {"permissions": {"deny": ["Read(.env)"], "ask": ["Bash(git push)", "Bash(npm publish)"]}}
         (p / ".claude" / "settings.json").write_text(json.dumps(proyek_set), encoding="utf-8")
         (p / ".agentforge-version").write_text("1.0\n", encoding="utf-8")
-        w = [x for x in temuan_isi(p, k, {".claude/settings.json": ("BANDING", "BEDA-ISI")}) if "settings.json" in x]
-        dh = [x for x in w if "DIHAPUS KIT" in x]
-        mp = [x for x in w if "izin milik proyek" in x]
-        return len(dh) == 1 and "git push" in dh[0] and len(mp) == 1 and "npm publish" in mp[0] and "git push" not in mp[0]
+        ok = True
+        for versi_proyek in ("1.0", "2.0"):  # 2.0: proyek sudah memakai kit tanpa entri itu (temuan Databeat 1.3.3)
+            (p / ".agentforge-version").write_text(versi_proyek + "\n", encoding="utf-8")
+            w = [x for x in temuan_isi(p, k, {".claude/settings.json": ("BANDING", "BEDA-ISI")}) if "settings.json" in x]
+            dh = [x for x in w if "DIPERTAHANKAN PROYEK, dihapus kit di v2.0" in x]
+            mp = [x for x in w if "izin milik proyek" in x]
+            ok = ok and len(dh) == 1 and "git push" in dh[0] and len(mp) == 1 and "npm publish" in mp[0] \
+                and "git push" not in mp[0]
+        return ok
 
 
 def _uji_bagian_baru() -> bool:
