@@ -366,7 +366,7 @@ Susun dokumen fondasi secara bertahap menggunakan template yang tersedia:
    - Peta "Di Mana Mencari Apa" (tabel navigator)
    - Sprint Calendar (bagian ini diisi setelah Langkah 7 disetujui)
    - Panduan quick start sesi kerja baru
-   - Versi AI Starter Kit yang dipakai
+   - Versi kit (baris berlabel "Versi kit: AgentForge <versi>"; diperiksa cek_kit)
 
 7. PROJECT.md — Ringkasan proyek, tech stack, status awal, versi AI Starter
    Kit yang dipakai saat bootstrap (mis. "DevAgentCore 1.7"), nama default

@@ -432,6 +432,23 @@ def buat_salinan_umum(tujuan: str, hooks: Path | None = None, tools: Path | None
     return akar
 
 
+# Batas waktu satu panggilan hook. Windows + Git Bash di mesin sibuk bisa >30 detik per panggilan (laporan Databeat
+# 1.3.3), jadi bawaan 120 detik, dapat diubah lewat AGENTFORGE_BATAS_UJI. Habis waktu diulang SEKALI sebelum gagal.
+BATAS_UJI = int(os.environ.get("AGENTFORGE_BATAS_UJI", "120"))
+JUMLAH_TIMEOUT = [0]
+
+
+def jalankan_hook_proses(cmd, **kw):
+    for coba in (1, 2):
+        try:
+            return subprocess.run(cmd, capture_output=True, text=True, timeout=BATAS_UJI, **kw)
+        except subprocess.TimeoutExpired:
+            JUMLAH_TIMEOUT[0] += 1
+            if coba == 2:
+                print(f"TIMEOUT: panggilan hook melewati {BATAS_UJI} detik dua kali: {cmd[-1]}")
+                raise
+
+
 def jalankan(script: Path, payload: dict, cwd: str, env_tambahan: dict | None = None,
              root: Path | None = None) -> str:
     """Jalankan hook PERSIS seperti Claude Code: sh run_hook.sh <skrip> (fallback: python langsung).
@@ -442,8 +459,7 @@ def jalankan(script: Path, payload: dict, cwd: str, env_tambahan: dict | None = 
     env = dict(os.environ, CLAUDE_PROJECT_DIR=str(akar), **(env_tambahan or {}))
     peluncur = (akar / ".claude" / "hooks" / "run_hook.sh") if root is not None else RUN_HOOK
     cmd = [SH, str(peluncur), script.name] if SH else [sys.executable, str(script)]
-    r = subprocess.run(cmd, input=json.dumps(payload), capture_output=True,
-                       text=True, cwd=cwd, env=env, timeout=20)
+    r = jalankan_hook_proses(cmd, input=json.dumps(payload), cwd=cwd, env=env)
     if r.returncode == 2:
         return "deny"
     if r.returncode == 0 and r.stdout.strip():
@@ -616,7 +632,7 @@ def jalankan_semua(rinci: bool, akar_umum: Path) -> int:
             hasil = jalankan(BASH, {"tool_name": "Bash", "tool_input": {"command": cmd}, "cwd": tmp3}, tmp3,
                              {"PYTHONIOENCODING": "cp1252", "PYTHONUTF8": "0"})
             cek.append((f"encoding cp1252 tidak membuat pagar lolos: {cmd!r}", hasil == "deny"))
-        r = subprocess.run([sys.executable, str(BASH)], input="bukan json", capture_output=True, text=True, timeout=20,
+        r = subprocess.run([sys.executable, str(BASH)], input="bukan json", capture_output=True, text=True, timeout=BATAS_UJI,
                            env=dict(os.environ, CLAUDE_PROJECT_DIR=str(ROOT)))
         cek.append(("masukan rusak -> ditahan (fail-closed, exit 2)", r.returncode == 2))
         # Pagar proyek asli (ROOT): pagar_proyek.py / daftar_rahasia_proyek.py yang rusak menahan SEMUA perintah; kasus
@@ -629,9 +645,9 @@ def jalankan_semua(rinci: bool, akar_umum: Path) -> int:
         payload = {"tool_name": "Bash", "tool_input": {"command": "git status"}}
         # PATH tanpa Python -> harus DITAHAN (fail-closed), bukan diloloskan.
         r = subprocess.run([SH, str(RUN_HOOK), "guard_bash.py"], input=json.dumps(payload), capture_output=True,
-                           text=True, env={"PATH": "/nonexistent", "CLAUDE_PROJECT_DIR": str(ROOT)}, timeout=20)
+                           text=True, env={"PATH": "/nonexistent", "CLAUDE_PROJECT_DIR": str(ROOT)}, timeout=BATAS_UJI)
         cek.append(("peluncur: tanpa Python -> ditahan (exit 2)", r.returncode == 2))
-        r = subprocess.run([SH, str(RUN_HOOK), "tidak_ada.py"], input="{}", capture_output=True, text=True, timeout=20)
+        r = subprocess.run([SH, str(RUN_HOOK), "tidak_ada.py"], input="{}", capture_output=True, text=True, timeout=BATAS_UJI)
         cek.append(("peluncur: skrip tidak ada -> ditahan (exit 2)", r.returncode == 2))
     else:
         print("PERINGATAN: `sh` tidak ada di PATH mesin ini. Hook bawaan `sh run_hook.sh` tidak akan jalan di sini. "
@@ -653,11 +669,11 @@ def jalankan_semua(rinci: bool, akar_umum: Path) -> int:
     with tempfile.TemporaryDirectory() as tmps:
         subprocess.run(["git", "init", "-q"], cwd=tmps, capture_output=True)
         r_cs = subprocess.run([sys.executable, str(HERE / "catat_sesi.py")], input=json.dumps({"session_id": "abcdef123", "reason": "exit"}),
-                              capture_output=True, text=True, timeout=30, env=dict(os.environ, CLAUDE_PROJECT_DIR=tmps))
+                              capture_output=True, text=True, timeout=BATAS_UJI, env=dict(os.environ, CLAUDE_PROJECT_DIR=tmps))
         jejak = list((Path(tmps) / "logs" / "sesi").glob("*-abcdef12.md"))
         cek.append(("catat_sesi.py: exit 0 dan menulis logs/sesi/<waktu>-<sesi>.md", r_cs.returncode == 0 and len(jejak) == 1))
     # Alat PowerShell diperiksa sama seperti Bash (matcher Bash|PowerShell; review gabungan 24 Nov 2026).
-    r_ps = subprocess.run([sys.executable, str(HERE / "guard_bash.py")], capture_output=True, text=True, timeout=20,
+    r_ps = subprocess.run([sys.executable, str(HERE / "guard_bash.py")], capture_output=True, text=True, timeout=BATAS_UJI,
                           input=json.dumps({"tool_name": "PowerShell", "tool_input": {"command": "git add ."}}),
                           env=dict(os.environ, CLAUDE_PROJECT_DIR=str(ROOT)))
     cek.append(("guard_bash: alat PowerShell ikut diperiksa (`git add .` ditolak)", r_ps.returncode == 2))
@@ -669,7 +685,7 @@ def jalankan_semua(rinci: bool, akar_umum: Path) -> int:
         ok_allow = False
     cek.append(("settings.json: allow hanya untuk tools/buka_tautan.py", ok_allow))
     r_bt = subprocess.run([sys.executable, str(ROOT / "tools" / "buka_tautan.py"), "--uji"], capture_output=True,
-                          text=True, timeout=30)
+                          text=True, timeout=BATAS_UJI)
     cek.append(("buka_tautan.py --uji: hanya tautan compare/PR forge dikenal", r_bt.returncode == 0))
     # Kontrak pagar_proyek.py (AgentForge 1.0, butir 3d): di folder proyek SEMENTARA.
     import shutil as _shp
@@ -686,7 +702,7 @@ def jalankan_semua(rinci: bool, akar_umum: Path) -> int:
                 pp.write_text(isi, encoding="utf-8")
             r = subprocess.run([sys.executable, str(Path(tmpp) / ".claude" / "hooks" / "guard_bash.py")],
                                input=json.dumps({"tool_name": "Bash", "tool_input": {"command": cmd}, "cwd": tmpp}),
-                               capture_output=True, text=True, timeout=30, cwd=tmpp,
+                               capture_output=True, text=True, timeout=BATAS_UJI, cwd=tmpp,
                                env=dict(os.environ, CLAUDE_PROJECT_DIR=tmpp))
             if r.returncode == 2:
                 return "deny"
@@ -903,7 +919,10 @@ def jalankan_semua(rinci: bool, akar_umum: Path) -> int:
     # Uji khusus proyek (AgentForge 1.2): .claude/hooks/test_pagar_proyek.py dijalankan bila ada dan wajib lulus.
     tpp = HERE / "test_pagar_proyek.py"
     if tpp.is_file():
-        r6 = subprocess.run([sys.executable, str(tpp)], capture_output=True, text=True, timeout=600, cwd=str(ROOT))
+        r6 = subprocess.run([sys.executable, str(tpp)], capture_output=True, text=True, timeout=1800, cwd=str(ROOT))
+        if r6.returncode != 0 and "TimeoutExpired" in (r6.stdout + r6.stderr):
+            print("--- test_pagar_proyek.py: TIMEOUT (mesin sibuk?), diulang sekali. Saran: naikkan timeout di berkas itu ke 120.")
+            r6 = subprocess.run([sys.executable, str(tpp)], capture_output=True, text=True, timeout=1800, cwd=str(ROOT))
         if r6.returncode != 0:  # jangan menelan keluaran: kegagalan tanpa keterangan tidak bisa diselidiki
             print("--- test_pagar_proyek.py gagal; 30 baris terakhir:")
             print("\n".join((r6.stdout + "\n" + r6.stderr).strip().splitlines()[-30:]))
@@ -913,7 +932,8 @@ def jalankan_semua(rinci: bool, akar_umum: Path) -> int:
         gagal += not ok
         if rinci or not ok:
             print(f"{'LULUS' if ok else 'GAGAL'}  konf  {label}")
-    print(f"\nRINGKASAN: {total - gagal}/{total} kasus sesuai harapan, {gagal} gagal.")
+    print(f"\nRINGKASAN: {total - gagal}/{total} kasus sesuai harapan, {gagal} gagal."
+          + (f" ({JUMLAH_TIMEOUT[0]} panggilan hook habis waktu lalu diulang)" if JUMLAH_TIMEOUT[0] else ""))
     print("Perintah: python .claude/hooks/test_guards.py" + (" --rinci" if rinci else ""))
     return 0 if gagal == 0 else 1
 

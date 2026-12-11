@@ -4,6 +4,29 @@ Berkas ini adalah sumber resmi nomor versi kit. Proyek mencatat versi kit yang d
 
 ---
 
+## AgentForge 1.3.4 — 12 Desember 2026
+
+Status: **Menunggu penerimaan User.** Perbaikan dari laporan penerapan 1.3.3 di Pochi dan Databeat. Pagar tidak berubah.
+
+- **`cek_kit.py` (SEDANG, Pochi):** pemeriksaan versi kit di `docs/PROJECT.md` juga mengenali label lama "Versi AI
+  Starter Kit" dan baris tabel (`| **Versi kit** | ... |`), serta label tebal `- **Versi kit**:`. Bila tidak ada satu
+  pun baris berlabel, kini PERINGATAN "tidak punya baris" (sebelumnya diam, sehingga pemeriksaan tidak berjalan di
+  Pochi). `PROMPT_PROYEK_BARU.txt` dan T011 memakai istilah yang sama: baris `Versi kit: AgentForge <versi>`.
+  Tes baru, terbukti merah dengan versi lama.
+- **`banding_kit.py` (RENDAH, Databeat):** entri `settings.json` yang pernah ada di tag kit mana pun lalu dihapus kit
+  kini dikenali lewat riwayat semua tag `v*`, bukan hanya tag versi proyek, dan dilabeli "DIPERTAHANKAN PROYEK,
+  dihapus kit di vX.Y.Z" (tag tempat entri itu hilang). Sebelumnya label hanya muncul pada satu pembaruan dan
+  menyebut tag pembanding, bukan tag penghapusan. Tes baru, terbukti merah.
+- **`test_guards.py` (RENDAH, Databeat):** batas waktu satu panggilan hook 120 detik (dapat diubah lewat
+  `AGENTFORGE_BATAS_UJI`), dan panggilan yang habis waktu diulang sekali sebelum gagal; RINGKASAN menyebut berapa
+  panggilan diulang. `test_pagar_proyek.py` yang gagal karena `TimeoutExpired` diulang sekali dengan keterangan
+  TIMEOUT. Berkas `test_pagar_proyek.py` milik proyek: naikkan sendiri timeout di dalamnya ke 120 detik.
+- **`cek_kit.py --proyek <folder>` (SEDANG, uji bundle Pochi dan Databeat):** cek_kit versi kit baru kini bisa
+  dijalankan terhadap proyek sebelum berkasnya disalin (bawaan tetap folder induk skrip). Sebelumnya instruksi uji
+  bundle diam-diam memeriksa folder kit itu sendiri. Tes baru.
+
+---
+
 ## AgentForge 1.3.3 — 9 Desember 2026
 
 Status: **Menunggu penerimaan User.** Perbaikan dari laporan penerapan 1.3.2 di Pochi dan Databeat. Tidak ada

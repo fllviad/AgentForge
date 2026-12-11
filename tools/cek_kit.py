@@ -190,9 +190,17 @@ def cek_versi_di_project(root: Path, h: Hasil) -> None:
     versi = v.read_text(encoding="utf-8", errors="replace").strip()
     # Hanya baris berlabel "Versi kit:" (boleh diawali "- " atau "**"), bukan kalimat yang sekadar menyebut "versi kit"
     # (temuan Databeat 1.3.2: kalimat pengantar di baris 4 membuat peringatan tidak pernah hilang).
+    # Label yang dikenali: "Versi kit" dan "Versi AI Starter Kit" (istilah lama di PROMPT_PROYEK_BARU/T011), sebagai
+    # baris berlabel (`Versi kit:`, `- **Versi kit**:`) atau baris tabel (`| **Versi AI Starter Kit** | ... |`).
+    label = r"versi (?:kit|ai starter kit)"
+    pola = (rf"^\s*(?:[-*]\s+)?(?:\*\*)?{label}(?:\*\*)?\s*:", rf"^\s*\|\s*(?:\*\*)?{label}(?:\*\*)?\s*\|")
     baris = [ln for ln in p.read_text(encoding="utf-8", errors="replace").splitlines()
-             if re.match(r"^\s*(?:[-*]\s+)?(?:\*\*)?versi kit\W{0,3}:", ln, re.IGNORECASE)]
-    if baris and versi and not any(versi in re.findall(r"\d+\.\d+(?:\.\d+)?", ln) for ln in baris):
+             if any(re.match(x, ln, re.IGNORECASE) for x in pola)]
+    if not baris:
+        h.peringatan.append("PROYEK: docs/PROJECT.md tidak punya baris berlabel \"Versi kit:\" (atau baris tabel "
+                            "\"| Versi kit |\"); tambahkan supaya versi kit proyek tercatat dan bisa diperiksa")
+        return
+    if versi and not any(versi in re.findall(r"\d+\.\d+(?:\.\d+)?", ln) for ln in baris):
         h.peringatan.append(f"PROYEK: docs/PROJECT.md baris \"Versi kit:\" tidak memuat {versi} (isi .agentforge-version); "
                             "perbarui catatannya setelah pembaruan kit")
 
@@ -406,6 +414,25 @@ def uji() -> int:
                                                 "**Versi kit: AgentForge 9.9** (diperbarui)\n", encoding="utf-8")
         kasus.append(("kalimat pengantar menyebut 'versi kit' sebelum baris versi -> baris berlabel yang diperiksa",
                       not any("Versi kit" in x for x in jalankan(r, False).peringatan)))
+        (r / "docs" / "PROJECT.md").write_text("| Aspek | Isi |\n|---|---|\n| **Versi AI Starter Kit** | AgentForge 9.8 |\n",
+                                                encoding="utf-8")
+        kasus.append(("baris tabel | **Versi AI Starter Kit** | dengan versi lama -> PERINGATAN",
+                      any("tidak memuat 9.9" in x for x in jalankan(r, False).peringatan)))
+        (r / "docs" / "PROJECT.md").write_text("| **Versi AI Starter Kit** | AgentForge 9.9 |\n", encoding="utf-8")
+        kasus.append(("baris tabel dengan versi sama -> tanpa peringatan versi",
+                      not any("Versi kit" in x for x in jalankan(r, False).peringatan)))
+        (r / "docs" / "PROJECT.md").write_text("# Proyek\nTanpa catatan versi.\n", encoding="utf-8")
+        kasus.append(("tidak ada baris versi berlabel -> PERINGATAN 'tidak punya baris', bukan diam",
+                      any("tidak punya baris" in x for x in jalankan(r, False).peringatan)))
+        (r / "docs" / "PROJECT.md").write_text("## Status pengaturan kit\n- **Versi kit**: AgentForge 9.9\n", encoding="utf-8")
+        kasus.append(("- **Versi kit**: (label tebal, titik dua di luar) dikenali",
+                      not any("Versi kit" in x for x in jalankan(r, False).peringatan)))
+        (r / "docs" / "PROJECT.md").write_text("## Status pengaturan kit\n- Versi kit: AgentForge 9.9\n", encoding="utf-8")
+        (r / "docs" / "PROJECT.md").write_text("- Versi kit: AgentForge 9.8\n", encoding="utf-8")
+        rp = subprocess.run([sys.executable, str(Path(__file__).resolve()), "--proyek", str(r)], capture_output=True,
+                            text=True, timeout=120)
+        kasus.append(("--proyek <folder>: memeriksa folder itu, bukan folder skrip (peringatan versi 9.9 muncul)",
+                      "tidak memuat 9.9" in rp.stdout))
         (r / "docs" / "PROJECT.md").write_text("## Status pengaturan kit\n- Versi kit: AgentForge 9.9\n", encoding="utf-8")
         kasus.append(("Versi kit di PROJECT.md sama -> tanpa peringatan versi",
                       not any("Versi kit" in x for x in jalankan(r, False).peringatan)))
@@ -424,10 +451,15 @@ def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--kit", action="store_true", help="mode folder kit (rujukan + ukuran + aturan kunci)")
     ap.add_argument("--uji", action="store_true", help="uji mandiri")
+    ap.add_argument("--proyek", metavar="FOLDER", help="folder yang diperiksa (bawaan: induk folder tools/ skrip ini); "
+                    "dipakai untuk menguji cek_kit versi kit baru terhadap proyek sebelum berkasnya disalin")
     a = ap.parse_args()
     if a.uji:
         return uji()
-    return cetak(jalankan(Path(__file__).resolve().parents[1], a.kit))
+    root = Path(a.proyek).resolve() if a.proyek else Path(__file__).resolve().parents[1]
+    if not root.is_dir():
+        ap.error(f"--proyek {a.proyek!r} bukan folder")
+    return cetak(jalankan(root, a.kit))
 
 
 if __name__ == "__main__":
