@@ -21,6 +21,9 @@ Status: **Menunggu penerimaan User.** Perbaikan dari laporan penerapan 1.3.3 di 
   `AGENTFORGE_BATAS_UJI`), dan panggilan yang habis waktu diulang sekali sebelum gagal; RINGKASAN menyebut berapa
   panggilan diulang. `test_pagar_proyek.py` yang gagal karena `TimeoutExpired` diulang sekali dengan keterangan
   TIMEOUT. Berkas `test_pagar_proyek.py` milik proyek: naikkan sendiri timeout di dalamnya ke 120 detik.
+- **`cek_kit.py --proyek <folder>` (SEDANG, uji bundle Pochi dan Databeat):** cek_kit versi kit baru kini bisa
+  dijalankan terhadap proyek sebelum berkasnya disalin (bawaan tetap folder induk skrip). Sebelumnya instruksi uji
+  bundle diam-diam memeriksa folder kit itu sendiri. Tes baru.
 
 ---
 

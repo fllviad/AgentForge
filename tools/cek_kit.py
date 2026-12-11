@@ -428,6 +428,12 @@ def uji() -> int:
         kasus.append(("- **Versi kit**: (label tebal, titik dua di luar) dikenali",
                       not any("Versi kit" in x for x in jalankan(r, False).peringatan)))
         (r / "docs" / "PROJECT.md").write_text("## Status pengaturan kit\n- Versi kit: AgentForge 9.9\n", encoding="utf-8")
+        (r / "docs" / "PROJECT.md").write_text("- Versi kit: AgentForge 9.8\n", encoding="utf-8")
+        rp = subprocess.run([sys.executable, str(Path(__file__).resolve()), "--proyek", str(r)], capture_output=True,
+                            text=True, timeout=120)
+        kasus.append(("--proyek <folder>: memeriksa folder itu, bukan folder skrip (peringatan versi 9.9 muncul)",
+                      "tidak memuat 9.9" in rp.stdout))
+        (r / "docs" / "PROJECT.md").write_text("## Status pengaturan kit\n- Versi kit: AgentForge 9.9\n", encoding="utf-8")
         kasus.append(("Versi kit di PROJECT.md sama -> tanpa peringatan versi",
                       not any("Versi kit" in x for x in jalankan(r, False).peringatan)))
         (r / "docs" / "DATABASE.md").write_text("- Database: SQLite 3.45\n", encoding="utf-8")
@@ -445,10 +451,15 @@ def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--kit", action="store_true", help="mode folder kit (rujukan + ukuran + aturan kunci)")
     ap.add_argument("--uji", action="store_true", help="uji mandiri")
+    ap.add_argument("--proyek", metavar="FOLDER", help="folder yang diperiksa (bawaan: induk folder tools/ skrip ini); "
+                    "dipakai untuk menguji cek_kit versi kit baru terhadap proyek sebelum berkasnya disalin")
     a = ap.parse_args()
     if a.uji:
         return uji()
-    return cetak(jalankan(Path(__file__).resolve().parents[1], a.kit))
+    root = Path(a.proyek).resolve() if a.proyek else Path(__file__).resolve().parents[1]
+    if not root.is_dir():
+        ap.error(f"--proyek {a.proyek!r} bukan folder")
+    return cetak(jalankan(root, a.kit))
 
 
 if __name__ == "__main__":
