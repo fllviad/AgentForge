@@ -59,12 +59,13 @@ Menjelaskan **STATUS TERKINI**, **FITUR YANG ADA**, dan **RIWAYAT**. Sifatnya
 | `DATABASE.md` | Spesifikasi (diperbarui saat skema berubah) | Konvensi, tipe baku, kamus data, invarian, kebijakan hapus, satu sumber batas hak; aturan umum: playbook Block AQ |
 | `CODE.md` | Spesifikasi (diperbarui saat pola berubah) | Lapisan, pola galat, validasi, konstanta/waktu, pola tes, pola yang dihindari; aturan umum: playbook Block AR |
 | `LESSONS.md` | Pelacak (bertambah) | Masalah yang SUDAH diselesaikan: penyebab, solusi, aturan pencegah, bukti, label area |
+| `standards/PITFALLS.md` | Milik kit (dibaca saja) | Jebakan umum lintas proyek dari kandidat `Berlaku umum: ya`; dicari bersama LESSONS.md |
 
 Dibuat dari templat kit saat bootstrap (atau saat pembaruan kit, bila belum ada). Proyek tanpa database mengisi
 `DATABASE.md` dengan "Tidak berlaku: <alasan>". Entri `LESSONS.md` WAJIB setelah bug yang lolos ke data asli atau
 pengguna, insiden, review independen TIDAK LULUS, atau kesalahan yang terulang; ditulis pada task yang sama sebelum
 task ditutup. Agent tidak membaca `LESSONS.md` utuh setiap task: sebelum menyentuh suatu area, ia mencari entri
-berlabel area itu (`grep -n "^- Label:.*<area>" docs/LESSONS.md`; peta standar-rekayasa 46). Pelajaran yang berlaku umum diusulkan ke pemelihara kit (laporan); kenaikannya ke aturan hanya atas
+berlabel area itu (`grep -n "^- Label:.*<area>" docs/LESSONS.md docs/standards/PITFALLS.md`; peta standar-rekayasa 46). Pelajaran yang berlaku umum diusulkan ke pemelihara kit (laporan); kenaikannya ke aturan hanya atas
 persetujuan User.
 
 **Daftar Risiko** (`PROJECT.md`): risiko yang SENGAJA diterima (mis. kondisi balapan kuota yang belum ditangani,
@@ -151,6 +152,36 @@ bila banyak berkas sekaligus (restrukturisasi besar), usulkan dulu dan tunggu
 ACC User. Penghapusan di langkah 4 mengikuti pemeriksaan sebelum menghapus di
 bagian 18 (tabel + ACC User).
 
+
+### F. Dokumen untuk Manusia: Developer & Engineer (sejak AgentForge 1.4.0)
+
+Dokumen di atas ditulis untuk agent. Untuk developer/engineer manusia, agent MENYUSUN dokumen turunan (bukan
+sumber kebenaran baru; isinya diambil dari dokumen proyek dan kode):
+| Dokumen | Sumber di repo | Kapan diperbarui | Templat |
+|---|---|---|---|
+| Engineering Overview | `docs/manusia/engineering-overview.md` | rilis minor/mayor | `docs/standards/templat-manusia/ENGINEERING_OVERVIEW.md` |
+| Technical Design (per fitur besar) | `docs/manusia/technical-design-<fitur>.md` | saat fitur besar dirancang/selesai | `.../TECHNICAL_DESIGN.md` |
+| Release Notes (per versi) | `docs/manusia/release-notes-v<x.y.z>.md` | SETIAP rilis | `.../RELEASE_NOTES.md` |
+| Onboarding Developer | `docs/manusia/onboarding-dev.md` | rilis minor/mayor | `.../ONBOARDING_DEV.md` |
+| PRD dan Alur Aplikasi | `PRD.md`, `APP_FLOW.md` yang sudah ada (tanpa templat baru) | ikut diekspor bila berubah | - |
+
+- Bahasa Indonesia. Diagram (arsitektur, alur) ditulis dengan Mermaid di markdown.
+- Markdown sumber dikomit di repo (`docs/manusia/`); PDF hasil `python tools/buat_pdf.py <berkas>` masuk ke
+  workspace `rilis/v<x.y.z>/` (bagian 29 G), TIDAK dikomit. Versi baru: `--arsipkan-lama` memindahkan folder versi
+  lama ke `arsip/rilis/`. Skill `/dokumen-manusia` menjalankan seluruh alurnya.
+- Tanpa nilai rahasia, data pribadi pengguna, atau nama variabel berisi rahasia beserta nilainya (19C).
+
+### G. Workspace di Luar Repo: `<nama-repo>-workspace` (sejak AgentForge 1.4.0)
+
+Semua berkas kerja yang berhubungan dengan proyek tetapi TIDAK masuk repo disimpan di folder pendamping
+`../<nama-repo-huruf-kecil>-workspace/` (satu folder induk proyek berisi repo dan workspace-nya), dengan subfolder
+baku: `desain/`, `eksperimen/`, `uji/`, `bukti/`, `cadangan/`, `alat/`, `worktree/`, `rilis/`, `arsip/`, `tmp/`.
+- Dibuat/dilengkapi dengan `python tools/siapkan_workspace.py --buat` (atau `--skrip-powershell` untuk User).
+- `logs/` di repo tetap untuk keluaran alat sesi (diabaikan Git); bukti yang perlu disimpan lama dipindah ke
+  workspace `bukti/`. Worktree uji dibuat di workspace `worktree/`.
+- Memindahkan isi folder kerja lama: agent menyusun skrip PowerShell yang dijalankan User; worktree dipindah HANYA
+  lewat `git worktree move`, lalu agent memperbarui jalur lama di dokumen (`git grep`).
+- `.env` dan nilai rahasia tidak disimpan di workspace.
 
 # ============================================================
 # 30. ATURAN MUTLAK UPDATE DOKUMENTASI

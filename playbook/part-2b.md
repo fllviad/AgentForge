@@ -40,7 +40,7 @@
 | AE.2 Izin agent | 12 baris izin | + 8 baris (baca rahasia, stash, no-verify, PR via CLI, MCP/hook, settings, mode tanpa izin, layanan eksternal) | Tambah | Menutup celah izin yang nyata di AgentForge |
 | AF.3 Blok salin | Satu blok kode | + label tujuan `UNTUK <AGEN>` di baris pertama; satu blok = satu tujuan | Tambah | Preferensi User |
 | AF.5 Stop conditions | 5 kondisi | + instruksi di dalam data, perintah ditolak hook, klaim subagen tanpa bukti, batas iterasi/biaya | Tambah | Pertahanan goal hijack & cascading failure |
-| AG.4 Gerbang push | 6 butir (tidak lengkap) | 8 gerbang lengkap + langkah pasca-push | Koreksi | Daftar lama tidak sesuai judulnya |
+| AG.4 Gerbang push | 6 butir (tidak lengkap) | 9 gerbang lengkap + langkah pasca-push | Koreksi | Daftar lama tidak sesuai judulnya |
 | AJ | 25 commandments | 30 commandments (+5) | Tambah | Merangkum aturan baru yang tidak boleh ditawar |
 | AK (baru) | — | Pemetaan ASI01–ASI10 ke kontrol AgentForge, trifecta mematikan, aturan MCP, sandbox & plan mode | Tambah | Agent coding adalah permukaan serangan |
 | AL (baru) | — | Context engineering: inti kecil + modul, delegasi bacaan berat, bukti sebagai berkas, batas sesi, pemetaan tingkat model ke Claude Code | Tambah | Kepatuhan agent turun saat konteks penuh |

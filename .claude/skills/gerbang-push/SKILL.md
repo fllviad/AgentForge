@@ -1,6 +1,6 @@
 ---
 name: gerbang-push
-description: Jalankan 8 gerbang push (modul git-dan-push 36B butir 2) dengan bukti mentah, TANPA mem-push. Dipakai Main Agent sebelum menawarkan push atau saat User mengetik "push"; User juga bisa memanggil /gerbang-push.
+description: Jalankan 9 gerbang push (modul git-dan-push 36B butir 2) dengan bukti mentah, TANPA mem-push. Dipakai Main Agent sebelum menawarkan push atau saat User mengetik "push"; User juga bisa memanggil /gerbang-push.
 disable-model-invocation: false
 argument-hint: "[nama sprint branch, opsional]"
 ---
@@ -12,16 +12,20 @@ Baca modul `.agents/rules/git-dan-push.md` bagian 36B utuh lebih dulu. Skill ini
    baris terakhir dengan format `[exit code: N]`, mis.:
    `<perintah regresi proyek> > logs/regresi.txt 2>&1; echo "[exit code: $?]" >> logs/regresi.txt`
    Jangan membaca exit code lewat pipa `tee`/`tail` (23B butir 1).
-3. Jalankan pemeriksa mesin:
-   `python tools/cek_gerbang_push.py --default <default> --remote <remote> --hasil-tes logs/regresi.txt`
+3. Review AI seluruh diff cabang (G9): `python tools/bukti_review.py --id sprint --basis <remote>/<default>
+   --ujung <cabang> --default <default>`, lalu panggil subagen `independent-reviewer` BARU dengan templat
+   `.agents/prompts/review-independen.md` untuk rentang itu (SHA ujung ditulis lengkap). Simpan jawabannya apa
+   adanya ke `logs/review/sprint/HASIL.md`. TIDAK LULUS: perbaiki dan ulangi dari langkah 2.
+4. Jalankan pemeriksa mesin:
+   `python tools/cek_gerbang_push.py --default <default> --remote <remote> --hasil-tes logs/regresi.txt --review logs/review/sprint/HASIL.md`
    (tambah `--cabang $ARGUMENTS` bila diberikan; `--offline` hanya bila jaringan tidak ada).
-4. Lengkapi G6: untuk tiap fitur yang berubah, jalankan `git grep -n "<kalimat lama/usang>"` di seluruh
+5. Lengkapi G6: untuk tiap fitur yang berubah, jalankan `git grep -n "<kalimat lama/usang>"` di seluruh
    berkas .md dan tempel hasil mentahnya; sebut SHA komit dokumen.
-5. Laporkan dalam SATU blok kode (baris pertama `UNTUK USER`): tabel G1-G8 + jalur laporan di `logs/`.
+6. Laporkan dalam SATU blok kode (baris pertama `UNTUK USER`): tabel G1-G9 + jalur laporan di `logs/`.
    - Ada GAGAL: BERHENTI, jangan menawarkan push, usulkan perbaikan.
    - PERLU-TINJAU (G4 berkas konfigurasi) / PERLU-BUKTI (G6, G8 offline): lengkapi dulu.
    - Semua lengkap: tawarkan push dan tunggu kata "push" dari User.
-6. Setelah User mengetik "push": `git push <remote> <sprint-branch>` (tanpa `--force`), lalu langkah 36B
+7. Setelah User mengetik "push": `git push <remote> <sprint-branch>` (tanpa `--force`), lalu langkah 36B
    butir 4-6 dan 9: buat `logs/buka_pr_<id>.html` berisi tautan compare dengan judul (maks 72 karakter)
    dan deskripsi terisi, buka di browser bawaan User dengan `python tools/buka_tautan.py logs/pr_url_<id>.txt`
    (bila ditolak/gagal: jangan coba ulang, beri jalur berkas HTML + tautan polos), dan tulis di chat: judul, deskripsi, TAUTAN compare,

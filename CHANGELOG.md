@@ -4,9 +4,96 @@ Berkas ini adalah sumber resmi nomor versi kit. Proyek mencatat versi kit yang d
 
 ---
 
+## AgentForge 1.4.0 — 14 Desember 2026
+
+Status: **Menunggu penerimaan User.** Rilis fitur besar dari pilot model cascade (36 sub-task nyata dan uji coba di
+Pochi dan Databeat: 94% diselesaikan Haiku, 61% lolos percobaan pertama, 2 naik ke Sonnet), praktik tim besar
+(review AI per PR, umpan balik produksi), dokumen untuk developer/engineer, workspace di luar repo, versi aplikasi,
+dan jebakan umum lintas proyek.
+
+- **Tabel model bagian 43 (final dari pilot):** `worker-ringan` (Haiku) menjadi pelaksana PERTAMA sub-task S/M risiko
+  LOW/MEDIUM: bug, tes, refactor, konfigurasi, fitur tanpa tampilan, dan UI dengan syarat UI (kriteria letak yang
+  diukur, teks terpanjang di lebar terkecil, tangkapan layar dilihat reviewer). Tes yang menjaga pengaman dibuktikan
+  dengan mutasi. Ukuran L, migrasi, keamanan, pagar, rilis tetap di Main Agent (tingkat kuat). Templat delegasi
+  mendapat PERTANYAAN WAJIB SPESIFIKASI (tes pengunci, langkah yang ditolak pagar, fakta vs dugaan, kapan data
+  dimuat ulang, kriteria tampilan, mutasi, keputusan terbuka) dan aturan lapor sekali / hentikan proses latar.
+- **G9 gerbang push: review AI seluruh diff cabang** (`cek_gerbang_push.py --review`): subagen independent-reviewer
+  BARU mereview `<default>...<cabang>` pada SHA ujung; VERDICT lulus wajib sebelum menawarkan push. Skill
+  `/gerbang-push` dan 36B diperbarui; "8 gerbang" menjadi "9 gerbang".
+- **Putaran umpan balik produksi** (siklus-hidup-proyek 50 D2, `OPERATIONS.md` bagian 8, skill baru `/cek-produksi`):
+  sinyal produksi yang diekspor User (bukan akses langsung agent) dikelompokkan menjadi usulan task; untuk proyek LIVE.
+- **Dokumen untuk developer/engineer** (dokumentasi 29 F): templat Engineering Overview, Technical Design, Release
+  Notes, Onboarding Developer (`docs/standards/templat-manusia/`), plus PRD dan Alur Aplikasi yang sudah ada; bahasa
+  Indonesia, diagram Mermaid. Alat baru `tools/buat_pdf.py` (markdown -> PDF lewat Chrome/Edge yang sudah ada, tanpa
+  alat baru; versi lama diarsipkan). Skill baru `/dokumen-manusia`.
+- **Workspace di luar repo** (dokumentasi 29 G): folder pendamping `../<repo>-workspace/` dengan subfolder baku
+  (desain, eksperimen, uji, bukti, cadangan, alat, worktree, rilis, arsip, tmp). Alat baru `tools/siapkan_workspace.py`.
+  `cek_kit.py` memberi PERINGATAN bila workspace belum ada.
+- **Versi aplikasi** (siklus-hidup-proyek 50 D3): baris `Versi aplikasi: x.y.z` di `docs/PROJECT.md` (diperiksa
+  `cek_kit.py`), SemVer mulai 0.1.0, `-rc.N` untuk staging, tag anotasi per rilis.
+- **Pagar:** `$env:JALUR` di `Get-ChildItem`/`Get-Item` tidak lagi dibaca sebagai mencetak seluruh variabel
+  lingkungan (`Get-ChildItem env:` tetap ditolak); `run_hook.sh` membedakan pesan "nama kosong", "skrip tidak ada",
+  "folder hook gagal ditentukan", dan "Python ada tetapi gagal dijalankan" (semua tetap fail-closed). Tes baru,
+  terbukti merah dengan pagar sebelumnya.
+- **Perbaikan dari uji bundle 1.4.0 (Pochi dan Databeat):** (1) TINGGI (dua putaran uji): pengecualian pola `.*`
+  dipersempit menjadi HANYA teks kode sesudah `python -c` yang memakai modul `re`, tanpa pemanggil shell, daftar
+  berkas, `sys.argv`, substitusi perintah (`$(...)`, backtick), atau penyamaran (`getattr`, `__import__`, `eval`). Argumen lain (mis. `.*` sebagai berkas) dan
+  bahasa lain (perl, ruby, node, php) diperiksa seperti 1.3.4, karena shell mengembangkan `.*` menjadi `.env`.
+  27 kasus baru; yang menolak terbukti merah di pagar sebelumnya. Batas yang diketahui: pemeriksa teks tidak bisa menangkap
+  semua penyamaran kode; daftar penyamaran yang umum ikut menutup pengecualian. (2) `buat_pdf.py --arsipkan-lama` hanya memindahkan folder bernama
+  `v<x.y.z>` dan hanya bila keluaran ada di `rilis/` (sebelumnya `venv` ikut pindah). (3) `buat_pdf.py` dan
+  `siapkan_workspace.py` dari dalam worktree menunjuk workspace repo utama. (4) Mermaid dipatok 10.9.8 dengan hash
+  integritas; diagram yang tidak tergambar memberi PERINGATAN dan kode keluar 3; `--no-sandbox` hanya di luar
+  Windows; `--uji` mencoba menggambar Mermaid sungguhan. (5) Dasar pilot di modul 43 dikoreksi (61%, pola penolakan
+  per proyek) dan ditambah kewajiban satu regresi penuh setelah sekelompok sub-task digabung. (6) Bundle rilis
+  berisi riwayat penuh, jadi `git clone <bundle>` langsung berfungsi.
+- **Pagar: nama/pola rahasia lewat variabel** (celah sejak 1.3.4, ditemukan di uji bundle putaran 3): nilai
+  penugasan (`X=.env`, `X=.*`, `X=$(echo .*)`, `F=(.*)`, `export`/`declare`, PowerShell `$x = '.env'`) diperiksa saat
+  penugasan, karena pemakaian `$X` sesudahnya tidak bisa dihubungkan ke nilainya. `X=.env.example` tetap boleh.
+  Hanya penugasan di POSISI PERINTAH yang diperiksa, jadi teks berkutip (pola grep, pesan commit) tidak salah
+  tangkap (temuan putaran 4 Databeat). Juga ditutup: `${X:-.env}`, `printf -v X .env`, dan nama rahasia yang
+  dialirkan lewat pipa ke `xargs`/`ForEach-Object`/`while read`. 30 kasus baru; semua yang berubah terbukti
+  berbeda dari pagar sebelumnya. Akibat yang disengaja: `ENV_FILE=.env <perintah>` ditolak; sebut
+  `--env-file .env` langsung di perintahnya. Batas yang diketahui dicatat di 19C butir 9.
+- **PITFALLS P-010..P-012** dari pilot (data layar basi, tes pengaman tanpa mutasi, kesalahan spesifikasi orkestrator).
+- **`KIT_UPDATE.md`:** langkah sekali jalan pembaruan ke 1.4.0 (folder kit tanpa versi, hook catat_delegasi, workspace,
+  Versi aplikasi); penomoran versi kit `MAYOR.MINOR.0` / `MAYOR.MINOR.PATCH`.
+
+Bagian berikut ditulis lebih awal selama 1.4.0 ditahan:
+
+- **Subagen baru `worker-ringan`** (haiku, effort high): satu sub-task LOW dengan brief lengkap (tujuan, berkas,
+  cek `Selesai bila:`). Melapor "PERLU NAIK" untuk debugging tanpa petunjuk, database, keamanan, pagar, atau keputusan
+  desain; gagal 2x pada cek yang sama -> naik ke `worker`, lalu Main Agent. Skill `/delegasi` dan bagian 43 diperbarui.
+- **`pencari` memakai `omitClaudeMd`**: dijalankan tanpa CLAUDE.md/AGENTS.md supaya konteks Haiku kecil (tarif Haiku 5.5
+  naik 5x untuk prompt di atas 100 ribu token). Pagar tetap aktif; aturannya ada di berkas subagen.
+- **Hook baru `catat_delegasi.py`** (PreToolUse `Agent|Task`): setiap pemanggilan subagen dicatat ke
+  `logs/delegasi.jsonl` (waktu, sesi, subagen, model efektif, deskripsi; tanpa isi prompt). Tidak pernah memblokir.
+  Alat baru `tools/ringkas_delegasi.py` meringkas porsi per model dan per subagen.
+- **`cek_kit.py`**: `CLAUDE_CODE_SUBAGENT_MODEL_FORCE` di `.claude/settings.json` -> GAGAL (menimpa model setiap
+  subagen); `CLAUDE_CODE_SUBAGENT_MODEL` di settings, atau variabel itu di lingkungan mesin -> PERINGATAN.
+  `worker-ringan` masuk peta model subagen.
+- **Pagar merge (`guard_bash`, temuan pilot Databeat):** `git switch -`, `git checkout -`, `@{-N}` (kembali ke cabang
+  sebelumnya, yang bisa default branch) kini membuat cabang tujuan merge "tidak pasti" sehingga `git merge` berikutnya
+  ditolak; `git symbolic-ref HEAD refs/heads/<cabang>` dicatat sebagai perpindahan cabang. Sebelumnya `git switch
+  --detach HEAD && git switch - && git merge ...` lolos walau kembali ke main. Merge di HEAD terlepas (detached) tetap
+  boleh (tidak mengubah cabang mana pun; pola worktree regresi). Tes baru, terbukti merah dengan pagar 1.3.4.
+- **Pagar rahasia (`guard_bash`, laporan pilot Pochi):** pola regex `.*`, `.*?`, `.+` di dalam kode interpreter
+  (python/node/ruby/perl/php/deno/bun, termasuk heredoc) tidak lagi dibaca sebagai glob ke berkas rahasia, selama kode
+  itu tidak memakai API daftar berkas (glob, listdir, readdir, walk, dsb.). `cat .*`, `glob.glob('.*')`, dan nama
+  berkas rahasia yang disebut langsung tetap ditolak. Tes baru, terbukti merah dengan pagar sebelumnya.
+- **Jebakan umum lintas proyek: `PITFALLS.md` (baru)**, milik kit, disalin ke `docs/standards/PITFALLS.md` di setiap
+  proyek (nomor `P-NNN`, 9 entri awal dari laporan Pochi/Databeat dan pilot). Agent mencari label area di
+  `docs/LESSONS.md` DAN `docs/standards/PITFALLS.md` sebelum menyentuh area itu. Templat `LESSONS.md` mendapat field
+  `Berlaku umum: ya | tidak`; alat baru `tools/kandidat_pelajaran.py` mendaftar kandidat untuk butir 8 laporan
+  "UNTUK PEMELIHARA KIT". Pemelihara kit memeriksa dan menulis ulang kandidat secara umum sebelum masuk PITFALLS.
+- Catatan penerapan: `.claude/settings.json` berkelas BANDING. Proyek menambahkan sendiri hook `catat_delegasi.py`
+  (blok `PreToolUse` dengan matcher `Agent|Task`), lewat Edit dengan ACC User.
+
+---
+
 ## AgentForge 1.3.4 — 12 Desember 2026
 
-Status: **Menunggu penerimaan User.** Perbaikan dari laporan penerapan 1.3.3 di Pochi dan Databeat. Pagar tidak berubah.
+Status: **Diterima User (14 Desember 2026).** Perbaikan dari laporan penerapan 1.3.3 di Pochi dan Databeat. Pagar tidak berubah.
 
 - **`cek_kit.py` (SEDANG, Pochi):** pemeriksaan versi kit di `docs/PROJECT.md` juga mengenali label lama "Versi AI
   Starter Kit" dan baris tabel (`| **Versi kit** | ... |`), serta label tebal `- **Versi kit**:`. Bila tidak ada satu
@@ -29,7 +116,7 @@ Status: **Menunggu penerimaan User.** Perbaikan dari laporan penerapan 1.3.3 di 
 
 ## AgentForge 1.3.3 — 9 Desember 2026
 
-Status: **Menunggu penerimaan User.** Perbaikan dari laporan penerapan 1.3.2 di Pochi dan Databeat. Tidak ada
+Status: **Diterima User (14 Desember 2026).** Perbaikan dari laporan penerapan 1.3.2 di Pochi dan Databeat. Tidak ada
 pelonggaran baru selain bentuk pengalihan pada `git pull --ff-only` yang memang sudah diizinkan.
 
 - **`cek_kit.py` (SEDANG, Databeat):** peringatan "Versi kit" hanya memeriksa baris berlabel `Versi kit:` (boleh
@@ -50,7 +137,7 @@ pelonggaran baru selain bentuk pengalihan pada `git pull --ff-only` yang memang 
 
 ## AgentForge 1.3.2 — 9 Desember 2026
 
-Status: **Menunggu penerimaan User.** Perbaikan dari laporan penerapan 1.3.1 di dua proyek (Pochi dan Databeat),
+Status: **Diterima User (14 Desember 2026).** Perbaikan dari laporan penerapan 1.3.1 di dua proyek (Pochi dan Databeat),
 ditambah pelonggaran izin yang diminta User (kurangi pertanyaan di tengah kerja, tetap lebih aman daripada mode
 tanpa pagar). Pagar yang menolak (default branch, force push, rahasia, staging massal) tidak dilonggarkan.
 
@@ -82,7 +169,7 @@ tanpa pagar). Pagar yang menolak (default branch, force push, rahasia, staging m
 
 ## AgentForge 1.3.1 — 3 Desember 2026
 
-Status: **Menunggu penerimaan User.** Rilis perbaikan dari laporan penerapan 1.3.0 di proyek web (Databeat). Pagar
+Status: **Diterima User (14 Desember 2026).** Rilis perbaikan dari laporan penerapan 1.3.0 di proyek web (Databeat). Pagar
 tidak disentuh; aturan always_on tidak bertambah.
 
 - **`cek_gerbang_push.py` G5:** memanggil `cek_akhir_baris.py --diff <basis> --ref <cabang>` alih-alih mengirim seluruh

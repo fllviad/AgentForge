@@ -109,7 +109,7 @@ def main() -> int:
         # Padanan aturan izin Claude Code `ask: Bash(git push *)`: Antigravity tidak punya berkas izin per proyek,
         # jadi setiap push yang lolos pagar tetap ditanyakan (36B: push hanya setelah User mengetik "push").
         if re.search(r"\bgit\b[^;&|\n]*\bpush\b", cmd):
-            keputusan.append(("ask", "Setiap `git push` butuh ACC: hanya setelah User mengetik \"push\" dan 8 gerbang "
+            keputusan.append(("ask", "Setiap `git push` butuh ACC: hanya setelah User mengetik \"push\" dan 9 gerbang "
                                      "36B lolos (modul git-dan-push.md)."))
     # manage_task Action send_input mengirim teks ke terminal persisten = perintah shell (review 4, T2).
     if nama == "manage_task":

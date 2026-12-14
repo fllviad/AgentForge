@@ -17,6 +17,8 @@ from __future__ import annotations
 
 import argparse
 import re
+import json
+import os
 import subprocess
 import sys
 import tempfile
@@ -66,7 +68,9 @@ ATURAN_KUNCI = [
 ]
 # Model subagen (modul delegasi-dan-subagen, keputusan User 25 Nov 2026).
 MODEL_SUBAGEN = {"independent-reviewer": "sonnet", "worker-kuat": "sonnet", "worker": "sonnet",
-                 "specialist-security": "opus", "pencari": "haiku"}
+                 "specialist-security": "opus", "pencari": "haiku", "worker-ringan": "haiku"}
+VAR_MODEL_SUBAGEN = ("CLAUDE_CODE_SUBAGENT_MODEL", "CLAUDE_CODE_SUBAGENT_MODEL_FORCE")
+LINGKUNGAN_UJI: dict | None = None  # --uji: {} supaya variabel lingkungan mesin penguji tidak memengaruhi hasil
 
 
 class Hasil:
@@ -86,7 +90,9 @@ def _md_kit(root: Path):
 def cek_rujukan(root: Path, h: Hasil) -> None:
     def ada(t: str):
         t = ALIAS.get(t, t)
-        if t.startswith("docs/standards/"):
+        if t.startswith("docs/standards/templat-manusia"):  # PETA_ROOT banding_kit: templates/manusia -> sini
+            t = "templates/manusia" + t[len("docs/standards/templat-manusia"):]
+        elif t.startswith("docs/standards/"):
             t = t[len("docs/standards/"):]
         elif not t.startswith(AWALAN) and not ROOT_BERKAS.match(t):
             return None
@@ -205,9 +211,22 @@ def cek_versi_di_project(root: Path, h: Hasil) -> None:
                             "perbarui catatannya setelah pembaruan kit")
 
 
+def cek_workspace_dan_versi_aplikasi(root: Path, h: Hasil) -> None:
+    """PERINGATAN (1.4.0): folder ../<repo>-workspace belum ada, atau PROJECT.md tanpa baris "Versi aplikasi:"."""
+    ws = root.parent / f"{root.name.lower()}-workspace"
+    if not ws.is_dir():
+        h.peringatan.append(f"PROYEK: folder workspace {ws.name} belum ada di samping repo (modul dokumentasi-dan-laporan "
+                            "29 G); jalankan `python tools/siapkan_workspace.py`")
+    p = root / "docs" / "PROJECT.md"
+    if p.is_file() and not re.search(r"^\s*(?:[-*|]\s*)?(?:\*\*)?versi aplikasi(?:\*\*)?\s*[:|]",
+                                     p.read_text(encoding="utf-8", errors="replace"), re.IGNORECASE | re.MULTILINE):
+        h.peringatan.append("PROYEK: docs/PROJECT.md belum punya baris \"Versi aplikasi: x.y.z\" (modul siklus-hidup-proyek 50 D3)")
+
+
 def cek_proyek(root: Path, h: Hasil) -> None:
     cek_templat_docs(root, h)
     cek_versi_di_project(root, h)
+    cek_workspace_dan_versi_aplikasi(root, h)
     ident = root / ".agents" / "rules" / "proyek-identitas.md"
     if not ident.is_file():
         h.gagal.append("PROYEK: .agents/rules/proyek-identitas.md belum ada (salin templat kit lalu isi)")
@@ -261,8 +280,33 @@ def cek_proyek(root: Path, h: Hasil) -> None:
     h.lulus.append("PROYEK: identitas, versi, perintah-cek, git hook, status pengaturan")
 
 
-def jalankan(root: Path, mode_kit: bool) -> Hasil:
+def cek_model_paksa(root: Path, h: Hasil, lingkungan: dict | None = None) -> None:
+    """Model per subagen (tabel bagian 43) tidak boleh ditimpa massal. CLAUDE_CODE_SUBAGENT_MODEL_FORCE di
+    `.claude/settings.json` menimpa `model:` setiap subagen -> GAGAL; dari lingkungan mesin atau tanpa FORCE ->
+    PERINGATAN (AgentForge 1.4.0)."""
+    env = {}
+    f = root / ".claude" / "settings.json"
+    if f.is_file():
+        try:
+            env = json.loads(f.read_text(encoding="utf-8")).get("env") or {}
+        except (ValueError, AttributeError):
+            env = {}
+    if env.get("CLAUDE_CODE_SUBAGENT_MODEL_FORCE"):
+        h.gagal.append("MODEL: .claude/settings.json memasang CLAUDE_CODE_SUBAGENT_MODEL_FORCE; ini menimpa model setiap "
+                       "subagen (tabel bagian 43). Hapus dari env.")
+    elif env.get("CLAUDE_CODE_SUBAGENT_MODEL"):
+        h.peringatan.append("MODEL: .claude/settings.json memasang CLAUDE_CODE_SUBAGENT_MODEL; subagen tanpa `model:` "
+                            "dan subagen bawaan ikut model ini. Pastikan disengaja.")
+    lingkungan = os.environ if lingkungan is None else lingkungan
+    ada = [v for v in VAR_MODEL_SUBAGEN if lingkungan.get(v)]
+    if ada:
+        h.peringatan.append(f"MODEL: variabel lingkungan {', '.join(ada)} terpasang di mesin ini; "
+                            "dengan FORCE, model per subagen diabaikan Claude Code.")
+
+
+def jalankan(root: Path, mode_kit: bool, lingkungan: dict | None = None) -> Hasil:
     h = Hasil()
+    cek_model_paksa(root, h, LINGKUNGAN_UJI if lingkungan is None else lingkungan)
     cek_ukuran(root, h, mode_kit)
     if mode_kit:
         cek_rujukan(root, h)
@@ -285,6 +329,8 @@ def cetak(h: Hasil) -> int:
 
 
 def uji() -> int:
+    global LINGKUNGAN_UJI
+    LINGKUNGAN_UJI = {}
     kasus = []
     with tempfile.TemporaryDirectory() as t:
         r = Path(t)
@@ -298,6 +344,16 @@ def uji() -> int:
         (r / "tools").mkdir()
         (r / "tools" / "ada.py").write_text("x = 1\n", encoding="utf-8")
         kasus.append(("kit bersih -> LULUS", not jalankan(r, True).gagal))
+        (r / ".claude" / "settings.json").write_text(json.dumps({"env": {"CLAUDE_CODE_SUBAGENT_MODEL": "haiku",
+                                                                        "CLAUDE_CODE_SUBAGENT_MODEL_FORCE": "1"}}),
+                                                      encoding="utf-8")
+        kasus.append(("settings.json memaksa model semua subagen -> GAGAL MODEL",
+                      any("SUBAGENT_MODEL_FORCE" in x for x in jalankan(r, True).gagal)))
+        (r / ".claude" / "settings.json").write_text("{}", encoding="utf-8")
+        kasus.append(("variabel lingkungan FORCE di mesin -> PERINGATAN, bukan GAGAL",
+                      any("variabel lingkungan" in x for x in jalankan(r, True, {"CLAUDE_CODE_SUBAGENT_MODEL_FORCE": "1"}).peringatan)
+                      and not any("MODEL" in x for x in jalankan(r, True, {"CLAUDE_CODE_SUBAGENT_MODEL_FORCE": "1"}).gagal)))
+        (r / ".claude" / "settings.json").unlink()
         (r / "AGENTS.md").write_text("Lihat `tools/hilang.py`.\n", encoding="utf-8")
         kasus.append(("rujukan rusak -> GAGAL", any("RUJUKAN" in x for x in jalankan(r, True).gagal)))
         (r / "AGENTS.md").write_text("Task HIGH/CRITICAL: plan mode, tunggu ACC User.\n", encoding="utf-8")
@@ -436,6 +492,14 @@ def uji() -> int:
         (r / "docs" / "PROJECT.md").write_text("## Status pengaturan kit\n- Versi kit: AgentForge 9.9\n", encoding="utf-8")
         kasus.append(("Versi kit di PROJECT.md sama -> tanpa peringatan versi",
                       not any("Versi kit" in x for x in jalankan(r, False).peringatan)))
+        kasus.append(("workspace belum ada + tanpa Versi aplikasi -> 2 PERINGATAN, bukan GAGAL",
+                      sum(("workspace" in x or "Versi aplikasi" in x) for x in jalankan(r, False).peringatan) == 2))
+        ws_uji = r.parent / f"{r.name.lower()}-workspace"  # di luar folder sementara: dibuat lalu dihapus di sini
+        ws_uji.mkdir(exist_ok=True)
+        (r / "docs" / "PROJECT.md").write_text("- Versi kit: AgentForge 9.9\n- Versi aplikasi: 0.4.0\n", encoding="utf-8")
+        kasus.append(("workspace ada + Versi aplikasi tercatat -> tanpa peringatan itu",
+                      not any(("workspace" in x or "Versi aplikasi" in x) for x in jalankan(r, False).peringatan)))
+        ws_uji.rmdir()
         (r / "docs" / "DATABASE.md").write_text("- Database: SQLite 3.45\n", encoding="utf-8")
         kasus.append(("docs/DATABASE.md sudah diisi -> tanpa peringatan templat",
                       not any("isian templat" in x for x in jalankan(r, False).peringatan)))

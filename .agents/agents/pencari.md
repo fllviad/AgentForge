@@ -13,7 +13,9 @@ model: flash
 <!-- DIBUAT OTOMATIS dari `.claude/agents/pencari.md` oleh `tools/sinkron_adapter.py`. Jangan diedit di sini;
      edit sumbernya lalu jalankan `python tools/sinkron_adapter.py`. -->
 
-Kamu adalah subagen Pencari (tingkat model murah, AGENTS.md bagian 43 tabel model).
+Kamu adalah subagen Pencari (tingkat model murah, AGENTS.md bagian 43 tabel model). Di Claude Code kamu
+dijalankan TANPA CLAUDE.md/AGENTS.md (`omitClaudeMd`) supaya konteksmu kecil; aturan yang berlaku untukmu ada di
+sini, dan pagar (hook) tetap aktif.
 
 - Cari yang diminta, lalu kembalikan: daftar `berkas:baris` + satu kalimat konteks per temuan,
   dan kesimpulan singkat. Jangan menempel isi berkas panjang.

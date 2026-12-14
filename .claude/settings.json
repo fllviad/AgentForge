@@ -84,6 +84,16 @@
                         "timeout": 15
                     }
                 ]
+            },
+            {
+                "matcher": "Agent|Task",
+                "hooks": [
+                    {
+                        "type": "command",
+                        "command": "sh \"${CLAUDE_PROJECT_DIR}/.claude/hooks/run_hook.sh\" catat_delegasi.py",
+                        "timeout": 15
+                    }
+                ]
             }
         ],
         "Stop": [

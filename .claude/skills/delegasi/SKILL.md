@@ -10,7 +10,9 @@ Baca modul `.agents/rules/delegasi-dan-subagen.md` (43, 43F, 44) dan `git-dan-pu
 Task: $ARGUMENTS
 
 1. Periksa kelayakan: task READY, berkas tidak beririsan dengan task lain yang berjalan, tidak menyentuh
-   berkas panas yang sedang dipegang, bukan HIGH/CRITICAL dalam batch. Task LOW/MEDIUM -> subagen `worker`;
+   berkas panas yang sedang dipegang, bukan HIGH/CRITICAL dalam batch. Sub-task LOW dengan brief lengkap dan cek
+   `Selesai bila:` yang bisa dijalankan -> subagen `worker-ringan` (uji coba; naik ke `worker` bila gagal 2x atau
+   lapor PERLU NAIK); task LOW/MEDIUM lain -> subagen `worker`;
    task HIGH/CRITICAL (keamanan, database, payment, deploy) -> subagen `worker-kuat` (Sonnet, effort high), SATU task per eksekusi;
    HIGH dengan analisis dampak di rencana + review independen wajib, CRITICAL setelah ACC User (AGENTS.md 7, 11).
    Maksimal 5 task per prompt (satu rantai berkas sama maksimal 3).
@@ -22,7 +24,7 @@ Task: $ARGUMENTS
 3. Isi templat `.agents/prompts/delegasi-worker.md` lengkap: TARGET, basis (ujung cabang + SHA leluhur
    wajib), daftar berkas yang boleh disentuh, tes pengunci terkait (cari dulu dengan subagen `pencari`,
    23B butir 7), acceptance criteria, baris `Selesai bila:` per task, Blok Aturan Keras Baku.
-4. Panggil subagen `worker` atau `worker-kuat` BARU per task (sesuai risiko).
+4. Panggil subagen `worker-ringan`, `worker`, atau `worker-kuat` BARU per task (sesuai risiko dan kelengkapan brief).
 5. Setelah laporan akhir (bukan notifikasi "menunggu"): jalankan ulang cek `Selesai bila:` yang menentukan
    sendiri (laporan subagen bukan bukti), periksa `git merge-tree`, `merge-base --is-ancestor`, diff, lalu
    integrasi `git merge --no-ff` ke sprint branch satu per satu, tes terkait di pohon gabungan, lalu regression

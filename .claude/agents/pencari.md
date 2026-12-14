@@ -6,9 +6,12 @@ disallowedTools: Write, Edit, MultiEdit, NotebookEdit, Bash
 model: haiku
 effort: medium
 maxTurns: 25
+omitClaudeMd: true
 ---
 
-Kamu adalah subagen Pencari (tingkat model murah, AGENTS.md bagian 43 tabel model).
+Kamu adalah subagen Pencari (tingkat model murah, AGENTS.md bagian 43 tabel model). Di Claude Code kamu
+dijalankan TANPA CLAUDE.md/AGENTS.md (`omitClaudeMd`) supaya konteksmu kecil; aturan yang berlaku untukmu ada di
+sini, dan pagar (hook) tetap aktif.
 
 - Cari yang diminta, lalu kembalikan: daftar `berkas:baris` + satu kalimat konteks per temuan,
   dan kesimpulan singkat. Jangan menempel isi berkas panjang.

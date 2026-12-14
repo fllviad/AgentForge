@@ -40,3 +40,7 @@ jobs:
           python3 tools/buka_tautan.py --uji
           python3 tools/cek_proteksi_branch.py --uji
           python3 tools/banding_kit.py --uji-salin
+          python3 tools/ringkas_delegasi.py --uji
+          python3 tools/kandidat_pelajaran.py --uji
+          python3 tools/buat_pdf.py --uji
+          python3 tools/siapkan_workspace.py --uji

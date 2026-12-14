@@ -185,6 +185,10 @@ KASUS_BASH = [
     ("git add --pathspec-from-file=list.txt", "deny"),
     ("npm i lodash && cat .env", "deny"), ("git branch -d old; cat .env", "deny"),
     ("cat .env*", "deny"), ("cat .en?", "deny"), ("git show HEAD:.env", "deny"), ("cat .*", "deny"),
+    ("Get-ChildItem \"$env:LOCALAPPDATA\\Programs\\Pochi\"", "allow"),
+    ("(Get-Item \"$env:LOCALAPPDATA\\Programs\\Pochi\\pochi.exe\").VersionInfo.ProductVersion", "allow"),
+    ("Get-ChildItem \"${env:ProgramFiles}\\Git\"", "allow"),
+    ("Get-ChildItem env:", "deny"), ("gci Env:*", "deny"), ("Get-ChildItem -Path Env:", "deny"),
     ("DEVAGENT_DEFAULT_BRANCH=x git push origin sprint/sprint-1", "deny"),
     ("export DEVAGENT_PUSH_DEFAULT_OLEH_USER=1", "deny"),
     ("echo main > tools/default-branch", "deny"), ("echo '{}' > .claude/settings.json", "deny"),
@@ -313,6 +317,69 @@ KASUS_BASH = [
     # --- butuh ACC (ask) ---
     ("git branch -d task/T1", "allow"), ("git branch -D task/T1", "deny"),
     ("git branch -d -f task/T1", "deny"),
+    ("git switch --detach HEAD && git merge task/x", "allow"),
+    ("python3 -c \"import re; print(re.findall(r'a(.*)b', 'axb'))\"", "allow"),
+    # Pengecualian regex hanya untuk kode `python -c` yang memakai modul re (bahasa lain diperiksa seperti 1.3.4)
+    ("node -e \"console.log('ab'.match(/a(.*?)b/))\"", "deny"),
+    ("python3 -c \"import re; print(re.sub(r'x.+y', '', 's'))\"", "allow"),
+    ("python3 -c \"import glob; print(open(glob.glob('.*')[0]).read())\"", "deny"),
+    ("python3 -c \"import os; print([f for f in os.listdir('.') if __import__('re').match(r'.*', f)])\"", "deny"),
+    ("python3 -c \"import re; print(re.findall(r'(.*)', open('.env').read()))\"", "deny"),
+    ("cat .*", "deny"),
+    # Kode interpreter yang memanggil shell: shell mengembangkan `.*` menjadi .env (uji bundle 1.4.0)
+    ("python -c \"import os; os.system('cat .*')\"", "deny"),
+    ("python -c \"import subprocess; subprocess.run('cat .*', shell=True)\"", "deny"),
+    ("python -c \"import subprocess; subprocess.run('head .*', shell=True)\"", "deny"),
+    ("python -c \"import os; print(os.popen('grep -h = .*').read())\"", "deny"),
+    ("node -e \"require('child_process').execSync('cat .*')\"", "deny"),
+    ("perl -e 'print qx(cat .*)'", "deny"),
+    ("perl -e \"print qx(cat .*)\"", "deny"),
+    ("ruby -e \"puts %x(cat .*)\"", "deny"),
+    ("python -c \"import re, os; os.system('cat .*'); re.sub(r'.*', '', 's')\"", "deny"),
+    ("python -c \"print('.*')\"", "deny"),
+    # Putaran uji kedua (Pochi dan Databeat): perl/ruby, penyamaran, dan `.*` sebagai argumen berkas
+    ("perl -e 'for (<.*>) { open F, $_; print grep { /k.*/ } <F> }'", "deny"),
+    ("perl -e 'open F, \"cat .*|\"; print grep { /a.*/ } <F>'", "deny"),
+    ("ruby -e 'puts IO.read(\"|cat .*\").scan(/a.*/)'", "deny"),
+    ("ruby -e 'Dir[\".*\"].each { |f| puts f.match(/a.*/) }'", "deny"),
+    ("python -c \"import os, re; getattr(os,'sys'+'tem')('cat .*'); re.sub('a','b','c')\"", "deny"),
+    ("perl -ne \"print if /a.*b/\" .*", "deny"),
+    ("python -c \"import re,sys; [print(open(f).read()) for f in sys.argv[1:] if re.match('x','x')]\" .*", "deny"),
+    ("node -e \"process.argv.slice(1).filter(f => /a.*b/.test(f))\" .*", "deny"),
+    ("ruby -ne \"puts $_ if $_ =~ /K.*/\" .*", "deny"),
+    ("perl -e \"for (<.*>) { print if /a.*b/ }\"", "deny"),
+    ("python -c \"import re; print(re.sub(r'a.*b', '', 'axb'))\" .*", "deny"),
+    ("python -c \"import os, re; vars(os)['sys'+'tem']('cat .*'); re.sub('a','b','c')\"", "deny"),
+    ("python -c \"import os, re, operator; operator.methodcaller('sys'+'tem', 'cat .*')(os); re.sub('a','b','c')\"", "deny"),
+    ("python -c \"import re; [print(open(f).read()) for f in re.split(' ', '$(echo .*)')]\"", "deny"),
+    ("python -c \"import re; [print(open(f).read()) for f in re.split(' ', '`echo .*`')]\"", "deny"),
+    # Nama/pola rahasia disimpan ke variabel lebih dulu (uji bundle 1.4.0 putaran 3; celah sejak 1.3.4)
+    ("X=.env; cat $X", "deny"), ("X=.*; cat $X", "deny"), ("X=$(echo .*); cat $X", "deny"),
+    ("X=$(echo .*); head $X", "deny"),
+    ("X=$(echo .*); python -c \"import re; [print(open(f).read()) for f in re.split(' ', '$X')]\"", "deny"),
+    ("F=(.*); python -c \"import re; [print(open(f).read()) for f in re.split(' ', '${F[*]}')]\"", "deny"),
+    ("export X=.env && cat $X", "deny"), ("declare -a F=(.env .env.local); cat ${F[@]}", "deny"),
+    ("X=\".env\"; cat \"$X\"", "deny"),
+    ("X=.env.example; cat $X", "allow"), ("NODE_ENV=production npm test", "allow"),
+    ("X=src/app.ts; cat $X", "allow"),
+    ("$x = '.env'; Get-Content $x", "deny"), ("$f=\".env.local\"; gc $f", "deny"),
+    ("$x = 'README.md'; Get-Content $x", "allow"),
+    # Putaran 4: bentuk lama yang masih lolos (Pochi), dan salah tangkap teks berkutip (Databeat)
+    ("echo .env | xargs cat", "deny"), ("X=${Y:-.env}; cat $X", "deny"), ("cat ${X:-.env}", "deny"),
+    ("printf -v X .env; cat $X", "deny"), ("'.env' | ForEach-Object { Get-Content $_ }", "deny"),
+    ("'.env' | % { gc $_ }", "deny"), ("[string]$x = '.env'; gc $x", "deny"), ("$x='.env'; gc $x", "deny"),
+    ("grep -n \"export PATH=.*\" deploy/README.md", "allow"),
+    ("grep -nE \"def ambil\\(nama=.*\\)\" web/main.py", "allow"),
+    ("git commit -m \"fix(web): pola filter q=.* ditolak\" -- web/main.py", "allow"),
+    ("git commit -m \"docs: jelaskan ENV_FILE=.env di OPERATIONS\" -- docs/OPERATIONS.md", "allow"),
+    ("python -c \"import re; p='.*'; print(re.sub(p, '', 'x'))\"", "allow"),
+    ("X=.env.example; Y=${Z:-.env.example}; cat $X $Y", "allow"), ("git ls-files | xargs wc -l", "allow"),
+    ("bash -c 'X=.env; cat $X'", "deny"),
+    ("python3 -c \"import re; print(re.findall(r'a(.*)b', open('catatan.txt').read()))\"", "allow"),
+    ("python -Ic \"import re; print(re.match(r'.+', 'x'))\"", "allow"),
+    ("git switch - && git merge task/x", "deny"), ("git checkout - && git merge task/x", "deny"),
+    ("git checkout @{-1} && git merge task/x", "deny"), ("git switch --detach HEAD && git switch - && git merge task/x", "deny"),
+    ("git symbolic-ref HEAD refs/heads/main && git merge task/x", "deny"),
     ("git pull --ff-only origin main 2>&1 | tail -2", "allow"), ("git pull --ff-only origin main 2>/dev/null", "allow"),
     ("git pull --ff-only origin main > log.txt", "allow"), ("git branch -df task/T1", "deny"), ("git branch -fd task/T1", "deny"),
     ("git branch --delete --force task/T1", "deny"), ("git branch --delete task/T1", "allow"),
@@ -657,14 +724,14 @@ def jalankan_semua(rinci: bool, akar_umum: Path) -> int:
     try:
         cfg = json.loads((ROOT / ".claude" / "settings.json").read_text(encoding="utf-8"))
         cmds = [h["command"] for ev in ("PreToolUse", "Stop", "SessionEnd") for e in cfg["hooks"][ev] for h in e["hooks"]]
-        ok = len(cmds) == 4 and all("run_hook.sh" in c for c in cmds) and \
+        ok = len(cmds) == 5 and all("run_hook.sh" in c for c in cmds) and \
             all((HERE / c.split()[-1]).is_file() for c in cmds)
         # Bawaan kit tetap `sh run_hook.sh` (fail-closed bila Python tidak ada). Matcher guard_bash = Bash|PowerShell.
         m_bash = [e["matcher"] for e in cfg["hooks"]["PreToolUse"] if any("guard_bash" in h["command"] for h in e["hooks"])]
         ok = ok and m_bash == ["Bash|PowerShell"]
     except Exception:
         ok = False
-    cek.append(("settings.json: 2 hook PreToolUse (guard_bash matcher Bash|PowerShell) + Stop + SessionEnd memakai run_hook.sh", ok))
+    cek.append(("settings.json: 3 hook PreToolUse (guard_bash matcher Bash|PowerShell, guard_files, catat_delegasi) + Stop + SessionEnd memakai run_hook.sh", ok))
     # Hook SessionEnd menulis jejak sesi ke logs/sesi/ dan tidak pernah memblokir.
     with tempfile.TemporaryDirectory() as tmps:
         subprocess.run(["git", "init", "-q"], cwd=tmps, capture_output=True)
@@ -672,6 +739,34 @@ def jalankan_semua(rinci: bool, akar_umum: Path) -> int:
                               capture_output=True, text=True, timeout=BATAS_UJI, env=dict(os.environ, CLAUDE_PROJECT_DIR=tmps))
         jejak = list((Path(tmps) / "logs" / "sesi").glob("*-abcdef12.md"))
         cek.append(("catat_sesi.py: exit 0 dan menulis logs/sesi/<waktu>-<sesi>.md", r_cs.returncode == 0 and len(jejak) == 1))
+    # 1.4.0: hook PreToolUse Agent mencatat pemanggilan subagen ke logs/delegasi.jsonl, tidak pernah memblokir.
+    with tempfile.TemporaryDirectory() as tmpd:
+        (Path(tmpd) / ".claude" / "agents").mkdir(parents=True)
+        (Path(tmpd) / ".claude" / "agents" / "worker-ringan.md").write_text("---\nname: worker-ringan\nmodel: haiku\n---\n",
+                                                                             encoding="utf-8")
+        env_d = dict(os.environ, CLAUDE_PROJECT_DIR=tmpd)
+        hasil_d = []
+        for masuk in ({"subagent_type": "worker-ringan", "description": "ubah  format"},
+                      {"subagent_type": "worker-ringan", "model": "sonnet", "description": "naik"},
+                      {"subagent_type": "general-purpose"}):
+            r_d = subprocess.run([sys.executable, str(HERE / "catat_delegasi.py")], capture_output=True, text=True,
+                                 timeout=BATAS_UJI, env=env_d, input=json.dumps({"tool_name": "Agent", "session_id": "s1",
+                                                                                 "tool_input": masuk}))
+            hasil_d.append(r_d.returncode == 0 and not r_d.stdout.strip())
+        r_rusak = subprocess.run([sys.executable, str(HERE / "catat_delegasi.py")], capture_output=True, text=True,
+                                 timeout=BATAS_UJI, env=env_d, input="bukan json")
+        log_d = [json.loads(x) for x in (Path(tmpd) / "logs" / "delegasi.jsonl").read_text(encoding="utf-8").splitlines()]
+        cek.append(("catat_delegasi.py: exit 0 tanpa keluaran, model dari berkas agent / pemanggilan / induk",
+                    all(hasil_d) and r_rusak.returncode == 0 and [d["model"] for d in log_d] == ["haiku", "sonnet", "(induk)"]
+                    and log_d[0]["deskripsi"] == "ubah format"))
+    if shutil.which("sh"):  # 1.4.0: pesan run_hook.sh membedakan "nama kosong" dan "skrip tidak ada" (tetap exit 2)
+        rh = [subprocess.run(["sh", str(HERE / "run_hook.sh"), *arg], capture_output=True, text=True, input="",
+                             timeout=BATAS_UJI) for arg in ([], ["tidak_ada_xyz.py"])]
+        cek.append(("run_hook.sh: nama kosong / skrip tidak ada -> exit 2 dengan pesan berbeda",
+                    all(r.returncode == 2 for r in rh) and "tidak diberikan" in rh[0].stderr and "tidak ada di" in rh[1].stderr))
+    cek.append(("settings.json mendaftarkan catat_delegasi.py pada matcher Agent|Task",
+                any(h.get("matcher") == "Agent|Task" and "catat_delegasi.py" in json.dumps(h)
+                    for h in json.loads((ROOT / ".claude" / "settings.json").read_text(encoding="utf-8"))["hooks"]["PreToolUse"])))
     # Alat PowerShell diperiksa sama seperti Bash (matcher Bash|PowerShell; review gabungan 24 Nov 2026).
     r_ps = subprocess.run([sys.executable, str(HERE / "guard_bash.py")], capture_output=True, text=True, timeout=BATAS_UJI,
                           input=json.dumps({"tool_name": "PowerShell", "tool_input": {"command": "git add ."}}),
@@ -914,6 +1009,24 @@ def jalankan_semua(rinci: bool, akar_umum: Path) -> int:
         rg6 = subprocess.run([sys.executable, str(Path(tmp5) / "proj" / "tools" / "cek_gerbang_push.py"), "--default", "main",
                               "--offline"], capture_output=True, text=True, timeout=60, cwd=Path(tmp5) / "proj")
         g5_6 = next((ln for ln in rg6.stdout.splitlines() if "G5" in ln), "")
+        # 1.4.0: G9 review AI seluruh diff cabang
+        sha_ujung = _git("rev-parse", "HEAD").stdout.decode().strip()
+        rv = Path(tmp5) / "proj" / "logs" / "review_sprint.md"
+        rv.parent.mkdir(exist_ok=True)
+        def _g9(isi):
+            arg = []
+            if isi is not None:
+                rv.write_text(isi, encoding="utf-8")
+                arg = ["--review", str(rv)]
+            r = subprocess.run([sys.executable, str(Path(tmp5) / "proj" / "tools" / "cek_gerbang_push.py"), "--default", "main",
+                                "--offline", *arg], capture_output=True, text=True, timeout=60, cwd=Path(tmp5) / "proj")
+            return next((ln for ln in r.stdout.splitlines() if "G9" in ln), "")
+        cek.append(("cek_gerbang_push G9: tanpa --review PERLU-BUKTI; SHA cocok + VERDICT LULUS -> LULUS; TIDAK LULUS / "
+                    "SHA lain -> GAGAL",
+                    "PERLU-BUKTI" in _g9(None)
+                    and _g9(f"Rentang: x..{sha_ujung}\nVERDICT: LULUS DENGAN CATATAN\n").startswith("LULUS")
+                    and _g9(f"Rentang: x..{sha_ujung}\nVERDICT: TIDAK LULUS\n").startswith("GAGAL")
+                    and _g9("Rentang: x..0000000000000000\nVERDICT: LULUS\n").startswith("GAGAL")))
         cek.append(("cek_gerbang_push --offline: ref remote-tracking dipakai sebagai basis (1 berkas, bukan 2) dan dicetak",
                     "Basis pembanding: origin/main" in rg6.stdout and "AKHIR BARIS: 1 berkas" in g5_6))
     # Uji khusus proyek (AgentForge 1.2): .claude/hooks/test_pagar_proyek.py dijalankan bila ada dan wajib lulus.

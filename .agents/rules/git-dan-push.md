@@ -94,6 +94,10 @@ Aturan ini memfasilitasi integrasi rilis yang aman dan nyaman bagi User:
    - Akhir baris (line endings) sesuai dengan `.gitattributes`. Hitung CR/LF
      pada level byte dengan alat deterministik (mis. Python); `grep -c $'\r'` lewat shell tidak andal
      (mencocokkan semua baris).
+   - Review AI seluruh diff cabang (G9, sejak 1.4.0): subagen `independent-reviewer` BARU mereview rentang
+     `<default>...<cabang>` pada SHA ujung yang akan di-push (bukti dari `tools/bukti_review.py`); VERDICT
+     LULUS / LULUS DENGAN CATATAN. Komit baru setelah review = review ulang. Ini review per PR seperti tim besar
+     (setiap PR direview AI sebelum User me-merge); review per task (bagian 43) tetap berlaku.
    - SEMUA berkas .md proyek sinkron dengan keadaan repo. Tawaran push wajib
      melampirkan bukti: hasil pencarian kalimat usang yang bersih (`git grep` per
      fitur yang berubah), SHA komit dokumen, dan hasil regresi pada pohon yang sama.

@@ -36,7 +36,7 @@ rahasia (19C) dan Git (34-36) tidak terbaca otomatis. DevAgentCore 1.8 memperbai
 | `.agents/hooks/stop_antigravity.py` | Hook Stop: perintah di `tools/perintah-cek` gagal = agent lanjut memperbaiki, maksimal 3 kali berturut-turut, lalu berhenti dan lapor | 23, 23B |
 | `.agents/hooks/test_antigravity.py` | Uji: pagar, hook Stop, frontmatter + ukuran semua aturan, sinkron adapter | T014 |
 | `.agents/skills/*/SKILL.md` | Perintah `/mulai-sesi`, `/tutup-sesi`, `/gerbang-push`, `/review-independen`, `/delegasi`, `/audit-kembali`, `/cek-spesifikasi` | Sama dengan Claude Code |
-| `.agents/agents/*.md` | Subagen `independent-reviewer` (baca-saja: hanya `view_file`, `grep_search`, `find_by_name`, `list_dir`), `worker`, `worker-kuat`, `specialist-security`, `pencari`; `mainAgent: false`. Model: opus -> `pro`, sonnet -> `inherit`, haiku -> `flash` | 43, 44 |
+| `.agents/agents/*.md` | Subagen `independent-reviewer` (baca-saja: hanya `view_file`, `grep_search`, `find_by_name`, `list_dir`), `worker-ringan`, `worker`, `worker-kuat`, `specialist-security`, `pencari`; `mainAgent: false`. Model: opus -> `pro`, sonnet -> `inherit`, haiku -> `flash` | 43, 44 |
 | `templates/antigravity-izin.json` | Contoh aturan izin `deny`/`ask` untuk Antigravity CLI (berkas global `~/.gemini/antigravity-cli/settings.json`) dan acuan pengaturan per proyek di App | 19C, 34-36 |
 
 **Satu sumber untuk skill dan subagen:** sumbernya `.claude/skills/` dan `.claude/agents/`. Salinan Antigravity

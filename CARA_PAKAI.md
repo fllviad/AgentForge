@@ -9,8 +9,10 @@
 | Rilis kit baru dari Claude (bundle) | tempel blok rilis yang diberikan Claude ke agent proyek yang memegang repo kit, lalu `push` | Agent menaruh cabang `rilis/<versi>` di repo AgentForge dan membuka tautan PR; kamu Create PR lalu Merge (pilih "Create a merge commit") |
 | Mulai/lanjut kerja harian | `/mulai-sesi` | Agent membaca HANDOVER, TASKS, cek alat, lalu melanjutkan task |
 | Selesai sesi | `/tutup-sesi` | Agent menulis HANDOVER dan session log |
-| Siap kirim ke GitHub | `push` | Agent menjalankan gerbang push G1-G8, push cabang sprint, lalu membuka tautan PR di peramban |
+| Siap kirim ke GitHub | `push` | Agent menjalankan gerbang push G1-G9, push cabang sprint, lalu membuka tautan PR di peramban |
 | Kembali dari platform lain | `/audit-kembali` | Agent mengaudit pekerjaan platform pengganti |
+| Rilis aplikasi / butuh dokumen untuk developer | `/dokumen-manusia` (atau `/dokumen-manusia semua`) | Agent menyusun Engineering Overview, Release Notes, dll. dari dokumen proyek dan mengekspor PDF ke `<proyek>-workspace/rilis/v<versi>/` |
+| Aplikasi sudah dipakai pengguna (live), cek mingguan | ekspor log/keluhan ke `logs/produksi/`, lalu `/cek-produksi` | Agent mengelompokkan masalah produksi dan mengusulkan task |
 
 ## Kapan kamu perlu bertindak (ACC)
 
@@ -23,7 +25,11 @@ Selain itu agent memutuskan sendiri dan melapor (termasuk memasang library di fo
 - Klik "Create pull request" lalu "Merge pull request" di GitHub setelah push (proyek dan repo kit).
 - Memasang skill UI di Claude Design (Anti-Slop, ui-ux-pro-max, Emil, Modern Web Guidance, Avoid AI Writing).
 - Login sekali bila diminta (mis. Context7), menyiapkan akun kedua untuk Agent Reach.
-- Memilih model sesi (`/model`): Opus untuk setup proyek/pembaruan kit dan kerja keamanan; selain itu Sonnet cukup.
+- Memilih model sesi (`/model`): Opus (effort medium, atau high untuk kerja berat/berisiko) sebagai sesi utama.
+  Sejak 1.4.0 Opus membagi kerja ke subagen: Haiku (`worker-ringan`) mengerjakan lebih dulu, naik ke Sonnet bila
+  gagal 2 kali. Kamu tidak perlu mengganti model di tengah sesi.
+- Menjalankan skrip PowerShell yang disiapkan agent untuk berkas di luar repo (mis. memindahkan isi folder kerja
+  lama ke `<proyek>-workspace`, folder pendamping repo untuk desain, uji, bukti, cadangan, PDF rilis).
 
 ## Cara membaca laporan agent
 

@@ -82,7 +82,7 @@ pengambil keputusan, TANPA keharusan menguasai detail teknis mendalam. Karena it
    "FASE FM — MAINTENANCE", satu tabel per bulan (`M-YYYY-MM`), memakai status, prioritas, risiko, dan bukti
    yang SAMA dengan task sprint (43C-43E).
 2. Cabang kerja siklus: `maint/YYYY-MM` dari default branch. `maint/*` dan `hotfix/*` adalah "cabang rilis"
-   dalam arti bagian 36B butir 1 dan diperlakukan seperti sprint branch di bagian 32-36B: kata "push", 8 gerbang,
+   dalam arti bagian 36B butir 1 dan diperlakukan seperti sprint branch di bagian 32-36B: kata "push", 9 gerbang,
    PR yang di-merge User, tanpa force push. Task paralel di dalamnya tetap memakai `task/*` + worktree (32).
 3. Isi siklus: jadwal perawatan yang jatuh tempo (50 D), bug, permintaan perubahan kecil, tech debt (±20%
    kapasitas, Playbook U.2). Fitur besar baru = **mini-sprint** dengan Sprint Goal + ACC User, dicatat di
@@ -107,11 +107,34 @@ relevan untuk proyek ditandai "Tidak berlaku: <alasan>" sekali di `OPERATIONS.md
 
 | Frekuensi | Butir perawatan | Bukti minimum | Playbook |
 |---|---|---|---|
-| Mingguan | Periksa alert & log error, uptime, backup terakhir sukses | catatan ringkas + tautan dashboard | S, W |
+| Mingguan | Periksa alert & log error, uptime, backup terakhir sukses; `/cek-produksi` atas sinyal yang diekspor (D2) | catatan ringkas + tautan dashboard + usulan task | S, W |
 | Bulanan | Audit dependensi & patch (CRITICAL/HIGH paling lambat 7x24 jam sejak patch resmi); cek kedaluwarsa sertifikat TLS, domain, kartu/kuota layanan; review biaya cloud & API; review akun dan hak akses (hapus yang tidak dipakai); bersih-bersih cabang/worktree | keluaran audit, daftar tindakan | U.1, Z, H, 43B G |
 | Triwulanan | Restore drill backup (ukur waktu vs RTO); uji ulang pagar (`test_guards.py`, `test_git_hooks.py`); cek End-of-Life runtime, framework, OS, database; review rahasia yang perlu dirotasi (dirotasi User); cek kinerja query/latensi | log restore + durasi, keluaran uji, daftar EOL | W.2, U.1, Q, I.5 |
 | Semesteran | Bandingkan versi AI Starter Kit & playbook proyek dengan rilis terbaru (1D) dan usulkan pembaruan selektif; perbarui ancaman (STRIDE ringkas) & DPIA; tinjau `OPERATIONS.md` dan rencana pemulihan bencana | laporan perbandingan + ACC User | 1D, I.2, V, T |
 | Saat kejadian | CVE kritis pada dependensi; insiden; kebocoran data (3x24 jam); penyedia mengumumkan penghentian layanan/model; perubahan regulasi | task P0/P1 di siklus aktif | T, V, Y.4 |
+
+### D2. Putaran umpan balik produksi (sejak AgentForge 1.4.0)
+
+Praktik tim besar: masalah di produksi kembali menjadi pekerjaan secara teratur, bukan menunggu dilaporkan.
+1. Sumber sinyal produksi dicatat di `OPERATIONS.md` bagian 8 (log error, crash, keluhan, kinerja). Agent TIDAK
+   mengakses server/dashboard produksi langsung: User mengekspor ke `logs/produksi/` (diabaikan Git; data pribadi
+   pengguna disamarkan dulu, 19C) atau memberi tangkapan layar.
+2. Mingguan saat Mode Maintenance, atau saat User meminta: jalankan `/cek-produksi`. Agent mengelompokkan sinyal
+   per pola, memperkirakan dampak, dan MENGUSULKAN task di `docs/TASKS.md` (prioritas menurut bagian siklus task).
+   Task baru masuk setelah User setuju.
+3. Masalah yang berulang atau lolos ke pengguna berakhir dengan entri `docs/LESSONS.md` setelah diperbaiki
+   (bila berlaku umum: kandidat `PITFALLS.md` kit).
+
+### D3. Versi aplikasi (sejak AgentForge 1.4.0; Playbook AP.7)
+
+1. `docs/PROJECT.md` memuat baris `Versi aplikasi: <x.y.z>` (sumber versi bagi `tools/buat_pdf.py` dan laporan).
+   Versi juga ada di manifest proyek (mis. `package.json`, `tauri.conf.json`, `Cargo.toml`) dan keduanya sama.
+2. Format `MAYOR.MINOR.PATCH`: PATCH = perbaikan bug, MINOR = fitur baru yang tidak merusak, MAYOR = perubahan yang
+   memutus kecocokan. Dimulai `0.1.0` sejak awal pengembangan; `1.0.0` = rilis stabil pertama untuk pengguna.
+3. Lingkungan (development, staging, production) BUKAN versi: versi yang sama naik dari staging ke production.
+   Kandidat di staging diberi akhiran `-rc.N` (mis. `1.2.0-rc.1`); setelah lulus, rilis production `1.2.0`.
+4. Saat rilis: naikkan versi di manifest dan PROJECT.md, tulis Release Notes (modul dokumentasi-dan-laporan bagian 29 F), buat
+   tag anotasi lokal `v<x.y.z>` pada komit rilis. Tag ikut di-push hanya bersama kata "push" User (36B).
 
 ### E. Umur panjang kit & playbook di proyek
 

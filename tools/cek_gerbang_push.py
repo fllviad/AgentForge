@@ -13,10 +13,13 @@ Gerbang yang diperiksa mesin:
 Gerbang yang butuh bukti dari agent (dilaporkan sebagai PERLU-BUKTI, bukan LULUS):
   G3 regresi hijau pada pohon yang sama -> beri --hasil-tes <berkas> berisi keluaran + baris "[exit code: 0]"
   G6 semua .md sinkron -> daftar .md yang berubah ditampilkan; agent melampirkan `git grep` kalimat usang
+  G9 review AI seluruh diff cabang (sejak 1.4.0) -> beri --review <berkas> hasil subagen independent-reviewer untuk
+     rentang <default>...<cabang>; berkas harus memuat SHA ujung cabang dan baris "VERDICT: LULUS" atau
+     "VERDICT: LULUS DENGAN CATATAN". Praktik tim besar: setiap PR direview AI sebelum User me-merge.
 
 Pemakaian:
   python tools/cek_gerbang_push.py --default main [--remote origin] [--cabang sprint/sprint-1]
-         [--hasil-tes logs/regresi.txt] [--offline]
+         [--hasil-tes logs/regresi.txt] [--review logs/review/sprint/HASIL.md] [--offline]
 Hasil: ringkasan di layar + laporan logs/gerbang_push_<cabang>_<waktu>.md. Exit 0 hanya bila
 semua gerbang mesin LULUS dan G3 punya bukti exit code 0.
 """
@@ -45,6 +48,25 @@ def git(*args: str, boleh_gagal: bool = False) -> tuple[int, str]:
     return r.returncode, r.stdout.strip()
 
 
+
+def periksa_review(berkas: str, sha: str) -> tuple[str, str, str]:
+    """G9: hasil review independen harus untuk SHA ujung cabang yang sama dan berverdict lulus."""
+    nama = "G9 review AI seluruh diff"
+    if not berkas:
+        return (nama, "PERLU-BUKTI", "jalankan /review-independen untuk <default>...<cabang>, lalu beri --review <berkas>")
+    p = Path(berkas)
+    if not p.is_file():
+        return (nama, "GAGAL", f"{berkas} tidak ada")
+    isi = p.read_text(encoding="utf-8", errors="replace")
+    if not sha or (sha not in isi and sha[:12] not in isi):
+        return (nama, "GAGAL", f"review bukan untuk ujung cabang {sha[:12]}; ulangi review setelah komit terakhir")
+    m = re.findall(r"^\s*VERDICT:\s*(LULUS DENGAN CATATAN|LULUS|TIDAK LULUS|TIDAK DAPAT DIVERIFIKASI)", isi, re.MULTILINE)
+    if not m:
+        return (nama, "GAGAL", f"{berkas} tidak memuat baris VERDICT")
+    if m[-1] in ("LULUS", "LULUS DENGAN CATATAN"):
+        return (nama, "LULUS", f"{m[-1]} untuk {sha[:12]} ({berkas})")
+    return (nama, "GAGAL", f"VERDICT {m[-1]}; perbaiki temuan lalu review ulang")
+
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--default", required=True, help="nama default branch sesuai docs/PROJECT.md")
@@ -52,6 +74,7 @@ def main() -> int:
     ap.add_argument("--cabang", default="")
     ap.add_argument("--hasil-tes", default="")
     ap.add_argument("--offline", action="store_true", help="lewati G8 (tidak ada jaringan); G8 jadi PERLU-BUKTI")
+    ap.add_argument("--review", default="", help="hasil review independen seluruh diff cabang (G9)")
     a = ap.parse_args()
 
     _, cur = git("branch", "--show-current")
@@ -157,11 +180,16 @@ def main() -> int:
         else:
             hasil.append(("G8 default branch di remote", "LULUS", f"remote HEAD -> {m.group(1)}"))
 
+    # G9 review AI seluruh diff cabang (praktik tim besar: setiap PR direview AI; AgentForge 1.4.0)
+    _, sha_penuh = git("rev-parse", cabang, boleh_gagal=True)
+    hasil.append(periksa_review(a.review, sha_penuh.strip()))
+
     waktu = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
     _, sha = git("rev-parse", "--short", cabang)
     baris = [f"# Laporan gerbang push - {cabang} @ {sha} - {waktu}", "",
              f"Perintah: python tools/cek_gerbang_push.py --default {a.default} --remote {a.remote}"
-             + (f" --hasil-tes {a.hasil_tes}" if a.hasil_tes else "") + (" --offline" if a.offline else ""), "",
+             + (f" --hasil-tes {a.hasil_tes}" if a.hasil_tes else "") + (f" --review {a.review}" if a.review else "")
+             + (" --offline" if a.offline else ""), "",
              "| Gerbang | Status | Catatan |", "|---|---|---|"]
     baris += [f"| {g} | {s} | {c.replace('|', '/')} |" for g, s, c in hasil]
     Path("logs").mkdir(exist_ok=True)
