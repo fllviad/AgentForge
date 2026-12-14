@@ -1,0 +1,106 @@
+# PITFALLS.md (Jebakan Umum Lintas Proyek)
+
+Dokumen ini berisi jebakan yang SUDAH TERJADI di salah satu proyek AgentForge dan berlaku umum untuk proyek lain:
+penyebab dan aturan pencegahnya, ditulis ulang tanpa detail khas proyek asal. Milik KIT: ditulis hanya oleh
+pemelihara kit, ikut setiap pembaruan kit ke `docs/standards/PITFALLS.md`, dan TIDAK diedit di proyek.
+
+Bedanya dengan `docs/LESSONS.md`: LESSONS.md adalah riwayat kesalahan proyek itu sendiri (ditulis agent proyek,
+nomor `L-NNN`). PITFALLS.md adalah daftar jebakan bersama semua proyek (nomor `P-NNN`).
+
+## Cara agent memakai dokumen ini
+- Tidak dibaca utuh setiap task. Sebelum menyentuh suatu area, cari di KEDUA berkas sekaligus:
+  `grep -n "^- Label:.*<area>" docs/LESSONS.md docs/standards/PITFALLS.md`, lalu ikuti aturan pencegahnya.
+- Jalur masuk: entri `docs/LESSONS.md` bertanda `Berlaku umum: ya` dilaporkan di blok "UNTUK PEMELIHARA KIT"
+  (butir kandidat pelajaran). Pemelihara memeriksa, menulis ulang secara umum, lalu memasukkannya ke sini atau
+  menjadikannya aturan bila wajib.
+
+## Label area
+`database` `migrasi` `waktu` `uang` `galat` `keamanan` `tes` `konkurensi` `ui` `deploy` `alat` `agent` `proses`
+
+---
+
+## Format entri
+
+### P-NNN: [judul singkat, menyebut pola kegagalan]
+- Asal: [proyek], [versi kit / tanggal]
+- Label: `[area]`, `[area]`
+- Masalah: apa yang terjadi.
+- Penyebab: akar masalah.
+- Aturan pencegah: kalimat yang bisa langsung diikuti agent.
+- Status: berlaku | usang (alasan) | dinaikkan ke aturan (bagian)
+
+---
+
+## Entri
+
+### P-001: Repo git sementara di tes mewarisi `core.autocrlf=true` dari Git for Windows
+- Asal: review AgentForge 1.3.1, 7 Des 2026
+- Label: `tes`, `alat`
+- Masalah: tes yang sengaja menulis berkas ber-CRLF lulus di Linux tetapi gagal di Windows, karena CRLF diubah jadi LF saat `git add`.
+- Penyebab: Git for Windows memasang `core.autocrlf=true` di konfigurasi sistem, dan repo sementara di tes ikut memakainya.
+- Aturan pencegah: perintah git di repo sementara tes memakai `-c core.autocrlf=false` (atau `.gitattributes` berisi `* -text`) bila tes bergantung pada akhir baris.
+- Status: berlaku
+
+### P-002: Panggilan hook/subproses di tes habis waktu di Windows saat mesin sibuk
+- Asal: Databeat, AgentForge 1.3.1 dan 1.3.3
+- Label: `tes`, `alat`
+- Masalah: satu kasus tes gagal tanpa keterangan, lalu lulus saat diulang.
+- Penyebab: `sh run_hook.sh ...` lewat Git Bash bisa melewati 30 detik ketika mesin menjalankan banyak agent/pytest sekaligus.
+- Aturan pencegah: batas waktu panggilan hook/subproses di tes minimal 120 detik; habis waktu diulang sekali dan dilaporkan sebagai TIMEOUT, bukan kegagalan aturan.
+- Status: berlaku
+
+### P-003: Default branch lokal basi membuat pemeriksaan diff memeriksa ratusan berkas
+- Asal: Databeat, AgentForge 1.3.1
+- Label: `alat`, `proses`
+- Masalah: gerbang push memeriksa 283 berkas padahal cabang hanya mengubah 22, dan memunculkan temuan palsu.
+- Penyebab: pembanding memakai `main` lokal yang tertinggal 168 komit dari `origin/main`.
+- Aturan pencegah: bandingkan cabang dengan `origin/<default>` (ref remote-tracking), bukan default branch lokal, dan cetak basis yang dipakai.
+- Status: dinaikkan ke aturan (`cek_gerbang_push.py`, 1.3.2)
+
+### P-004: Jalur folder lewat variabel shell ditolak pagar
+- Asal: Pochi, AgentForge 1.3.1
+- Label: `agent`, `alat`
+- Masalah: `git -C "$K" pull` ditolak walau `$K` berisi folder kit yang sah.
+- Penyebab: pagar tidak bisa memastikan isi variabel, jadi tujuan perintah dianggap tidak pasti.
+- Aturan pencegah: tulis jalur folder secara harfiah pada perintah git yang diperiksa pagar; jangan mengakali dengan variabel.
+- Status: berlaku
+
+### P-005: Tes buatan pekerja hijau tetapi tidak menangkap kerusakan
+- Asal: Databeat, pilot model cascade 14 Des 2026
+- Label: `tes`, `agent`
+- Masalah: 5 dari 6 task menulis tes lulus, tetapi tesnya tetap hijau saat kode sengaja dirusak (mutasi): nilai tepat di batas dan contoh dengan dua syarat sekaligus terlewat.
+- Penyebab: kriteria lulus hanya "tes hijau", tanpa bukti bahwa tes bisa gagal.
+- Aturan pencegah: kriteria lulus task menulis tes memuat daftar mutasi yang harus tertangkap (nilai batas, kombinasi syarat); peninjau menjalankan mutasi itu sendiri.
+- Status: berlaku
+
+### P-006: Spesifikasi delegasi tidak menyebut tes pengunci
+- Asal: Databeat, pilot model cascade 14 Des 2026
+- Label: `agent`, `tes`
+- Masalah: pekerja mengubah teks/templat lalu gagal di tes yang mengunci teks sumber atau membaca templat mentah.
+- Penyebab: penulis spesifikasi tidak mencari tes pengunci dulu.
+- Aturan pencegah: sebelum menulis spesifikasi delegasi, cari tes yang membaca berkas sasaran (subagen `pencari`) dan sebutkan di spesifikasi.
+- Status: berlaku
+
+### P-007: Contoh rahasia sintetis di tes ditolak pemindai rahasia
+- Asal: Databeat, pilot model cascade 14 Des 2026
+- Label: `keamanan`, `tes`
+- Masalah: URL bersandi tiruan dan token CSRF halaman uji ditolak pemindai; pekerja menunggu keputusan.
+- Penyebab: pekerja tidak tahu ada pengecualian baris resmi.
+- Aturan pencegah: untuk contoh yang terbukti tiruan, tambahkan komentar `pindai-rahasia: abaikan` di baris itu dan sebutkan alasannya di laporan. Rahasia asli tidak pernah dikecualikan.
+- Status: berlaku
+
+### P-008: Tes hijau tidak menjamin tampilan UI
+- Asal: Databeat, pilot model cascade 14 Des 2026
+- Label: `ui`, `tes`
+- Masalah: tombol menempel pada kotak isian; semua tes lulus dan masalah baru terlihat di tangkapan layar.
+- Penyebab: tes memeriksa perilaku, bukan tata letak.
+- Aturan pencegah: perubahan UI diterima hanya setelah peninjau melihat tangkapan layar hasilnya.
+- Status: berlaku
+
+### P-009: Pekerja meninggalkan proses latar sehingga laporan terkirim berulang
+- Asal: Databeat, pilot model cascade 14 Des 2026
+- Label: `agent`, `proses`
+- Masalah: laporan akhir pekerja terkirim beberapa kali.
+- Penyebab: pekerja menjalankan loop/proses latar dan tidak menghentikannya sebelum melapor.
+- Aturan pencegah: pekerja menghentikan semua proses latar yang ia mulai sebelum laporan akhir, dan melapor satu kali.
+- Status: berlaku

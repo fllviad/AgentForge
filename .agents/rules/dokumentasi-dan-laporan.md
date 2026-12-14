@@ -59,12 +59,13 @@ Menjelaskan **STATUS TERKINI**, **FITUR YANG ADA**, dan **RIWAYAT**. Sifatnya
 | `DATABASE.md` | Spesifikasi (diperbarui saat skema berubah) | Konvensi, tipe baku, kamus data, invarian, kebijakan hapus, satu sumber batas hak; aturan umum: playbook Block AQ |
 | `CODE.md` | Spesifikasi (diperbarui saat pola berubah) | Lapisan, pola galat, validasi, konstanta/waktu, pola tes, pola yang dihindari; aturan umum: playbook Block AR |
 | `LESSONS.md` | Pelacak (bertambah) | Masalah yang SUDAH diselesaikan: penyebab, solusi, aturan pencegah, bukti, label area |
+| `standards/PITFALLS.md` | Milik kit (dibaca saja) | Jebakan umum lintas proyek dari kandidat `Berlaku umum: ya`; dicari bersama LESSONS.md |
 
 Dibuat dari templat kit saat bootstrap (atau saat pembaruan kit, bila belum ada). Proyek tanpa database mengisi
 `DATABASE.md` dengan "Tidak berlaku: <alasan>". Entri `LESSONS.md` WAJIB setelah bug yang lolos ke data asli atau
 pengguna, insiden, review independen TIDAK LULUS, atau kesalahan yang terulang; ditulis pada task yang sama sebelum
 task ditutup. Agent tidak membaca `LESSONS.md` utuh setiap task: sebelum menyentuh suatu area, ia mencari entri
-berlabel area itu (`grep -n "^- Label:.*<area>" docs/LESSONS.md`; peta standar-rekayasa 46). Pelajaran yang berlaku umum diusulkan ke pemelihara kit (laporan); kenaikannya ke aturan hanya atas
+berlabel area itu (`grep -n "^- Label:.*<area>" docs/LESSONS.md docs/standards/PITFALLS.md`; peta standar-rekayasa 46). Pelajaran yang berlaku umum diusulkan ke pemelihara kit (laporan); kenaikannya ke aturan hanya atas
 persetujuan User.
 
 **Daftar Risiko** (`PROJECT.md`): risiko yang SENGAJA diterima (mis. kondisi balapan kuota yang belum ditangani,

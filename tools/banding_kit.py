@@ -36,6 +36,7 @@ PETA_ROOT = {
     "HANDOVER_PROTOCOL.md": ".agents/HANDOVER_PROTOCOL.md",
     "ESSENTIAL_STACK.md": "docs/standards/ESSENTIAL_STACK.md",
     "KIT_UPDATE.md": "docs/standards/KIT_UPDATE.md",
+    "PITFALLS.md": "docs/standards/PITFALLS.md",  # jebakan umum lintas proyek (1.4.0); milik kit, tidak diedit proyek
     # Dipakai test_guards.py (kontrak pagar_proyek); ikut terdistribusi ke proyek (laporan Pochi, 24 Nov 2026).
     "templates/pagar_proyek.contoh.py": "docs/standards/pagar_proyek.contoh.py",
     "templates/laporan.md": "docs/standards/laporan.md",

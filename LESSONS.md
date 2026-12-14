@@ -8,8 +8,8 @@ Catatan masalah yang SUDAH DISELESAIKAN beserta aturan pencegahnya, supaya agent
 - Entri ditulis oleh agent yang menyelesaikan perbaikan, pada task yang sama, sebelum task ditutup.
 
 ## Cara agent memakai dokumen ini
-- Tidak dibaca utuh setiap task (hemat konteks). Sebelum menyentuh suatu area, cari entri berlabel area itu dengan `grep -n "^- Label:.*database" docs/LESSONS.md` (ganti `database` dengan area yang disentuh; pola `^- Label:` supaya baris legenda di atas tidak ikut cocok) dan ikuti aturan pencegahnya.
-- Pelajaran yang berlaku umum diusulkan naik ke kit lewat blok "UNTUK PEMELIHARA KIT" di laporan (templat `docs/standards/laporan.md`). Kenaikan ke aturan proyek (`.agents/rules/proyek-*.md`) atau ke kit hanya atas persetujuan User; tidak otomatis, supaya aturan tidak membengkak.
+- Tidak dibaca utuh setiap task (hemat konteks). Sebelum menyentuh suatu area, cari entri berlabel area itu di berkas ini DAN di jebakan umum kit: `grep -n "^- Label:.*database" docs/LESSONS.md docs/standards/PITFALLS.md` (ganti `database` dengan area yang disentuh; pola `^- Label:` supaya baris legenda tidak ikut cocok) dan ikuti aturan pencegahnya.
+- Entri yang tidak bergantung pada proyek ini (perilaku OS, git, alat, basis data, cara menguji) ditandai `Berlaku umum: ya` dan dilaporkan di blok "UNTUK PEMELIHARA KIT" (templat `docs/standards/laporan.md`, butir kandidat pelajaran). Pemelihara kit menulisnya ulang secara umum di `PITFALLS.md` (nomor `P-NNN`), yang ikut ke semua proyek lewat pembaruan kit. Kenaikan ke aturan proyek (`.agents/rules/proyek-*.md`) atau ke kit hanya atas persetujuan User; tidak otomatis, supaya aturan tidak membengkak.
 - Entri yang sudah tidak berlaku tidak dihapus: tandai `Status: usang` beserta alasannya.
 
 ## Label area (pakai yang ada; tambah bila perlu)
@@ -27,7 +27,8 @@ Catatan masalah yang SUDAH DISELESAIKAN beserta aturan pencegahnya, supaya agent
 - Solusi: apa yang diubah.
 - Aturan pencegah: kalimat yang bisa langsung diikuti agent ("Fungsi bernama cek/status tidak boleh menulis"), bukan nasihat umum.
 - Bukti: komit, tes pengunci, task, ADR, atau postmortem.
-- Status: berlaku | usang (alasan) | dinaikkan ke kit/aturan proyek (versi/tanggal)
+- Berlaku umum: ya | tidak (ya = bukan khas proyek ini; dilaporkan ke pemelihara kit)
+- Status: berlaku | usang (alasan) | dinaikkan ke kit (P-NNN) / aturan proyek (versi/tanggal)
 
 ---
 

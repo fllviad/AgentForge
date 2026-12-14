@@ -34,7 +34,7 @@ Hanya ada pecahan ini (tanpa berkas utuh); master utuh disimpan User di luar kit
 | Menulis atau mengubah kode (fungsi, util, komponen, modul baru) | AR.1-AR.6 + `docs/CODE.md` |
 | Menulis atau mengubah tes, tiruan (mock), atau data tes | AR.7, AQ.10, O |
 | Memperbaiki bug atau insiden | AR.8 (metode debugging), lalu entri `docs/LESSONS.md` bila berarti |
-| SEBELUM task di area mana pun (database, migrasi, waktu, uang, galat, tes, ...) | cari entri berlabel area itu di `docs/LESSONS.md` (`grep -n "^- Label:.*<area>" docs/LESSONS.md`) dan ikuti aturan pencegahnya |
+| SEBELUM task di area mana pun (database, migrasi, waktu, uang, galat, tes, ...) | cari entri berlabel area itu di `docs/LESSONS.md` dan jebakan umum kit (`grep -n "^- Label:.*<area>" docs/LESSONS.md docs/standards/PITFALLS.md`) dan ikuti aturan pencegahnya |
 | Review independen atau sebelum merge | AR.9 (checklist code review) |
 | Rilis aplikasi (versi, catatan rilis) | AP.7 |
 | Uang, stok, gaji, pajak, laporan periode | AN, AQ.3-AQ.4 + invarian `docs/DATABASE.md`, G.3, O.4 (property-based) |

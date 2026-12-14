@@ -27,6 +27,11 @@ orkestrator menjalankan ulang cek). Tabel model bagian 43 tidak mengubah bawaan 
   ditolak; `git symbolic-ref HEAD refs/heads/<cabang>` dicatat sebagai perpindahan cabang. Sebelumnya `git switch
   --detach HEAD && git switch - && git merge ...` lolos walau kembali ke main. Merge di HEAD terlepas (detached) tetap
   boleh (tidak mengubah cabang mana pun; pola worktree regresi). Tes baru, terbukti merah dengan pagar 1.3.4.
+- **Jebakan umum lintas proyek: `PITFALLS.md` (baru)**, milik kit, disalin ke `docs/standards/PITFALLS.md` di setiap
+  proyek (nomor `P-NNN`, 9 entri awal dari laporan Pochi/Databeat dan pilot). Agent mencari label area di
+  `docs/LESSONS.md` DAN `docs/standards/PITFALLS.md` sebelum menyentuh area itu. Templat `LESSONS.md` mendapat field
+  `Berlaku umum: ya | tidak`; alat baru `tools/kandidat_pelajaran.py` mendaftar kandidat untuk butir 8 laporan
+  "UNTUK PEMELIHARA KIT". Pemelihara kit memeriksa dan menulis ulang kandidat secara umum sebelum masuk PITFALLS.
 - Catatan penerapan: `.claude/settings.json` berkelas BANDING. Proyek menambahkan sendiri hook `catat_delegasi.py`
   (blok `PreToolUse` dengan matcher `Agent|Task`), lewat Edit dengan ACC User.
 
