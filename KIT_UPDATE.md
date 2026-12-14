@@ -233,7 +233,7 @@ lokasinya dicatat di `docs/PROJECT.md`), `PROMPT_PROYEK_BARU.txt`, `CHANGELOG.md
    proyek yang ditunjuk User menarik cabang itu ke folder kit acuan, push cabang dan tag ke repo AgentForge setelah User
    mengetik "push", lalu membuka tautan PR (`tools/buka_tautan.py`). User membuat PR dan merge dengan
    "Create a merge commit" (bukan squash, supaya tag tetap di riwayat `main`). Push langsung ke `main` repo kit
-   tetap DILARANG (pagar menolaknya). Gerbang push repo kit (pengganti G1-G8 proyek): semua uji `uji-kit.yml`
+   tetap DILARANG (pagar menolaknya). Gerbang push repo kit (pengganti G1-G9 proyek): semua uji `uji-kit.yml`
    lulus di cabang rilis, `tools/cek_kit.py --kit` LULUS, review independen LULUS, `tools/pindai_rahasia.py --diff
    main` bersih, dan User mengetik "push". Bila bundle perbaikan memakai nama cabang/tag yang sama, ref lokal lama
    ditimpa saat mengambil bundle (`git fetch <bundle> +rilis/<versi>:rilis/<versi>` dan

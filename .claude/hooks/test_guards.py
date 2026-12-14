@@ -948,6 +948,24 @@ def jalankan_semua(rinci: bool, akar_umum: Path) -> int:
         rg6 = subprocess.run([sys.executable, str(Path(tmp5) / "proj" / "tools" / "cek_gerbang_push.py"), "--default", "main",
                               "--offline"], capture_output=True, text=True, timeout=60, cwd=Path(tmp5) / "proj")
         g5_6 = next((ln for ln in rg6.stdout.splitlines() if "G5" in ln), "")
+        # 1.4.0: G9 review AI seluruh diff cabang
+        sha_ujung = _git("rev-parse", "HEAD").stdout.decode().strip()
+        rv = Path(tmp5) / "proj" / "logs" / "review_sprint.md"
+        rv.parent.mkdir(exist_ok=True)
+        def _g9(isi):
+            arg = []
+            if isi is not None:
+                rv.write_text(isi, encoding="utf-8")
+                arg = ["--review", str(rv)]
+            r = subprocess.run([sys.executable, str(Path(tmp5) / "proj" / "tools" / "cek_gerbang_push.py"), "--default", "main",
+                                "--offline", *arg], capture_output=True, text=True, timeout=60, cwd=Path(tmp5) / "proj")
+            return next((ln for ln in r.stdout.splitlines() if "G9" in ln), "")
+        cek.append(("cek_gerbang_push G9: tanpa --review PERLU-BUKTI; SHA cocok + VERDICT LULUS -> LULUS; TIDAK LULUS / "
+                    "SHA lain -> GAGAL",
+                    "PERLU-BUKTI" in _g9(None)
+                    and _g9(f"Rentang: x..{sha_ujung}\nVERDICT: LULUS DENGAN CATATAN\n").startswith("LULUS")
+                    and _g9(f"Rentang: x..{sha_ujung}\nVERDICT: TIDAK LULUS\n").startswith("GAGAL")
+                    and _g9("Rentang: x..0000000000000000\nVERDICT: LULUS\n").startswith("GAGAL")))
         cek.append(("cek_gerbang_push --offline: ref remote-tracking dipakai sebagai basis (1 berkas, bukan 2) dan dicetak",
                     "Basis pembanding: origin/main" in rg6.stdout and "AKHIR BARIS: 1 berkas" in g5_6))
     # Uji khusus proyek (AgentForge 1.2): .claude/hooks/test_pagar_proyek.py dijalankan bila ada dan wajib lulus.

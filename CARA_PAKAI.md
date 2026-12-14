@@ -9,7 +9,7 @@
 | Rilis kit baru dari Claude (bundle) | tempel blok rilis yang diberikan Claude ke agent proyek yang memegang repo kit, lalu `push` | Agent menaruh cabang `rilis/<versi>` di repo AgentForge dan membuka tautan PR; kamu Create PR lalu Merge (pilih "Create a merge commit") |
 | Mulai/lanjut kerja harian | `/mulai-sesi` | Agent membaca HANDOVER, TASKS, cek alat, lalu melanjutkan task |
 | Selesai sesi | `/tutup-sesi` | Agent menulis HANDOVER dan session log |
-| Siap kirim ke GitHub | `push` | Agent menjalankan gerbang push G1-G8, push cabang sprint, lalu membuka tautan PR di peramban |
+| Siap kirim ke GitHub | `push` | Agent menjalankan gerbang push G1-G9, push cabang sprint, lalu membuka tautan PR di peramban |
 | Kembali dari platform lain | `/audit-kembali` | Agent mengaudit pekerjaan platform pengganti |
 
 ## Kapan kamu perlu bertindak (ACC)

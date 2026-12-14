@@ -47,7 +47,15 @@
 | Triwulanan | Restore drill; uji pagar; EOL runtime/DB; rotasi rahasia (oleh User); kinerja | [ya] | [YYYY-MM-DD] | [...] |
 | Semesteran | Bandingkan kit & playbook terbaru; ancaman & DPIA; runbook & DR | [ya] | [YYYY-MM-DD] | [...] |
 
-## 8. Rahasia & Akses
+## 8. Sinyal Produksi & Umpan Balik (modul siklus-hidup-proyek.md bagian 50 D2)
+Dari mana agent tahu aplikasi bermasalah di tangan pengguna. Isi hanya sumber yang benar-benar ada.
+| Sumber sinyal | Cara mengambil (ekspor/berkas, bukan akses langsung agent ke produksi) | Jadwal cek | Penanggung jawab |
+|---|---|---|---|
+| Log error / crash | [mis. ekspor log aplikasi ke `logs/produksi/<tanggal>/`] | [mingguan] | [User mengekspor, agent membaca] |
+| Keluhan pengguna | [mis. salinan pesan/tiket ke `logs/produksi/keluhan.md`] | [mingguan] | [...] |
+| Kinerja / uptime | [mis. tangkapan dashboard] | [mingguan] | [...] |
+
+## 9. Rahasia & Akses
 | Rahasia (nama variabel) | Disimpan di | Pemilik rotasi | Rotasi terakhir |
 |---|---|---|---|
 | [DB_PASSWORD] | [secret manager] | User | [YYYY-MM-DD] |

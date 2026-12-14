@@ -682,7 +682,7 @@ def cek_git(tok: list[str], cwd: str, dari_xargs: bool):
             # Antigravity tidak punya berkas izin per proyek (padanan `ask: Bash(git push *)` di Claude Code).
             # Variabel ini disetel oleh adapter (bukan oleh perintah agent; DEVAGENT_* di perintah ditolak) dan hanya
             # membuat pagar LEBIH ketat.
-            tanya("Setiap `git push` butuh ACC: hanya setelah User mengetik \"push\" dan 8 gerbang 36B lolos "
+            tanya("Setiap `git push` butuh ACC: hanya setelah User mengetik \"push\" dan 9 gerbang 36B lolos "
                   "(modul git-dan-push.md).")
         for tujuan in tujuan_list:
             if tujuan in defaults:
