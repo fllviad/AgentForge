@@ -14,6 +14,7 @@ User, dan worktree dipindahkan lewat `git worktree move` (bukan File Explorer).
 from __future__ import annotations
 
 import argparse
+import subprocess
 import sys
 import tempfile
 from pathlib import Path
@@ -34,8 +35,22 @@ SUBFOLDER = {
 }
 
 
+def akar_repo_utama(root: Path) -> Path:
+    """Folder repo utama, juga bila dijalankan dari worktree (git rev-parse --git-common-dir). Bukan repo: root."""
+    try:
+        r = subprocess.run(["git", "-C", str(root), "rev-parse", "--path-format=absolute", "--git-common-dir"],
+                           capture_output=True, text=True, timeout=20)
+        if r.returncode == 0 and r.stdout.strip():
+            g = Path(r.stdout.strip())
+            return g.parent if g.name == ".git" else root
+    except Exception:  # noqa: BLE001
+        pass
+    return root
+
+
 def folder_workspace(root: Path) -> Path:
-    return root.parent / f"{root.name.lower()}-workspace"
+    utama = akar_repo_utama(root)
+    return utama.parent / f"{utama.name.lower()}-workspace"
 
 
 def readme(nama_repo: str) -> str:
@@ -84,7 +99,15 @@ def _uji() -> int:
               and (ws / "README.md").is_file() and len(dibuat) == len(SUBFOLDER) + 1)
         k4 = ("--buat kedua kali tidak mengubah apa pun", buat(r) == [])
         k5 = ("skrip PowerShell memuat New-Item per subfolder", skrip_powershell(r).count("New-Item") == len(SUBFOLDER))
-    kasus = [k1, k2, k3, k4, k5]
+        sp = dict(capture_output=True, text=True)
+        subprocess.run(["git", "-C", str(r), "init", "-q"], **sp)
+        subprocess.run(["git", "-C", str(r), "-c", "user.name=u", "-c", "user.email=u@x", "commit", "-q",
+                        "--allow-empty", "-m", "a"], **sp)
+        wt = ws / "worktree" / "TASK-1"
+        subprocess.run(["git", "-C", str(r), "worktree", "add", "-q", str(wt)], **sp)
+        k6 = ("dari worktree: workspace milik repo utama, bukan task-1-workspace",
+              folder_workspace(wt).resolve() == ws.resolve())
+    kasus = [k1, k2, k3, k4, k5, k6]
     for nama, ok in kasus:
         print(("LULUS " if ok else "GAGAL ") + nama)
     lulus = sum(ok for _, ok in kasus)

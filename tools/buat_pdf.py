@@ -3,8 +3,8 @@
 dokumentasi-dan-laporan bagian 29 F).
 
 Markdown diubah ke HTML oleh pengubah kecil bawaan (judul, paragraf, daftar, tabel, kutipan, blok kode, tautan,
-tebal/miring, kode sebaris; blok ```mermaid digambar oleh mermaid.js bila ada jaringan, bila tidak tampil sebagai
-teks). HTML lalu dicetak ke PDF oleh Chrome atau Edge mode headless yang sudah ada di komputer (tanpa alat baru).
+tebal/miring, kode sebaris; blok ```mermaid digambar oleh mermaid.js 10.9.8 dari CDN dengan hash integritas, bila
+tidak ada jaringan tampil sebagai teks dan alat memberi PERINGATAN dengan kode keluar 3). HTML lalu dicetak ke PDF oleh Chrome atau Edge mode headless yang sudah ada di komputer (tanpa alat baru).
 Tidak ada browser = berkas HTML tetap dibuat dan bisa dicetak manual (Ctrl+P, Simpan sebagai PDF).
 
     python tools/buat_pdf.py docs/manusia/engineering-overview.md [lainnya.md ...]
@@ -13,7 +13,8 @@ Tidak ada browser = berkas HTML tetap dibuat dan bisa dicetak manual (Ctrl+P, Si
 
 Bawaan --keluar: ../<nama-repo>-workspace/rilis/v<versi>/ (folder workspace, modul dokumentasi-dan-laporan
 bagian 29 G). Versi dari --versi atau baris "Versi aplikasi:" di docs/PROJECT.md. --arsipkan-lama memindahkan
-folder versi lain di rilis/ ke arsip/rilis/ (PDF lama tidak dihapus, hanya diarsipkan).
+folder versi lain (nama v<x.y.z>, termasuk -rc) di rilis/ ke arsip/rilis/; hanya bila --keluar berada di rilis/.
+Dijalankan dari worktree: workspace tetap milik repo utama (git rev-parse --git-common-dir).
 """
 from __future__ import annotations
 
@@ -166,11 +167,18 @@ def md_ke_html(md: str) -> tuple[str, bool]:
     return "\n".join(out), ada_mermaid
 
 
+# Versi dipatok + hash integritas (SRI): berkas CDN yang berubah ditolak browser, diagram jatuh menjadi teks
+# dan dilaporkan PERINGATAN. Hash dihitung dari paket npm mermaid@10.9.8 (dist/mermaid.min.js).
+MERMAID_URL = "https://cdn.jsdelivr.net/npm/mermaid@10.9.8/dist/mermaid.min.js"
+MERMAID_SRI = "sha384-N3QqR/7q+xm3BGX+CBbNI8AUmRRqcsDzToy+0z1NLDI0QmTKW8zvwLvqulJgk3dP"
+POLA_VERSI = re.compile(r"v\d+\.\d+\.\d+(?:-[0-9A-Za-z.]+)?")
+
+
 def halaman_html(md: str, judul: str, kaki: str) -> str:
     badan, ada_mermaid = md_ke_html(md)
     skrip = ""
     if ada_mermaid:
-        skrip = ('<script src="https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.min.js"></script>'
+        skrip = (f'<script src="{MERMAID_URL}" integrity="{MERMAID_SRI}" crossorigin="anonymous"></script>'
                  "<script>if(window.mermaid){mermaid.initialize({startOnLoad:true,securityLevel:'strict'});}</script>")
     return (f"<!DOCTYPE html><html lang=\"id\"><head><meta charset=\"utf-8\"><title>{html.escape(judul)}</title>"
             f"<style>{CSS}</style></head><body>{badan}<div class=\"kaki\">{html.escape(kaki)}</div>{skrip}</body></html>")
@@ -191,11 +199,33 @@ def cari_browser() -> str | None:
     return None
 
 
+def _dasar_browser(browser: str, profil: str) -> list[str]:
+    cmd = [browser, "--headless=new", "--disable-gpu", f"--user-data-dir={profil}", "--virtual-time-budget=15000"]
+    if os.name != "nt":  # --no-sandbox hanya untuk Linux/kontainer (root); Windows memakai sandbox bawaan
+        cmd.append("--no-sandbox")
+    return cmd
+
+
+def diagram_tergambar(dom: str) -> tuple[int, int]:
+    """(jumlah blok mermaid, jumlah yang sudah menjadi SVG) dari DOM setelah skrip berjalan."""
+    blok = re.findall(r'<pre[^>]*class="mermaid"[^>]*>(.*?)</pre>', dom, re.DOTALL)
+    return len(blok), sum("<svg" in b for b in blok)
+
+
+def cek_diagram(berkas_html: Path, browser: str) -> tuple[int, int]:
+    with tempfile.TemporaryDirectory() as profil:
+        try:
+            r = subprocess.run(_dasar_browser(browser, profil) + ["--dump-dom", berkas_html.resolve().as_uri()],
+                               capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=180)
+        except Exception:  # noqa: BLE001
+            return -1, 0
+    return diagram_tergambar(r.stdout or "")
+
+
 def cetak_pdf(berkas_html: Path, berkas_pdf: Path, browser: str) -> tuple[bool, str]:
     with tempfile.TemporaryDirectory() as profil:
-        cmd = [browser, "--headless=new", "--disable-gpu", "--no-sandbox", f"--user-data-dir={profil}",
-               "--no-pdf-header-footer", "--virtual-time-budget=15000", f"--print-to-pdf={berkas_pdf}",
-               berkas_html.resolve().as_uri()]
+        cmd = _dasar_browser(browser, profil) + ["--no-pdf-header-footer", f"--print-to-pdf={berkas_pdf}",
+                                                 berkas_html.resolve().as_uri()]
         try:
             r = subprocess.run(cmd, capture_output=True, text=True, timeout=180)
         except Exception as e:  # noqa: BLE001
@@ -216,8 +246,22 @@ def versi_aplikasi(root: Path) -> str | None:
     return None
 
 
+def akar_repo_utama(root: Path) -> Path:
+    """Folder repo utama, juga bila dijalankan dari worktree (git rev-parse --git-common-dir). Bukan repo: root."""
+    try:
+        r = subprocess.run(["git", "-C", str(root), "rev-parse", "--path-format=absolute", "--git-common-dir"],
+                           capture_output=True, text=True, timeout=20)
+        if r.returncode == 0 and r.stdout.strip():
+            g = Path(r.stdout.strip())
+            return g.parent if g.name == ".git" else root
+    except Exception:  # noqa: BLE001
+        pass
+    return root
+
+
 def folder_workspace(root: Path) -> Path:
-    return root.parent / f"{root.name.lower()}-workspace"
+    utama = akar_repo_utama(root)
+    return utama.parent / f"{utama.name.lower()}-workspace"
 
 
 def arsipkan_lama(rilis: Path, versi_kini: str) -> list[str]:
@@ -226,7 +270,7 @@ def arsipkan_lama(rilis: Path, versi_kini: str) -> list[str]:
         return pindah
     arsip = rilis.parent / "arsip" / "rilis"
     for d in sorted(rilis.iterdir()):
-        if d.is_dir() and d.name.startswith("v") and d.name != f"v{versi_kini}":
+        if d.is_dir() and POLA_VERSI.fullmatch(d.name) and d.name != f"v{versi_kini}":
             arsip.mkdir(parents=True, exist_ok=True)
             tujuan = arsip / d.name
             if tujuan.exists():
@@ -286,15 +330,46 @@ flowchart LR
         rilis = Path(t) / "ws" / "rilis"
         (rilis / "v0.3.0").mkdir(parents=True)
         (rilis / "v0.4.0").mkdir()
+        for bukan in ("venv", "video-klien", "v2", "v0.3"):
+            (rilis / bukan).mkdir()
+        (rilis / "v0.4.0-rc.1").mkdir()
         pindah = arsipkan_lama(rilis, "0.4.0")
-        kasus.append(("arsipkan versi lama, versi kini tetap", len(pindah) == 1 and (rilis / "v0.4.0").is_dir()
+        kasus.append(("arsipkan versi lama (termasuk -rc), versi kini tetap", len(pindah) == 2 and (rilis / "v0.4.0").is_dir()
                       and (Path(t) / "ws" / "arsip" / "rilis" / "v0.3.0").is_dir()))
+        kasus.append(("folder bukan versi (venv, video-klien, v2, v0.3) tidak dipindah",
+                      all((rilis / x).is_dir() for x in ("venv", "video-klien", "v2", "v0.3"))))
+        if shutil.which("git"):
+            g = Path(t) / "Induk" / "Repoku"
+            g.mkdir(parents=True)
+            sp = dict(capture_output=True, text=True)
+            subprocess.run(["git", "-C", str(g), "init", "-q"], **sp)
+            subprocess.run(["git", "-C", str(g), "-c", "user.name=u", "-c", "user.email=u@x", "commit", "-q",
+                            "--allow-empty", "-m", "a"], **sp)
+            wt = Path(t) / "Induk" / "repoku-workspace" / "worktree" / "TASK-1"
+            subprocess.run(["git", "-C", str(g), "worktree", "add", "-q", str(wt)], **sp)
+            kasus.append(("dari worktree: workspace milik repo utama, bukan task-1-workspace",
+                          folder_workspace(wt).resolve() == (Path(t) / "Induk" / "repoku-workspace").resolve()))
+        hm = halaman_html("```mermaid\nflowchart LR\n  A --> B\n```", "U", "k")
+        kasus.append(("skrip Mermaid berversi pasti + integrity", "mermaid@10.9.8/" in hm and 'integrity="sha384-' in hm))
+        dom_ok = '<pre class="mermaid" data-processed="true"><svg id="m1"></svg></pre>'
+        dom_teks = '<pre class="mermaid">flowchart LR\n  A --&gt; B</pre>'
+        kasus.append(("deteksi diagram: SVG terhitung tergambar, teks tidak",
+                      diagram_tergambar(dom_ok + dom_teks) == (2, 1)))
         b = cari_browser()
         if b:
             fh = Path(t) / "x.html"
             fh.write_text(halaman_html("# Uji PDF\n\nIsi.", "Uji", "kaki"), encoding="utf-8")
             ok, pesan = cetak_pdf(fh, Path(t) / "x.pdf", b)
             kasus.append((f"cetak PDF lewat browser ({Path(b).name})", ok))
+            fm = Path(t) / "m.html"
+            fm.write_text(halaman_html("# Uji Mermaid\n\n```mermaid\nflowchart LR\n  A --> B\n```\n", "Uji", "k"),
+                          encoding="utf-8")
+            n, svg = cek_diagram(fm, b)
+            if n == 1 and svg == 1:
+                kasus.append(("Mermaid tergambar menjadi SVG lewat CDN + integrity", True))
+            else:
+                print("CATATAN: Mermaid belum tergambar (CDN tidak terjangkau dari mesin ini?); bukan kegagalan uji, "
+                      "tetapi pada pemakaian nyata buat_pdf.py memberi PERINGATAN dan kode keluar 3.")
         else:
             print("CATATAN: tidak ada Chrome/Edge di mesin ini; uji cetak PDF dilewati.")
     for nama, ok in kasus:
@@ -323,7 +398,7 @@ def main() -> int:
     keluar = Path(a.keluar) if a.keluar else folder_workspace(root) / "rilis" / f"v{versi}"
     keluar.mkdir(parents=True, exist_ok=True)
     browser = cari_browser()
-    gagal = 0
+    gagal = peringatan = 0
     for b in a.berkas:
         sumber = Path(b)
         if not sumber.is_file():
@@ -341,15 +416,24 @@ def main() -> int:
         fp = keluar / f"{sumber.stem}.pdf"
         ok, pesan = cetak_pdf(fh, fp, browser)
         if ok:
+            if "```mermaid" in teks:
+                n, svg = cek_diagram(fh, browser)
+                if n < 0 or svg < n:
+                    peringatan += 1
+                    print(f"PERINGATAN {sumber}: {max(n, 0) - svg if n >= 0 else '?'} diagram Mermaid tidak tergambar "
+                          f"(jaringan/CDN tidak terjangkau?); di PDF tampil sebagai teks. Ulangi saat ada jaringan.")
             fh.unlink()
             print(f"PDF    {fp}")
         else:
             gagal += 1
             print(f"GAGAL  {sumber}: browser tidak menghasilkan PDF ({pesan.strip()[:200]}); HTML tetap di {fh}")
     if a.arsipkan_lama and versi:
-        for p in arsipkan_lama(keluar.parent, versi):
-            print(f"ARSIP  {p}")
-    return 1 if gagal else 0
+        if keluar.parent.name != "rilis":
+            print(f"LEWATI --arsipkan-lama: {keluar} tidak berada di folder rilis/ workspace")
+        else:
+            for p in arsipkan_lama(keluar.parent, versi):
+                print(f"ARSIP  {p}")
+    return 1 if gagal else (3 if peringatan else 0)
 
 
 if __name__ == "__main__":

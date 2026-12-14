@@ -7,7 +7,7 @@ Berkas ini adalah sumber resmi nomor versi kit. Proyek mencatat versi kit yang d
 ## AgentForge 1.4.0 — 14 Desember 2026
 
 Status: **Menunggu penerimaan User.** Rilis fitur besar dari pilot model cascade (36 sub-task nyata dan uji coba di
-Pochi dan Databeat: 94% diselesaikan Haiku, 64% lolos percobaan pertama, 2 naik ke Sonnet), praktik tim besar
+Pochi dan Databeat: 94% diselesaikan Haiku, 61% lolos percobaan pertama, 2 naik ke Sonnet), praktik tim besar
 (review AI per PR, umpan balik produksi), dokumen untuk developer/engineer, workspace di luar repo, versi aplikasi,
 dan jebakan umum lintas proyek.
 
@@ -35,6 +35,16 @@ dan jebakan umum lintas proyek.
   lingkungan (`Get-ChildItem env:` tetap ditolak); `run_hook.sh` membedakan pesan "nama kosong", "skrip tidak ada",
   "folder hook gagal ditentukan", dan "Python ada tetapi gagal dijalankan" (semua tetap fail-closed). Tes baru,
   terbukti merah dengan pagar sebelumnya.
+- **Perbaikan dari uji bundle 1.4.0 (Pochi dan Databeat):** (1) TINGGI: pengecualian pola `.*` di kode interpreter
+  kini hanya berlaku bila kode jelas memakai regex DAN tidak memanggil shell (`os.system`, `subprocess`, `popen`,
+  `child_process`, `qx`, `%x`, backtick, dll.), karena shell mengembangkan `.*` menjadi `.env`; 10 kasus baru,
+  terbukti merah di pagar sebelumnya. (2) `buat_pdf.py --arsipkan-lama` hanya memindahkan folder bernama
+  `v<x.y.z>` dan hanya bila keluaran ada di `rilis/` (sebelumnya `venv` ikut pindah). (3) `buat_pdf.py` dan
+  `siapkan_workspace.py` dari dalam worktree menunjuk workspace repo utama. (4) Mermaid dipatok 10.9.8 dengan hash
+  integritas; diagram yang tidak tergambar memberi PERINGATAN dan kode keluar 3; `--no-sandbox` hanya di luar
+  Windows; `--uji` mencoba menggambar Mermaid sungguhan. (5) Dasar pilot di modul 43 dikoreksi (61%, pola penolakan
+  per proyek) dan ditambah kewajiban satu regresi penuh setelah sekelompok sub-task digabung. (6) Bundle rilis
+  berisi riwayat penuh, jadi `git clone <bundle>` langsung berfungsi.
 - **PITFALLS P-010..P-012** dari pilot (data layar basi, tes pengaman tanpa mutasi, kesalahan spesifikasi orkestrator).
 - **`KIT_UPDATE.md`:** langkah sekali jalan pembaruan ke 1.4.0 (folder kit tanpa versi, hook catat_delegasi, workspace,
   Versi aplikasi); penomoran versi kit `MAYOR.MINOR.0` / `MAYOR.MINOR.PATCH`.

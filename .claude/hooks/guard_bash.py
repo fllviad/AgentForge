@@ -1364,8 +1364,15 @@ def cek_rahasia_shell(tok: list[str]):
     # pilot 1.4.0). Nama berkas rahasia yang disebut langsung (`.env`) tetap ditolak.
     nama_perintah = os.path.basename(tok[0]).lower()
     interpreter = re.fullmatch(r"(python[\d.]*|py|node|nodejs|deno|bun|ruby|perl|php)(\.exe)?", nama_perintah)
-    regex_aman = bool(interpreter) and not re.search(
-        r"glob|listdir|readdir|scandir|walk|iterdir|opendir|Dir\.|Get-ChildItem|\bls\b|find\b", teks, re.IGNORECASE)
+    # Hanya bila kode JELAS memakai regex DAN tidak memanggil shell (shell mengembangkan `.*` menjadi .env; temuan
+    # uji bundle 1.4.0 Pochi dan Databeat) DAN tidak mendaftar berkas.
+    pakai_regex = re.search(r"\bre\.|RegExp|\.(match|matchAll|replace|replaceAll|test|search|sub|gsub|scan)\s*\(|=~|"
+                            r"preg_|/[^/\s]*\.[*+][^/\s]*/", teks)
+    panggil_shell = re.search(r"system|popen|subprocess|shell|exec|spawn|child_process|\bqx\b|%x|`|\bpty\b|passthru|"
+                              r"proc_open|open3|getoutput|Deno\.Command|Bun\.\$|\bopen\s*\([^)]*\|", teks, re.IGNORECASE)
+    daftar_berkas = re.search(r"glob|listdir|readdir|scandir|walk|iterdir|opendir|Dir\.|Get-ChildItem|\bls\b|find\b",
+                              teks, re.IGNORECASE)
+    regex_aman = bool(interpreter and pakai_regex and not panggil_shell and not daftar_berkas)
     for bagian in re.split(r"[\s;|&<>()=,'\"`]+", teks):
         if not bagian:
             continue
