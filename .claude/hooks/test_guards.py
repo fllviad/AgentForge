@@ -313,6 +313,10 @@ KASUS_BASH = [
     # --- butuh ACC (ask) ---
     ("git branch -d task/T1", "allow"), ("git branch -D task/T1", "deny"),
     ("git branch -d -f task/T1", "deny"),
+    ("git switch --detach HEAD && git merge task/x", "allow"),
+    ("git switch - && git merge task/x", "deny"), ("git checkout - && git merge task/x", "deny"),
+    ("git checkout @{-1} && git merge task/x", "deny"), ("git switch --detach HEAD && git switch - && git merge task/x", "deny"),
+    ("git symbolic-ref HEAD refs/heads/main && git merge task/x", "deny"),
     ("git pull --ff-only origin main 2>&1 | tail -2", "allow"), ("git pull --ff-only origin main 2>/dev/null", "allow"),
     ("git pull --ff-only origin main > log.txt", "allow"), ("git branch -df task/T1", "deny"), ("git branch -fd task/T1", "deny"),
     ("git branch --delete --force task/T1", "deny"), ("git branch --delete task/T1", "allow"),

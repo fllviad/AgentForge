@@ -22,6 +22,11 @@ orkestrator menjalankan ulang cek). Tabel model bagian 43 tidak mengubah bawaan 
 - **`cek_kit.py`**: `CLAUDE_CODE_SUBAGENT_MODEL_FORCE` di `.claude/settings.json` -> GAGAL (menimpa model setiap
   subagen); `CLAUDE_CODE_SUBAGENT_MODEL` di settings, atau variabel itu di lingkungan mesin -> PERINGATAN.
   `worker-ringan` masuk peta model subagen.
+- **Pagar merge (`guard_bash`, temuan pilot Databeat):** `git switch -`, `git checkout -`, `@{-N}` (kembali ke cabang
+  sebelumnya, yang bisa default branch) kini membuat cabang tujuan merge "tidak pasti" sehingga `git merge` berikutnya
+  ditolak; `git symbolic-ref HEAD refs/heads/<cabang>` dicatat sebagai perpindahan cabang. Sebelumnya `git switch
+  --detach HEAD && git switch - && git merge ...` lolos walau kembali ke main. Merge di HEAD terlepas (detached) tetap
+  boleh (tidak mengubah cabang mana pun; pola worktree regresi). Tes baru, terbukti merah dengan pagar 1.3.4.
 - Catatan penerapan: `.claude/settings.json` berkelas BANDING. Proyek menambahkan sendiri hook `catat_delegasi.py`
   (blok `PreToolUse` dengan matcher `Agent|Task`), lewat Edit dengan ACC User.
 

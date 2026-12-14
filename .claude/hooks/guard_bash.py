@@ -1500,10 +1500,17 @@ def periksa_segmen(seg: str, cwd: str, kedalaman: int):
             pass
         elif sisa and sisa[0] in ("checkout", "switch"):
             target = [a for a in sisa[1:] if not a.startswith("-")]
-            if target and "--" not in sisa:
-                STATUS["cabang"] = target[0]
-            elif "-" in sisa[1:]:
+            if "-" in sisa[1:] or (target and target[0].startswith("@{")):
+                # `git switch -`, `@{-1}`: kembali ke cabang SEBELUMNYA, yang bisa default branch. Tujuan tidak pasti,
+                # dan cabang yang tercatat dari segmen sebelumnya tidak berlaku lagi (temuan Databeat, pilot 1.4.0).
                 STATUS["tidak_pasti"] = True
+                STATUS["cabang"] = None
+            elif target and "--" not in sisa:
+                STATUS["cabang"] = target[0]
+        elif sisa and sisa[0] == "symbolic-ref":
+            arg_sr = [a for a in sisa[1:] if not a.startswith("-")]
+            if len(arg_sr) >= 2 and arg_sr[0] == "HEAD":  # menulis HEAD = berpindah cabang tanpa checkout
+                STATUS["cabang"] = nama_ref(arg_sr[1])
     if c in SHELL or c == "eval":
         try:
             inner = inner_shell(c, tok)
