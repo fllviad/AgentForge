@@ -969,7 +969,7 @@ def cek_teks_mentah(cmd: str):
         tolak("Mematikan proses berdasarkan NAMA dilarang; tutup hanya PID milik proses yang dibuat sendiri "
               "(AGENTS.md 19, 26 butir 2).")
     if re.search(r"(^|[\s;&|])(printenv|export\s+-p)\s*($|[;&|])", low) or re.fullmatch(r"\s*(env|set)\s*", low) \
-            or re.search(r"\b(get-childitem|gci|dir|ls|get-item|gi)\b[^;&|]*\benv:", low) \
+            or re.search(r"\b(get-childitem|gci|dir|ls|get-item|gi)\b[^;&|]*(?<![\w${])env:", low) \
             or re.search(r"getenvironmentvariables\s*\(", low):
         tolak("Mencetak seluruh variabel lingkungan dapat membocorkan rahasia (AGENTS.md 19C butir 8).")
     if re.search(r"(^|[\s;&|])printenv\s+\w", low):

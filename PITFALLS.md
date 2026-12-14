@@ -104,3 +104,27 @@ nomor `L-NNN`). PITFALLS.md adalah daftar jebakan bersama semua proyek (nomor `P
 - Penyebab: pekerja menjalankan loop/proses latar dan tidak menghentikannya sebelum melapor.
 - Aturan pencegah: pekerja menghentikan semua proses latar yang ia mulai sebelum laporan akhir, dan melapor satu kali.
 - Status: berlaku
+
+### P-010: Data di layar basi setelah perubahan
+- Asal: Pochi, pilot model cascade 14 Des 2026
+- Label: `ui`
+- Masalah: tabel tidak memuat ulang setelah ada transaksi baru; tes lulus karena hanya memeriksa muatan awal.
+- Penyebab: spesifikasi tidak menyebut kapan data harus dimuat ulang.
+- Aturan pencegah: spesifikasi fitur bertampilan menjawab "kapan data ini dimuat ulang?" dan tesnya memeriksa keadaan SETELAH perubahan data, bukan hanya muatan awal.
+- Status: berlaku
+
+### P-011: Tes pengaman tetap hijau walau pengamannya dihapus
+- Asal: Pochi, pilot model cascade 14 Des 2026
+- Label: `tes`
+- Masalah: kunci klik ganda dihapus dan semua tes tetap lulus; hanya ketahuan lewat mutasi.
+- Penyebab: tes tidak pernah dibuktikan bisa gagal ketika pengaman hilang.
+- Aturan pencegah: setiap tes yang menjaga pengaman (validasi, kunci, batas, izin) dibuktikan dengan merusak pengamannya sementara: tes harus merah.
+- Status: dinaikkan ke aturan (bagian 43, syarat tes pengaman)
+
+### P-012: Kesalahan spesifikasi orkestrator menular ke pekerja
+- Asal: Pochi dan Databeat, pilot model cascade 14 Des 2026
+- Label: `agent`
+- Masalah: pekerja gagal karena spesifikasi menyuruh langkah yang ditolak pagar, menyatakan sebab-akibat yang belum terbukti, atau memberi contoh gaya yang keliru.
+- Penyebab: spesifikasi ditulis tanpa pemeriksaan; pekerja murah mengikuti spesifikasi apa adanya.
+- Aturan pencegah: jawab PERTANYAAN WAJIB SPESIFIKASI di templat delegasi sebelum mendelegasikan.
+- Status: dinaikkan ke aturan (templat `.agents/prompts/delegasi-worker.md`)

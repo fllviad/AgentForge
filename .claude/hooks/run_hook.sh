@@ -6,17 +6,34 @@
 # Tidak ada Python = perintah DITAHAN (exit 2, fail-closed), bukan diloloskan diam-diam.
 # stdin (JSON dari Claude Code) diteruskan apa adanya lewat exec.
 
+# Pesan dibedakan (laporan pilot Pochi 1.4.0): "skrip tidak ada" vs "perintah sistem gagal dijalankan" (mis. proses
+# tidak bisa dibuat saat mesin sangat sibuk). Keduanya tetap fail-closed (exit 2).
 DIR=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
 SKRIP="$1"
-if [ -z "$SKRIP" ] || [ ! -f "$DIR/$SKRIP" ]; then
-  echo "PAGAR AgentForge: skrip hook '$SKRIP' tidak ditemukan di $DIR; perintah ditahan. Lapor ke User." >&2
+if [ -z "$SKRIP" ]; then
+  echo "PAGAR AgentForge: nama skrip hook tidak diberikan di .claude/settings.json; perintah ditahan. Lapor ke User." >&2
   exit 2
 fi
+if [ -z "$DIR" ]; then
+  echo "PAGAR AgentForge: folder hook tidak dapat ditentukan (perintah sistem gagal dijalankan, mis. mesin sangat sibuk); perintah ditahan. Coba lagi sekali; bila berulang, lapor ke User." >&2
+  exit 2
+fi
+if [ ! -f "$DIR/$SKRIP" ]; then
+  echo "PAGAR AgentForge: skrip hook '$SKRIP' tidak ada di $DIR; perintah ditahan. Lapor ke User." >&2
+  exit 2
+fi
+ada_python=""
 for c in python3 python py; do
-  if command -v "$c" >/dev/null 2>&1 && \
-     "$c" -c "import sys; sys.exit(0 if sys.version_info >= (3, 8) else 1)" >/dev/null 2>&1; then
-    exec "$c" "$DIR/$SKRIP"
+  if command -v "$c" >/dev/null 2>&1; then
+    ada_python="$c"
+    if "$c" -c "import sys; sys.exit(0 if sys.version_info >= (3, 8) else 1)" >/dev/null 2>&1; then
+      exec "$c" "$DIR/$SKRIP"
+    fi
   fi
 done
-echo "PAGAR AgentForge: Python 3.8+ tidak ditemukan (python3/python/py). Perintah ditahan sampai Python terpasang. Lapor ke User." >&2
+if [ -n "$ada_python" ]; then
+  echo "PAGAR AgentForge: Python ditemukan ($ada_python) tetapi gagal dijalankan atau bukan 3.8+ (mis. mesin sangat sibuk, atau stub Microsoft Store); perintah ditahan. Coba lagi sekali; bila berulang, lapor ke User." >&2
+else
+  echo "PAGAR AgentForge: Python 3.8+ tidak ditemukan (python3/python/py). Perintah ditahan sampai Python terpasang. Lapor ke User." >&2
+fi
 exit 2

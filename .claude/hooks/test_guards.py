@@ -185,6 +185,10 @@ KASUS_BASH = [
     ("git add --pathspec-from-file=list.txt", "deny"),
     ("npm i lodash && cat .env", "deny"), ("git branch -d old; cat .env", "deny"),
     ("cat .env*", "deny"), ("cat .en?", "deny"), ("git show HEAD:.env", "deny"), ("cat .*", "deny"),
+    ("Get-ChildItem \"$env:LOCALAPPDATA\\Programs\\Pochi\"", "allow"),
+    ("(Get-Item \"$env:LOCALAPPDATA\\Programs\\Pochi\\pochi.exe\").VersionInfo.ProductVersion", "allow"),
+    ("Get-ChildItem \"${env:ProgramFiles}\\Git\"", "allow"),
+    ("Get-ChildItem env:", "deny"), ("gci Env:*", "deny"), ("Get-ChildItem -Path Env:", "deny"),
     ("DEVAGENT_DEFAULT_BRANCH=x git push origin sprint/sprint-1", "deny"),
     ("export DEVAGENT_PUSH_DEFAULT_OLEH_USER=1", "deny"),
     ("echo main > tools/default-branch", "deny"), ("echo '{}' > .claude/settings.json", "deny"),
@@ -703,6 +707,11 @@ def jalankan_semua(rinci: bool, akar_umum: Path) -> int:
         cek.append(("catat_delegasi.py: exit 0 tanpa keluaran, model dari berkas agent / pemanggilan / induk",
                     all(hasil_d) and r_rusak.returncode == 0 and [d["model"] for d in log_d] == ["haiku", "sonnet", "(induk)"]
                     and log_d[0]["deskripsi"] == "ubah format"))
+    if shutil.which("sh"):  # 1.4.0: pesan run_hook.sh membedakan "nama kosong" dan "skrip tidak ada" (tetap exit 2)
+        rh = [subprocess.run(["sh", str(HERE / "run_hook.sh"), *arg], capture_output=True, text=True, input="",
+                             timeout=BATAS_UJI) for arg in ([], ["tidak_ada_xyz.py"])]
+        cek.append(("run_hook.sh: nama kosong / skrip tidak ada -> exit 2 dengan pesan berbeda",
+                    all(r.returncode == 2 for r in rh) and "tidak diberikan" in rh[0].stderr and "tidak ada di" in rh[1].stderr))
     cek.append(("settings.json mendaftarkan catat_delegasi.py pada matcher Agent|Task",
                 any(h.get("matcher") == "Agent|Task" and "catat_delegasi.py" in json.dumps(h)
                     for h in json.loads((ROOT / ".claude" / "settings.json").read_text(encoding="utf-8"))["hooks"]["PreToolUse"])))
