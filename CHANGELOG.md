@@ -27,6 +27,10 @@ orkestrator menjalankan ulang cek). Tabel model bagian 43 tidak mengubah bawaan 
   ditolak; `git symbolic-ref HEAD refs/heads/<cabang>` dicatat sebagai perpindahan cabang. Sebelumnya `git switch
   --detach HEAD && git switch - && git merge ...` lolos walau kembali ke main. Merge di HEAD terlepas (detached) tetap
   boleh (tidak mengubah cabang mana pun; pola worktree regresi). Tes baru, terbukti merah dengan pagar 1.3.4.
+- **Pagar rahasia (`guard_bash`, laporan pilot Pochi):** pola regex `.*`, `.*?`, `.+` di dalam kode interpreter
+  (python/node/ruby/perl/php/deno/bun, termasuk heredoc) tidak lagi dibaca sebagai glob ke berkas rahasia, selama kode
+  itu tidak memakai API daftar berkas (glob, listdir, readdir, walk, dsb.). `cat .*`, `glob.glob('.*')`, dan nama
+  berkas rahasia yang disebut langsung tetap ditolak. Tes baru, terbukti merah dengan pagar sebelumnya.
 - **Jebakan umum lintas proyek: `PITFALLS.md` (baru)**, milik kit, disalin ke `docs/standards/PITFALLS.md` di setiap
   proyek (nomor `P-NNN`, 9 entri awal dari laporan Pochi/Databeat dan pilot). Agent mencari label area di
   `docs/LESSONS.md` DAN `docs/standards/PITFALLS.md` sebelum menyentuh area itu. Templat `LESSONS.md` mendapat field

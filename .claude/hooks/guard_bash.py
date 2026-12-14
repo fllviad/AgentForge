@@ -1358,8 +1358,18 @@ def cek_rahasia_shell(tok: list[str]):
     teks = " ".join(args_cek)
     if re.search(r"[<>]", tok[0]) or re.search(r"::|\(", tok[0]):  # `[IO.File]::ReadAllText('.env')` (review 7)
         teks = tok[0] + " " + teks
+    # Kode interpreter (python/node/...): `.*`, `.*?`, `.+` di dalam kode hampir selalu pola regex, bukan glob; shell
+    # tidak mengembangkan glob di dalam string berkutip. Hanya dilewati bila kode tidak memakai API daftar berkas
+    # (glob/listdir/readdir/walk/...), yang bisa mengembangkan pola itu menjadi nama berkas rahasia (laporan Pochi,
+    # pilot 1.4.0). Nama berkas rahasia yang disebut langsung (`.env`) tetap ditolak.
+    nama_perintah = os.path.basename(tok[0]).lower()
+    interpreter = re.fullmatch(r"(python[\d.]*|py|node|nodejs|deno|bun|ruby|perl|php)(\.exe)?", nama_perintah)
+    regex_aman = bool(interpreter) and not re.search(
+        r"glob|listdir|readdir|scandir|walk|iterdir|opendir|Dir\.|Get-ChildItem|\bls\b|find\b", teks, re.IGNORECASE)
     for bagian in re.split(r"[\s;|&<>()=,'\"`]+", teks):
         if not bagian:
+            continue
+        if regex_aman and re.fullmatch(r"[/^]?\.[*+]\??[/$]?[a-z]{0,3}", bagian):
             continue
         kandidat = [bagian]
         if ":" in bagian and not re.match(r"^[A-Za-z]:[\\/]", bagian):
