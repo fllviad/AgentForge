@@ -35,10 +35,12 @@ dan jebakan umum lintas proyek.
   lingkungan (`Get-ChildItem env:` tetap ditolak); `run_hook.sh` membedakan pesan "nama kosong", "skrip tidak ada",
   "folder hook gagal ditentukan", dan "Python ada tetapi gagal dijalankan" (semua tetap fail-closed). Tes baru,
   terbukti merah dengan pagar sebelumnya.
-- **Perbaikan dari uji bundle 1.4.0 (Pochi dan Databeat):** (1) TINGGI: pengecualian pola `.*` di kode interpreter
-  kini hanya berlaku bila kode jelas memakai regex DAN tidak memanggil shell (`os.system`, `subprocess`, `popen`,
-  `child_process`, `qx`, `%x`, backtick, dll.), karena shell mengembangkan `.*` menjadi `.env`; 10 kasus baru,
-  terbukti merah di pagar sebelumnya. (2) `buat_pdf.py --arsipkan-lama` hanya memindahkan folder bernama
+- **Perbaikan dari uji bundle 1.4.0 (Pochi dan Databeat):** (1) TINGGI (dua putaran uji): pengecualian pola `.*`
+  dipersempit menjadi HANYA teks kode sesudah `python -c` yang memakai modul `re`, tanpa pemanggil shell, daftar
+  berkas, `sys.argv`, atau penyamaran (`getattr`, `__import__`, `eval`). Argumen lain (mis. `.*` sebagai berkas) dan
+  bahasa lain (perl, ruby, node, php) diperiksa seperti 1.3.4, karena shell mengembangkan `.*` menjadi `.env`.
+  25 kasus baru; yang menolak terbukti merah di pagar sebelumnya. Batas yang diketahui: pemeriksa teks tidak bisa menangkap
+  semua penyamaran kode; daftar penyamaran yang umum ikut menutup pengecualian. (2) `buat_pdf.py --arsipkan-lama` hanya memindahkan folder bernama
   `v<x.y.z>` dan hanya bila keluaran ada di `rilis/` (sebelumnya `venv` ikut pindah). (3) `buat_pdf.py` dan
   `siapkan_workspace.py` dari dalam worktree menunjuk workspace repo utama. (4) Mermaid dipatok 10.9.8 dengan hash
   integritas; diagram yang tidak tergambar memberi PERINGATAN dan kode keluar 3; `--no-sandbox` hanya di luar

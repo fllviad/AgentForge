@@ -1358,25 +1358,35 @@ def cek_rahasia_shell(tok: list[str]):
     teks = " ".join(args_cek)
     if re.search(r"[<>]", tok[0]) or re.search(r"::|\(", tok[0]):  # `[IO.File]::ReadAllText('.env')` (review 7)
         teks = tok[0] + " " + teks
-    # Kode interpreter (python/node/...): `.*`, `.*?`, `.+` di dalam kode hampir selalu pola regex, bukan glob; shell
-    # tidak mengembangkan glob di dalam string berkutip. Hanya dilewati bila kode tidak memakai API daftar berkas
-    # (glob/listdir/readdir/walk/...), yang bisa mengembangkan pola itu menjadi nama berkas rahasia (laporan Pochi,
-    # pilot 1.4.0). Nama berkas rahasia yang disebut langsung (`.env`) tetap ditolak.
+    # Kode Python di argumen `-c`: `.*`, `.*?`, `.+` di DALAM kode itu hampir selalu pola regex, bukan glob (shell tidak
+    # mengembangkan glob di dalam string berkutip). Pengecualian SEMPIT (laporan pilot 1.4.0 dan dua putaran uji bundle
+    # Pochi/Databeat): hanya python, hanya teks kode sesudah `-c`, hanya bila kode memakai modul `re`, dan tidak memanggil
+    # shell, tidak mendaftar berkas, tidak menyamarkan pemanggilan. Argumen lain (mis. `.*` sebagai berkas) dan bahasa
+    # lain (perl/ruby/node/php) diperiksa seperti biasa. Nama berkas rahasia yang disebut langsung tetap ditolak.
     nama_perintah = os.path.basename(tok[0]).lower()
-    interpreter = re.fullmatch(r"(python[\d.]*|py|node|nodejs|deno|bun|ruby|perl|php)(\.exe)?", nama_perintah)
-    # Hanya bila kode JELAS memakai regex DAN tidak memanggil shell (shell mengembangkan `.*` menjadi .env; temuan
-    # uji bundle 1.4.0 Pochi dan Databeat) DAN tidak mendaftar berkas.
-    pakai_regex = re.search(r"\bre\.|RegExp|\.(match|matchAll|replace|replaceAll|test|search|sub|gsub|scan)\s*\(|=~|"
-                            r"preg_|/[^/\s]*\.[*+][^/\s]*/", teks)
-    panggil_shell = re.search(r"system|popen|subprocess|shell|exec|spawn|child_process|\bqx\b|%x|`|\bpty\b|passthru|"
-                              r"proc_open|open3|getoutput|Deno\.Command|Bun\.\$|\bopen\s*\([^)]*\|", teks, re.IGNORECASE)
-    daftar_berkas = re.search(r"glob|listdir|readdir|scandir|walk|iterdir|opendir|Dir\.|Get-ChildItem|\bls\b|find\b",
-                              teks, re.IGNORECASE)
-    regex_aman = bool(interpreter and pakai_regex and not panggil_shell and not daftar_berkas)
+    kode_aman, idx_kode = "", -1
+    if re.fullmatch(r"(python[\d.]*|py)(\.exe)?", nama_perintah):
+        for i_arg, a in enumerate(args_cek[:-1]):
+            if re.fullmatch(r"-[A-Za-z]*c", a):
+                kode = args_cek[i_arg + 1]
+                if (re.search(r"\bre\.(sub|subn|match|fullmatch|search|findall|finditer|split|compile)\s*\(", kode)
+                        and not re.search(r"system|popen|subprocess|shell|exec|spawn|pty|getoutput|getattr|__import__|"
+                                          r"importlib|eval|vars|globals|locals|__dict__|__builtins__|ctypes|attrgetter|methodcaller|"
+                                          r"glob|listdir|scandir|walk|iterdir|argv|fnmatch|pathlib|Path",
+                                          kode, re.IGNORECASE)):
+                    kode_aman, idx_kode = kode, i_arg + 1
+                break
+    bagian_aman: set[str] = set()
+    if kode_aman:
+        bagian_aman = {b for b in re.split(r"[\s;|&<>()=,'\"`]+", kode_aman)
+                       if re.fullmatch(r"[/^]?\.[*+]\??[/$]?[a-z]{0,3}", b)}
+    # Token yang sama di luar kode (mis. `.*` sebagai argumen berkas) tidak ikut dikecualikan.
+    bagian_lain = set(re.split(r"[\s;|&<>()=,'\"`]+", " ".join(args_cek[:idx_kode] + args_cek[idx_kode + 1:])))
+    bagian_aman -= bagian_lain
     for bagian in re.split(r"[\s;|&<>()=,'\"`]+", teks):
         if not bagian:
             continue
-        if regex_aman and re.fullmatch(r"[/^]?\.[*+]\??[/$]?[a-z]{0,3}", bagian):
+        if bagian in bagian_aman:
             continue
         kandidat = [bagian]
         if ":" in bagian and not re.match(r"^[A-Za-z]:[\\/]", bagian):
