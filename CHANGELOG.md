@@ -4,6 +4,29 @@ Berkas ini adalah sumber resmi nomor versi kit. Proyek mencatat versi kit yang d
 
 ---
 
+## AgentForge 1.4.0 — 14 Desember 2026
+
+Status: **Menunggu penerimaan User. Rilis ditahan sampai pilot model cascade di Pochi dan Databeat selesai.**
+Fitur untuk memakai Haiku sebagai pekerja di bawah orkestrasi Opus, dari uji 8 tugas (Haiku 8/8 sama dengan Sonnet
+pada brief yang jelas) dan pola yang dipakai komunitas (Opus orkestrator, Haiku pekerja, eskalasi setelah 2 gagal,
+orkestrator menjalankan ulang cek). Tabel model bagian 43 tidak mengubah bawaan yang ada; baris baru berstatus uji coba.
+
+- **Subagen baru `worker-ringan`** (haiku, effort high): satu sub-task LOW dengan brief lengkap (tujuan, berkas,
+  cek `Selesai bila:`). Melapor "PERLU NAIK" untuk debugging tanpa petunjuk, database, keamanan, pagar, atau keputusan
+  desain; gagal 2x pada cek yang sama -> naik ke `worker`, lalu Main Agent. Skill `/delegasi` dan bagian 43 diperbarui.
+- **`pencari` memakai `omitClaudeMd`**: dijalankan tanpa CLAUDE.md/AGENTS.md supaya konteks Haiku kecil (tarif Haiku 5.5
+  naik 5x untuk prompt di atas 100 ribu token). Pagar tetap aktif; aturannya ada di berkas subagen.
+- **Hook baru `catat_delegasi.py`** (PreToolUse `Agent|Task`): setiap pemanggilan subagen dicatat ke
+  `logs/delegasi.jsonl` (waktu, sesi, subagen, model efektif, deskripsi; tanpa isi prompt). Tidak pernah memblokir.
+  Alat baru `tools/ringkas_delegasi.py` meringkas porsi per model dan per subagen.
+- **`cek_kit.py`**: `CLAUDE_CODE_SUBAGENT_MODEL_FORCE` di `.claude/settings.json` -> GAGAL (menimpa model setiap
+  subagen); `CLAUDE_CODE_SUBAGENT_MODEL` di settings, atau variabel itu di lingkungan mesin -> PERINGATAN.
+  `worker-ringan` masuk peta model subagen.
+- Catatan penerapan: `.claude/settings.json` berkelas BANDING. Proyek menambahkan sendiri hook `catat_delegasi.py`
+  (blok `PreToolUse` dengan matcher `Agent|Task`), lewat Edit dengan ACC User.
+
+---
+
 ## AgentForge 1.3.4 — 12 Desember 2026
 
 Status: **Menunggu penerimaan User.** Perbaikan dari laporan penerapan 1.3.3 di Pochi dan Databeat. Pagar tidak berubah.

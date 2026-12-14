@@ -17,6 +17,8 @@ from __future__ import annotations
 
 import argparse
 import re
+import json
+import os
 import subprocess
 import sys
 import tempfile
@@ -66,7 +68,9 @@ ATURAN_KUNCI = [
 ]
 # Model subagen (modul delegasi-dan-subagen, keputusan User 25 Nov 2026).
 MODEL_SUBAGEN = {"independent-reviewer": "sonnet", "worker-kuat": "sonnet", "worker": "sonnet",
-                 "specialist-security": "opus", "pencari": "haiku"}
+                 "specialist-security": "opus", "pencari": "haiku", "worker-ringan": "haiku"}
+VAR_MODEL_SUBAGEN = ("CLAUDE_CODE_SUBAGENT_MODEL", "CLAUDE_CODE_SUBAGENT_MODEL_FORCE")
+LINGKUNGAN_UJI: dict | None = None  # --uji: {} supaya variabel lingkungan mesin penguji tidak memengaruhi hasil
 
 
 class Hasil:
@@ -261,8 +265,33 @@ def cek_proyek(root: Path, h: Hasil) -> None:
     h.lulus.append("PROYEK: identitas, versi, perintah-cek, git hook, status pengaturan")
 
 
-def jalankan(root: Path, mode_kit: bool) -> Hasil:
+def cek_model_paksa(root: Path, h: Hasil, lingkungan: dict | None = None) -> None:
+    """Model per subagen (tabel bagian 43) tidak boleh ditimpa massal. CLAUDE_CODE_SUBAGENT_MODEL_FORCE di
+    `.claude/settings.json` menimpa `model:` setiap subagen -> GAGAL; dari lingkungan mesin atau tanpa FORCE ->
+    PERINGATAN (AgentForge 1.4.0)."""
+    env = {}
+    f = root / ".claude" / "settings.json"
+    if f.is_file():
+        try:
+            env = json.loads(f.read_text(encoding="utf-8")).get("env") or {}
+        except (ValueError, AttributeError):
+            env = {}
+    if env.get("CLAUDE_CODE_SUBAGENT_MODEL_FORCE"):
+        h.gagal.append("MODEL: .claude/settings.json memasang CLAUDE_CODE_SUBAGENT_MODEL_FORCE; ini menimpa model setiap "
+                       "subagen (tabel bagian 43). Hapus dari env.")
+    elif env.get("CLAUDE_CODE_SUBAGENT_MODEL"):
+        h.peringatan.append("MODEL: .claude/settings.json memasang CLAUDE_CODE_SUBAGENT_MODEL; subagen tanpa `model:` "
+                            "dan subagen bawaan ikut model ini. Pastikan disengaja.")
+    lingkungan = os.environ if lingkungan is None else lingkungan
+    ada = [v for v in VAR_MODEL_SUBAGEN if lingkungan.get(v)]
+    if ada:
+        h.peringatan.append(f"MODEL: variabel lingkungan {', '.join(ada)} terpasang di mesin ini; "
+                            "dengan FORCE, model per subagen diabaikan Claude Code.")
+
+
+def jalankan(root: Path, mode_kit: bool, lingkungan: dict | None = None) -> Hasil:
     h = Hasil()
+    cek_model_paksa(root, h, LINGKUNGAN_UJI if lingkungan is None else lingkungan)
     cek_ukuran(root, h, mode_kit)
     if mode_kit:
         cek_rujukan(root, h)
@@ -285,6 +314,8 @@ def cetak(h: Hasil) -> int:
 
 
 def uji() -> int:
+    global LINGKUNGAN_UJI
+    LINGKUNGAN_UJI = {}
     kasus = []
     with tempfile.TemporaryDirectory() as t:
         r = Path(t)
@@ -298,6 +329,16 @@ def uji() -> int:
         (r / "tools").mkdir()
         (r / "tools" / "ada.py").write_text("x = 1\n", encoding="utf-8")
         kasus.append(("kit bersih -> LULUS", not jalankan(r, True).gagal))
+        (r / ".claude" / "settings.json").write_text(json.dumps({"env": {"CLAUDE_CODE_SUBAGENT_MODEL": "haiku",
+                                                                        "CLAUDE_CODE_SUBAGENT_MODEL_FORCE": "1"}}),
+                                                      encoding="utf-8")
+        kasus.append(("settings.json memaksa model semua subagen -> GAGAL MODEL",
+                      any("SUBAGENT_MODEL_FORCE" in x for x in jalankan(r, True).gagal)))
+        (r / ".claude" / "settings.json").write_text("{}", encoding="utf-8")
+        kasus.append(("variabel lingkungan FORCE di mesin -> PERINGATAN, bukan GAGAL",
+                      any("variabel lingkungan" in x for x in jalankan(r, True, {"CLAUDE_CODE_SUBAGENT_MODEL_FORCE": "1"}).peringatan)
+                      and not any("MODEL" in x for x in jalankan(r, True, {"CLAUDE_CODE_SUBAGENT_MODEL_FORCE": "1"}).gagal)))
+        (r / ".claude" / "settings.json").unlink()
         (r / "AGENTS.md").write_text("Lihat `tools/hilang.py`.\n", encoding="utf-8")
         kasus.append(("rujukan rusak -> GAGAL", any("RUJUKAN" in x for x in jalankan(r, True).gagal)))
         (r / "AGENTS.md").write_text("Task HIGH/CRITICAL: plan mode, tunggu ACC User.\n", encoding="utf-8")

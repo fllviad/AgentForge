@@ -657,14 +657,14 @@ def jalankan_semua(rinci: bool, akar_umum: Path) -> int:
     try:
         cfg = json.loads((ROOT / ".claude" / "settings.json").read_text(encoding="utf-8"))
         cmds = [h["command"] for ev in ("PreToolUse", "Stop", "SessionEnd") for e in cfg["hooks"][ev] for h in e["hooks"]]
-        ok = len(cmds) == 4 and all("run_hook.sh" in c for c in cmds) and \
+        ok = len(cmds) == 5 and all("run_hook.sh" in c for c in cmds) and \
             all((HERE / c.split()[-1]).is_file() for c in cmds)
         # Bawaan kit tetap `sh run_hook.sh` (fail-closed bila Python tidak ada). Matcher guard_bash = Bash|PowerShell.
         m_bash = [e["matcher"] for e in cfg["hooks"]["PreToolUse"] if any("guard_bash" in h["command"] for h in e["hooks"])]
         ok = ok and m_bash == ["Bash|PowerShell"]
     except Exception:
         ok = False
-    cek.append(("settings.json: 2 hook PreToolUse (guard_bash matcher Bash|PowerShell) + Stop + SessionEnd memakai run_hook.sh", ok))
+    cek.append(("settings.json: 3 hook PreToolUse (guard_bash matcher Bash|PowerShell, guard_files, catat_delegasi) + Stop + SessionEnd memakai run_hook.sh", ok))
     # Hook SessionEnd menulis jejak sesi ke logs/sesi/ dan tidak pernah memblokir.
     with tempfile.TemporaryDirectory() as tmps:
         subprocess.run(["git", "init", "-q"], cwd=tmps, capture_output=True)
@@ -672,6 +672,29 @@ def jalankan_semua(rinci: bool, akar_umum: Path) -> int:
                               capture_output=True, text=True, timeout=BATAS_UJI, env=dict(os.environ, CLAUDE_PROJECT_DIR=tmps))
         jejak = list((Path(tmps) / "logs" / "sesi").glob("*-abcdef12.md"))
         cek.append(("catat_sesi.py: exit 0 dan menulis logs/sesi/<waktu>-<sesi>.md", r_cs.returncode == 0 and len(jejak) == 1))
+    # 1.4.0: hook PreToolUse Agent mencatat pemanggilan subagen ke logs/delegasi.jsonl, tidak pernah memblokir.
+    with tempfile.TemporaryDirectory() as tmpd:
+        (Path(tmpd) / ".claude" / "agents").mkdir(parents=True)
+        (Path(tmpd) / ".claude" / "agents" / "worker-ringan.md").write_text("---\nname: worker-ringan\nmodel: haiku\n---\n",
+                                                                             encoding="utf-8")
+        env_d = dict(os.environ, CLAUDE_PROJECT_DIR=tmpd)
+        hasil_d = []
+        for masuk in ({"subagent_type": "worker-ringan", "description": "ubah  format"},
+                      {"subagent_type": "worker-ringan", "model": "sonnet", "description": "naik"},
+                      {"subagent_type": "general-purpose"}):
+            r_d = subprocess.run([sys.executable, str(HERE / "catat_delegasi.py")], capture_output=True, text=True,
+                                 timeout=BATAS_UJI, env=env_d, input=json.dumps({"tool_name": "Agent", "session_id": "s1",
+                                                                                 "tool_input": masuk}))
+            hasil_d.append(r_d.returncode == 0 and not r_d.stdout.strip())
+        r_rusak = subprocess.run([sys.executable, str(HERE / "catat_delegasi.py")], capture_output=True, text=True,
+                                 timeout=BATAS_UJI, env=env_d, input="bukan json")
+        log_d = [json.loads(x) for x in (Path(tmpd) / "logs" / "delegasi.jsonl").read_text(encoding="utf-8").splitlines()]
+        cek.append(("catat_delegasi.py: exit 0 tanpa keluaran, model dari berkas agent / pemanggilan / induk",
+                    all(hasil_d) and r_rusak.returncode == 0 and [d["model"] for d in log_d] == ["haiku", "sonnet", "(induk)"]
+                    and log_d[0]["deskripsi"] == "ubah format"))
+    cek.append(("settings.json mendaftarkan catat_delegasi.py pada matcher Agent|Task",
+                any(h.get("matcher") == "Agent|Task" and "catat_delegasi.py" in json.dumps(h)
+                    for h in json.loads((ROOT / ".claude" / "settings.json").read_text(encoding="utf-8"))["hooks"]["PreToolUse"])))
     # Alat PowerShell diperiksa sama seperti Bash (matcher Bash|PowerShell; review gabungan 24 Nov 2026).
     r_ps = subprocess.run([sys.executable, str(HERE / "guard_bash.py")], capture_output=True, text=True, timeout=BATAS_UJI,
                           input=json.dumps({"tool_name": "PowerShell", "tool_input": {"command": "git add ."}}),

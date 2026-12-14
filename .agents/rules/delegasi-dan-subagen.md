@@ -94,6 +94,7 @@ Keputusan User 25 Nov 2026: tingkat KUAT (Opus) HANYA untuk setup dan keamanan.
 | Independent Reviewer / audit lainnya | sedang | high |
 | Pekerja task risiko HIGH/CRITICAL (database, deploy, dll. di luar keamanan) | sedang | high |
 | Pekerja task risiko LOW/MEDIUM | sedang | medium |
+| Pekerja sub-task LOW dengan brief lengkap (tujuan, berkas, cek `Selesai bila:` yang bisa dijalankan): subagen `worker-ringan`. UJI COBA sejak 1.4.0, porsinya ditetapkan setelah data pilot | murah | high |
 | Pencari / perangkum | murah | medium |
 
 - Model sesi UTAMA dipilih User (mis. `/model` di Claude Code), bukan oleh agent. Saat menjalankan langkah SETUP
@@ -102,7 +103,14 @@ Keputusan User 25 Nov 2026: tingkat KUAT (Opus) HANYA untuk setup dan keamanan.
 - Effort sangat tinggi (di atas high) hanya setelah User mengecek sisa kuota.
 - Keamanan, database, payment, dan deploy TIDAK PERNAH di bawah effort high.
 - Jangan mengganti model SEMUA subagen sekaligus (mis. demi hemat): reviewer
-  ikut melemah. Ubah per peran.
+  ikut melemah. Ubah per peran. `CLAUDE_CODE_SUBAGENT_MODEL_FORCE` DILARANG di `.claude/settings.json`
+  (menimpa `model:` setiap subagen; `cek_kit.py` menolaknya).
+- `worker-ringan` (murah): Main Agent tetap merencanakan, menulis brief, dan menjalankan ulang cek `Selesai bila:`
+  sendiri sebelum menerima hasil. Gagal 2x pada cek yang sama, atau laporan "PERLU NAIK" -> sub-task diulang oleh
+  `worker` dengan catatan kegagalannya; `worker` gagal 2x -> Main Agent. Debugging tanpa petunjuk penyebab, database,
+  keamanan, pagar, dan keputusan desain tidak diberikan ke `worker-ringan`.
+- Setiap pemanggilan subagen tercatat otomatis di `logs/delegasi.jsonl` (hook `catat_delegasi.py`); ringkasan porsi
+  per model: `python tools/ringkas_delegasi.py [--dari YYYY-MM-DD]`.
 - Pemetaan tingkat → nama model per platform dicatat di `docs/PROJECT.md`.
 
 ### Pola Pakai Subagen (sejak DevAgentCore 1.4):
