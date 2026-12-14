@@ -1370,6 +1370,7 @@ def cek_rahasia_shell(tok: list[str]):
             if re.fullmatch(r"-[A-Za-z]*c", a):
                 kode = args_cek[i_arg + 1]
                 if (re.search(r"\bre\.(sub|subn|match|fullmatch|search|findall|finditer|split|compile)\s*\(", kode)
+                        and "$(" not in kode and "`" not in kode  # substitusi perintah shell (uji putaran 3 Databeat)
                         and not re.search(r"system|popen|subprocess|shell|exec|spawn|pty|getoutput|getattr|__import__|"
                                           r"importlib|eval|vars|globals|locals|__dict__|__builtins__|ctypes|attrgetter|methodcaller|"
                                           r"glob|listdir|scandir|walk|iterdir|argv|fnmatch|pathlib|Path",

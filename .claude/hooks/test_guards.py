@@ -351,6 +351,8 @@ KASUS_BASH = [
     ("python -c \"import re; print(re.sub(r'a.*b', '', 'axb'))\" .*", "deny"),
     ("python -c \"import os, re; vars(os)['sys'+'tem']('cat .*'); re.sub('a','b','c')\"", "deny"),
     ("python -c \"import os, re, operator; operator.methodcaller('sys'+'tem', 'cat .*')(os); re.sub('a','b','c')\"", "deny"),
+    ("python -c \"import re; [print(open(f).read()) for f in re.split(' ', '$(echo .*)')]\"", "deny"),
+    ("python -c \"import re; [print(open(f).read()) for f in re.split(' ', '`echo .*`')]\"", "deny"),
     ("python3 -c \"import re; print(re.findall(r'a(.*)b', open('catatan.txt').read()))\"", "allow"),
     ("python -Ic \"import re; print(re.match(r'.+', 'x'))\"", "allow"),
     ("git switch - && git merge task/x", "deny"), ("git checkout - && git merge task/x", "deny"),
