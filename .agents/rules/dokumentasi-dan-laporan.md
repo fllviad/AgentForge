@@ -153,6 +153,36 @@ ACC User. Penghapusan di langkah 4 mengikuti pemeriksaan sebelum menghapus di
 bagian 18 (tabel + ACC User).
 
 
+### F. Dokumen untuk Manusia: Developer & Engineer (sejak AgentForge 1.4.0)
+
+Dokumen di atas ditulis untuk agent. Untuk developer/engineer manusia, agent MENYUSUN dokumen turunan (bukan
+sumber kebenaran baru; isinya diambil dari dokumen proyek dan kode):
+| Dokumen | Sumber di repo | Kapan diperbarui | Templat |
+|---|---|---|---|
+| Engineering Overview | `docs/manusia/engineering-overview.md` | rilis minor/mayor | `docs/standards/templat-manusia/ENGINEERING_OVERVIEW.md` |
+| Technical Design (per fitur besar) | `docs/manusia/technical-design-<fitur>.md` | saat fitur besar dirancang/selesai | `.../TECHNICAL_DESIGN.md` |
+| Release Notes (per versi) | `docs/manusia/release-notes-v<x.y.z>.md` | SETIAP rilis | `.../RELEASE_NOTES.md` |
+| Onboarding Developer | `docs/manusia/onboarding-dev.md` | rilis minor/mayor | `.../ONBOARDING_DEV.md` |
+| PRD dan Alur Aplikasi | `PRD.md`, `APP_FLOW.md` yang sudah ada (tanpa templat baru) | ikut diekspor bila berubah | - |
+
+- Bahasa Indonesia. Diagram (arsitektur, alur) ditulis dengan Mermaid di markdown.
+- Markdown sumber dikomit di repo (`docs/manusia/`); PDF hasil `python tools/buat_pdf.py <berkas>` masuk ke
+  workspace `rilis/v<x.y.z>/` (bagian 29 G), TIDAK dikomit. Versi baru: `--arsipkan-lama` memindahkan folder versi
+  lama ke `arsip/rilis/`. Skill `/dokumen-manusia` menjalankan seluruh alurnya.
+- Tanpa nilai rahasia, data pribadi pengguna, atau nama variabel berisi rahasia beserta nilainya (19C).
+
+### G. Workspace di Luar Repo: `<nama-repo>-workspace` (sejak AgentForge 1.4.0)
+
+Semua berkas kerja yang berhubungan dengan proyek tetapi TIDAK masuk repo disimpan di folder pendamping
+`../<nama-repo-huruf-kecil>-workspace/` (satu folder induk proyek berisi repo dan workspace-nya), dengan subfolder
+baku: `desain/`, `eksperimen/`, `uji/`, `bukti/`, `cadangan/`, `alat/`, `worktree/`, `rilis/`, `arsip/`, `tmp/`.
+- Dibuat/dilengkapi dengan `python tools/siapkan_workspace.py --buat` (atau `--skrip-powershell` untuk User).
+- `logs/` di repo tetap untuk keluaran alat sesi (diabaikan Git); bukti yang perlu disimpan lama dipindah ke
+  workspace `bukti/`. Worktree uji dibuat di workspace `worktree/`.
+- Memindahkan isi folder kerja lama: agent menyusun skrip PowerShell yang dijalankan User; worktree dipindah HANYA
+  lewat `git worktree move`, lalu agent memperbarui jalur lama di dokumen (`git grep`).
+- `.env` dan nilai rahasia tidak disimpan di workspace.
+
 # ============================================================
 # 30. ATURAN MUTLAK UPDATE DOKUMENTASI
 # ============================================================

@@ -90,7 +90,9 @@ def _md_kit(root: Path):
 def cek_rujukan(root: Path, h: Hasil) -> None:
     def ada(t: str):
         t = ALIAS.get(t, t)
-        if t.startswith("docs/standards/"):
+        if t.startswith("docs/standards/templat-manusia"):  # PETA_ROOT banding_kit: templates/manusia -> sini
+            t = "templates/manusia" + t[len("docs/standards/templat-manusia"):]
+        elif t.startswith("docs/standards/"):
             t = t[len("docs/standards/"):]
         elif not t.startswith(AWALAN) and not ROOT_BERKAS.match(t):
             return None
@@ -209,9 +211,22 @@ def cek_versi_di_project(root: Path, h: Hasil) -> None:
                             "perbarui catatannya setelah pembaruan kit")
 
 
+def cek_workspace_dan_versi_aplikasi(root: Path, h: Hasil) -> None:
+    """PERINGATAN (1.4.0): folder ../<repo>-workspace belum ada, atau PROJECT.md tanpa baris "Versi aplikasi:"."""
+    ws = root.parent / f"{root.name.lower()}-workspace"
+    if not ws.is_dir():
+        h.peringatan.append(f"PROYEK: folder workspace {ws.name} belum ada di samping repo (modul dokumentasi-dan-laporan "
+                            "29 G); jalankan `python tools/siapkan_workspace.py`")
+    p = root / "docs" / "PROJECT.md"
+    if p.is_file() and not re.search(r"^\s*(?:[-*|]\s*)?(?:\*\*)?versi aplikasi(?:\*\*)?\s*[:|]",
+                                     p.read_text(encoding="utf-8", errors="replace"), re.IGNORECASE | re.MULTILINE):
+        h.peringatan.append("PROYEK: docs/PROJECT.md belum punya baris \"Versi aplikasi: x.y.z\" (modul siklus-hidup-proyek 50 D3)")
+
+
 def cek_proyek(root: Path, h: Hasil) -> None:
     cek_templat_docs(root, h)
     cek_versi_di_project(root, h)
+    cek_workspace_dan_versi_aplikasi(root, h)
     ident = root / ".agents" / "rules" / "proyek-identitas.md"
     if not ident.is_file():
         h.gagal.append("PROYEK: .agents/rules/proyek-identitas.md belum ada (salin templat kit lalu isi)")
@@ -477,6 +492,14 @@ def uji() -> int:
         (r / "docs" / "PROJECT.md").write_text("## Status pengaturan kit\n- Versi kit: AgentForge 9.9\n", encoding="utf-8")
         kasus.append(("Versi kit di PROJECT.md sama -> tanpa peringatan versi",
                       not any("Versi kit" in x for x in jalankan(r, False).peringatan)))
+        kasus.append(("workspace belum ada + tanpa Versi aplikasi -> 2 PERINGATAN, bukan GAGAL",
+                      sum(("workspace" in x or "Versi aplikasi" in x) for x in jalankan(r, False).peringatan) == 2))
+        ws_uji = r.parent / f"{r.name.lower()}-workspace"  # di luar folder sementara: dibuat lalu dihapus di sini
+        ws_uji.mkdir(exist_ok=True)
+        (r / "docs" / "PROJECT.md").write_text("- Versi kit: AgentForge 9.9\n- Versi aplikasi: 0.4.0\n", encoding="utf-8")
+        kasus.append(("workspace ada + Versi aplikasi tercatat -> tanpa peringatan itu",
+                      not any(("workspace" in x or "Versi aplikasi" in x) for x in jalankan(r, False).peringatan)))
+        ws_uji.rmdir()
         (r / "docs" / "DATABASE.md").write_text("- Database: SQLite 3.45\n", encoding="utf-8")
         kasus.append(("docs/DATABASE.md sudah diisi -> tanpa peringatan templat",
                       not any("isian templat" in x for x in jalankan(r, False).peringatan)))

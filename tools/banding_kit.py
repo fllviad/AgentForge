@@ -37,6 +37,11 @@ PETA_ROOT = {
     "ESSENTIAL_STACK.md": "docs/standards/ESSENTIAL_STACK.md",
     "KIT_UPDATE.md": "docs/standards/KIT_UPDATE.md",
     "PITFALLS.md": "docs/standards/PITFALLS.md",  # jebakan umum lintas proyek (1.4.0); milik kit, tidak diedit proyek
+    # Templat dokumen untuk developer/engineer (1.4.0, modul dokumentasi-dan-laporan 29 F)
+    "templates/manusia/ENGINEERING_OVERVIEW.md": "docs/standards/templat-manusia/ENGINEERING_OVERVIEW.md",
+    "templates/manusia/TECHNICAL_DESIGN.md": "docs/standards/templat-manusia/TECHNICAL_DESIGN.md",
+    "templates/manusia/RELEASE_NOTES.md": "docs/standards/templat-manusia/RELEASE_NOTES.md",
+    "templates/manusia/ONBOARDING_DEV.md": "docs/standards/templat-manusia/ONBOARDING_DEV.md",
     # Dipakai test_guards.py (kontrak pagar_proyek); ikut terdistribusi ke proyek (laporan Pochi, 24 Nov 2026).
     "templates/pagar_proyek.contoh.py": "docs/standards/pagar_proyek.contoh.py",
     "templates/laporan.md": "docs/standards/laporan.md",

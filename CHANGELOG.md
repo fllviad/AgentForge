@@ -6,10 +6,40 @@ Berkas ini adalah sumber resmi nomor versi kit. Proyek mencatat versi kit yang d
 
 ## AgentForge 1.4.0 — 14 Desember 2026
 
-Status: **Menunggu penerimaan User. Rilis ditahan sampai pilot model cascade di Pochi dan Databeat selesai.**
-Fitur untuk memakai Haiku sebagai pekerja di bawah orkestrasi Opus, dari uji 8 tugas (Haiku 8/8 sama dengan Sonnet
-pada brief yang jelas) dan pola yang dipakai komunitas (Opus orkestrator, Haiku pekerja, eskalasi setelah 2 gagal,
-orkestrator menjalankan ulang cek). Tabel model bagian 43 tidak mengubah bawaan yang ada; baris baru berstatus uji coba.
+Status: **Menunggu penerimaan User.** Rilis fitur besar dari pilot model cascade (36 sub-task nyata dan uji coba di
+Pochi dan Databeat: 94% diselesaikan Haiku, 64% lolos percobaan pertama, 2 naik ke Sonnet), praktik tim besar
+(review AI per PR, umpan balik produksi), dokumen untuk developer/engineer, workspace di luar repo, versi aplikasi,
+dan jebakan umum lintas proyek.
+
+- **Tabel model bagian 43 (final dari pilot):** `worker-ringan` (Haiku) menjadi pelaksana PERTAMA sub-task S/M risiko
+  LOW/MEDIUM: bug, tes, refactor, konfigurasi, fitur tanpa tampilan, dan UI dengan syarat UI (kriteria letak yang
+  diukur, teks terpanjang di lebar terkecil, tangkapan layar dilihat reviewer). Tes yang menjaga pengaman dibuktikan
+  dengan mutasi. Ukuran L, migrasi, keamanan, pagar, rilis tetap di Main Agent (tingkat kuat). Templat delegasi
+  mendapat PERTANYAAN WAJIB SPESIFIKASI (tes pengunci, langkah yang ditolak pagar, fakta vs dugaan, kapan data
+  dimuat ulang, kriteria tampilan, mutasi, keputusan terbuka) dan aturan lapor sekali / hentikan proses latar.
+- **G9 gerbang push: review AI seluruh diff cabang** (`cek_gerbang_push.py --review`): subagen independent-reviewer
+  BARU mereview `<default>...<cabang>` pada SHA ujung; VERDICT lulus wajib sebelum menawarkan push. Skill
+  `/gerbang-push` dan 36B diperbarui; "8 gerbang" menjadi "9 gerbang".
+- **Putaran umpan balik produksi** (siklus-hidup-proyek 50 D2, `OPERATIONS.md` bagian 8, skill baru `/cek-produksi`):
+  sinyal produksi yang diekspor User (bukan akses langsung agent) dikelompokkan menjadi usulan task; untuk proyek LIVE.
+- **Dokumen untuk developer/engineer** (dokumentasi 29 F): templat Engineering Overview, Technical Design, Release
+  Notes, Onboarding Developer (`docs/standards/templat-manusia/`), plus PRD dan Alur Aplikasi yang sudah ada; bahasa
+  Indonesia, diagram Mermaid. Alat baru `tools/buat_pdf.py` (markdown -> PDF lewat Chrome/Edge yang sudah ada, tanpa
+  alat baru; versi lama diarsipkan). Skill baru `/dokumen-manusia`.
+- **Workspace di luar repo** (dokumentasi 29 G): folder pendamping `../<repo>-workspace/` dengan subfolder baku
+  (desain, eksperimen, uji, bukti, cadangan, alat, worktree, rilis, arsip, tmp). Alat baru `tools/siapkan_workspace.py`.
+  `cek_kit.py` memberi PERINGATAN bila workspace belum ada.
+- **Versi aplikasi** (siklus-hidup-proyek 50 D3): baris `Versi aplikasi: x.y.z` di `docs/PROJECT.md` (diperiksa
+  `cek_kit.py`), SemVer mulai 0.1.0, `-rc.N` untuk staging, tag anotasi per rilis.
+- **Pagar:** `$env:JALUR` di `Get-ChildItem`/`Get-Item` tidak lagi dibaca sebagai mencetak seluruh variabel
+  lingkungan (`Get-ChildItem env:` tetap ditolak); `run_hook.sh` membedakan pesan "nama kosong", "skrip tidak ada",
+  "folder hook gagal ditentukan", dan "Python ada tetapi gagal dijalankan" (semua tetap fail-closed). Tes baru,
+  terbukti merah dengan pagar sebelumnya.
+- **PITFALLS P-010..P-012** dari pilot (data layar basi, tes pengaman tanpa mutasi, kesalahan spesifikasi orkestrator).
+- **`KIT_UPDATE.md`:** langkah sekali jalan pembaruan ke 1.4.0 (folder kit tanpa versi, hook catat_delegasi, workspace,
+  Versi aplikasi); penomoran versi kit `MAYOR.MINOR.0` / `MAYOR.MINOR.PATCH`.
+
+Bagian berikut ditulis lebih awal selama 1.4.0 ditahan:
 
 - **Subagen baru `worker-ringan`** (haiku, effort high): satu sub-task LOW dengan brief lengkap (tujuan, berkas,
   cek `Selesai bila:`). Melapor "PERLU NAIK" untuk debugging tanpa petunjuk, database, keamanan, pagar, atau keputusan
@@ -43,7 +73,7 @@ orkestrator menjalankan ulang cek). Tabel model bagian 43 tidak mengubah bawaan 
 
 ## AgentForge 1.3.4 — 12 Desember 2026
 
-Status: **Menunggu penerimaan User.** Perbaikan dari laporan penerapan 1.3.3 di Pochi dan Databeat. Pagar tidak berubah.
+Status: **Diterima User (14 Desember 2026).** Perbaikan dari laporan penerapan 1.3.3 di Pochi dan Databeat. Pagar tidak berubah.
 
 - **`cek_kit.py` (SEDANG, Pochi):** pemeriksaan versi kit di `docs/PROJECT.md` juga mengenali label lama "Versi AI
   Starter Kit" dan baris tabel (`| **Versi kit** | ... |`), serta label tebal `- **Versi kit**:`. Bila tidak ada satu
@@ -66,7 +96,7 @@ Status: **Menunggu penerimaan User.** Perbaikan dari laporan penerapan 1.3.3 di 
 
 ## AgentForge 1.3.3 — 9 Desember 2026
 
-Status: **Menunggu penerimaan User.** Perbaikan dari laporan penerapan 1.3.2 di Pochi dan Databeat. Tidak ada
+Status: **Diterima User (14 Desember 2026).** Perbaikan dari laporan penerapan 1.3.2 di Pochi dan Databeat. Tidak ada
 pelonggaran baru selain bentuk pengalihan pada `git pull --ff-only` yang memang sudah diizinkan.
 
 - **`cek_kit.py` (SEDANG, Databeat):** peringatan "Versi kit" hanya memeriksa baris berlabel `Versi kit:` (boleh
@@ -87,7 +117,7 @@ pelonggaran baru selain bentuk pengalihan pada `git pull --ff-only` yang memang 
 
 ## AgentForge 1.3.2 — 9 Desember 2026
 
-Status: **Menunggu penerimaan User.** Perbaikan dari laporan penerapan 1.3.1 di dua proyek (Pochi dan Databeat),
+Status: **Diterima User (14 Desember 2026).** Perbaikan dari laporan penerapan 1.3.1 di dua proyek (Pochi dan Databeat),
 ditambah pelonggaran izin yang diminta User (kurangi pertanyaan di tengah kerja, tetap lebih aman daripada mode
 tanpa pagar). Pagar yang menolak (default branch, force push, rahasia, staging massal) tidak dilonggarkan.
 
@@ -119,7 +149,7 @@ tanpa pagar). Pagar yang menolak (default branch, force push, rahasia, staging m
 
 ## AgentForge 1.3.1 — 3 Desember 2026
 
-Status: **Menunggu penerimaan User.** Rilis perbaikan dari laporan penerapan 1.3.0 di proyek web (Databeat). Pagar
+Status: **Diterima User (14 Desember 2026).** Rilis perbaikan dari laporan penerapan 1.3.0 di proyek web (Databeat). Pagar
 tidak disentuh; aturan always_on tidak bertambah.
 
 - **`cek_gerbang_push.py` G5:** memanggil `cek_akhir_baris.py --diff <basis> --ref <cabang>` alih-alih mengirim seluruh

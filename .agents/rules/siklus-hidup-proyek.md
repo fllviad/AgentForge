@@ -125,6 +125,17 @@ Praktik tim besar: masalah di produksi kembali menjadi pekerjaan secara teratur,
 3. Masalah yang berulang atau lolos ke pengguna berakhir dengan entri `docs/LESSONS.md` setelah diperbaiki
    (bila berlaku umum: kandidat `PITFALLS.md` kit).
 
+### D3. Versi aplikasi (sejak AgentForge 1.4.0; Playbook AP.7)
+
+1. `docs/PROJECT.md` memuat baris `Versi aplikasi: <x.y.z>` (sumber versi bagi `tools/buat_pdf.py` dan laporan).
+   Versi juga ada di manifest proyek (mis. `package.json`, `tauri.conf.json`, `Cargo.toml`) dan keduanya sama.
+2. Format `MAYOR.MINOR.PATCH`: PATCH = perbaikan bug, MINOR = fitur baru yang tidak merusak, MAYOR = perubahan yang
+   memutus kecocokan. Dimulai `0.1.0` sejak awal pengembangan; `1.0.0` = rilis stabil pertama untuk pengguna.
+3. Lingkungan (development, staging, production) BUKAN versi: versi yang sama naik dari staging ke production.
+   Kandidat di staging diberi akhiran `-rc.N` (mis. `1.2.0-rc.1`); setelah lulus, rilis production `1.2.0`.
+4. Saat rilis: naikkan versi di manifest dan PROJECT.md, tulis Release Notes (modul dokumentasi-dan-laporan bagian 29 F), buat
+   tag anotasi lokal `v<x.y.z>` pada komit rilis. Tag ikut di-push hanya bersama kata "push" User (36B).
+
 ### E. Umur panjang kit & playbook di proyek
 
 1. Proyek mencatat versi kit DAN versi playbook yang dipakai di `docs/PROJECT.md` (mis. "AgentForge 1.0,

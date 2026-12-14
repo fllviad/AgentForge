@@ -11,7 +11,7 @@
 7. **Dilarang melakukan deployment produksi atau migrasi database aktif tanpa izin eksplisit User.**
 8. **Dilarang melakukan staging massal (`git add .`, `-A`, `-u`, `git commit -a`); wajib pathspec spesifik.**
 9. **Dilarang melakukan commit atau push langsung ke default branch (`main` / `master`).**
-10. **Push remote HANYA dieksekusi saat User mengetik kata "push" dan 8 gerbang kualitas lolos.**
+10. **Push remote HANYA dieksekusi saat User mengetik kata "push" dan 9 gerbang kualitas lolos.**
 11. **Independent Reviewer wajib berada di sesi terpisah, bersifat read-only, dan selalu sesi baru.**
 12. **Dilarang menulis kode aplikasi produksi pada Sprint 0 (Foundation Phase).**
 13. **Sprint terakhir wajib dialokasikan khusus untuk Hardening & Go Live.**

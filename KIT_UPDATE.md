@@ -163,6 +163,18 @@ lokasinya dicatat di `docs/PROJECT.md`), `PROMPT_PROYEK_BARU.txt`, `CHANGELOG.md
 
 ## 3. Kasus khusus
 
+- **Pembaruan ke 1.4.0 (sekali jalan).** Selain prosedur biasa:
+  1. Folder kit acuan bernama TETAP tanpa versi, mis. `...\00. AgentForge\AgentForge` (versi terbaca di
+     `.agentforge-version`); jalur harfiah di perintah agent tidak berubah tiap rilis.
+  2. Hook baru `catat_delegasi.py`: `.claude/settings.json` berkelas BANDING, jadi tambahkan sendiri blok
+     `PreToolUse` dengan matcher `Agent|Task` seperti di kit (Edit + ACC User). `test_guards` memeriksanya.
+  3. Workspace: `python tools/siapkan_workspace.py` (rencana) lalu `--buat` atau `--skrip-powershell` atas ACC
+     User. Isi folder kerja lama dipindah dengan skrip PowerShell yang disusun agent dan DIJALANKAN USER; worktree
+     dipindah hanya lewat `git worktree move`; jalur lama di dokumen diperbarui (`git grep`).
+  4. `docs/PROJECT.md`: tambah baris `Versi aplikasi: x.y.z` (siklus-hidup-proyek 50 D3).
+  5. `docs/standards/PITFALLS.md` dan `docs/standards/templat-manusia/` adalah berkas TIMPA baru; `docs/LESSONS.md`
+     milik proyek: tambahkan field `Berlaku umum:` pada entri yang ada bila jelas.
+
 - **KEAMANAN SEGERA: perintah PowerShell tidak terjaga.** Proyek dari DevAgentCore 1.8 atau lebih lama
   (terbukti di dua proyek pertama) memakai matcher hook `Bash` saja dan/atau `guard_bash.py` yang hanya memeriksa
   alat `Bash`; perintah lewat alat PowerShell lolos tanpa pagar kit. `banding_kit.py` melaporkannya sebagai
@@ -222,7 +234,7 @@ lokasinya dicatat di `docs/PROJECT.md`), `PROMPT_PROYEK_BARU.txt`, `CHANGELOG.md
 
 ## 4. Untuk pemelihara kit (rilis)
 
-1. **Nomor versi:** `MAYOR.MINOR` untuk rilis fitur (1.2, 1.3), `MAYOR.MINOR.PATCH` untuk perbaikan kecil (1.2.1).
+1. **Nomor versi:** `MAYOR.MINOR.0` untuk rilis fitur (1.3.0, 1.4.0), `MAYOR.MINOR.PATCH` untuk perbaikan (1.3.1).
    Nilai aktif di `.agentforge-version`, sama dengan rilis teratas `CHANGELOG.md` (`tools/cek_kit.py --kit` memaksa).
    Penanda di kepala berkas tidak memuat nomor versi (cukup "AgentForge"), supaya rilis tidak perlu menyapu berkas.
 2. **Sebelum rilis:** semua uji kit lulus (`.github/workflows/uji-kit.yml`), `python tools/cek_kit.py --kit` LULUS,
