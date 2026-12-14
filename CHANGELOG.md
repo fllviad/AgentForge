@@ -47,6 +47,11 @@ dan jebakan umum lintas proyek.
   Windows; `--uji` mencoba menggambar Mermaid sungguhan. (5) Dasar pilot di modul 43 dikoreksi (61%, pola penolakan
   per proyek) dan ditambah kewajiban satu regresi penuh setelah sekelompok sub-task digabung. (6) Bundle rilis
   berisi riwayat penuh, jadi `git clone <bundle>` langsung berfungsi.
+- **Pagar: nama/pola rahasia lewat variabel** (celah sejak 1.3.4, ditemukan di uji bundle putaran 3): nilai
+  penugasan (`X=.env`, `X=.*`, `X=$(echo .*)`, `F=(.*)`, `export`/`declare`, PowerShell `$x = '.env'`) diperiksa saat
+  penugasan, karena pemakaian `$X` sesudahnya tidak bisa dihubungkan ke nilainya. `X=.env.example` tetap boleh.
+  15 kasus baru; 8 yang sebelumnya lolos terbukti merah di pagar lama. Akibat yang disengaja: `ENV_FILE=.env <perintah>`
+  ikut ditolak; sebut `--env-file .env` langsung di perintahnya.
 - **PITFALLS P-010..P-012** dari pilot (data layar basi, tes pengaman tanpa mutasi, kesalahan spesifikasi orkestrator).
 - **`KIT_UPDATE.md`:** langkah sekali jalan pembaruan ke 1.4.0 (folder kit tanpa versi, hook catat_delegasi, workspace,
   Versi aplikasi); penomoran versi kit `MAYOR.MINOR.0` / `MAYOR.MINOR.PATCH`.

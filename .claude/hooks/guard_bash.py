@@ -935,6 +935,30 @@ def cek_rm(tok: list[str]):
 # Pemeriksa teks mentah, database, dependensi, rahasia
 # ---------------------------------------------------------------------------
 
+PENUGASAN_SH = re.compile(r"(?:^|[\s;&|(`{])(?:(?:export|declare|typeset|local|readonly)\s+(?:-\w+\s+)*)?"
+                          r"[A-Za-z_]\w*(?:\[[^\]]*\])?\+?=(\((?:[^()]|\([^()]*\))*\)|\$\((?:[^()]|\([^()]*\))*\)|"
+                          r"\"[^\"]*\"|'[^']*'|\S+)")
+PENUGASAN_PS = re.compile(r"(?:^|[\s;&|(`{])\$[A-Za-z_][\w:]*\s*\+?=\s*(\"[^\"]*\"|'[^']*'|@\([^)]*\)|\$\([^)]*\)|\S+)")
+
+
+def cek_penugasan_rahasia(cmd: str):
+    """Nilai yang disimpan ke variabel (`X=.env`, `X=.*`, `X=$(echo .*)`, `F=(.*)`, `export X=...`, PowerShell
+    `$x = '.env'`) diperiksa saat penugasan, karena pemakaian `$X` sesudahnya tidak terhubung ke nilainya (temuan
+    uji bundle 1.4.0 Pochi dan Databeat, celah sejak 1.3.4). Nilai bukan rahasia (`X=.env.example`) tetap boleh."""
+    if not DR:
+        return
+    disebut = []
+    for pola in (PENUGASAN_SH, PENUGASAN_PS):
+        for m in pola.finditer(cmd):
+            for bagian in re.split(r"[\s;|&<>()=,'\"`$@]+", m.group(1)):
+                if bagian and (DR.adalah_berkas_rahasia(bagian) or DR.glob_menyasar_rahasia(bagian)):
+                    disebut.append(bagian)
+    if disebut:
+        tolak(f"Variabel diisi nama/pola berkas rahasia ({', '.join(sorted(set(disebut)))}); pemakaiannya sesudah "
+              "itu tidak bisa diperiksa pagar (AGENTS.md 19C). Sebut berkasnya langsung di perintah yang aman "
+              "(`ls`, `test -f`) atau pakai `.env.example`.")
+
+
 def cek_teks_mentah(cmd: str):
     low = cmd.lower()
     m_pipa = re.search(r"(curl|wget|iwr|invoke-webrequest|irm|invoke-restmethod)\b[^|]*\|\s*(sudo\s+)?"
@@ -1582,6 +1606,7 @@ def periksa_semua(cmd: str, cwd: str, kedalaman: int = 0):
     cmd = re.sub(r'"?\$\((?:git branch --show-current|git rev-parse --abbrev-ref HEAD)\)"?', "__CABANG_AKTIF__", cmd)
     coba(cek_teks_mentah, cmd)
     coba(cek_pengalihan, cmd)
+    coba(cek_penugasan_rahasia, cmd)
     # Substitusi perintah $(...) dan `...` diperiksa sebagai perintah tersendiri.
     if kedalaman < 3:
         for inner in re.findall(r"\$\(([^()]*)\)", cmd) + re.findall(r"`([^`]*)`", cmd):
