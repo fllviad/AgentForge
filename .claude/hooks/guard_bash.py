@@ -935,28 +935,71 @@ def cek_rm(tok: list[str]):
 # Pemeriksa teks mentah, database, dependensi, rahasia
 # ---------------------------------------------------------------------------
 
-PENUGASAN_SH = re.compile(r"(?:^|[\s;&|(`{])(?:(?:export|declare|typeset|local|readonly)\s+(?:-\w+\s+)*)?"
-                          r"[A-Za-z_]\w*(?:\[[^\]]*\])?\+?=(\((?:[^()]|\([^()]*\))*\)|\$\((?:[^()]|\([^()]*\))*\)|"
-                          r"\"[^\"]*\"|'[^']*'|\S+)")
-PENUGASAN_PS = re.compile(r"(?:^|[\s;&|(`{])\$[A-Za-z_][\w:]*\s*\+?=\s*(\"[^\"]*\"|'[^']*'|@\([^)]*\)|\$\([^)]*\)|\S+)")
+PEMISAH_NILAI = re.compile(r"[\s;|&<>()=,'\"`$@{}:]+")
+NAMA_VAR = re.compile(r"([A-Za-z_]\w*)(?:\[[^\]]*\])?\+?=(.*)", re.DOTALL)
 
 
-def cek_penugasan_rahasia(cmd: str):
-    """Nilai yang disimpan ke variabel (`X=.env`, `X=.*`, `X=$(echo .*)`, `F=(.*)`, `export X=...`, PowerShell
-    `$x = '.env'`) diperiksa saat penugasan, karena pemakaian `$X` sesudahnya tidak terhubung ke nilainya (temuan
-    uji bundle 1.4.0 Pochi dan Databeat, celah sejak 1.3.4). Nilai bukan rahasia (`X=.env.example`) tetap boleh."""
-    if not DR:
+def _nilai_rahasia(potongan: list[str]) -> list[str]:
+    hasil = []
+    for p in potongan:
+        for b in PEMISAH_NILAI.split(p):
+            b = b.lstrip("-")  # `${Y:-.env}`
+            if b and (DR.adalah_berkas_rahasia(b) or DR.glob_menyasar_rahasia(b)):
+                hasil.append(b)
+    return hasil
+
+
+def cek_penugasan_rahasia(tok: list[str]):
+    """Nilai yang disimpan ke variabel di POSISI PERINTAH (`X=.env`, `X=.*`, `X=$(echo .*)`, `F=(.*)`, `X=${Y:-.env}`,
+    `export/declare/local/readonly/typeset X=...`, `printf -v X .env`, PowerShell `$x = '.env'`) diperiksa saat
+    penugasan, karena pemakaian `$X` sesudahnya tidak terhubung ke nilainya (uji bundle 1.4.0, celah sejak 1.3.4).
+    Teks di dalam argumen berkutip (pola grep, pesan commit) bukan penugasan dan tidak diperiksa di sini."""
+    if not DR or not tok:
         return
-    disebut = []
-    for pola in (PENUGASAN_SH, PENUGASAN_PS):
-        for m in pola.finditer(cmd):
-            for bagian in re.split(r"[\s;|&<>()=,'\"`$@]+", m.group(1)):
-                if bagian and (DR.adalah_berkas_rahasia(bagian) or DR.glob_menyasar_rahasia(bagian)):
-                    disebut.append(bagian)
+    nilai: list[str] = []
+
+    def ambil(i_tok: int, sisa: str) -> None:
+        # Nilai berkurung (`(.env .env.local)`, `$(echo .*)`) terpecah menjadi beberapa token: ambil sisanya juga.
+        nilai.append(sisa)
+        if sisa.count("(") > sisa.count(")"):
+            nilai.extend(tok[i_tok + 1:])
+
+    i = 0
+    while i < len(tok) and NAMA_VAR.fullmatch(tok[i]):  # `X=1 Y=2 perintah`
+        ambil(i, NAMA_VAR.fullmatch(tok[i]).group(2))
+        i += 1
+    kepala = os.path.basename(tok[i]).lower() if i < len(tok) else ""
+    if kepala in ("export", "declare", "typeset", "local", "readonly"):
+        for k in range(i + 1, len(tok)):
+            m = NAMA_VAR.fullmatch(tok[k])
+            if m:
+                ambil(k, m.group(2))
+    elif kepala == "printf" and "-v" in tok[i:]:
+        k = tok.index("-v", i)
+        nilai.extend(tok[k + 2:])
+    elif i == 0 and re.fullmatch(r"(?:\[[\w.]+\])?\$[\w:]+", tok[0]) and len(tok) > 2 and tok[1] in ("=", "+="):
+        nilai.extend(tok[2:])  # PowerShell `$x = '.env'`, `[string]$x = ...`
+    elif i == 0 and (m := re.fullmatch(r"(?:\[[\w.]+\])?\$[\w:]+\+?=(.+)", tok[0])):
+        nilai.append(m.group(1))  # PowerShell `$x='.env'`
+        nilai.extend(tok[1:])
+    disebut = _nilai_rahasia(nilai)
     if disebut:
         tolak(f"Variabel diisi nama/pola berkas rahasia ({', '.join(sorted(set(disebut)))}); pemakaiannya sesudah "
               "itu tidak bisa diperiksa pagar (AGENTS.md 19C). Sebut berkasnya langsung di perintah yang aman "
               "(`ls`, `test -f`) atau pakai `.env.example`.")
+
+
+def cek_pipa_ke_pelaksana(cmd: str):
+    """`echo .env | xargs cat`, `'.env' | ForEach-Object { Get-Content $_ }`: nama rahasia di sisi kiri pipa yang
+    sisi kanannya MENJALANKAN perintah atas masukannya (uji bundle 1.4.0 putaran 4)."""
+    if not DR:
+        return
+    m = re.search(r"\|\s*(?:xargs|parallel|foreach-object|foreach|%|while\s+read)\b|\|\s*%\s*\{", cmd, re.IGNORECASE)
+    if m:
+        disebut = _nilai_rahasia([cmd[:m.start()]])
+        if disebut:
+            tolak(f"Nama/pola berkas rahasia ({', '.join(sorted(set(disebut)))}) dialirkan lewat pipa ke perintah yang "
+                  "menjalankan sesuatu atas masukannya (xargs, ForEach-Object, while read). Dilarang (AGENTS.md 19C).")
 
 
 def cek_teks_mentah(cmd: str):
@@ -1416,6 +1459,8 @@ def cek_rahasia_shell(tok: list[str]):
         kandidat = [bagian]
         if ":" in bagian and not re.match(r"^[A-Za-z]:[\\/]", bagian):
             kandidat.append(bagian.rsplit(":", 1)[1])  # <rev>:<path>, mis. HEAD:.env
+        if "${" in bagian:  # nilai bawaan `${X:-.env}` (uji bundle 1.4.0 putaran 4)
+            kandidat.extend(b.lstrip("-=?+") for b in re.split(r"[{}:$]+", bagian) if b.strip("-=?+"))
         for k in kandidat:
             if DR.adalah_berkas_rahasia(k) or DR.glob_menyasar_rahasia(k):
                 disebut.append(bagian)
@@ -1509,6 +1554,7 @@ def periksa_segmen(seg: str, cwd: str, kedalaman: int):
     if not tok_awal:
         return
     awal = [os.path.basename(tok_awal[0]).lower(), *tok_awal[1:]]
+    coba(cek_penugasan_rahasia, tok_awal)  # penugasan di posisi perintah, sebelum pembungkus/VAR= dibuang
     coba(cek_dump_env, awal)  # sebelum pembungkus dibuang: `env` tanpa argumen adalah dump, bukan pembungkus
     if os.path.basename(tok_awal[0]).lower() in ("sudo", "doas"):
         coba(tanya, "`sudo` menaikkan hak akses; butuh ACC User.")
@@ -1606,7 +1652,7 @@ def periksa_semua(cmd: str, cwd: str, kedalaman: int = 0):
     cmd = re.sub(r'"?\$\((?:git branch --show-current|git rev-parse --abbrev-ref HEAD)\)"?', "__CABANG_AKTIF__", cmd)
     coba(cek_teks_mentah, cmd)
     coba(cek_pengalihan, cmd)
-    coba(cek_penugasan_rahasia, cmd)
+    coba(cek_pipa_ke_pelaksana, cmd)
     # Substitusi perintah $(...) dan `...` diperiksa sebagai perintah tersendiri.
     if kedalaman < 3:
         for inner in re.findall(r"\$\(([^()]*)\)", cmd) + re.findall(r"`([^`]*)`", cmd):

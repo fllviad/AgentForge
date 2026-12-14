@@ -163,6 +163,10 @@ data serta memicu panggilan API berbayar.
    perintah lain, mencetak variabel lingkungan lewat skrip, Base64, memecah jalur) DILARANG di platform apa pun,
    termasuk platform tanpa hook. Bila rahasia terlanjur terbuka: berhenti, jangan salin nilainya ke mana pun,
    laporkan kepada User (bagian 19D).
+9. Pagar teks (`guard_bash.py`) menangkap bentuk umum, bukan semua penyamaran. Batas yang diketahui: nama yang
+   dirakit dari potongan (`A=.e; B=nv; cat $A$B`), daftar berkas dari `ls -A`/`mapfile` yang dialirkan ke pembaca.
+   Bentuk itu tetap DILARANG oleh butir 8. Jaminan terkuat: rahasia asli tidak disimpan di folder proyek bila
+   tidak perlu, dan aturan izin baca platform tetap dipasang (paritas, butir di bawah).
 
 ### Daftar Rahasia & Paritas Kunci Platform (sejak DevAgentCore 1.4):
 1. Daftar berkas/pola rahasia BAWAAN kit ditulis di sini; tambahan khusus proyek ditulis di

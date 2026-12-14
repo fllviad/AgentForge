@@ -50,8 +50,11 @@ dan jebakan umum lintas proyek.
 - **Pagar: nama/pola rahasia lewat variabel** (celah sejak 1.3.4, ditemukan di uji bundle putaran 3): nilai
   penugasan (`X=.env`, `X=.*`, `X=$(echo .*)`, `F=(.*)`, `export`/`declare`, PowerShell `$x = '.env'`) diperiksa saat
   penugasan, karena pemakaian `$X` sesudahnya tidak bisa dihubungkan ke nilainya. `X=.env.example` tetap boleh.
-  15 kasus baru; 8 yang sebelumnya lolos terbukti merah di pagar lama. Akibat yang disengaja: `ENV_FILE=.env <perintah>`
-  ikut ditolak; sebut `--env-file .env` langsung di perintahnya.
+  Hanya penugasan di POSISI PERINTAH yang diperiksa, jadi teks berkutip (pola grep, pesan commit) tidak salah
+  tangkap (temuan putaran 4 Databeat). Juga ditutup: `${X:-.env}`, `printf -v X .env`, dan nama rahasia yang
+  dialirkan lewat pipa ke `xargs`/`ForEach-Object`/`while read`. 30 kasus baru; semua yang berubah terbukti
+  berbeda dari pagar sebelumnya. Akibat yang disengaja: `ENV_FILE=.env <perintah>` ditolak; sebut
+  `--env-file .env` langsung di perintahnya. Batas yang diketahui dicatat di 19C butir 9.
 - **PITFALLS P-010..P-012** dari pilot (data layar basi, tes pengaman tanpa mutasi, kesalahan spesifikasi orkestrator).
 - **`KIT_UPDATE.md`:** langkah sekali jalan pembaruan ke 1.4.0 (folder kit tanpa versi, hook catat_delegasi, workspace,
   Versi aplikasi); penomoran versi kit `MAYOR.MINOR.0` / `MAYOR.MINOR.PATCH`.
