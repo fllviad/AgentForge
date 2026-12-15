@@ -593,6 +593,12 @@ def cek_git(tok: list[str], cwd: str, dari_xargs: bool):
         return
     sub, args = tok[i], tok[i + 1:]
     defaults = default_branches()
+    # 1.4.1: `--output=<berkas>` (opsi diff di log/show/diff) MENULIS berkas; targetnya diperiksa seperti pengalihan.
+    for j, a in enumerate(args):
+        if a == "--output" and j + 1 < len(args):
+            periksa_target_tulis(args[j + 1])
+        elif a.startswith("--output="):
+            periksa_target_tulis(a.split("=", 1)[1])
     if sub == "stage":  # alias bawaan git untuk add
         sub = "add"
 
@@ -1478,28 +1484,6 @@ def cek_rahasia_shell(tok: list[str]):
                                           kode, re.IGNORECASE)):
                     kode_aman, idx_kode = kode, i_arg + 1
                 break
-    # 1.4.1 butir 6: kode `node -e/-p` yang memakai regex (literal `/.../` atau RegExp) juga dikecualikan, dengan syarat
-    # setara python: tanpa substitusi shell, tanpa proses/folder/argv/eval/impor dinamis/akses properti terhitung, dan
-    # `require` hanya untuk modul fs dengan nama literal. Nama berkas rahasia yang disebut langsung tetap ditolak.
-    elif re.fullmatch(r"(node|nodejs)(\.exe)?", nama_perintah):
-        for i_arg, a in enumerate(args_cek[:-1]):
-            if a in ("-e", "-p", "-pe", "-ep", "--eval", "--print"):
-                kode = args_cek[i_arg + 1]
-                tanpa_fs = re.sub(r"\brequire\s*\(\s*(['\"])(?:node:)?fs(?:/promises)?\1\s*\)", "", kode)
-                if (re.search(r"\.(match|matchAll|replace|replaceAll|split|search|test|exec)\s*\(|\bRegExp\s*\(", kode)
-                        and "$(" not in kode and "`" not in kode
-                        # review 1.4.1: escape di nama/string (`process`, `'.e\x6ev'`), huruf non-ASCII, dan
-                        # modul yang dimuat lebih dulu lewat -r/--require/--import/--loader membatalkan pengecualian
-                        and kode.isascii() and not re.search(r"\\[uUxX0-9]", kode)
-                        and not any(o in ("-r", "--require", "--import", "--loader", "--experimental-loader")
-                                    or o.startswith(("--require=", "--import=", "--loader=", "--experimental-loader="))
-                                    for o in args_cek[:i_arg])
-                        and not re.search(r"require|import|process|child_process|spawn|fork|execSync|execFile|eval|"
-                                          r"Function|constructor|globalThis|global\b|\bthis\b|module|\bvm\b|worker|readdir|"
-                                          r"opendir|glob|\bDir\b|argv|binding|dlopen|\w\s*\[\s*['\"]",
-                                          tanpa_fs)):
-                    kode_aman, idx_kode = kode, i_arg + 1
-                break
     bagian_aman: set[str] = set()
     if kode_aman:
         bagian_aman = {b for b in re.split(r"[\s;|&<>()=,'\"`]+", kode_aman)
@@ -1711,7 +1695,11 @@ def periksa_semua(cmd: str, cwd: str, kedalaman: int = 0):
     coba(cek_pipa_ke_pelaksana, cmd)
     # Substitusi perintah $(...) dan `...` diperiksa sebagai perintah tersendiri.
     if kedalaman < 3:
-        for inner in re.findall(r"\$\(([^()]*)\)", cmd) + re.findall(r"`([^`]*)`", cmd):
+        bt = re.findall(r"`([^`]*)`", cmd)
+        # 1.4.1: di dalam backtick yang berada di kutip ganda, bash mengubah \" menjadi " (`echo "\`echo x > \"F\"\`"`);
+        # bentuk itu ikut diperiksa sebagai varian tambahan (tolak menang).
+        bt += [b.replace('\\"', '"') for b in bt if '\\"' in b]
+        for inner in re.findall(r"\$\(([^()]*)\)", cmd) + bt:
             if inner.strip():
                 simpan = dict(STATUS)
                 periksa_semua(inner, cwd, kedalaman + 1)

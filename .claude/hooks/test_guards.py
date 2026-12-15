@@ -329,13 +329,14 @@ KASUS_BASH = [
     ("git branch -d -f task/T1", "deny"),
     ("git switch --detach HEAD && git merge task/x", "allow"),
     ("python3 -c \"import re; print(re.findall(r'a(.*)b', 'axb'))\"", "allow"),
-    # Pengecualian regex untuk kode `python -c` yang memakai modul re; sejak 1.4.1 (butir 6) juga kode `node -e/-p`
-    # yang memakai regex tanpa akses folder/proses/modul lain. perl/ruby tetap diperiksa seperti 1.3.4.
-    ("node -e \"console.log('ab'.match(/a(.*?)b/))\"", "allow"),
-    ("node -e \"console.log('a.b'.replace(/.*/, 'b'))\"", "allow"),
+    # Pengecualian regex hanya untuk kode `python -c` yang memakai modul re (bahasa lain diperiksa seperti 1.3.4).
+    # 1.4.1: pengecualian node sempat dicoba (butir 6) lalu DIBUANG atas keputusan User setelah 2 putaran review
+    # menemukan penyamaran daftar larangan; untuk regex satu baris pakai `python -c` + re.
+    ("node -e \"console.log('ab'.match(/a(.*?)b/))\"", "deny"),
+    ("node -e \"console.log('a.b'.replace(/.*/, 'b'))\"", "deny"),
     ("node -p \"'axb'.replace(/a.+b/g, '')\"", "allow"),
     ("node -e 'const s=require(\"fs\").readFileSync(\"package.json\",\"utf8\"); console.log(s.match(/\"version\": \"(.*?)\"/)[1])'",
-     "allow"),
+     "deny"),
     ("node -e \"require('fs').readdirSync('.').filter(f => f.match(/.*/)).forEach(f => console.log(require('fs').readFileSync(f,'utf8')))\"",
      "deny"),
     ("node -e \"require('child_process').execSync('cat .*'); 'a'.match(/a.*/)\"", "deny"),
@@ -393,6 +394,12 @@ KASUS_BASH = [
     ("git commit -m \"$(echo x <<<a@b> \".claude/hooks/guard_bash.py\" ; : '(')\"", "deny"),
     ("git commit -m \"$(cat <<'EOF'\nx\n\nCo-Authored-By: C <noreply@anthropic.com>\nEOF\n)\" -- AGENTS.md; echo \"ok\"",
      "allow"),
+    # Celah lama ditutup di 1.4.1 (keputusan User): backtick di kutip ganda (bash mengubah \" jadi "), git --output
+    ("echo \"`echo x > \\\"AGENTS.md\\\"`\"", "deny"), ("echo \"`echo x > \\\".env\\\"`\"", "deny"),
+    ("echo \"`echo x > \\\".claude/settings.json\\\"`\"", "deny"), ("echo \"`date`\" > logs/x.txt", "allow"),
+    ("git log -1 --output=AGENTS.md", "deny"), ("git diff --output .claude/hooks/guard_bash.py", "deny"),
+    ("git show HEAD --output=.env", "deny"), ("git -C ../wt log -1 --output=CLAUDE.md", "deny"),
+    ("git diff --output=logs/diff.patch", "allow"),
     ("node -e \"a='req'+'uire';this[a]('child_'+'pro'+'cess')['exec'+'Sync']('cat .*',{stdio:'inherit'});'x'.match(/a/)\"",
      "deny"),
     ("git -C \"x\\\" commit -m \" <<<a@b.com>\"AGENTS.md\"", "deny"),
