@@ -1069,8 +1069,11 @@ def tanpa_kutip(cmd: str) -> str:
 _POLA_BERKUTIP = re.compile(r"(?=(?:>>?\|?|>&|\btee\b(?:\s+-\S+)*)\s*(?:'([^']+)'|\"([^\"]+)\"))")
 # 1.4.1 butir 11: opsi global bernilai `-C <folder>`/`-c <kunci=nilai>` (nilai berkutip boleh berspasi) sebelum
 # `commit` ikut dikenali; `git -C <folder kerja> commit -m "...<a@b.com>"` sebelumnya salah ditolak.
-_POLA_PESAN_COMMIT = re.compile(r"\bgit\s+(?:(?:-[Cc]\s+(?:\"[^\"]*\"|'[^']*'|[^\s\"']+)|-\S+)\s+)*commit\b"
+_POLA_PESAN_COMMIT = re.compile(r"\bgit\s+(?:(?:-[Cc]\s+(?:\"(?:\\.|[^\"\\])*\"|'[^']*'|[^\s\"']+)|-\S+)\s+)*commit\b"
                                 r"[^\n;&|]*?(?:\s-m\s*|\s--message[=\s]\s*)\"((?:\\.|[^\"\\])*)\"")
+# Wilayah kutip menurut shell, dipindai kiri ke kanan (review keamanan 1.4.1, R2/L1): escape di luar kutip,
+# kutip ANSI-C $'..', kutip tunggal, kutip ganda dengan escape, dan komentar `#` di awal kata.
+_POLA_WILAYAH_KUTIP = re.compile(r"\\.|\$'(?:\\.|[^'\\])*'|'[^']*'|\"(?:\\.|[^\"\\])*\"|(?:^|(?<=[\s;&|(]))#[^\n]*")
 
 
 def dalam_trailer_commit(cmd: str, posisi: int) -> bool:
@@ -1080,7 +1083,15 @@ def dalam_trailer_commit(cmd: str, posisi: int) -> bool:
     berkutip ganda. Deteksi lain sama dengan 1.2.5 (dibuktikan per kasus pada test_guards)."""
     if not re.search(r"<[^<>\s\"']+@[^<>\s\"']+$", cmd[:posisi]):
         return False
-    return any(m.start(1) <= posisi < m.end(1) for m in _POLA_PESAN_COMMIT.finditer(cmd))
+    # 1.4.1: `>` harus berada di dalam kutip ganda MENURUT SHELL, dan kutip itu tepat argumen -m (bukan sekadar
+    # cocok regex), serta kata `git` berada di luar kutip; tanpa ini kutip ber-escape/kutip tunggal menggeser wilayah.
+    wilayah = [(w.start(), w.end()) for w in _POLA_WILAYAH_KUTIP.finditer(cmd)]
+    kutip_ganda = {(a, b) for a, b in wilayah if cmd[a] == '"'}
+    for m in _POLA_PESAN_COMMIT.finditer(cmd):
+        if (m.start(1) - 1, m.end(1) + 1) in kutip_ganda and m.start(1) <= posisi < m.end(1) \
+                and not any(a <= m.start() < b for a, b in wilayah):
+            return True
+    return False
 
 
 def periksa_target_tulis(target: str):
@@ -1317,11 +1328,18 @@ def argumen_untuk_cek_rahasia(tok: list[str]) -> list[str]:
             return hasil
         if sub in ("log", "shortlog", "rev-list", "whatchanged"):
             # 1.4.1 butir 6: nilai --grep/--author/--committer adalah pola pesan/nama komit, bukan berkas.
+            # Review 1.4.1: sesudah `--`/`--end-of-options` semua argumen adalah jalur (R1); nilai terpisah yang
+            # berupa nama/glob rahasia tetap diperiksa karena glob tanpa kutip dikembangkan shell (`--grep .*`).
             hasil, lewati = [], False
-            for a in args[1:]:
+            for j, a in enumerate(args[1:], 1):
                 if lewati:
                     lewati = False
+                    if DR and (DR.adalah_berkas_rahasia(a) or DR.glob_menyasar_rahasia(a)):
+                        hasil.append(a)
                     continue
+                if a in ("--", "--end-of-options"):
+                    hasil.extend(args[j:])
+                    break
                 if a in ("--grep", "--author", "--committer"):
                     lewati = True
                     continue
@@ -1455,6 +1473,7 @@ def cek_rahasia_shell(tok: list[str]):
                 kode = args_cek[i_arg + 1]
                 if (re.search(r"\bre\.(sub|subn|match|fullmatch|search|findall|finditer|split|compile)\s*\(", kode)
                         and "$(" not in kode and "`" not in kode  # substitusi perintah shell (uji putaran 3 Databeat)
+                        and kode.isascii()  # review 1.4.1: Python menormalkan nama pengenal (NFKC), mis. `system` huruf lebar penuh
                         and not re.search(r"system|popen|subprocess|shell|exec|spawn|pty|getoutput|getattr|__import__|"
                                           r"importlib|eval|vars|globals|locals|__dict__|__builtins__|ctypes|attrgetter|methodcaller|"
                                           r"glob|listdir|scandir|walk|iterdir|argv|fnmatch|pathlib|Path",
@@ -1471,6 +1490,12 @@ def cek_rahasia_shell(tok: list[str]):
                 tanpa_fs = re.sub(r"\brequire\s*\(\s*(['\"])(?:node:)?fs(?:/promises)?\1\s*\)", "", kode)
                 if (re.search(r"\.(match|matchAll|replace|replaceAll|split|search|test|exec)\s*\(|\bRegExp\s*\(", kode)
                         and "$(" not in kode and "`" not in kode
+                        # review 1.4.1: escape di nama/string (`process`, `'.e\x6ev'`), huruf non-ASCII, dan
+                        # modul yang dimuat lebih dulu lewat -r/--require/--import/--loader membatalkan pengecualian
+                        and kode.isascii() and not re.search(r"\\[uUxX0-9]", kode)
+                        and not any(o in ("-r", "--require", "--import", "--loader", "--experimental-loader")
+                                    or o.startswith(("--require=", "--import=", "--loader=", "--experimental-loader="))
+                                    for o in args_cek[:i_arg])
                         and not re.search(r"require|import|process|child_process|spawn|fork|execSync|execFile|eval|"
                                           r"Function|constructor|globalThis|global\b|module|\bvm\b|worker|readdir|"
                                           r"opendir|glob|\bDir\b|argv|binding|dlopen|\w\s*\[\s*['\"]",

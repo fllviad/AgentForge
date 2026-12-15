@@ -350,9 +350,37 @@ KASUS_BASH = [
     # git log --grep/--author/--committer: nilainya pola pesan/nama komit, bukan berkas (butir 6)
     ("git log --oneline --grep=\"pola x=.*\"", "allow"),
     ("git log --oneline --grep \"q=.*\" -5", "allow"),
-    ("git log --author=\".*ade\" --committer \".*\" -3", "allow"),
+    ("git log --author=\".*ade\" --committer=\".*\" -3", "allow"),
     ("git log --grep=x .env", "deny"), ("git log --grep=\"x.*\" -- .*", "deny"),
     ("git log --grep=x -p HEAD -- .env.local", "deny"),
+    # Review keamanan 1.4.1 (R1): sesudah `--` semua argumen adalah jalur, termasuk yang bernama --grep/--author
+    ("git log -p -- --grep .env", "deny"), ("git log -p --all -- --author .env", "deny"),
+    ("git whatchanged -p -- --grep id_rsa", "deny"), ("git log -p -- --grep \"*.pem\"", "deny"),
+    ("git log -p --end-of-options -- --committer .env.production", "deny"),
+    # Review keamanan 1.4.1 (R2, L1): `>` hanya dikecualikan bila benar-benar di dalam kutip ganda menurut shell
+    ("git -C \"a\\\" commit -m \" <<a@b> \"AGENTS.md\"", "deny"),
+    ("git -C \"a\\\" commit -m \" <<a@b> \".claude/settings.json\"", "deny"),
+    ("git -C \"a\\\" commit -m \" <<a@b> \".git/hooks/pre-commit\"", "deny"),
+    ("git -C \"a\\\" commit -m \" <<a@b>| \"AGENTS.md\"", "deny"),
+    ("echo 'git commit -m \"' <<a@b> \"AGENTS.md\" '\"'", "deny"),
+    ("echo 'git commit -m \"' <<a@b> \".env\" '\"'", "deny"),
+    ("git commit $'\\' -m \"' <<a@b> \"AGENTS.md\"", "deny"),
+    ("# \"\ngit commit -m \"x\" -m \" <<a@b> \"AGENTS.md\"", "deny"),
+    ("git -C \"a b\" commit -m \"x Co-Authored-By: A <a@b.com>\" -- AGENTS.md; echo \"ok\"", "allow"),
+    ("git -C \"a\\\"b\" commit -m \"x <a@b.com>\" -- .claude/settings.json; echo \"ok\"", "allow"),
+    # Review keamanan 1.4.1 (R3): escape \\u/\\x dan -r/--require tidak ikut pengecualian regex node
+    ("node -p \"proc\\u0065ss.env.X.match(/.*/)\"", "deny"),
+    ("node -p \"require('fs').readFileSync('.e\\x6ev','utf8').match(/.*/)\"", "deny"),
+    ("node -r ./x.js -e \"'a'.match(/.*/)\"", "deny"),
+    # Review independen 1.4.1: escape di nama pengenal, glob tanpa kutip pada nilai --grep, varian --git-dir, NFKC python
+    ("node -e \"\\u0072equire('child_process').exec('cat .*',(e,o)=>console.log(o)); 'a'.match(/x/)\"", "deny"),
+    ("node -e \"\\u{70}rocess.stdout.write('.*'.match(/x/))\"", "deny"),
+    ("git log -p --all --grep .* --invert-grep", "deny"),
+    ("git -C \"x\\\" commit -m \" <<<a@b.com>\"AGENTS.md\"", "deny"),
+    ("git -c \"x\\\" commit -m \" <<<a@b.com>\"AGENTS.md\"", "deny"),
+    ("git --git-dir=\"x\\\" commit -m \" <<<a@b.com>\"AGENTS.md\"", "deny"),
+    ("echo 'ISI git commit -m \"' <<<a@b.com>\".env\"", "deny"),
+    ("python3 -c \"import os,re; os.\uff53\uff59\uff53\uff54\uff45\uff4d('cat .*'); re.sub('a','b','c')\"", "deny"),
     ("python3 -c \"import re; print(re.sub(r'x.+y', '', 's'))\"", "allow"),
     ("python3 -c \"import glob; print(open(glob.glob('.*')[0]).read())\"", "deny"),
     ("python3 -c \"import os; print([f for f in os.listdir('.') if __import__('re').match(r'.*', f)])\"", "deny"),
@@ -599,7 +627,8 @@ def jalankan_semua(rinci: bool, akar_umum: Path) -> int:
             ok = hasil == harap
             gagal += not ok
             if rinci or not ok:
-                print(f"{'LULUS' if ok else 'GAGAL'}  bash  harap={harap:<5} dapat={hasil:<5} | {cmd}")
+                print(f"{'LULUS' if ok else 'GAGAL'}  bash  harap={harap:<5} dapat={hasil:<5} | "
+              f"{cmd if cmd.isascii() else ascii(cmd)}")  # konsol cp1252 tidak bisa mencetak huruf lebar penuh
         tugas = [(FILES, payload, tmp) for payload, _ in KASUS_FILES]
         for (payload, harap), hasil in zip(KASUS_FILES, jalankan_banyak(tugas, akar_umum)):
             total += 1
