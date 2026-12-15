@@ -1315,6 +1315,20 @@ def argumen_untuk_cek_rahasia(tok: list[str]) -> list[str]:
                     continue
                 hasil.append(a)
             return hasil
+        if sub in ("log", "shortlog", "rev-list", "whatchanged"):
+            # 1.4.1 butir 6: nilai --grep/--author/--committer adalah pola pesan/nama komit, bukan berkas.
+            hasil, lewati = [], False
+            for a in args[1:]:
+                if lewati:
+                    lewati = False
+                    continue
+                if a in ("--grep", "--author", "--committer"):
+                    lewati = True
+                    continue
+                if a.startswith(("--grep=", "--author=", "--committer=")):
+                    continue
+                hasil.append(a)
+            return hasil
     if c in ("grep", "egrep", "fgrep", "rg", "ag", "findstr", "select-string", "sls"):
         hasil, pola_diambil, lewati, berkas = [], False, False, False
         for a in args:
@@ -1445,6 +1459,22 @@ def cek_rahasia_shell(tok: list[str]):
                                           r"importlib|eval|vars|globals|locals|__dict__|__builtins__|ctypes|attrgetter|methodcaller|"
                                           r"glob|listdir|scandir|walk|iterdir|argv|fnmatch|pathlib|Path",
                                           kode, re.IGNORECASE)):
+                    kode_aman, idx_kode = kode, i_arg + 1
+                break
+    # 1.4.1 butir 6: kode `node -e/-p` yang memakai regex (literal `/.../` atau RegExp) juga dikecualikan, dengan syarat
+    # setara python: tanpa substitusi shell, tanpa proses/folder/argv/eval/impor dinamis/akses properti terhitung, dan
+    # `require` hanya untuk modul fs dengan nama literal. Nama berkas rahasia yang disebut langsung tetap ditolak.
+    elif re.fullmatch(r"(node|nodejs)(\.exe)?", nama_perintah):
+        for i_arg, a in enumerate(args_cek[:-1]):
+            if a in ("-e", "-p", "-pe", "-ep", "--eval", "--print"):
+                kode = args_cek[i_arg + 1]
+                tanpa_fs = re.sub(r"\brequire\s*\(\s*(['\"])(?:node:)?fs(?:/promises)?\1\s*\)", "", kode)
+                if (re.search(r"\.(match|matchAll|replace|replaceAll|split|search|test|exec)\s*\(|\bRegExp\s*\(", kode)
+                        and "$(" not in kode and "`" not in kode
+                        and not re.search(r"require|import|process|child_process|spawn|fork|execSync|execFile|eval|"
+                                          r"Function|constructor|globalThis|global\b|module|\bvm\b|worker|readdir|"
+                                          r"opendir|glob|\bDir\b|argv|binding|dlopen|\w\s*\[\s*['\"]",
+                                          tanpa_fs)):
                     kode_aman, idx_kode = kode, i_arg + 1
                 break
     bagian_aman: set[str] = set()
