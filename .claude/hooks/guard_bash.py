@@ -1139,7 +1139,11 @@ def cek_pengalihan(cmd: str):
     tambahan = " " + " ".join("> " + t.replace(" ", "\x00") for t in berkutip)  # bentuk 1.2.5
     # 1.4.1 (review putaran 4): pindai DUA bentuk (1.2.5 dan sadar escape); tolak bila salah satu menemukan
     # pengalihan, jadi tidak pernah lebih longgar dari 1.4.0 (`\` di dalam $'..', komentar, backtick bukan escape).
-    for bentuk in (tanpa_kutip(cmd) + tambahan, tanpa_kutip(cmd, sadar_escape=True) + tambahan):
+    bentuk_semua = [tanpa_kutip(cmd) + tambahan, tanpa_kutip(cmd, sadar_escape=True) + tambahan]
+    if _EKSPANSI_KOSONG.search(cmd):  # 1.4.1 (B1 varian): `>.e$()nv`, `>AGENTS$().md` sebagai bentuk TAMBAHAN
+        bersih = _EKSPANSI_KOSONG.sub("", cmd)
+        bentuk_semua += [tanpa_kutip(bersih) + tambahan, tanpa_kutip(bersih, sadar_escape=True) + tambahan]
+    for bentuk in bentuk_semua:
         # 1.4.1 (T1): kelas target kedua tanpa `(` `)` dan tanpa `}` di ujung, untuk target yang menempel pada
         # subshell/blok (`(echo x >AGENTS.md)`, PowerShell `& {echo x >AGENTS.md}`). Kelas lama tetap dipindai
         # (monoton: hanya menambah penolakan).
@@ -1153,6 +1157,10 @@ def cek_pengalihan(cmd: str):
             for m in re.finditer(r"(?:>>?\|?|>&|\btee\b(?:\s+-\S+)*)\s*(" + kelas + ")", bentuk):
                 for t in _calon_target(m.group(1).strip("'\"").replace("\x00", " ")):
                     periksa_target_tulis(t)
+
+
+# Ekspansi yang di bash selalu menjadi string kosong; nama sesudah dibuangnya diperiksa sebagai calon tambahan.
+_EKSPANSI_KOSONG = re.compile(r"\$\(\s*\)|\$\{\s*\}|\$''|\$\"\"")
 
 
 def _calon_target(t: str) -> list[str]:
@@ -1523,7 +1531,10 @@ def cek_rahasia_shell(tok: list[str]):
     # Token yang sama di luar kode (mis. `.*` sebagai argumen berkas) tidak ikut dikecualikan.
     bagian_lain = set(re.split(r"[\s;|&<>()=,'\"`]+", " ".join(args_cek[:idx_kode] + args_cek[idx_kode + 1:])))
     bagian_aman -= bagian_lain
-    for bagian in re.split(r"[\s;|&<>()=,'\"`]+", teks):
+    semua_bagian = re.split(r"[\s;|&<>()=,'\"`]+", teks)
+    if _EKSPANSI_KOSONG.search(teks):  # 1.4.1 (B1 varian): `cat .e$()nv`; bagian TAMBAHAN, yang lama tetap diperiksa
+        semua_bagian += re.split(r"[\s;|&<>()=,'\"`]+", _EKSPANSI_KOSONG.sub("", teks))
+    for bagian in semua_bagian:
         if not bagian:
             continue
         if bagian in bagian_aman:

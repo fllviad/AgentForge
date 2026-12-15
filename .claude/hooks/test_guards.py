@@ -437,7 +437,11 @@ KASUS_BASH = [
     # B1 (review putaran 6): kutip ANSI-C `$'..'` dan `$()` kosong menempel pada nama rahasia
     ("cat <$'.env'", "deny"), ("(cat <$'.env')", "deny"), ("echo x | cat - <$'.env.local'", "deny"),
     ("cat <.env$()", "deny"), ("cat $'.env'", "deny"), ("cat .env$()", "deny"), ("head $'.env.production'", "deny"),
-    ("echo x >.env$()", "deny"), ("x=$(<.env)", "deny"),
+    ("echo x >.env$()", "deny"),
+    # B1 varian (review keamanan putaran 7): ekspansi kosong di TENGAH atau AWAL nama
+    ("cat .e$()nv", "deny"), ("cat <.e$()nv", "deny"), ("cat .e$( )nv", "deny"), ("echo x >.e$()nv", "deny"),
+    ("echo x >$().env", "deny"), ("echo x >AGENTS$().md", "deny"), ("cat .e${}nv", "deny"),
+    ("echo $() > logs/a.txt", "allow"), ("echo x >log$(date +%s).txt", "allow"), ("x=$(<.env)", "deny"),
     # Saran reviewer putaran 6: bentuk wajar yang harus tetap lolos
     ("echo x >${LOG}", "allow"), ("echo $((a>b))", "allow"), ("@{a=1} > out.txt", "allow"),
     ("if ($x -gt 1) { echo x >out.txt }", "allow"), ("cat $'notes.txt'", "allow"),
