@@ -1072,10 +1072,12 @@ def cek_teks_mentah(cmd: str):
         tanya("Menjalankan migrasi ke database butuh ACC User (AGENTS.md 15). Pembuatan berkas migrasi boleh mandiri.")
 
 
-def tanpa_kutip(cmd: str) -> str:
+def tanpa_kutip(cmd: str, sadar_escape: bool = False) -> str:
     """Kosongkan isi teks berkutip (pesan commit dll.) supaya `>` di dalamnya tidak dianggap pengalihan."""
-    # 1.4.1 (review putaran 3): escape di luar kutip (`\"`, `\'`) bukan pembuka kutip; dibiarkan apa adanya supaya
-    # `echo \"x > AGENTS.md "y"` tidak menyembunyikan pengalihan sungguhan.
+    # 1.4.1 (review putaran 3): bentuk sadar_escape membiarkan escape di luar kutip (`\"`, `\'`) supaya
+    # `echo \"x > AGENTS.md "y"` tidak menyembunyikan pengalihan. Bentuk bawaan = 1.2.5 (dipakai bersama, putaran 4).
+    if not sadar_escape:
+        return re.sub(r"'[^']*'|\"(?:\\.|[^\"\\])*\"", "''", cmd)
     return re.sub(r"\\.|'[^']*'|\"(?:\\.|[^\"\\])*\"", lambda m: m.group() if m.group()[0] == "\\" else "''", cmd)
 
 
@@ -1134,13 +1136,16 @@ def cek_pengalihan(cmd: str):
                 if not dalam_trailer_commit(cmd, m.start())]
     for t in berkutip:
         periksa_target_tulis(t)
-    cmd = tanpa_kutip(cmd) + " " + " ".join("> " + t.replace(" ", "\x00") for t in berkutip)  # bentuk 1.2.5
-    # 1.4.1: `0<.env` (fd berangka) juga masukan; `<&1` tidak tertangkap karena target tidak boleh diawali `&`.
-    for m in re.finditer(r"(?<![<&])<(?![<(])\s*([^\s;|&<>]+)", cmd):  # masukan: cat < .env
-        if DR and DR.adalah_berkas_rahasia(m.group(1).strip("'\"")):
-            tolak("Membaca berkas rahasia lewat pengalihan masukan dilarang (AGENTS.md 19C).")
-    for m in re.finditer(r"(?:>>?\|?|>&|\btee\b(?:\s+-\S+)*)\s*([^\s;|&<>]+)", cmd):
-        periksa_target_tulis(m.group(1).strip("'\"").replace("\x00", " "))
+    tambahan = " " + " ".join("> " + t.replace(" ", "\x00") for t in berkutip)  # bentuk 1.2.5
+    # 1.4.1 (review putaran 4): pindai DUA bentuk (1.2.5 dan sadar escape); tolak bila salah satu menemukan
+    # pengalihan, jadi tidak pernah lebih longgar dari 1.4.0 (`\` di dalam $'..', komentar, backtick bukan escape).
+    for bentuk in (tanpa_kutip(cmd) + tambahan, tanpa_kutip(cmd, sadar_escape=True) + tambahan):
+        # 1.4.1: `0<.env` (fd berangka) juga masukan; `<&1` tidak tertangkap karena target tidak boleh diawali `&`.
+        for m in re.finditer(r"(?<![<&])<(?![<(])\s*([^\s;|&<>]+)", bentuk):  # masukan: cat < .env
+            if DR and DR.adalah_berkas_rahasia(m.group(1).strip("'\"")):
+                tolak("Membaca berkas rahasia lewat pengalihan masukan dilarang (AGENTS.md 19C).")
+        for m in re.finditer(r"(?:>>?\|?|>&|\btee\b(?:\s+-\S+)*)\s*([^\s;|&<>]+)", bentuk):
+            periksa_target_tulis(m.group(1).strip("'\"").replace("\x00", " "))
 
 
 def cek_dependensi(tok: list[str]):

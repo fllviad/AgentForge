@@ -415,6 +415,14 @@ KASUS_BASH = [
     ("git log -1 --outp=AGENTS.md", "deny"), ("git diff HEAD -- --output=AGENTS.md", "allow"),
     ("echo \\\"x > AGENTS.md \"y\"", "deny"), ("echo \\\"x > .env \"y\"", "deny"),
     ("echo it\\'s > AGENTS.md 'z'", "deny"), ("echo \\\"halo\\\" > logs/x.txt", "allow"),
+    # Review putaran 4: `\` di dalam $'..', komentar, atau backtick bukan escape; pemindaian lama + baru (monoton)
+    ("echo $'\\'\\\"A\"' ; echo x > AGENTS.md \"z\"", "deny"), ("echo $'\\'\\\"A\"' ; echo x > .env \"z\"", "deny"),
+    (": # \\\"A\"\necho x > AGENTS.md \"z\"", "deny"), ("echo `: \\\"A\"` > AGENTS.md \"z\"", "deny"),
+    ("echo `: \\\"A\"` > .env \"z\"", "deny"),
+    # Review keamanan putaran 4 (R4-1): di PowerShell `\` bukan escape; bentuk 1.2.5 ikut dipindai
+    ("echo \\\"a\" > AGENTS.md; echo \"b\"", "deny"), ("echo \\\"a\" > .claude/hooks/guard_bash.py; echo \"b\"", "deny"),
+    ("echo \\'a' > AGENTS.md; echo 'b'", "deny"), ("echo \\\"a\" > AGENTS.md #\"", "deny"),
+    ("echo \\\"a\" | tee AGENTS.md; echo \"b\"", "deny"), ("echo \\\"a\" > .env; echo \"b\"", "deny"),
     ("node -e \"a='req'+'uire';this[a]('child_'+'pro'+'cess')['exec'+'Sync']('cat .*',{stdio:'inherit'});'x'.match(/a/)\"",
      "deny"),
     ("git -C \"x\\\" commit -m \" <<<a@b.com>\"AGENTS.md\"", "deny"),
