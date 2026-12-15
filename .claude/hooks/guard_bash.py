@@ -1083,6 +1083,11 @@ def dalam_trailer_commit(cmd: str, posisi: int) -> bool:
     berkutip ganda. Deteksi lain sama dengan 1.2.5 (dibuktikan per kasus pada test_guards)."""
     if not re.search(r"<[^<>\s\"']+@[^<>\s\"']+$", cmd[:posisi]):
         return False
+    # Review 1.4.1 putaran 2: pemindai kutip bukan parser shell. Bentuk yang membuat wilayah kutip berbeda dari bash
+    # (substitusi `$(`/backtick/`${`, `$$`, escape spasi, `)#`, heredoc yang tidak dikenali buang_heredoc) = tanpa
+    # pengecualian (gagal-tertutup). Commit gaya heredoc `-m "$(cat <<'EOF' ...)"` tidak terdampak: isinya sudah dibuang.
+    if re.search(r"\$\(|`|\$\{|\$\$|\\[ \t]|\)#|<<(?!<)", cmd):
+        return False
     # 1.4.1: `>` harus berada di dalam kutip ganda MENURUT SHELL, dan kutip itu tepat argumen -m (bukan sekadar
     # cocok regex), serta kata `git` berada di luar kutip; tanpa ini kutip ber-escape/kutip tunggal menggeser wilayah.
     wilayah = [(w.start(), w.end()) for w in _POLA_WILAYAH_KUTIP.finditer(cmd)]
@@ -1328,22 +1333,15 @@ def argumen_untuk_cek_rahasia(tok: list[str]) -> list[str]:
             return hasil
         if sub in ("log", "shortlog", "rev-list", "whatchanged"):
             # 1.4.1 butir 6: nilai --grep/--author/--committer adalah pola pesan/nama komit, bukan berkas.
-            # Review 1.4.1: sesudah `--`/`--end-of-options` semua argumen adalah jalur (R1); nilai terpisah yang
-            # berupa nama/glob rahasia tetap diperiksa karena glob tanpa kutip dikembangkan shell (`--grep .*`).
-            hasil, lewati = [], False
+            # Review 1.4.1 (dua putaran): HANYA bentuk menempel `--grep=<nilai>` tanpa `$`, backtick, `{`, `}` yang
+            # dilewati (shell tidak memecahnya). Bentuk terpisah `--grep <nilai>` tetap diperiksa: opsi bernilai lain
+            # (`--until --grep x`) dan glob tanpa kutip bisa menjadikan nilainya jalur. Sesudah `--`: semua jalur.
+            hasil = []
             for j, a in enumerate(args[1:], 1):
-                if lewati:
-                    lewati = False
-                    if DR and (DR.adalah_berkas_rahasia(a) or DR.glob_menyasar_rahasia(a)):
-                        hasil.append(a)
-                    continue
                 if a in ("--", "--end-of-options"):
                     hasil.extend(args[j:])
                     break
-                if a in ("--grep", "--author", "--committer"):
-                    lewati = True
-                    continue
-                if a.startswith(("--grep=", "--author=", "--committer=")):
+                if a.startswith(("--grep=", "--author=", "--committer=")) and not re.search(r"[$`{}]", a):
                     continue
                 hasil.append(a)
             return hasil
@@ -1497,7 +1495,7 @@ def cek_rahasia_shell(tok: list[str]):
                                     or o.startswith(("--require=", "--import=", "--loader=", "--experimental-loader="))
                                     for o in args_cek[:i_arg])
                         and not re.search(r"require|import|process|child_process|spawn|fork|execSync|execFile|eval|"
-                                          r"Function|constructor|globalThis|global\b|module|\bvm\b|worker|readdir|"
+                                          r"Function|constructor|globalThis|global\b|\bthis\b|module|\bvm\b|worker|readdir|"
                                           r"opendir|glob|\bDir\b|argv|binding|dlopen|\w\s*\[\s*['\"]",
                                           tanpa_fs)):
                     kode_aman, idx_kode = kode, i_arg + 1
