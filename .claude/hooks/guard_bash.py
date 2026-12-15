@@ -593,12 +593,19 @@ def cek_git(tok: list[str], cwd: str, dari_xargs: bool):
         return
     sub, args = tok[i], tok[i + 1:]
     defaults = default_branches()
-    # 1.4.1: `--output=<berkas>` (opsi diff di log/show/diff) MENULIS berkas; targetnya diperiksa seperti pengalihan.
-    for j, a in enumerate(args):
-        if a == "--output" and j + 1 < len(args):
-            periksa_target_tulis(args[j + 1])
-        elif a.startswith("--output="):
-            periksa_target_tulis(a.split("=", 1)[1])
+    # 1.4.1: `--output=<berkas>` (opsi diff) MENULIS berkas; targetnya diperiksa seperti pengalihan. Hanya subperintah
+    # keluarga diff, termasuk singkatan (`--outp=`), berhenti di `--` (git grep -- --output bukan opsi).
+    # Belum: archive -o, format-patch -o/--output-directory, bundle create (sasaran 1.4.2).
+    if sub in ("diff", "log", "show", "whatchanged", "format-patch", "range-diff", "diff-tree", "diff-files",
+               "diff-index"):
+        for j, a in enumerate(args):
+            if a == "--":
+                break
+            if opsi(a, "--output"):
+                if "=" in a:
+                    periksa_target_tulis(a.split("=", 1)[1])
+                elif j + 1 < len(args):
+                    periksa_target_tulis(args[j + 1])
     if sub == "stage":  # alias bawaan git untuk add
         sub = "add"
 
@@ -1067,7 +1074,9 @@ def cek_teks_mentah(cmd: str):
 
 def tanpa_kutip(cmd: str) -> str:
     """Kosongkan isi teks berkutip (pesan commit dll.) supaya `>` di dalamnya tidak dianggap pengalihan."""
-    return re.sub(r"'[^']*'|\"(?:\\.|[^\"\\])*\"", "''", cmd)
+    # 1.4.1 (review putaran 3): escape di luar kutip (`\"`, `\'`) bukan pembuka kutip; dibiarkan apa adanya supaya
+    # `echo \"x > AGENTS.md "y"` tidak menyembunyikan pengalihan sungguhan.
+    return re.sub(r"\\.|'[^']*'|\"(?:\\.|[^\"\\])*\"", lambda m: m.group() if m.group()[0] == "\\" else "''", cmd)
 
 
 # Lookahead: kecocokan TUMPANG-TINDIH, supaya `>` di dalam kutip tidak menelan pengalihan sungguhan sesudahnya
@@ -1079,7 +1088,7 @@ _POLA_PESAN_COMMIT = re.compile(r"\bgit\s+(?:(?:-[Cc]\s+(?:\"(?:\\.|[^\"\\])*\"|
                                 r"[^\n;&|]*?(?:\s-m\s*|\s--message[=\s]\s*)\"((?:\\.|[^\"\\])*)\"")
 # Wilayah kutip menurut shell, dipindai kiri ke kanan (review keamanan 1.4.1, R2/L1): escape di luar kutip,
 # kutip ANSI-C $'..', kutip tunggal, kutip ganda dengan escape, dan komentar `#` di awal kata.
-_POLA_WILAYAH_KUTIP = re.compile(r"\\.|\$'(?:\\.|[^'\\])*'|'[^']*'|\"(?:\\.|[^\"\\])*\"|(?:^|(?<=[\s;&|(]))#[^\n]*")
+_POLA_WILAYAH_KUTIP = re.compile(r"\\.|\$'(?:\\.|[^'\\])*'|'[^']*'|\"(?:\\.|[^\"\\])*\"|(?:^|(?<=[ \t\n;&|(]))#[^\n]*")
 
 
 def dalam_trailer_commit(cmd: str, posisi: int) -> bool:
@@ -1092,7 +1101,9 @@ def dalam_trailer_commit(cmd: str, posisi: int) -> bool:
     # Review 1.4.1 putaran 2: pemindai kutip bukan parser shell. Bentuk yang membuat wilayah kutip berbeda dari bash
     # (substitusi `$(`/backtick/`${`, `$$`, escape spasi, `)#`, heredoc yang tidak dikenali buang_heredoc) = tanpa
     # pengecualian (gagal-tertutup). Commit gaya heredoc `-m "$(cat <<'EOF' ...)"` tidak terdampak: isinya sudah dibuang.
-    if re.search(r"\$\(|`|\$\{|\$\$|\\[ \t]|\)#|<<(?!<)", cmd):
+    # Putaran 3: juga escape baris baru (`\`+LF) dan spasi selain spasi/tab/LF (CR, VT, NBSP, U+2003: bukan pemisah
+    # kata bagi bash, tetapi `\s` bagi Python). Catatan: `<<<` juga cocok `<<(?!<)` di posisi kedua (sengaja).
+    if re.search(r"\$\(|`|\$\{|\$\$|\\\s|\)#|<<(?!<)|[^\S \t\n]", cmd):
         return False
     # 1.4.1: `>` harus berada di dalam kutip ganda MENURUT SHELL, dan kutip itu tepat argumen -m (bukan sekadar
     # cocok regex), serta kata `git` berada di luar kutip; tanpa ini kutip ber-escape/kutip tunggal menggeser wilayah.
@@ -1124,7 +1135,8 @@ def cek_pengalihan(cmd: str):
     for t in berkutip:
         periksa_target_tulis(t)
     cmd = tanpa_kutip(cmd) + " " + " ".join("> " + t.replace(" ", "\x00") for t in berkutip)  # bentuk 1.2.5
-    for m in re.finditer(r"(?<![<0-9&])<(?![<(])\s*([^\s;|&<>]+)", cmd):  # masukan: cat < .env
+    # 1.4.1: `0<.env` (fd berangka) juga masukan; `<&1` tidak tertangkap karena target tidak boleh diawali `&`.
+    for m in re.finditer(r"(?<![<&])<(?![<(])\s*([^\s;|&<>]+)", cmd):  # masukan: cat < .env
         if DR and DR.adalah_berkas_rahasia(m.group(1).strip("'\"")):
             tolak("Membaca berkas rahasia lewat pengalihan masukan dilarang (AGENTS.md 19C).")
     for m in re.finditer(r"(?:>>?\|?|>&|\btee\b(?:\s+-\S+)*)\s*([^\s;|&<>]+)", cmd):
@@ -1347,7 +1359,8 @@ def argumen_untuk_cek_rahasia(tok: list[str]) -> list[str]:
                 if a in ("--", "--end-of-options"):
                     hasil.extend(args[j:])
                     break
-                if a.startswith(("--grep=", "--author=", "--committer=")) and not re.search(r"[$`{}]", a):
+                # Putaran 3: daftar putih karakter (tanpa < > ( ) , ; | & $ ` { } dll.), gagal-tertutup.
+                if re.fullmatch(r"--(?:grep|author|committer)=[A-Za-z0-9 .*+?^\[\]=:/@_-]*", a):
                     continue
                 hasil.append(a)
             return hasil
