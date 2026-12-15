@@ -8,20 +8,23 @@ Berkas ini adalah sumber resmi nomor versi kit. Proyek mencatat versi kit yang d
 
 Status: **Dalam uji cabang (belum diterima User).** Perbaikan dari laporan penerapan 1.4.0 (Databeat), putaran uji
 1.4.0, dan pindahan pemeliharaan kit ke Claude Code. Pagar berubah: setiap perubahan dibuktikan merah di pagar lama
-dan hijau di pagar baru, lalu direview independent-reviewer dan specialist-security baru (7 putaran).
+dan hijau di pagar baru, lalu direview independent-reviewer dan specialist-security baru (7 putaran), ditambah
+review independen atas seluruh diff di gerbang push.
 
 - **Pagar, celah yang ditutup** (semua hanya MENAMBAH penolakan dibanding 1.4.0):
   - Target pengalihan yang menempel pada `)` atau `}`: `(echo x >AGENTS.md)`, `echo x > >(tee AGENTS.md)`,
     PowerShell `& {echo x >AGENTS.md}`, `{echo x >AGENTS.md}.Invoke()`, `& {echo x >AGENTS.md}#c`.
-  - Nama rahasia atau pagar dengan `$'..'` atau ekspansi kosong (`$()`, `${}`, `$''`) di awal, tengah, atau akhir:
-    `cat <$'.env'`, `cat $'.env'`, `cat .env$()`, `cat .e$()nv`, `echo x >AGENTS$().md`.
+  - Nama dengan `$'..'` atau ekspansi kosong tanpa kutip (`$()`, `$( )`, `$''`, `$""`; `${}` yang di bash galat
+    diperlakukan sama) di awal, tengah, atau akhir, pada pembacaan rahasia dan target pengalihan (belum pada
+    argumen perintah tulis lain): `cat <$'.env'`, `cat $'.env'`, `cat .env$()`, `cat .e$()nv`, `echo x >AGENTS$().md`.
   - Pengalihan masukan berawalan digit (`cat 0<.env`).
   - `git log/show/diff --output=<berkas>` (dan singkatannya) diperiksa sebagai target tulis.
   - Backtick di dalam kutip ganda dengan `\"` (`echo "\`echo x > \"AGENTS.md\"\`"`).
   - Escape kutip di luar kutip (`echo \"x > AGENTS.md "y"`); pengalihan dipindai pada dua bentuk (cara 1.4.0 dan
     sadar-escape) dan ditolak bila salah satu menemukannya, termasuk PowerShell yang tidak mengenal `\` sebagai escape.
   - Trailer commit: pengecualian `>` di pesan `-m` kini gagal-tertutup bila perintah memuat `$(`, backtick, `${`,
-    heredoc, komentar yang tidak sesudah spasi, CR/VT/NBSP, atau `\`+baris baru (celah lama sejak 1.2.6).
+    heredoc, `)#`, CR/VT/NBSP, atau `\`+baris baru; `#` hanya dianggap komentar sesudah spasi, tab, atau baris baru
+    (celah lama sejak 1.2.6).
 - **Pagar, pelonggaran yang disengaja (dua):**
   - Pengecualian trailer commit kini mengenali `git -C <folder>` dan `git -c <nilai>` sebelum `commit` (kejadian nyata:
     komit di folder kerja ditolak karena alamat email di trailer).
@@ -42,17 +45,16 @@ dan hijau di pagar baru, lalu direview independent-reviewer dan specialist-secur
   commit bertrailer; `python -c` dengan teks non-ASCII; `(cat <.env.example)` dan `x=$(<.env.example)`; variabel
   yang namanya diawali nama rahasia (`echo $id_rsa_path`); `$.env` di teks berkutip (JSONPath `jq '$.env'`); bash
   `echo x >AGENTS.md#c` (di bash `#` di tengah kata bukan komentar); `cat .env.example$()`.
-- **Celah lama yang belum ditutup, sasaran 1.4.2** (semua butuh pengelakan sengaja, tetap dilarang 19C butir 8):
-  - TINGGI, PowerShell: semantik kutip dan backtick belum diuraikan, sehingga `echo \"a"; Get-Content .env; echo "b"`,
-    `Get-Content .e`+backtick+`nv`, dan `{Get-Content .env}.Invoke()` membaca rahasia; kutip tipografis PowerShell.
-  - SEDANG, kutip atau escape di dalam kata target pengalihan: `echo x >"AGENTS".md`, `>AGENTS\.md`, `>.e"n"v`,
-    `echo x >$'.env'`, escape ANSI-C (`cat $'\056env'`), `echo $'\'' > AGENTS.md 'z'`.
-  - SEDANG, target dinamis, glob, atau brace: `>$(echo AGENTS.md)`, `>AGENTS.[m]d`, `>{AGENTS.md,}`, `cat {.env,}`,
-    variabel yang tidak diisi (`cat .env$x`, `cat .env$@`), PowerShell `[scriptblock]::Create('...').Invoke()`.
-  - PERLU DICEK, Windows: titik di akhir nama (`echo x >AGENTS.md.`) lolos; normalisasi jalur Win32 mungkin
-    menulis ke `AGENTS.md`. Belum diuji dengan penulisan sungguhan.
-  - SEDANG, `tee` dengan berkas pagar di argumen kedua (`tee /dev/null AGENTS.md`).
-  - RENDAH: penutup `]`; `--output` di `stash show`/`reflog` dan relatif terhadap `git -C`; `archive -o`,
+- **Celah lama yang belum ditutup, sasaran 1.4.2** (semua butuh pengelakan sengaja dan tetap dilarang 19C butir 8;
+  rincian contoh disimpan pemelihara di luar repo karena repo ini publik):
+  - TINGGI: semantik kutip dan backtick PowerShell saat membaca berkas rahasia, termasuk kutip tipografis.
+  - SEDANG: kutip, escape, atau escape ANSI-C di dalam kata target pengalihan; ekspansi kosong di dalam target
+    berkutip dan ekspansi kosong bersarang; ekspansi kosong dan `$'..'` di argumen perintah tulis selain pengalihan.
+  - SEDANG: target pengalihan atau nama berkas yang dinamis (substitusi perintah, variabel tak terisi, glob, brace
+    expansion, blok skrip PowerShell yang dibuat dari teks).
+  - SEDANG: `tee` dengan lebih dari satu berkas tujuan.
+  - PERLU DICEK di Windows: nama berkas dengan titik di akhir (normalisasi jalur Win32).
+  - RENDAH: penutup `]`; `--output` di subperintah git lain dan relatif terhadap `git -C`; `archive -o`,
     `format-patch -o`, `bundle create`; nama interpreter yang dirakit; `NODE_OPTIONS`.
   - Batas yang tetap dibiarkan (19C butir 9): nama yang dirakit dari potongan, `mapfile` dari `ls -A`.
 
