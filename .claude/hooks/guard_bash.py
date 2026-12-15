@@ -1067,7 +1067,10 @@ def tanpa_kutip(cmd: str) -> str:
 # Lookahead: kecocokan TUMPANG-TINDIH, supaya `>` di dalam kutip tidak menelan pengalihan sungguhan sesudahnya
 # (`echo "<a@b>" > ".env"` lolos di 1.2.5).
 _POLA_BERKUTIP = re.compile(r"(?=(?:>>?\|?|>&|\btee\b(?:\s+-\S+)*)\s*(?:'([^']+)'|\"([^\"]+)\"))")
-_POLA_PESAN_COMMIT = re.compile(r"\bgit\s+(?:-\S+\s+)*commit\b[^\n;&|]*?(?:\s-m\s*|\s--message[=\s]\s*)\"((?:\\.|[^\"\\])*)\"")
+# 1.4.1 butir 11: opsi global bernilai `-C <folder>`/`-c <kunci=nilai>` (nilai berkutip boleh berspasi) sebelum
+# `commit` ikut dikenali; `git -C <folder kerja> commit -m "...<a@b.com>"` sebelumnya salah ditolak.
+_POLA_PESAN_COMMIT = re.compile(r"\bgit\s+(?:(?:-[Cc]\s+(?:\"[^\"]*\"|'[^']*'|[^\s\"']+)|-\S+)\s+)*commit\b"
+                                r"[^\n;&|]*?(?:\s-m\s*|\s--message[=\s]\s*)\"((?:\\.|[^\"\\])*)\"")
 
 
 def dalam_trailer_commit(cmd: str, posisi: int) -> bool:

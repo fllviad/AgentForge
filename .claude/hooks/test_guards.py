@@ -91,6 +91,16 @@ KASUS_BASH = [
     ("git commit -m \"x <a@b.com>\" && echo y > \".env\"", "deny"),
     ("git commit -m \"Co-Authored-By: A <a@b.com>\"; echo x > \"AGENTS.md\"", "deny"),
     ("echo \"<a@b.com>\" > \".env\"", "deny"), ("echo 2>&1 log", "allow"),
+    # --- 1.4.1 butir 11: trailer commit lewat `git -C <folder kerja>` (kejadian nyata pemelihara, 15 Des 2026) ---
+    ("W=\"/c/x/agentforge-workspace/worktree/rilis-1.4.1\"; git -C \"$W\" commit -m \"AgentForge 1.4.1: x\n\n"
+     "Co-Authored-By: Claude <noreply@anthropic.com>\" -- tools/cek_kit.py; echo exit=$?; git -C \"$W\" log --oneline -2",
+     "allow"),
+    ("git -C ../wt commit -m \"x Co-Authored-By: A <a@b.com>\" -- AGENTS.md .claude/settings.json; echo \"ok\"", "allow"),
+    ("git -c user.name=u -C \"/a b/c\" commit -m \"x <a@b.com>\" -- tools/cek_kit.py && echo \"ok\"", "allow"),
+    ("git -C 'a b' commit -m \"x <a@b.com>\" -- .claude/settings.json; echo \"ok\"", "allow"),
+    ("git -C \"a\" commit -m \"x <a@b.com>\"; echo y > \"AGENTS.md\"", "deny"),
+    ("git -C a commit -m \"Co <a@b.com>\" && echo x > \".env\"", "deny"),
+    ("git -C \"a\" commit -m \"x <a@b.com>\" -- f > \"AGENTS.md\"", "deny"),
     ("git -C /tmp/kit-acuan log -1", "allow"), ("git ls-remote https://github.com/fllviad/AgentForge main", "allow"),
     ("git pull --ff-only origin main", "allow"),
     # --- curl | python untuk MEMBACA JSON (laporan Pochi, 25 Nov 2026) ---
