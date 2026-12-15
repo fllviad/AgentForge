@@ -211,9 +211,24 @@ def cek_versi_di_project(root: Path, h: Hasil) -> None:
                             "perbarui catatannya setelah pembaruan kit")
 
 
+def akar_repo_utama(root: Path) -> Path:
+    """Folder repo utama, juga bila dijalankan dari worktree (git rev-parse --git-common-dir). Bukan repo: root."""
+    try:
+        r = subprocess.run(["git", "-C", str(root), "rev-parse", "--path-format=absolute", "--git-common-dir"],
+                           capture_output=True, text=True, timeout=20)
+        if r.returncode == 0 and r.stdout.strip():
+            g = Path(r.stdout.strip())
+            return g.parent if g.name == ".git" else root
+    except Exception:  # noqa: BLE001
+        pass
+    return root
+
+
 def cek_workspace_dan_versi_aplikasi(root: Path, h: Hasil) -> None:
-    """PERINGATAN (1.4.0): folder ../<repo>-workspace belum ada, atau PROJECT.md tanpa baris "Versi aplikasi:"."""
-    ws = root.parent / f"{root.name.lower()}-workspace"
+    """PERINGATAN (1.4.0): folder ../<repo>-workspace belum ada, atau PROJECT.md tanpa baris "Versi aplikasi:".
+    Dari worktree (1.4.1): workspace milik repo utama, sama dengan siapkan_workspace.py."""
+    utama = akar_repo_utama(root)
+    ws = utama.parent / f"{utama.name.lower()}-workspace"
     if not ws.is_dir():
         h.peringatan.append(f"PROYEK: folder workspace {ws.name} belum ada di samping repo (modul dokumentasi-dan-laporan "
                             "29 G); jalankan `python tools/siapkan_workspace.py`")
@@ -500,6 +515,19 @@ def uji() -> int:
         kasus.append(("workspace ada + Versi aplikasi tercatat -> tanpa peringatan itu",
                       not any(("workspace" in x or "Versi aplikasi" in x) for x in jalankan(r, False).peringatan)))
         ws_uji.rmdir()
+        with tempfile.TemporaryDirectory() as t2:  # 1.4.1: dari worktree di <repo>-workspace/worktree/<nama>
+            utama = Path(t2) / "Databeat"
+            utama.mkdir()
+            sp = dict(capture_output=True, text=True)
+            subprocess.run(["git", "-C", str(utama), "init", "-q"], **sp)
+            subprocess.run(["git", "-C", str(utama), "-c", "user.name=u", "-c", "user.email=u@x", "commit", "-q",
+                            "--allow-empty", "-m", "a"], **sp)
+            wt = Path(t2) / "databeat-workspace" / "worktree" / "rilis-1"
+            subprocess.run(["git", "-C", str(utama), "worktree", "add", "-q", str(wt)], **sp)
+            hw = Hasil()
+            cek_workspace_dan_versi_aplikasi(wt, hw)
+            kasus.append(("dari worktree: workspace milik repo utama dikenali, tanpa peringatan workspace",
+                          wt.is_dir() and not any("workspace" in x for x in hw.peringatan)))
         (r / "docs" / "DATABASE.md").write_text("- Database: SQLite 3.45\n", encoding="utf-8")
         kasus.append(("docs/DATABASE.md sudah diisi -> tanpa peringatan templat",
                       not any("isian templat" in x for x in jalankan(r, False).peringatan)))
