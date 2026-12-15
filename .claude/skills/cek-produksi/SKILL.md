@@ -5,10 +5,11 @@ disable-model-invocation: false
 argument-hint: "[folder sinyal, bawaan logs/produksi/]"
 ---
 
-Baca modul `.agents/rules/siklus-hidup-proyek.md` bagian 50 D2 dan `OPERATIONS.md` bagian 8 lebih dulu.
+Baca modul `.agents/rules/siklus-hidup-proyek.md` bagian 50 D2 dan bagian berjudul "Sinyal Produksi" di
+`OPERATIONS.md` lebih dulu (cari judulnya; nomor bagiannya bisa berbeda di proyek lama).
 
 1. Sumber: folder `$ARGUMENTS` atau `logs/produksi/`. Tidak ada berkas = BERHENTI dan minta User mengekspor
-   sinyal sesuai `OPERATIONS.md` bagian 8. Jangan login atau memanggil server/dashboard produksi.
+   sinyal sesuai bagian "Sinyal Produksi" di `OPERATIONS.md`. Jangan login atau memanggil server/dashboard produksi.
 2. Data pribadi pengguna (nama, email, nomor, alamat) tidak disalin ke laporan atau task; sebut sebagai
    "pengguna A/B". Nilai rahasia yang terlihat di log: BERHENTI, lapor ke User untuk dirotasi (19C).
 3. Kelompokkan sinyal per pola (pesan galat yang sama, layar/endpoint yang sama, versi aplikasi). Untuk tiap pola:

@@ -168,9 +168,16 @@ lokasinya dicatat di `docs/PROJECT.md`), `PROMPT_PROYEK_BARU.txt`, `CHANGELOG.md
      `.agentforge-version`); jalur harfiah di perintah agent tidak berubah tiap rilis.
   2. Hook baru `catat_delegasi.py`: `.claude/settings.json` berkelas BANDING, jadi tambahkan sendiri blok
      `PreToolUse` dengan matcher `Agent|Task` seperti di kit (Edit + ACC User). `test_guards` memeriksanya.
+     Proyek bisa punya tes sendiri yang mengunci daftar hook di `settings.json` (temuan Databeat:
+     `test_pagar_hook_*.py` merah setelah blok baru ditambahkan). Cari tes seperti itu (`git grep -l settings.json --
+     "*test*"`) dan perbarui harapannya dalam task yang sama; merahnya karena hook baru, bukan regresi.
   3. Workspace: `python tools/siapkan_workspace.py` (rencana) lalu `--buat` atau `--skrip-powershell` atas ACC
      User. Isi folder kerja lama dipindah dengan skrip PowerShell yang disusun agent dan DIJALANKAN USER; worktree
-     dipindah hanya lewat `git worktree move`; jalur lama di dokumen diperbarui (`git grep`).
+     dipindah hanya lewat `git worktree move`; jalur lama di dokumen diperbarui (`git grep`). PERINGATAN: memindah
+     folder yang berisi virtualenv Python merusak peluncur `.exe` di `Scripts/` (jalur interpreter tertanam saat
+     dibuat; temuan Databeat) dan konfigurasi MCP/alat yang menunjuk ke jalur lama. `python.exe -m <modul>` tetap
+     jalan; peluncur diperbaiki dengan membuat ulang venv, dan jalur di konfigurasi MCP diperbarui (ACC User bila
+     konfigurasi itu di luar repo).
   4. `docs/PROJECT.md`: tambah baris `Versi aplikasi: x.y.z` (siklus-hidup-proyek 50 D3).
   5. `docs/standards/PITFALLS.md` dan `docs/standards/templat-manusia/` adalah berkas TIMPA baru; `docs/LESSONS.md`
      milik proyek: tambahkan field `Berlaku umum:` pada entri yang ada bila jelas.
@@ -241,14 +248,22 @@ lokasinya dicatat di `docs/PROJECT.md`), `PROMPT_PROYEK_BARU.txt`, `CHANGELOG.md
    lalu review lintas berkas oleh Independent Reviewer baru: cari aturan yang saling bertentangan yang tidak
    tertangkap `ATURAN_KUNCI`; aturan baru yang ternyata bisa dipaksa ditambahkan ke `ATURAN_KUNCI` di
    `tools/cek_kit.py` atau ke uji pagar.
-3. **Rilis lewat PR:** pemelihara mengirim bundle git berisi cabang `rilis/<versi>` dan tag `v<versi>`. Agent
-   proyek yang ditunjuk User menarik cabang itu ke folder kit acuan, push cabang dan tag ke repo AgentForge setelah User
-   mengetik "push", lalu membuka tautan PR (`tools/buka_tautan.py`). User membuat PR dan merge dengan
-   "Create a merge commit" (bukan squash, supaya tag tetap di riwayat `main`). Push langsung ke `main` repo kit
-   tetap DILARANG (pagar menolaknya). Gerbang push repo kit (pengganti G1-G9 proyek): semua uji `uji-kit.yml`
-   lulus di cabang rilis, `tools/cek_kit.py --kit` LULUS, review independen LULUS, `tools/pindai_rahasia.py --diff
-   main` bersih, dan User mengetik "push". Bila bundle perbaikan memakai nama cabang/tag yang sama, ref lokal lama
-   ditimpa saat mengambil bundle (`git fetch <bundle> +rilis/<versi>:rilis/<versi>` dan
-   `+refs/tags/v<versi>:refs/tags/v<versi>`; atas ACC User karena menimpa cabang yang belum di-merge).
-4. **Laporan agent proyek ke pemelihara:** bentuk tetap di `docs/standards/laporan.md` bagian "Laporan pembaruan
+3. **Rilis lewat PR (alur worktree sejak 1.4.1):** folder kit acuan tetap di `main` dan hanya menerima
+   `git pull --ff-only` setelah PR di-merge; proyek membacanya sebagai kit acuan. Pemelihara bekerja di folder kerja
+   `<kit>-workspace/worktree/rilis-<versi>` (cabang `rilis/<versi>`, dibuat dengan `git worktree add`): edit, uji,
+   dan commit hanya di sana. PEMELIHARA yang push cabang rilis ke repo AgentForge setelah User mengetik "push";
+   agent proyek tidak lagi menjadi pengirim rilis. Putaran uji: agent proyek penguji mengambil cabang dari GitHub
+   (`git fetch origin rilis/<versi>`) ke folder uji terpisah, menjalankan semua uji kit di Windows, lalu melapor.
+   Perbaikan dari putaran uji = komit baru di cabang yang sama lalu push lagi (tanpa force push). Setelah putaran
+   lulus: tag `v<versi>`, push tag, buka tautan PR (`tools/buka_tautan.py`); User membuat PR dan merge dengan
+   "Create a merge commit" (bukan squash, supaya tag tetap di riwayat `main`). Lalu pull di folder acuan dan
+   `git worktree remove` folder kerja. Push langsung ke `main` repo kit tetap DILARANG (pagar menolaknya). Gerbang
+   push repo kit (pengganti G1-G9 proyek): semua uji `uji-kit.yml` lulus di cabang rilis, `tools/cek_kit.py --kit`
+   LULUS, review independen LULUS, `tools/pindai_rahasia.py --diff main` bersih, dan User mengetik "push".
+4. **Syarat lulus putaran uji (ACC User 14 Des 2026, dibakukan di 1.4.1):** semua uji kit lulus di setiap proyek
+   penguji, tidak ada hasil yang lebih buruk dibanding versi sebelumnya, dan semua contoh yang sudah dilaporkan
+   hasilnya benar. Temuan lama yang tersisa dicatat di `CHANGELOG.md` dengan versi sasaran. Setiap perbaikan pagar
+   dibuktikan: kasus uji MERAH di pagar lama, HIJAU di pagar baru; pemelihara tidak boleh menjadi satu-satunya penguji
+   perubahan pagar.
+5. **Laporan agent proyek ke pemelihara:** bentuk tetap di `docs/standards/laporan.md` bagian "Laporan pembaruan
    kit" (temuan kit, keputusan yang diminta, hasil uji, diff perbaikan lokal).
