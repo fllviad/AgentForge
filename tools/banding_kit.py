@@ -55,7 +55,7 @@ FOLDER_SAMA = [".agents", ".claude", "tools"]
 # Tidak pernah dibandingkan (milik kit acuan saja, atau templat dokumen proyek yang sudah diisi).
 LEWATI = ["RESOURCES.md", "PROMPT_PROYEK_BARU.txt", "PROMPT_PERBARUI_PROYEK.txt", "CHANGELOG.md", "TUGAS_USER_*.md", "README.md", "PRD.md",
           "APP_FLOW.md", "DESIGN_SYSTEM.md", "ARCHITECTURE.md", "TASKS.md", "DATABASE.md", "CODE.md", "LESSONS.md", "templates/*", "*/__pycache__/*",
-          "*.pyc", ".claude/settings.local.json", "tools/pecah_playbook.py"]
+          "*.pyc", ".claude/settings.local.json", "tools/pecah_playbook.py", "CLAUDE.local.md", "*/CLAUDE.local.md"]
 
 # Kelas kepemilikan (pola pertama yang cocok menang). Jalur = jalur di PROYEK.
 KELAS = [
@@ -770,7 +770,8 @@ def uji() -> int:
         for p, isi in {"AGENTS.md": "kit\n", "tools/cek_gerbang_push.py": "baru\n", ".agents/skills/a/SKILL.md": "s\n",
                        "ESSENTIAL_STACK.md": "e\n", "RESOURCES.md": "r\n", ".claude/hooks/guard_bash.py": "g\n",
                        "GLOSSARY.md": "istilah kit\n", "templates/pagar_proyek.contoh.py": "t\n",
-                       ".agentforge-version": "9.9\n", "playbook/INDEKS.md": "i\n", "tools/pecah_playbook.py": "c\n", ".claude/agents/independent-reviewer.md": "r\n",
+                       ".agentforge-version": "9.9\n", "playbook/INDEKS.md": "i\n", "CLAUDE.local.md": "lokal\n",
+                       ".claude/CLAUDE.local.md": "lokal\n", "tools/pecah_playbook.py": "c\n", ".claude/agents/independent-reviewer.md": "r\n",
                        ".claude/hooks/stop_check.py": "# AgentForge 1.0\nx = 1\n", "tools/sinkron_adapter.py": "y = 2\n",
                        ".agents/rules/proyek-identitas.md": "templat\n", ".agents/rules/delegasi-dan-subagen.md":
                            "---\ntrigger: model_decision\n---\n# 43. Delegasi\nmodul kit\n# 44. Peninjau\nisi kit\n",
@@ -858,6 +859,9 @@ def uji() -> int:
              b.get("docs/standards/pagar_proyek.contoh.py") == ("TIMPA", "BARU")),
             ("RESOURCES.md tidak dibawa ke repo proyek (dibaca dari folder kit acuan)",
              "RESOURCES.md" not in b and "docs/standards/RESOURCES.md" not in b),
+            ("CLAUDE.local.md (berkas lokal pemelihara) tidak dibawa ke proyek, di root maupun di folder kit",
+             not any(j.endswith("CLAUDE.local.md") for j in b) and not any(j.endswith("CLAUDE.local.md")
+                                                                          for j in peta_kit(kit))),
             ("pagar.py lama terdeteksi", any("pagar.py" in w for w in warisan)),
             ("pesan PAGAR DevAgentCore terdeteksi", any("DevAgentCore" in w for w in warisan)),
             ("baca-saja: proyek tidak berubah", sorted(str(f) for f in pr.rglob("*")) == sebelum),
