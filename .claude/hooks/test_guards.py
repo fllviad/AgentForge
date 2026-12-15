@@ -423,6 +423,13 @@ KASUS_BASH = [
     ("echo \\\"a\" > AGENTS.md; echo \"b\"", "deny"), ("echo \\\"a\" > .claude/hooks/guard_bash.py; echo \"b\"", "deny"),
     ("echo \\'a' > AGENTS.md; echo 'b'", "deny"), ("echo \\\"a\" > AGENTS.md #\"", "deny"),
     ("echo \\\"a\" | tee AGENTS.md; echo \"b\"", "deny"), ("echo \\\"a\" > .env; echo \"b\"", "deny"),
+    # T1 (celah lama, review putaran 5): target pengalihan menempel `)` atau `}`; pindaian kedua (monoton)
+    ("(echo x >AGENTS.md)", "deny"), ("(echo x >.env)", "deny"), ("(echo x >>.claude/hooks/guard_bash.py)", "deny"),
+    ("echo x > >(tee AGENTS.md)", "deny"), ("echo x | (tee .env)", "deny"), ("& {echo x >AGENTS.md}", "deny"),
+    ("& {echo x >.env}", "deny"), ("(echo x 2>CLAUDE.md)", "deny"), ("(cat <.env)", "deny"),
+    ("x=$(cat <.env)", "deny"), ("(echo x >.git/config)", "deny"),
+    ("(echo x >logs/a.txt)", "allow"), ("& {echo x >logs/a.txt}", "allow"), ("echo $(date) > logs/x.txt", "allow"),
+    ("(sort <data.txt)", "allow"), ("echo x > >(tee logs/a.txt)", "allow"),
     ("node -e \"a='req'+'uire';this[a]('child_'+'pro'+'cess')['exec'+'Sync']('cat .*',{stdio:'inherit'});'x'.match(/a/)\"",
      "deny"),
     ("git -C \"x\\\" commit -m \" <<<a@b.com>\"AGENTS.md\"", "deny"),

@@ -1140,12 +1140,20 @@ def cek_pengalihan(cmd: str):
     # 1.4.1 (review putaran 4): pindai DUA bentuk (1.2.5 dan sadar escape); tolak bila salah satu menemukan
     # pengalihan, jadi tidak pernah lebih longgar dari 1.4.0 (`\` di dalam $'..', komentar, backtick bukan escape).
     for bentuk in (tanpa_kutip(cmd) + tambahan, tanpa_kutip(cmd, sadar_escape=True) + tambahan):
-        # 1.4.1: `0<.env` (fd berangka) juga masukan; `<&1` tidak tertangkap karena target tidak boleh diawali `&`.
-        for m in re.finditer(r"(?<![<&])<(?![<(])\s*([^\s;|&<>]+)", bentuk):  # masukan: cat < .env
-            if DR and DR.adalah_berkas_rahasia(m.group(1).strip("'\"")):
-                tolak("Membaca berkas rahasia lewat pengalihan masukan dilarang (AGENTS.md 19C).")
-        for m in re.finditer(r"(?:>>?\|?|>&|\btee\b(?:\s+-\S+)*)\s*([^\s;|&<>]+)", bentuk):
-            periksa_target_tulis(m.group(1).strip("'\"").replace("\x00", " "))
+        # 1.4.1 (T1): kelas target kedua tanpa `(` `)` dan tanpa `}` di ujung, untuk target yang menempel pada
+        # subshell/blok (`(echo x >AGENTS.md)`, PowerShell `& {echo x >AGENTS.md}`). Kelas lama tetap dipindai
+        # (monoton: hanya menambah penolakan).
+        for kelas in (r"[^\s;|&<>]+", r"[^\s;|&<>()]+"):
+            # 1.4.1: `0<.env` (fd berangka) juga masukan; `<&1` tidak tertangkap karena target tidak boleh diawali `&`.
+            for m in re.finditer(r"(?<![<&])<(?![<(])\s*(" + kelas + ")", bentuk):  # masukan: cat < .env
+                t = m.group(1).strip("'\"")
+                if DR and (DR.adalah_berkas_rahasia(t) or DR.adalah_berkas_rahasia(t.rstrip("}"))):
+                    tolak("Membaca berkas rahasia lewat pengalihan masukan dilarang (AGENTS.md 19C).")
+            for m in re.finditer(r"(?:>>?\|?|>&|\btee\b(?:\s+-\S+)*)\s*(" + kelas + ")", bentuk):
+                t = m.group(1).strip("'\"").replace("\x00", " ")
+                periksa_target_tulis(t)
+                if t.rstrip("}") != t:
+                    periksa_target_tulis(t.rstrip("}"))
 
 
 def cek_dependensi(tok: list[str]):
