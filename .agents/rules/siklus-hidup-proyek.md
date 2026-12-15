@@ -116,7 +116,8 @@ relevan untuk proyek ditandai "Tidak berlaku: <alasan>" sekali di `OPERATIONS.md
 ### D2. Putaran umpan balik produksi (sejak AgentForge 1.4.0)
 
 Praktik tim besar: masalah di produksi kembali menjadi pekerjaan secara teratur, bukan menunggu dilaporkan.
-1. Sumber sinyal produksi dicatat di `OPERATIONS.md` bagian 8 (log error, crash, keluhan, kinerja). Agent TIDAK
+1. Sumber sinyal produksi (log error, crash, keluhan, kinerja) dicatat di bagian berjudul "Sinyal Produksi" di
+   `OPERATIONS.md` (bagian 8 di templat; proyek lama bisa memakai nomor lain). Agent TIDAK
    mengakses server/dashboard produksi langsung: User mengekspor ke `logs/produksi/` (diabaikan Git; data pribadi
    pengguna disamarkan dulu, 19C) atau memberi tangkapan layar.
 2. Mingguan saat Mode Maintenance, atau saat User meminta: jalankan `/cek-produksi`. Agent mengelompokkan sinyal

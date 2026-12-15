@@ -593,6 +593,19 @@ def cek_git(tok: list[str], cwd: str, dari_xargs: bool):
         return
     sub, args = tok[i], tok[i + 1:]
     defaults = default_branches()
+    # 1.4.1: `--output=<berkas>` (opsi diff) MENULIS berkas; targetnya diperiksa seperti pengalihan. Hanya subperintah
+    # keluarga diff, termasuk singkatan (`--outp=`), berhenti di `--` (git grep -- --output bukan opsi).
+    # Belum: archive -o, format-patch -o/--output-directory, bundle create (sasaran 1.4.2).
+    if sub in ("diff", "log", "show", "whatchanged", "format-patch", "range-diff", "diff-tree", "diff-files",
+               "diff-index"):
+        for j, a in enumerate(args):
+            if a == "--":
+                break
+            if opsi(a, "--output"):
+                if "=" in a:
+                    periksa_target_tulis(a.split("=", 1)[1])
+                elif j + 1 < len(args):
+                    periksa_target_tulis(args[j + 1])
     if sub == "stage":  # alias bawaan git untuk add
         sub = "add"
 
@@ -1059,15 +1072,25 @@ def cek_teks_mentah(cmd: str):
         tanya("Menjalankan migrasi ke database butuh ACC User (AGENTS.md 15). Pembuatan berkas migrasi boleh mandiri.")
 
 
-def tanpa_kutip(cmd: str) -> str:
+def tanpa_kutip(cmd: str, sadar_escape: bool = False) -> str:
     """Kosongkan isi teks berkutip (pesan commit dll.) supaya `>` di dalamnya tidak dianggap pengalihan."""
-    return re.sub(r"'[^']*'|\"(?:\\.|[^\"\\])*\"", "''", cmd)
+    # 1.4.1 (review putaran 3): bentuk sadar_escape membiarkan escape di luar kutip (`\"`, `\'`) supaya
+    # `echo \"x > AGENTS.md "y"` tidak menyembunyikan pengalihan. Bentuk bawaan = 1.2.5 (dipakai bersama, putaran 4).
+    if not sadar_escape:
+        return re.sub(r"'[^']*'|\"(?:\\.|[^\"\\])*\"", "''", cmd)
+    return re.sub(r"\\.|'[^']*'|\"(?:\\.|[^\"\\])*\"", lambda m: m.group() if m.group()[0] == "\\" else "''", cmd)
 
 
 # Lookahead: kecocokan TUMPANG-TINDIH, supaya `>` di dalam kutip tidak menelan pengalihan sungguhan sesudahnya
 # (`echo "<a@b>" > ".env"` lolos di 1.2.5).
 _POLA_BERKUTIP = re.compile(r"(?=(?:>>?\|?|>&|\btee\b(?:\s+-\S+)*)\s*(?:'([^']+)'|\"([^\"]+)\"))")
-_POLA_PESAN_COMMIT = re.compile(r"\bgit\s+(?:-\S+\s+)*commit\b[^\n;&|]*?(?:\s-m\s*|\s--message[=\s]\s*)\"((?:\\.|[^\"\\])*)\"")
+# 1.4.1 butir 11: opsi global bernilai `-C <folder>`/`-c <kunci=nilai>` (nilai berkutip boleh berspasi) sebelum
+# `commit` ikut dikenali; `git -C <folder kerja> commit -m "...<a@b.com>"` sebelumnya salah ditolak.
+_POLA_PESAN_COMMIT = re.compile(r"\bgit\s+(?:(?:-[Cc]\s+(?:\"(?:\\.|[^\"\\])*\"|'[^']*'|[^\s\"']+)|-\S+)\s+)*commit\b"
+                                r"[^\n;&|]*?(?:\s-m\s*|\s--message[=\s]\s*)\"((?:\\.|[^\"\\])*)\"")
+# Wilayah kutip menurut shell, dipindai kiri ke kanan (review keamanan 1.4.1, R2/L1): escape di luar kutip,
+# kutip ANSI-C $'..', kutip tunggal, kutip ganda dengan escape, dan komentar `#` di awal kata.
+_POLA_WILAYAH_KUTIP = re.compile(r"\\.|\$'(?:\\.|[^'\\])*'|'[^']*'|\"(?:\\.|[^\"\\])*\"|(?:^|(?<=[ \t\n;&|(]))#[^\n]*")
 
 
 def dalam_trailer_commit(cmd: str, posisi: int) -> bool:
@@ -1077,7 +1100,22 @@ def dalam_trailer_commit(cmd: str, posisi: int) -> bool:
     berkutip ganda. Deteksi lain sama dengan 1.2.5 (dibuktikan per kasus pada test_guards)."""
     if not re.search(r"<[^<>\s\"']+@[^<>\s\"']+$", cmd[:posisi]):
         return False
-    return any(m.start(1) <= posisi < m.end(1) for m in _POLA_PESAN_COMMIT.finditer(cmd))
+    # Review 1.4.1 putaran 2: pemindai kutip bukan parser shell. Bentuk yang membuat wilayah kutip berbeda dari bash
+    # (substitusi `$(`/backtick/`${`, `$$`, escape spasi, `)#`, heredoc yang tidak dikenali buang_heredoc) = tanpa
+    # pengecualian (gagal-tertutup). Commit gaya heredoc `-m "$(cat <<'EOF' ...)"` tidak terdampak: isinya sudah dibuang.
+    # Putaran 3: juga escape baris baru (`\`+LF) dan spasi selain spasi/tab/LF (CR, VT, NBSP, U+2003: bukan pemisah
+    # kata bagi bash, tetapi `\s` bagi Python). Catatan: `<<<` juga cocok `<<(?!<)` di posisi kedua (sengaja).
+    if re.search(r"\$\(|`|\$\{|\$\$|\\\s|\)#|<<(?!<)|[^\S \t\n]", cmd):
+        return False
+    # 1.4.1: `>` harus berada di dalam kutip ganda MENURUT SHELL, dan kutip itu tepat argumen -m (bukan sekadar
+    # cocok regex), serta kata `git` berada di luar kutip; tanpa ini kutip ber-escape/kutip tunggal menggeser wilayah.
+    wilayah = [(w.start(), w.end()) for w in _POLA_WILAYAH_KUTIP.finditer(cmd)]
+    kutip_ganda = {(a, b) for a, b in wilayah if cmd[a] == '"'}
+    for m in _POLA_PESAN_COMMIT.finditer(cmd):
+        if (m.start(1) - 1, m.end(1) + 1) in kutip_ganda and m.start(1) <= posisi < m.end(1) \
+                and not any(a <= m.start() < b for a, b in wilayah):
+            return True
+    return False
 
 
 def periksa_target_tulis(target: str):
@@ -1098,12 +1136,38 @@ def cek_pengalihan(cmd: str):
                 if not dalam_trailer_commit(cmd, m.start())]
     for t in berkutip:
         periksa_target_tulis(t)
-    cmd = tanpa_kutip(cmd) + " " + " ".join("> " + t.replace(" ", "\x00") for t in berkutip)  # bentuk 1.2.5
-    for m in re.finditer(r"(?<![<0-9&])<(?![<(])\s*([^\s;|&<>]+)", cmd):  # masukan: cat < .env
-        if DR and DR.adalah_berkas_rahasia(m.group(1).strip("'\"")):
-            tolak("Membaca berkas rahasia lewat pengalihan masukan dilarang (AGENTS.md 19C).")
-    for m in re.finditer(r"(?:>>?\|?|>&|\btee\b(?:\s+-\S+)*)\s*([^\s;|&<>]+)", cmd):
-        periksa_target_tulis(m.group(1).strip("'\"").replace("\x00", " "))
+    tambahan = " " + " ".join("> " + t.replace(" ", "\x00") for t in berkutip)  # bentuk 1.2.5
+    # 1.4.1 (review putaran 4): pindai DUA bentuk (1.2.5 dan sadar escape); tolak bila salah satu menemukan
+    # pengalihan, jadi tidak pernah lebih longgar dari 1.4.0 (`\` di dalam $'..', komentar, backtick bukan escape).
+    bentuk_semua = [tanpa_kutip(cmd) + tambahan, tanpa_kutip(cmd, sadar_escape=True) + tambahan]
+    if _EKSPANSI_KOSONG.search(cmd):  # 1.4.1 (B1 varian): `>.e$()nv`, `>AGENTS$().md` sebagai bentuk TAMBAHAN
+        bersih = _EKSPANSI_KOSONG.sub("", cmd)
+        bentuk_semua += [tanpa_kutip(bersih) + tambahan, tanpa_kutip(bersih, sadar_escape=True) + tambahan]
+    for bentuk in bentuk_semua:
+        # 1.4.1 (T1): kelas target kedua tanpa `(` `)` dan tanpa `}` di ujung, untuk target yang menempel pada
+        # subshell/blok (`(echo x >AGENTS.md)`, PowerShell `& {echo x >AGENTS.md}`). Kelas lama tetap dipindai
+        # (monoton: hanya menambah penolakan).
+        # 1.4.1 (B3, review putaran 6): kelas ketiga juga berhenti di `{` `}` `#`, untuk `}` yang diikuti teks
+        # (PowerShell `{echo x >AGENTS.md}.Invoke()`, `& {echo x >AGENTS.md}#c`).
+        for kelas in (r"[^\s;|&<>]+", r"[^\s;|&<>()]+", r"[^\s;|&<>(){}#]+"):
+            # 1.4.1: `0<.env` (fd berangka) juga masukan; `<&1` tidak tertangkap karena target tidak boleh diawali `&`.
+            for m in re.finditer(r"(?<![<&])<(?![<(])\s*(" + kelas + ")", bentuk):  # masukan: cat < .env
+                if DR and any(DR.adalah_berkas_rahasia(t) for t in _calon_target(m.group(1).strip("'\""))):
+                    tolak("Membaca berkas rahasia lewat pengalihan masukan dilarang (AGENTS.md 19C).")
+            for m in re.finditer(r"(?:>>?\|?|>&|\btee\b(?:\s+-\S+)*)\s*(" + kelas + ")", bentuk):
+                for t in _calon_target(m.group(1).strip("'\"").replace("\x00", " ")):
+                    periksa_target_tulis(t)
+
+
+# Ekspansi yang di bash selalu menjadi string kosong; nama sesudah dibuangnya diperiksa sebagai calon tambahan.
+_EKSPANSI_KOSONG = re.compile(r"\$\(\s*\)|\$\{\s*\}|\$''|\$\"\"")
+
+
+def _calon_target(t: str) -> list[str]:
+    """Target apa adanya (pemeriksaan lama) ditambah calon tambahan: tanpa `}` di ujung (T1) dan tanpa `$` (B1:
+    `$'.env'` dan `.env$()` menjadi `$.env`/`.env$` setelah kutip dan `()` dibuang). Hanya menambah calon (monoton)."""
+    calon = [t, t.rstrip("}"), t.replace("$", ""), t.rstrip("}").replace("$", "")]
+    return list(dict.fromkeys(c for c in calon if c))
 
 
 def cek_dependensi(tok: list[str]):
@@ -1312,6 +1376,21 @@ def argumen_untuk_cek_rahasia(tok: list[str]) -> list[str]:
                     continue
                 hasil.append(a)
             return hasil
+        if sub in ("log", "shortlog", "rev-list", "whatchanged"):
+            # 1.4.1 butir 6: nilai --grep/--author/--committer adalah pola pesan/nama komit, bukan berkas.
+            # Review 1.4.1 (dua putaran): HANYA bentuk menempel `--grep=<nilai>` tanpa `$`, backtick, `{`, `}` yang
+            # dilewati (shell tidak memecahnya). Bentuk terpisah `--grep <nilai>` tetap diperiksa: opsi bernilai lain
+            # (`--until --grep x`) dan glob tanpa kutip bisa menjadikan nilainya jalur. Sesudah `--`: semua jalur.
+            hasil = []
+            for j, a in enumerate(args[1:], 1):
+                if a in ("--", "--end-of-options"):
+                    hasil.extend(args[j:])
+                    break
+                # Putaran 3: daftar putih karakter (tanpa < > ( ) , ; | & $ ` { } dll.), gagal-tertutup.
+                if re.fullmatch(r"--(?:grep|author|committer)=[A-Za-z0-9 .*+?^\[\]=:/@_-]*", a):
+                    continue
+                hasil.append(a)
+            return hasil
     if c in ("grep", "egrep", "fgrep", "rg", "ag", "findstr", "select-string", "sls"):
         hasil, pola_diambil, lewati, berkas = [], False, False, False
         for a in args:
@@ -1438,6 +1517,7 @@ def cek_rahasia_shell(tok: list[str]):
                 kode = args_cek[i_arg + 1]
                 if (re.search(r"\bre\.(sub|subn|match|fullmatch|search|findall|finditer|split|compile)\s*\(", kode)
                         and "$(" not in kode and "`" not in kode  # substitusi perintah shell (uji putaran 3 Databeat)
+                        and kode.isascii()  # review 1.4.1: Python menormalkan nama pengenal (NFKC), mis. `system` huruf lebar penuh
                         and not re.search(r"system|popen|subprocess|shell|exec|spawn|pty|getoutput|getattr|__import__|"
                                           r"importlib|eval|vars|globals|locals|__dict__|__builtins__|ctypes|attrgetter|methodcaller|"
                                           r"glob|listdir|scandir|walk|iterdir|argv|fnmatch|pathlib|Path",
@@ -1451,7 +1531,10 @@ def cek_rahasia_shell(tok: list[str]):
     # Token yang sama di luar kode (mis. `.*` sebagai argumen berkas) tidak ikut dikecualikan.
     bagian_lain = set(re.split(r"[\s;|&<>()=,'\"`]+", " ".join(args_cek[:idx_kode] + args_cek[idx_kode + 1:])))
     bagian_aman -= bagian_lain
-    for bagian in re.split(r"[\s;|&<>()=,'\"`]+", teks):
+    semua_bagian = re.split(r"[\s;|&<>()=,'\"`]+", teks)
+    if _EKSPANSI_KOSONG.search(teks):  # 1.4.1 (B1 varian): `cat .e$()nv`; bagian TAMBAHAN, yang lama tetap diperiksa
+        semua_bagian += re.split(r"[\s;|&<>()=,'\"`]+", _EKSPANSI_KOSONG.sub("", teks))
+    for bagian in semua_bagian:
         if not bagian:
             continue
         if bagian in bagian_aman:
@@ -1461,6 +1544,8 @@ def cek_rahasia_shell(tok: list[str]):
             kandidat.append(bagian.rsplit(":", 1)[1])  # <rev>:<path>, mis. HEAD:.env
         if "${" in bagian:  # nilai bawaan `${X:-.env}` (uji bundle 1.4.0 putaran 4)
             kandidat.extend(b.lstrip("-=?+") for b in re.split(r"[{}:$]+", bagian) if b.strip("-=?+"))
+        if "$" in bagian:  # 1.4.1 (B1): `$'.env'` dan `.env$()` sampai di sini sebagai `$.env`/`.env$`
+            kandidat.append(bagian.replace("$", ""))
         for k in kandidat:
             if DR.adalah_berkas_rahasia(k) or DR.glob_menyasar_rahasia(k):
                 disebut.append(bagian)
@@ -1655,7 +1740,11 @@ def periksa_semua(cmd: str, cwd: str, kedalaman: int = 0):
     coba(cek_pipa_ke_pelaksana, cmd)
     # Substitusi perintah $(...) dan `...` diperiksa sebagai perintah tersendiri.
     if kedalaman < 3:
-        for inner in re.findall(r"\$\(([^()]*)\)", cmd) + re.findall(r"`([^`]*)`", cmd):
+        bt = re.findall(r"`([^`]*)`", cmd)
+        # 1.4.1: di dalam backtick yang berada di kutip ganda, bash mengubah \" menjadi " (`echo "\`echo x > \"F\"\`"`);
+        # bentuk itu ikut diperiksa sebagai varian tambahan (tolak menang).
+        bt += [b.replace('\\"', '"') for b in bt if '\\"' in b]
+        for inner in re.findall(r"\$\(([^()]*)\)", cmd) + bt:
             if inner.strip():
                 simpan = dict(STATUS)
                 periksa_semua(inner, cwd, kedalaman + 1)

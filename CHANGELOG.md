@@ -4,6 +4,62 @@ Berkas ini adalah sumber resmi nomor versi kit. Proyek mencatat versi kit yang d
 
 ---
 
+## AgentForge 1.4.1 — 15 Desember 2026
+
+Status: **Dalam uji cabang (belum diterima User).** Perbaikan dari laporan penerapan 1.4.0 (Databeat), putaran uji
+1.4.0, dan pindahan pemeliharaan kit ke Claude Code. Pagar berubah: setiap perubahan dibuktikan merah di pagar lama
+dan hijau di pagar baru, lalu direview independent-reviewer dan specialist-security baru (7 putaran), ditambah
+review independen atas seluruh diff di gerbang push.
+
+- **Pagar, celah yang ditutup** (semua hanya MENAMBAH penolakan dibanding 1.4.0):
+  - Target pengalihan yang menempel pada `)` atau `}`: `(echo x >AGENTS.md)`, `echo x > >(tee AGENTS.md)`,
+    PowerShell `& {echo x >AGENTS.md}`, `{echo x >AGENTS.md}.Invoke()`, `& {echo x >AGENTS.md}#c`.
+  - Nama dengan `$'..'` atau ekspansi kosong tanpa kutip (`$()`, `$( )`, `$''`, `$""`; `${}` yang di bash galat
+    diperlakukan sama) di awal, tengah, atau akhir, pada pembacaan rahasia dan target pengalihan (belum pada
+    argumen perintah tulis lain): `cat <$'.env'`, `cat $'.env'`, `cat .env$()`, `cat .e$()nv`, `echo x >AGENTS$().md`.
+  - Pengalihan masukan berawalan digit (`cat 0<.env`).
+  - `git log/show/diff --output=<berkas>` (dan singkatannya) diperiksa sebagai target tulis.
+  - Backtick di dalam kutip ganda dengan `\"` (`echo "\`echo x > \"AGENTS.md\"\`"`).
+  - Escape kutip di luar kutip (`echo \"x > AGENTS.md "y"`); pengalihan dipindai pada dua bentuk (cara 1.4.0 dan
+    sadar-escape) dan ditolak bila salah satu menemukannya, termasuk PowerShell yang tidak mengenal `\` sebagai escape.
+  - Trailer commit: pengecualian `>` di pesan `-m` kini gagal-tertutup bila perintah memuat `$(`, backtick, `${`,
+    heredoc, `)#`, CR/VT/NBSP, atau `\`+baris baru; `#` hanya dianggap komentar sesudah spasi, tab, atau baris baru
+    (celah lama sejak 1.2.6).
+- **Pagar, pelonggaran yang disengaja (dua):**
+  - Pengecualian trailer commit kini mengenali `git -C <folder>` dan `git -c <nilai>` sebelum `commit` (kejadian nyata:
+    komit di folder kerja ditolak karena alamat email di trailer).
+  - `git log/shortlog/rev-list/whatchanged`: nilai MENEMPEL `--grep=`, `--author=`, `--committer=` tidak dibaca sebagai
+    berkas bila semua karakternya dalam daftar putih (huruf, angka, spasi, `. * + ? ^ [ ] = : / @ _ -`). Bentuk
+    terpisah (`--grep "x"`) diperiksa seperti 1.4.0. Argumen berkas lain tetap diperiksa (`git log --grep=x .env` ditolak).
+- **Pengecualian regex `node -e/-p` dibuang** (sempat ditambahkan di 1.4.1 lalu dibatalkan atas keputusan User karena
+  bisa diakali): node kembali diperiksa seperti 1.4.0, jadi `node -e "...match(/a(.*?)b/)"` tetap ditolak.
+- **Alat:** `cek_kit.py` dari dalam worktree mencari workspace milik repo utama (`akar_repo_utama`, sama dengan
+  `siapkan_workspace.py`); `banding_kit.py` tidak membawa `CLAUDE.local.md` ke proyek, juga dari subfolder kit.
+- **Dokumen:** `KIT_UPDATE.md` bagian 4: rilis lewat folder kerja worktree, PEMELIHARA yang push cabang rilis, proyek
+  menguji cabang dari GitHub (alur bundle dihapus), dan syarat lulus putaran uji dibakukan. Bagian 3 (pembaruan ke
+  1.4.0): tes proyek yang mengunci daftar hook di `settings.json`, dan peringatan bahwa memindah folder merusak
+  peluncur `.exe` venv Python dan konfigurasi MCP. Skill `/cek-produksi` dan modul 50 D2 merujuk JUDUL "Sinyal
+  Produksi" di `OPERATIONS.md`, bukan nomor bagian. `CARA_PAKAI.md`: baris rilis kit mengikuti alur baru.
+- **Salah tolak yang tersisa (diketahui, aman karena gagal-tertutup):** `node -e` dengan regex `.*` (sengaja);
+  `git log --grep "x"` bentuk terpisah; nilai `--grep=` dengan karakter di luar daftar putih; CR/NBSP di perintah
+  commit bertrailer; `python -c` dengan teks non-ASCII; `(cat <.env.example)` dan `x=$(<.env.example)`; variabel
+  yang namanya diawali nama rahasia (`echo $id_rsa_path`); `$.env` di teks berkutip (JSONPath `jq '$.env'`); bash
+  `echo x >AGENTS.md#c` (di bash `#` di tengah kata bukan komentar); `cat .env.example$()`.
+- **Celah lama yang belum ditutup, sasaran 1.4.2** (semua butuh pengelakan sengaja dan tetap dilarang 19C butir 8;
+  rincian contoh disimpan pemelihara di luar repo karena repo ini publik):
+  - TINGGI: semantik kutip dan backtick PowerShell saat membaca berkas rahasia, termasuk kutip tipografis.
+  - SEDANG: kutip, escape, atau escape ANSI-C di dalam kata target pengalihan; ekspansi kosong di dalam target
+    berkutip dan ekspansi kosong bersarang; ekspansi kosong dan `$'..'` di argumen perintah tulis selain pengalihan.
+  - SEDANG: target pengalihan atau nama berkas yang dinamis (substitusi perintah, variabel tak terisi, glob, brace
+    expansion, blok skrip PowerShell yang dibuat dari teks).
+  - SEDANG: `tee` dengan lebih dari satu berkas tujuan.
+  - PERLU DICEK di Windows: nama berkas dengan titik di akhir (normalisasi jalur Win32).
+  - RENDAH: penutup `]`; `--output` di subperintah git lain dan relatif terhadap `git -C`; `archive -o`,
+    `format-patch -o`, `bundle create`; nama interpreter yang dirakit; `NODE_OPTIONS`.
+  - Batas yang tetap dibiarkan (19C butir 9): nama yang dirakit dari potongan, `mapfile` dari `ls -A`.
+
+---
+
 ## AgentForge 1.4.0 — 14 Desember 2026
 
 Status: **Menunggu penerimaan User.** Rilis fitur besar dari pilot model cascade (36 sub-task nyata dan uji coba di

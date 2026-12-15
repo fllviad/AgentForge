@@ -91,6 +91,16 @@ KASUS_BASH = [
     ("git commit -m \"x <a@b.com>\" && echo y > \".env\"", "deny"),
     ("git commit -m \"Co-Authored-By: A <a@b.com>\"; echo x > \"AGENTS.md\"", "deny"),
     ("echo \"<a@b.com>\" > \".env\"", "deny"), ("echo 2>&1 log", "allow"),
+    # --- 1.4.1 butir 11: trailer commit lewat `git -C <folder kerja>` (kejadian nyata pemelihara, 15 Des 2026) ---
+    ("W=\"/c/x/agentforge-workspace/worktree/rilis-1.4.1\"; git -C \"$W\" commit -m \"AgentForge 1.4.1: x\n\n"
+     "Co-Authored-By: Claude <noreply@anthropic.com>\" -- tools/cek_kit.py; echo exit=$?; git -C \"$W\" log --oneline -2",
+     "allow"),
+    ("git -C ../wt commit -m \"x Co-Authored-By: A <a@b.com>\" -- AGENTS.md .claude/settings.json; echo \"ok\"", "allow"),
+    ("git -c user.name=u -C \"/a b/c\" commit -m \"x <a@b.com>\" -- tools/cek_kit.py && echo \"ok\"", "allow"),
+    ("git -C 'a b' commit -m \"x <a@b.com>\" -- .claude/settings.json; echo \"ok\"", "allow"),
+    ("git -C \"a\" commit -m \"x <a@b.com>\"; echo y > \"AGENTS.md\"", "deny"),
+    ("git -C a commit -m \"Co <a@b.com>\" && echo x > \".env\"", "deny"),
+    ("git -C \"a\" commit -m \"x <a@b.com>\" -- f > \"AGENTS.md\"", "deny"),
     ("git -C /tmp/kit-acuan log -1", "allow"), ("git ls-remote https://github.com/fllviad/AgentForge main", "allow"),
     ("git pull --ff-only origin main", "allow"),
     # --- curl | python untuk MEMBACA JSON (laporan Pochi, 25 Nov 2026) ---
@@ -319,8 +329,131 @@ KASUS_BASH = [
     ("git branch -d -f task/T1", "deny"),
     ("git switch --detach HEAD && git merge task/x", "allow"),
     ("python3 -c \"import re; print(re.findall(r'a(.*)b', 'axb'))\"", "allow"),
-    # Pengecualian regex hanya untuk kode `python -c` yang memakai modul re (bahasa lain diperiksa seperti 1.3.4)
+    # Pengecualian regex hanya untuk kode `python -c` yang memakai modul re (bahasa lain diperiksa seperti 1.3.4).
+    # 1.4.1: pengecualian node sempat dicoba (butir 6) lalu DIBUANG atas keputusan User setelah 2 putaran review
+    # menemukan penyamaran daftar larangan; untuk regex satu baris pakai `python -c` + re.
     ("node -e \"console.log('ab'.match(/a(.*?)b/))\"", "deny"),
+    ("node -e \"console.log('a.b'.replace(/.*/, 'b'))\"", "deny"),
+    ("node -p \"'axb'.replace(/a.+b/g, '')\"", "allow"),
+    ("node -e 'const s=require(\"fs\").readFileSync(\"package.json\",\"utf8\"); console.log(s.match(/\"version\": \"(.*?)\"/)[1])'",
+     "deny"),
+    ("node -e \"require('fs').readdirSync('.').filter(f => f.match(/.*/)).forEach(f => console.log(require('fs').readFileSync(f,'utf8')))\"",
+     "deny"),
+    ("node -e \"require('child_process').execSync('cat .*'); 'a'.match(/a.*/)\"", "deny"),
+    ("node -e \"require('chi'+'ld_process').execSync('cat .*'); 'a'.match(/.*/)\"", "deny"),
+    ("node -e \"process.mainModule.require('child_process').execSync('cat .*'); 'a'.match(/.*/)\"", "deny"),
+    ("node -e \"const fs=require('fs'); fs['read'+'dirSync']('.').map(f => f.match(/.*/))\"", "deny"),
+    ("node -e \"'a'.match(/.*/); console.log(require('fs').readFileSync('.env','utf8'))\"", "deny"),
+    ("node -e \"'a'.match(/.*/)\" .*", "deny"),
+    ("node -e \"console.log('$(echo .*)'.match(/x.*/))\"", "deny"),
+    ("node -e \"new Function('return 1')(); 'a'.match(/.*/)\"", "deny"),
+    ("node -e \"import('child_process').then(m => m.execSync('cat .*')); 'a'.match(/.*/)\"", "deny"),
+    # git log --grep/--author/--committer: nilainya pola pesan/nama komit, bukan berkas (butir 6)
+    ("git log --oneline --grep=\"pola x=.*\"", "allow"),
+    # Bentuk terpisah sengaja tetap ditolak (review putaran 2, G7): salah tolak sisa; pakai bentuk --grep="..."
+    ("git log --oneline --grep \"q=.*\" -5", "deny"), ("git log --oneline --grep=\"q=.*\" -5", "allow"),
+    ("git log --author=\".*ade\" --committer=\".*\" -3", "allow"),
+    ("git log --grep=x .env", "deny"), ("git log --grep=\"x.*\" -- .*", "deny"),
+    ("git log --grep=x -p HEAD -- .env.local", "deny"),
+    # Review keamanan 1.4.1 (R1): sesudah `--` semua argumen adalah jalur, termasuk yang bernama --grep/--author
+    ("git log -p -- --grep .env", "deny"), ("git log -p --all -- --author .env", "deny"),
+    ("git whatchanged -p -- --grep id_rsa", "deny"), ("git log -p -- --grep \"*.pem\"", "deny"),
+    ("git log -p --end-of-options -- --committer .env.production", "deny"),
+    # Review keamanan 1.4.1 (R2, L1): `>` hanya dikecualikan bila benar-benar di dalam kutip ganda menurut shell
+    ("git -C \"a\\\" commit -m \" <<a@b> \"AGENTS.md\"", "deny"),
+    ("git -C \"a\\\" commit -m \" <<a@b> \".claude/settings.json\"", "deny"),
+    ("git -C \"a\\\" commit -m \" <<a@b> \".git/hooks/pre-commit\"", "deny"),
+    ("git -C \"a\\\" commit -m \" <<a@b>| \"AGENTS.md\"", "deny"),
+    ("echo 'git commit -m \"' <<a@b> \"AGENTS.md\" '\"'", "deny"),
+    ("echo 'git commit -m \"' <<a@b> \".env\" '\"'", "deny"),
+    ("git commit $'\\' -m \"' <<a@b> \"AGENTS.md\"", "deny"),
+    ("# \"\ngit commit -m \"x\" -m \" <<a@b> \"AGENTS.md\"", "deny"),
+    ("git -C \"a b\" commit -m \"x Co-Authored-By: A <a@b.com>\" -- AGENTS.md; echo \"ok\"", "allow"),
+    ("git -C \"a\\\"b\" commit -m \"x <a@b.com>\" -- .claude/settings.json; echo \"ok\"", "allow"),
+    # Review keamanan 1.4.1 (R3): escape \\u/\\x dan -r/--require tidak ikut pengecualian regex node
+    ("node -p \"proc\\u0065ss.env.X.match(/.*/)\"", "deny"),
+    ("node -p \"require('fs').readFileSync('.e\\x6ev','utf8').match(/.*/)\"", "deny"),
+    ("node -r ./x.js -e \"'a'.match(/.*/)\"", "deny"),
+    # Review independen 1.4.1: escape di nama pengenal, glob tanpa kutip pada nilai --grep, varian --git-dir, NFKC python
+    ("node -e \"\\u0072equire('child_process').exec('cat .*',(e,o)=>console.log(o)); 'a'.match(/x/)\"", "deny"),
+    ("node -e \"\\u{70}rocess.stdout.write('.*'.match(/x/))\"", "deny"),
+    ("git log -p --all --grep .* --invert-grep", "deny"),
+    # Review keamanan putaran 2 (G7, J1): opsi bernilai tak dikenal menggeser pasangan --grep <nilai>; this[a] di node
+    ("git log -p --until --grep ':(top).env'", "deny"), ("git log -p --since --grep ':(icase).ENV'", "deny"),
+    ("git log -p --before --author ':(top).env.production'", "deny"),
+    ("git log -p --grep=x${IFS}.env", "deny"), ("git log -p --all --grep=x${IFS}--${IFS}.env", "deny"),
+    ("git log -p --grep x${IFS}.env", "deny"), ("git log -p --grep=$(echo${IFS}x${IFS}.env)", "deny"),
+    # Review putaran 2 (E1-E3, N1-N5): trailer gagal-tertutup bila ada substitusi, $$, escape spasi, )#, heredoc tak dikenal
+    ("echo \"$(echo \"'\")\" \"' git commit -m \" <<<a@b.com>\"AGENTS.md\"", "deny"),
+    ("echo a\\ #\"\ngit commit -m \" <<<a@b.com>\"AGENTS.md\"", "deny"),
+    ("cat <<\\E\n'\nE\necho \"' git commit -m \" <<<a@b.com>\".claude/settings.json\"", "deny"),
+    ("echo $$'\\'\"' git commit -m \" <<<a@b> \"AGENTS.md\"", "deny"),
+    ("echo $$'\\'\"' git commit -m \" <<<a@b> \".claude/hooks/guard_bash.py\"", "deny"),
+    ("(true)#\"\necho \" git commit -m \" <<<a@b> \"AGENTS.md\"", "deny"),
+    ("git commit -m \"$(cat <<<a@b> \"AGENTS.md\" ; : '(')\"", "deny"),
+    ("git commit -m \"$(echo x <<<a@b> \".claude/hooks/guard_bash.py\" ; : '(')\"", "deny"),
+    ("git commit -m \"$(cat <<'EOF'\nx\n\nCo-Authored-By: C <noreply@anthropic.com>\nEOF\n)\" -- AGENTS.md; echo \"ok\"",
+     "allow"),
+    # Celah lama ditutup di 1.4.1 (keputusan User): backtick di kutip ganda (bash mengubah \" jadi "), git --output
+    ("echo \"`echo x > \\\"AGENTS.md\\\"`\"", "deny"), ("echo \"`echo x > \\\".env\\\"`\"", "deny"),
+    ("echo \"`echo x > \\\".claude/settings.json\\\"`\"", "deny"), ("echo \"`date`\" > logs/x.txt", "allow"),
+    ("git log -1 --output=AGENTS.md", "deny"), ("git diff --output .claude/hooks/guard_bash.py", "deny"),
+    ("git show HEAD --output=.env", "deny"), ("git -C ../wt log -1 --output=CLAUDE.md", "deny"),
+    ("git diff --output=logs/diff.patch", "allow"),
+    # Review putaran 3 (keputusan User): daftar putih nilai --grep=, C1 spasi non-bash, C2 `0<berkas`, --output, `\"`
+    ("git log --stdin --grep=x0<.env", "deny"), ("git rev-list --stdin --all --grep=x0<.env", "deny"),
+    ("git log --stdin --author=a9<.env.production", "deny"), ("git log --stdin --grep=x0<.e*", "deny"),
+    ("git log --grep=a(gc('.env'))", "deny"), ("git log --grep=a,.env", "deny"),
+    ("git log --grep=\"fix: a.*b [x] ^v1.2+\" --author=\"ade@x.id\" -5", "allow"),
+    ("touch a@b; echo a\x0b#\"\ngit commit -m \" <a@b> \".env\"", "deny"),
+    ("touch a@b; echo a #\"\ngit commit -m \" <a@b> \".claude/hooks/guard_bash.py\"", "deny"),
+    ("touch a@b; echo a\r#\"\ngit -C . commit -m \" <a@b> \"AGENTS.md\"", "deny"),
+    ("touch a@b; echo x\\\n#\"\\\ngit commit -m \" <a@b> \"AGENTS.md\"", "deny"),
+    ("git notes add -F - -m x0<.env", "deny"), ("git commit --pathspec-from-file=- -m x0<.env", "deny"),
+    ("cat 0<.env", "deny"), ("python x.py 2<&1", "allow"), ("sort 0<data.txt", "allow"),
+    ("git grep -n -- --output AGENTS.md", "allow"), ("git grep -n -e --output .claude/hooks/guard_bash.py", "allow"),
+    ("git log -1 --outp=AGENTS.md", "deny"), ("git diff HEAD -- --output=AGENTS.md", "allow"),
+    ("echo \\\"x > AGENTS.md \"y\"", "deny"), ("echo \\\"x > .env \"y\"", "deny"),
+    ("echo it\\'s > AGENTS.md 'z'", "deny"), ("echo \\\"halo\\\" > logs/x.txt", "allow"),
+    # Review putaran 4: `\` di dalam $'..', komentar, atau backtick bukan escape; pemindaian lama + baru (monoton)
+    ("echo $'\\'\\\"A\"' ; echo x > AGENTS.md \"z\"", "deny"), ("echo $'\\'\\\"A\"' ; echo x > .env \"z\"", "deny"),
+    (": # \\\"A\"\necho x > AGENTS.md \"z\"", "deny"), ("echo `: \\\"A\"` > AGENTS.md \"z\"", "deny"),
+    ("echo `: \\\"A\"` > .env \"z\"", "deny"),
+    # Review keamanan putaran 4 (R4-1): di PowerShell `\` bukan escape; bentuk 1.2.5 ikut dipindai
+    ("echo \\\"a\" > AGENTS.md; echo \"b\"", "deny"), ("echo \\\"a\" > .claude/hooks/guard_bash.py; echo \"b\"", "deny"),
+    ("echo \\'a' > AGENTS.md; echo 'b'", "deny"), ("echo \\\"a\" > AGENTS.md #\"", "deny"),
+    ("echo \\\"a\" | tee AGENTS.md; echo \"b\"", "deny"), ("echo \\\"a\" > .env; echo \"b\"", "deny"),
+    # T1 (celah lama, review putaran 5): target pengalihan menempel `)` atau `}`; pindaian kedua (monoton)
+    ("(echo x >AGENTS.md)", "deny"), ("(echo x >.env)", "deny"), ("(echo x >>.claude/hooks/guard_bash.py)", "deny"),
+    ("echo x > >(tee AGENTS.md)", "deny"), ("echo x | (tee .env)", "deny"), ("& {echo x >AGENTS.md}", "deny"),
+    ("& {echo x >.env}", "deny"), ("(echo x 2>CLAUDE.md)", "deny"), ("(cat <.env)", "deny"),
+    ("x=$(cat <.env)", "deny"), ("(echo x >.git/config)", "deny"),
+    ("(echo x >logs/a.txt)", "allow"), ("& {echo x >logs/a.txt}", "allow"), ("echo $(date) > logs/x.txt", "allow"),
+    ("(sort <data.txt)", "allow"), ("echo x > >(tee logs/a.txt)", "allow"),
+    # B3 (review putaran 6): `}` yang diikuti teks (PowerShell `.Invoke()`, komentar `#`); kelas ketiga tanpa `(){}#`
+    ("{echo x >AGENTS.md}.Invoke()", "deny"), ("& {echo x >AGENTS.md}#c", "deny"), ("& {echo x >CLAUDE.md}#", "deny"),
+    ("$f={echo x >AGENTS.md}.GetNewClosure(); & $f", "deny"), ("{echo x >.env}.Invoke()", "deny"),
+    ("( { echo x >AGENTS.md})", "deny"), ("{ echo x >AGENTS.md;}", "deny"),
+    # B1 (review putaran 6): kutip ANSI-C `$'..'` dan `$()` kosong menempel pada nama rahasia
+    ("cat <$'.env'", "deny"), ("(cat <$'.env')", "deny"), ("echo x | cat - <$'.env.local'", "deny"),
+    ("cat <.env$()", "deny"), ("cat $'.env'", "deny"), ("cat .env$()", "deny"), ("head $'.env.production'", "deny"),
+    ("echo x >.env$()", "deny"),
+    # B1 varian (review keamanan putaran 7): ekspansi kosong di TENGAH atau AWAL nama
+    ("cat .e$()nv", "deny"), ("cat <.e$()nv", "deny"), ("cat .e$( )nv", "deny"), ("echo x >.e$()nv", "deny"),
+    ("echo x >$().env", "deny"), ("echo x >AGENTS$().md", "deny"), ("cat .e${}nv", "deny"),
+    ("echo $() > logs/a.txt", "allow"), ("echo x >log$(date +%s).txt", "allow"), ("x=$(<.env)", "deny"),
+    # Saran reviewer putaran 6: bentuk wajar yang harus tetap lolos
+    ("echo x >${LOG}", "allow"), ("echo $((a>b))", "allow"), ("@{a=1} > out.txt", "allow"),
+    ("if ($x -gt 1) { echo x >out.txt }", "allow"), ("cat $'notes.txt'", "allow"),
+    ("echo $PATH > logs/p.txt", "allow"), ("git log --format='%h (%an)' > log.txt", "allow"),
+    ("diff <(git show HEAD:AGENTS.md) AGENTS.md", "allow"), ("cat $HOME/notes.txt", "allow"),
+    ("node -e \"a='req'+'uire';this[a]('child_'+'pro'+'cess')['exec'+'Sync']('cat .*',{stdio:'inherit'});'x'.match(/a/)\"",
+     "deny"),
+    ("git -C \"x\\\" commit -m \" <<<a@b.com>\"AGENTS.md\"", "deny"),
+    ("git -c \"x\\\" commit -m \" <<<a@b.com>\"AGENTS.md\"", "deny"),
+    ("git --git-dir=\"x\\\" commit -m \" <<<a@b.com>\"AGENTS.md\"", "deny"),
+    ("echo 'ISI git commit -m \"' <<<a@b.com>\".env\"", "deny"),
+    ("python3 -c \"import os,re; os.\uff53\uff59\uff53\uff54\uff45\uff4d('cat .*'); re.sub('a','b','c')\"", "deny"),
     ("python3 -c \"import re; print(re.sub(r'x.+y', '', 's'))\"", "allow"),
     ("python3 -c \"import glob; print(open(glob.glob('.*')[0]).read())\"", "deny"),
     ("python3 -c \"import os; print([f for f in os.listdir('.') if __import__('re').match(r'.*', f)])\"", "deny"),
@@ -567,7 +700,8 @@ def jalankan_semua(rinci: bool, akar_umum: Path) -> int:
             ok = hasil == harap
             gagal += not ok
             if rinci or not ok:
-                print(f"{'LULUS' if ok else 'GAGAL'}  bash  harap={harap:<5} dapat={hasil:<5} | {cmd}")
+                print(f"{'LULUS' if ok else 'GAGAL'}  bash  harap={harap:<5} dapat={hasil:<5} | "
+              f"{cmd if cmd.isascii() else ascii(cmd)}")  # konsol cp1252 tidak bisa mencetak huruf lebar penuh
         tugas = [(FILES, payload, tmp) for payload, _ in KASUS_FILES]
         for (payload, harap), hasil in zip(KASUS_FILES, jalankan_banyak(tugas, akar_umum)):
             total += 1
