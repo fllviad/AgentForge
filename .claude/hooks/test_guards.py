@@ -430,6 +430,19 @@ KASUS_BASH = [
     ("x=$(cat <.env)", "deny"), ("(echo x >.git/config)", "deny"),
     ("(echo x >logs/a.txt)", "allow"), ("& {echo x >logs/a.txt}", "allow"), ("echo $(date) > logs/x.txt", "allow"),
     ("(sort <data.txt)", "allow"), ("echo x > >(tee logs/a.txt)", "allow"),
+    # B3 (review putaran 6): `}` yang diikuti teks (PowerShell `.Invoke()`, komentar `#`); kelas ketiga tanpa `(){}#`
+    ("{echo x >AGENTS.md}.Invoke()", "deny"), ("& {echo x >AGENTS.md}#c", "deny"), ("& {echo x >CLAUDE.md}#", "deny"),
+    ("$f={echo x >AGENTS.md}.GetNewClosure(); & $f", "deny"), ("{echo x >.env}.Invoke()", "deny"),
+    ("( { echo x >AGENTS.md})", "deny"), ("{ echo x >AGENTS.md;}", "deny"),
+    # B1 (review putaran 6): kutip ANSI-C `$'..'` dan `$()` kosong menempel pada nama rahasia
+    ("cat <$'.env'", "deny"), ("(cat <$'.env')", "deny"), ("echo x | cat - <$'.env.local'", "deny"),
+    ("cat <.env$()", "deny"), ("cat $'.env'", "deny"), ("cat .env$()", "deny"), ("head $'.env.production'", "deny"),
+    ("echo x >.env$()", "deny"), ("x=$(<.env)", "deny"),
+    # Saran reviewer putaran 6: bentuk wajar yang harus tetap lolos
+    ("echo x >${LOG}", "allow"), ("echo $((a>b))", "allow"), ("@{a=1} > out.txt", "allow"),
+    ("if ($x -gt 1) { echo x >out.txt }", "allow"), ("cat $'notes.txt'", "allow"),
+    ("echo $PATH > logs/p.txt", "allow"), ("git log --format='%h (%an)' > log.txt", "allow"),
+    ("diff <(git show HEAD:AGENTS.md) AGENTS.md", "allow"), ("cat $HOME/notes.txt", "allow"),
     ("node -e \"a='req'+'uire';this[a]('child_'+'pro'+'cess')['exec'+'Sync']('cat .*',{stdio:'inherit'});'x'.match(/a/)\"",
      "deny"),
     ("git -C \"x\\\" commit -m \" <<<a@b.com>\"AGENTS.md\"", "deny"),

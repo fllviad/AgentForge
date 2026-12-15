@@ -1143,17 +1143,23 @@ def cek_pengalihan(cmd: str):
         # 1.4.1 (T1): kelas target kedua tanpa `(` `)` dan tanpa `}` di ujung, untuk target yang menempel pada
         # subshell/blok (`(echo x >AGENTS.md)`, PowerShell `& {echo x >AGENTS.md}`). Kelas lama tetap dipindai
         # (monoton: hanya menambah penolakan).
-        for kelas in (r"[^\s;|&<>]+", r"[^\s;|&<>()]+"):
+        # 1.4.1 (B3, review putaran 6): kelas ketiga juga berhenti di `{` `}` `#`, untuk `}` yang diikuti teks
+        # (PowerShell `{echo x >AGENTS.md}.Invoke()`, `& {echo x >AGENTS.md}#c`).
+        for kelas in (r"[^\s;|&<>]+", r"[^\s;|&<>()]+", r"[^\s;|&<>(){}#]+"):
             # 1.4.1: `0<.env` (fd berangka) juga masukan; `<&1` tidak tertangkap karena target tidak boleh diawali `&`.
             for m in re.finditer(r"(?<![<&])<(?![<(])\s*(" + kelas + ")", bentuk):  # masukan: cat < .env
-                t = m.group(1).strip("'\"")
-                if DR and (DR.adalah_berkas_rahasia(t) or DR.adalah_berkas_rahasia(t.rstrip("}"))):
+                if DR and any(DR.adalah_berkas_rahasia(t) for t in _calon_target(m.group(1).strip("'\""))):
                     tolak("Membaca berkas rahasia lewat pengalihan masukan dilarang (AGENTS.md 19C).")
             for m in re.finditer(r"(?:>>?\|?|>&|\btee\b(?:\s+-\S+)*)\s*(" + kelas + ")", bentuk):
-                t = m.group(1).strip("'\"").replace("\x00", " ")
-                periksa_target_tulis(t)
-                if t.rstrip("}") != t:
-                    periksa_target_tulis(t.rstrip("}"))
+                for t in _calon_target(m.group(1).strip("'\"").replace("\x00", " ")):
+                    periksa_target_tulis(t)
+
+
+def _calon_target(t: str) -> list[str]:
+    """Target apa adanya (pemeriksaan lama) ditambah calon tambahan: tanpa `}` di ujung (T1) dan tanpa `$` (B1:
+    `$'.env'` dan `.env$()` menjadi `$.env`/`.env$` setelah kutip dan `()` dibuang). Hanya menambah calon (monoton)."""
+    calon = [t, t.rstrip("}"), t.replace("$", ""), t.rstrip("}").replace("$", "")]
+    return list(dict.fromkeys(c for c in calon if c))
 
 
 def cek_dependensi(tok: list[str]):
@@ -1527,6 +1533,8 @@ def cek_rahasia_shell(tok: list[str]):
             kandidat.append(bagian.rsplit(":", 1)[1])  # <rev>:<path>, mis. HEAD:.env
         if "${" in bagian:  # nilai bawaan `${X:-.env}` (uji bundle 1.4.0 putaran 4)
             kandidat.extend(b.lstrip("-=?+") for b in re.split(r"[{}:$]+", bagian) if b.strip("-=?+"))
+        if "$" in bagian:  # 1.4.1 (B1): `$'.env'` dan `.env$()` sampai di sini sebagai `$.env`/`.env$`
+            kandidat.append(bagian.replace("$", ""))
         for k in kandidat:
             if DR.adalah_berkas_rahasia(k) or DR.glob_menyasar_rahasia(k):
                 disebut.append(bagian)
