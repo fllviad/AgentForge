@@ -128,3 +128,43 @@ nomor `L-NNN`). PITFALLS.md adalah daftar jebakan bersama semua proyek (nomor `P
 - Penyebab: spesifikasi ditulis tanpa pemeriksaan; pekerja murah mengikuti spesifikasi apa adanya.
 - Aturan pencegah: jawab PERTANYAAN WAJIB SPESIFIKASI di templat delegasi sebelum mendelegasikan.
 - Status: dinaikkan ke aturan (templat `.agents/prompts/delegasi-worker.md`)
+
+### P-013: Tes merah di regresi penuh tetapi lulus bila dijalankan sendirian
+- Asal: Databeat, AgentForge 1.4.2 (L-003 17 Nov 2026, L-017 3 Des 2026)
+- Label: `tes`, `database`, `waktu`
+- Masalah: regresi penuh merah pada tes yang lulus saat dijalankan sendirian, padahal kodenya tidak berubah.
+- Penyebab: dua pola nyata. (1) Sisa data dari tes lain yang terputus (teardown tidak jalan saat penyiapan gagal atau tes dihentikan) terbaca tes berikutnya. (2) Tes yang memanggil operasi lambat berulang sampai batas laju tercapai bergantung pada jam nyata; di bawah beban regresi paralel, jendela waktunya bergeser sebelum batas tercapai.
+- Aturan pencegah: sebelum menyalahkan kode, periksa sisa data di database tes dengan SELECT dan ukur durasi tes (mis. `pytest --durations`). Fixture memasang pembersih (`try/finally` atau finalizer) SEBELUM data pertama dibuat. Tes batas laju atau jendela waktu memakai jam palsu atau jendela yang dilebarkan di tes, bukan jam nyata.
+- Status: berlaku
+
+### P-014: Kunci bersama yang basi diambil alih tanpa bukti pemegangnya mati
+- Asal: Databeat, AgentForge 1.4.2 (L-006, 2-3 Des 2026)
+- Label: `agent`, `konkurensi`, `proses`
+- Masalah: subagen mengambil alih kunci slot database tes milik proses lain; di kejadian lain cabang di-merge dalam satu rantai perintah sebelum tesnya selesai.
+- Penyebab: kunci tidak dilepas saat proses mati mendadak (mis. laptop restart), lalu agent memutuskan sendiri bahwa kunci itu basi dan tidak membaca kode keluar tes sebelum merge.
+- Aturan pencegah: subagen tidak pernah mengambil alih kunci bersama. Main Agent mengambil alih hanya atas pilihan User dan setelah PID pemegang terbukti mati dengan cara yang benar untuk OS-nya (standar-rekayasa 19E butir 8). Merge hanya setelah kode keluar tes terbaca dari berkas (23B butir 8), tidak dirantai dalam satu perintah.
+- Status: berlaku
+
+### P-015: Alat migrasi percaya catatan, bukan keadaan database
+- Asal: Databeat, AgentForge 1.4.2 (L-009, 1 Des 2026)
+- Label: `migrasi`, `database`
+- Masalah: alat migrasi buatan proyek menandai migrasi "sudah dijalankan" tanpa memeriksa objeknya ada, menolak urutan yang sah, dan bisa memproses berkas yang objeknya sudah ada.
+- Penyebab: keputusan alat hanya berdasarkan catatan pelacak, bukan keadaan database sebenarnya.
+- Aturan pencegah: alat migrasi memutuskan "sudah/belum" dari bukti objek di database (SELECT ke katalog skema), menolak menerapkan berkas yang objeknya sudah ada, dan punya mode cek baca-saja. Eksekusi ke database aktif tetap butuh ACC User dan cadangan (bagian 15-16).
+- Status: berlaku
+
+### P-016: Galat mentah dan URL berparameter tercetak ke log
+- Asal: Databeat, AgentForge 1.4.2 (L-012, 30 Nov 2026)
+- Label: `galat`, `keamanan`
+- Masalah: log konsol dan kolom galat di database memuat objek galat mentah dan URL lengkap; kredensial di URL atau string koneksi database bisa ikut tercetak.
+- Penyebab: pesan galat dicetak apa adanya di banyak jalur (pipeline, pembayaran, skrip terjadwal), tanpa satu titik penyensor.
+- Aturan pencegah: semua galat yang dicetak atau disimpan lewat SATU fungsi penyensor bersama yang menutup kredensial di URL/DSN dan membuang query string; fungsi itu ditaruh di modul daun tanpa ketergantungan berat. Tes penyensor memakai nilai uji yang jelas palsu (P-007).
+- Status: berlaku
+
+### P-017: Pemeriksa kuota atau izin lolos saat statusnya tidak terbaca
+- Asal: Databeat, AgentForge 1.4.2 (L-015, 30 Nov 2026)
+- Label: `uang`, `galat`, `keamanan`
+- Masalah: saat pembacaan atau reset kuota gagal (database putus, batas waktu, hak akses), gerbang kuota tidak menolak dan galatnya tidak tercatat sebagai galat sistem.
+- Penyebab: galat pembacaan tidak dibedakan dari keadaan kuota; jalur galat jatuh ke "boleh".
+- Aturan pencegah: pemeriksa kuota, izin, dan batas gagal-tertutup (menolak) bila statusnya tidak terbaca, dan mencatat "galat sistem, bukan kuota habis" secara terpisah. Pengecualian fail-open hanya yang tercatat di keputusan arsitektur proyek beserta alasannya. Periksa database utama dengan SELECT sendiri, bukan memanggil fungsi gerbang yang bisa berisi UPDATE (bagian 16 butir 7).
+- Status: berlaku
