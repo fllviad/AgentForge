@@ -723,6 +723,8 @@ def jalankan_banyak(tugas: list, akar: Path) -> list:
 
 
 def main() -> int:
+    # Keluaran dialihkan ke berkas di Windows memakai cp1252 dan gagal pada label non-ASCII (P9, laporan Databeat).
+    sys.stdout.reconfigure(encoding="utf-8", errors="replace")
     rinci = "--rinci" in sys.argv
     with tempfile.TemporaryDirectory() as tmp_umum:
         return jalankan_semua(rinci, buat_salinan_umum(tmp_umum))
