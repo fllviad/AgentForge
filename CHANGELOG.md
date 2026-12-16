@@ -9,7 +9,7 @@ Berkas ini adalah sumber resmi nomor versi kit. Proyek mencatat versi kit yang d
 Status: **Dalam uji cabang (belum diterima User).** Rilis cepat: celah TINGGI hasil uji Windows (Pochi) dan laporan
 penerapan 1.4.1 (Databeat), ditambah perbaikan kecil alat dan dokumen. Pagar berubah: setiap perubahan dibuktikan
 merah di pagar lama dan hijau di pagar baru, lalu direview independent-reviewer dan specialist-security baru tiap
-putaran (pelonggaran `find` yang sempat ditambahkan dicabut karena menjadi regresi). test_guards: 1206 kasus.
+putaran (pelonggaran `find` yang sempat ditambahkan dicabut karena menjadi regresi). test_guards: 1239 kasus.
 
 - **Pagar, celah yang ditutup** (hanya MENAMBAH penolakan dibanding 1.4.1):
   - Nama berkas bentuk Win32 dinormalkan sebelum dicocokkan ke daftar rahasia dan berkas pagar: titik dan spasi di
@@ -22,14 +22,18 @@ putaran (pelonggaran `find` yang sempat ditambahkan dicabut karena menjadi regre
   - Target tulis `git archive -o/--output`, `format-patch -o/--output-directory`, `bundle create` (juga dengan
     `--version <n>`), dan `--output` pada `stash show`/`reflog` diperiksa sebagai berkas terlindung, juga relatif
     terhadap `git -C <folder>`. Laporan Databeat #2.
-  - `cmd` yang dipanggil dari Git Bash dengan `//c`, `//k`, atau `//r`, dan bentuk menempel `/c<perintah>`, kini
-    diperiksa seperti `cmd /c` (sebelumnya seluruh perintah lolos tanpa pemeriksaan). Shell yang perintahnya tidak
+  - `cmd` yang dipanggil dari Git Bash dengan `//c`, `//k`, atau `//r`, bentuk menempel `/c<perintah>`, dan sakelar
+    lain di depannya (`/d/c`), kini diperiksa seperti `cmd /c` (sebelumnya seluruh perintah lolos tanpa pemeriksaan). Shell yang perintahnya tidak
     bisa dipastikan (mis. `sh -v <berkas>`, yang mencetak isi berkas) tidak lagi dilewati: argumennya diperiksa
     seperti perintah biasa.
-  - Perintah bersarang melewati batas kedalaman pemeriksaan kini ditolak (sebelumnya dilewati tanpa putusan).
-  - `env -S`/`--split-string "<perintah>"`: string itu diperiksa sebagai perintah.
-  - Unduhan yang dialirkan ke shell atau interpreter kini dikenali juga lewat jalur penuh, pembungkus, dan pipa
-    bertingkat (sebelumnya hanya nama polos tepat sesudah pipa pertama).
+  - Perintah bersarang melewati batas kedalaman pemeriksaan (termasuk `find -exec`) kini ditolak (sebelumnya
+    dilewati tanpa putusan). Substitusi perintah yang ditulis dengan escape di dalam `eval` kini diperiksa.
+  - `env -S`/`--split-string` (juga singkatannya) dan `env.exe`: string itu diperiksa sebagai perintah. Pembungkus
+    dengan akhiran `.exe` dikenali.
+  - Unduhan yang dialirkan ke shell atau interpreter kini dikenali juga lewat jalur penuh, nama berkutip,
+    pembungkus, dan pipa bertingkat (sebelumnya hanya nama polos tepat sesudah pipa pertama). Pemeriksaannya
+    berwaktu linear (ada uji waktu untuk masukan patologis). Jalur baca data `| python -c '<kode>'` tidak berlaku
+    bila sesudahnya ada pipa lain.
   - Target `find -fprint/-fprint0/-fprintf/-fls <berkas>` diperiksa sebagai target tulis (berkas pagar, rahasia,
     dan isi `.git/`).
 - **Pagar, pelonggaran yang disengaja (satu):**

@@ -389,7 +389,8 @@ def pecah_segmen(cmd: str) -> list[str]:
             if s2 == s:
                 break
             s = s2
-        s = re.sub(r"\s*[)}]+\s*$", "", s)
+        # `\)` di ujung bukan penutup subshell (`eval echo \$\(cat .env\)`; review 1.4.2 putaran 4)
+        s = re.sub(r"\s*(?<!\\)[)}]+\s*$", "", s)
         if s and s not in ("fi", "done", "esac"):
             hasil.append(s)
     return hasil
@@ -469,11 +470,14 @@ def env_split_string(o: str):
     """`env -S`/`--split-string`: nilai yang menempel ('' bila nilainya token berikut); None bila bukan opsi itu."""
     if o == "--split-string":
         return ""
-    if o.startswith("--split-string="):
-        return o.split("=", 1)[1]
-    if o.startswith("-") and not o.startswith("--"):
+    if o.startswith("--"):  # getopt_long menerima singkatan unik: `--s`, `--split`, `--spl=..` (putaran 4)
+        kepala, sama, nilai = o.partition("=")
+        if len(kepala) >= 3 and "--split-string".startswith(kepala):
+            return nilai if sama else ""
+        return None
+    if o.startswith("-"):
         for k, ch in enumerate(o[1:], 1):
-            if ch in "uC":  # opsi bernilai lain: sisa kluster adalah nilainya
+            if ch in "uCa":  # opsi bernilai lain: sisa kluster adalah nilainya
                 return None
             if ch == "S":
                 return o[k + 1:]
@@ -493,6 +497,8 @@ def buang_pembungkus(tok: list[str]) -> tuple[list[str], list[str]]:
             i += 1
             continue
         nama = os.path.basename(t).lower()
+        if nama.endswith(".exe"):  # `env.exe`, `timeout.exe` (review 1.4.2 putaran 4)
+            nama = nama[:-4]
         if nama in PEMBUNGKUS:
             dilewati.append(nama)
             ambil_nilai, lewat_posisi = PEMBUNGKUS[nama]
@@ -505,13 +511,14 @@ def buang_pembungkus(tok: list[str]) -> tuple[list[str], list[str]]:
                 if nilai_s is not None:
                     if nilai_s == "" and i < len(tok):
                         nilai_s, i = tok[i], i + 1
-                    pecah = token_dari(nilai_s)
+                    pecah = token_dari(nilai_s.replace("\\_", " "))  # `\_` = pemisah argumen di env -S
                     break
                 if o in ambil_nilai and "=" not in o:
                     i += 1
             if pecah is not None:
-                # `env -S "<perintah>"` memecah string itu menjadi perintah (review 1.4.2 putaran 3): periksa isinya
-                tok, i = pecah + tok[i:], 0
+                # `env -S "<perintah>"` memecah string itu menjadi perintah (review 1.4.2 putaran 3): periksa isinya.
+                # Pecahan kembali dibaca sebagai argumen env (bisa berisi opsi env lagi; putaran 4).
+                tok, i = ["env"] + pecah + tok[i:], 0
                 continue
             if i < len(tok) and tok[i] == "--":
                 i += 1
@@ -1083,28 +1090,49 @@ def cek_pipa_ke_pelaksana(cmd: str):
                   "menjalankan sesuatu atas masukannya (xargs, ForEach-Object, while read). Dilarang (AGENTS.md 19C).")
 
 
+_POLA_UNDUH = re.compile(r"(curl|wget|iwr|invoke-webrequest|irm|invoke-restmethod)\b")
+_POLA_PIPA_TUNGGAL = re.compile(r"(?<!\|)\|(?!\|)")  # `||` adalah OR logika, bukan pipa (review 1.4.2 putaran 4)
+# Sisi kanan satu pipa: pembungkus (dengan opsi/angka), lalu interpreter, boleh berjalur, berkutip, atau .exe.
+# Setiap bagian dibatasi `[^\s|]` sehingga tidak melintasi pipa lain (waktu linear; review 1.4.2 putaran 4: ReDoS).
+_POLA_SISI_KANAN = re.compile(
+    r"\|&?\s*((?:(?:sudo|doas|env|command|exec|nohup|time|nice|stdbuf|timeout|xargs|ionice|setsid|busybox"
+    r"|[a-z_][a-z0-9_]*=[^\s|]*)(?:\.exe)?\s+(?:(?:-[^\s|]+|\d[^\s|]*)\s+)*)*)"
+    r"(?:\"[^\"|\n]*[/\\]|'[^'|\n]*[/\\]|[\"']|[^\s|\"']*[/\\])?"
+    r"(bash|sh|zsh|dash|ksh|fish|python3?|py|node|pwsh|powershell|iex)(?:\.exe)?[\"']?(?![a-z0-9_])(.*)")
+
+
+def cari_pipa_unduhan(low: str):
+    """Pipa tunggal mana pun SESUDAH kata unduhan pertama yang sisi kanannya interpreter (review 1.4.2 putaran 3-4).
+    Grup: 1 pembungkus, 2 interpreter, 3 sisa teks."""
+    m_u = _POLA_UNDUH.search(low)
+    if not m_u:
+        return None
+    for m_p in _POLA_PIPA_TUNGGAL.finditer(low, m_u.end()):
+        m = _POLA_SISI_KANAN.match(low, m_p.start())
+        if m:
+            return m
+    return None
+
+
 def cek_teks_mentah(cmd: str):
     low = cmd.lower()
-    # Sisi kanan pipa MANA PUN sesudah unduhan, dengan jalur (`/bin/sh`) dan pembungkus (`env`, `sudo -E`, `VAR=1`)
-    # (review 1.4.2 putaran 3; 1.4.1 hanya mencocokkan nama polos tepat sesudah pipa pertama).
-    m_pipa = re.search(r"(curl|wget|iwr|invoke-webrequest|irm|invoke-restmethod)\b[^|]*(?:\|[^|]*?)*?\|\s*"
-                       r"((?:(?:sudo|doas|env|command|exec|nohup|time|nice|stdbuf|[a-z_][a-z0-9_]*=\S*)\s+(?:-\S+\s+)*)*)"
-                       r"(?:\S*[/\\])?(bash|sh|zsh|dash|python3?|py|node|pwsh|powershell|iex)(?:\.exe)?\b(.*)", low)
+    m_pipa = cari_pipa_unduhan(low)
     if m_pipa:
-        sisa = m_pipa.group(4)
+        sisa = m_pipa.group(3)
         # Data JSON dari API dibaca Python, bukan dieksekusi (laporan Pochi, 25 Nov 2026): `| python -m json.tool`
         # dan `| python -c '<kode literal>'` (stdin = data) diloloskan; kode -c yang memuat ekspansi tetap ditolak.
+        # Isi kode tidak boleh melintasi `|`/`&` (review 1.4.2 putaran 4: `| python -c '..' | sh` bukan baca data).
         def kode_data(pola_c: str) -> bool:
             return bool(re.match(pola_c, sisa) and not re.search(r"\$\(|`|\$\{?\w", sisa)
                         and not re.search(r"\b(exec|eval|compile|__import__|subprocess|system|popen|runpy|importlib|"
                                           r"open|write|marshal|pickle|ctypes|code)\b", sisa))
-        python = m_pipa.group(3) in ("python", "python3", "py")
+        python = m_pipa.group(2) in ("python", "python3", "py")
         baca_data = python and (re.match(r"\s+-m\s+json\.tool\b[^|;&]*$", sisa)
-                                or kode_data(r"\s+-c\s+(['\"]).*\1\s*$"))
+                                or kode_data(r"\s+-c\s+(['\"])[^|&\n]*\1\s*$"))
         # Bendera dicek pada teks ASLI (bukan huruf kecil): `-I` (isolasi) aman, `-i` (interaktif) membaca stdin unduhan
         # sebagai kode Python sesudah -c selesai, jadi tidak pernah dikecualikan.
-        sisa_asli = cmd[m_pipa.start(4):m_pipa.end(4)] if len(cmd) == len(low) else ""
-        if not baca_data and python and kode_data(r"(\s+-[a-z]+)+\s+-c\s+(['\"]).*\2\s*$") and \
+        sisa_asli = cmd[m_pipa.start(3):m_pipa.end(3)] if len(cmd) == len(low) else ""
+        if not baca_data and python and kode_data(r"(\s+-[a-z]+)+\s+-c\s+(['\"])[^|&\n]*\2\s*$") and \
                 re.match(r"(\s+-[IBEsSuOqb]+)+\s+-c\s", sisa_asli):
             # 1.4.2 (P5): `| python -I -c '<kode>'` - bendera interpreter sebelum -c: tanya, tidak ditolak.
             # Ditampung, bukan raise: pemeriksaan teks di bawah tetap berjalan (deny tetap menang).
@@ -1731,7 +1759,9 @@ def inner_shell(c: str, tok: list[str]) -> str:
             return " ".join(tok[j + 1:])
         # cmd: `//c` (Git Bash mengubahnya jadi `/c`), bentuk menempel `/ctype x` (review 1.4.2 putaran 2), dan `/r`
         # (sinonim lama `/c`, putaran 3)
-        m_cmd = re.fullmatch(r"/{1,2}[ckr](.*)", a, re.IGNORECASE | re.S) if c == "cmd" else None
+        # sakelar lain boleh menempel di depan: `/q/r`, `/d/c`, `//d//r`, `/v:on/c` (putaran 4)
+        m_cmd = re.fullmatch(r"(?:/{1,2}[a-z](?::[^/\s]*)?)*?/{1,2}[ckr](.*)", a, re.IGNORECASE | re.S) \
+            if c == "cmd" else None
         if m_cmd:
             return " ".join(([m_cmd.group(1)] if m_cmd.group(1) else []) + tok[j + 1:])
     return ""
@@ -1823,6 +1853,9 @@ def periksa_segmen(seg: str, cwd: str, kedalaman: int):
                     if sub_tok[0] == "git":
                         coba(cek_git, sub_tok, cwd, True)
                     coba(cek_rahasia_shell, sub_tok)
+                elif sisa:  # di batas kedalaman: tolak, jangan lewati (review 1.4.2 putaran 4)
+                    coba(tolak, "`find -exec` di dalam perintah bersarang lebih dari 3 tingkat tidak bisa diperiksa "
+                                "pagar; tulis perintahnya langsung (HANDOVER_PROTOCOL 4.4).")
     dari_xargs = any(p in ("xargs", "parallel") for p in pembungkus)
     if c == "git":
         coba(cek_git, tok, cwd, dari_xargs)
