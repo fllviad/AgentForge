@@ -95,7 +95,9 @@ lokasinya dicatat di `docs/PROJECT.md`), `PROMPT_PROYEK_BARU.txt`, `CHANGELOG.md
    `python tools/sinkron_adapter.py --cek`, `python tools/cek_kit.py` (GAGAL UKURAN wajib beres di sini; GAGAL PROYEK
    boleh tersisa sampai langkah 8B selesai), dan `python .claude/hooks/test_pagar_proyek.py` bila ada. `python .agents/hooks/test_antigravity.py` dijalankan oleh agent
    ANTIGRAVITY (saat proyek dibuka di Antigravity), bukan oleh agent Claude Code.
-   Semua WAJIB lulus. Pagar yang gagal diuji = pembaruan belum selesai.
+   Semua WAJIB lulus. Pagar yang gagal diuji = pembaruan belum selesai. Jumlah kasus `test_guards.py` di proyek =
+   angka kit ditambah atau dikurangi pemeriksaan berkas proyek (mis. konfigurasi proyek, alat kit yang tidak
+   disalin), jadi boleh beda dari angka di CHANGELOG; yang wajib: 0 gagal.
 7. **Catat dan commit.** Versi kit baru dan lokasi folder kit acuan (tempat `RESOURCES.md`) di `docs/PROJECT.md`,
    ringkasan di session log. Semua berkas kit WAJIB
    masuk repo proyek (commit di cabang kerja, staging per berkas; push mengikuti gerbang 36B): hook pagar hanya
@@ -176,8 +178,10 @@ lokasinya dicatat di `docs/PROJECT.md`), `PROMPT_PROYEK_BARU.txt`, `CHANGELOG.md
      dipindah hanya lewat `git worktree move`; jalur lama di dokumen diperbarui (`git grep`). PERINGATAN: memindah
      folder yang berisi virtualenv Python merusak peluncur `.exe` di `Scripts/` (jalur interpreter tertanam saat
      dibuat; temuan Databeat) dan konfigurasi MCP/alat yang menunjuk ke jalur lama. `python.exe -m <modul>` tetap
-     jalan; peluncur diperbaiki dengan membuat ulang venv, dan jalur di konfigurasi MCP diperbarui (ACC User bila
-     konfigurasi itu di luar repo).
+     jalan untuk alat yang mendukungnya (mis. Graphify), TIDAK untuk Semgrep 1.38 ke atas (`python -m semgrep`
+     sudah usang, exit 2; diverifikasi Databeat): satu-satunya jalan adalah membuat ulang venv. Peluncur
+     diperbaiki dengan membuat ulang venv, dan jalur di konfigurasi MCP diperbarui (ACC User bila konfigurasi itu
+     di luar repo).
   4. `docs/PROJECT.md`: tambah baris `Versi aplikasi: x.y.z` (siklus-hidup-proyek 50 D3).
   5. `docs/standards/PITFALLS.md` dan `docs/standards/templat-manusia/` adalah berkas TIMPA baru; `docs/LESSONS.md`
      milik proyek: tambahkan field `Berlaku umum:` pada entri yang ada bila jelas.
