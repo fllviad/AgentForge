@@ -189,10 +189,12 @@ lokasinya dicatat di `docs/PROJECT.md`), `PROMPT_PROYEK_BARU.txt`, `CHANGELOG.md
 - **Pembaruan ke 1.4.2 (sekali jalan).** Selain prosedur biasa:
   1. `.claude/settings.json` (BANDING): ubah `timeout` ketiga hook `PreToolUse` dari 15 ke 30 (Edit + ACC User;
      entri proyek dipertahankan). Hook yang habis waktu DILOLOSKAN platform tanpa pemeriksaan. `test_guards`
-     memeriksa nilai ini (minimal 30) dan merah bila masih 15. Cari tes proyek yang mengunci isi `settings.json`
-     (`git grep -l settings.json -- "*test*"`) dan perbarui harapannya dalam task yang sama. Uji ulang di sesi baru.
-  2. `.claude/hooks/guard_bash.py` dan `tools/daftar_rahasia.py` disalin BERSAMAAN: guard 1.4.2 dengan daftar
-     1.4.1 menolak setiap perintah berpengalihan (galat, fail-closed).
+     memeriksa SEMUA entri `PreToolUse` (termasuk hook tambahan proyek; tanpa `timeout` dihitung 0) minimal 30 dan
+     merah bila masih 15. Cari tes proyek yang mengunci isi `settings.json` (`git grep -l settings.json -- "*test*"`)
+     dan perbarui harapannya dalam task yang sama. Uji ulang di sesi baru.
+  2. Seluruh `.claude/hooks/` kit (termasuk `guard_bash.py` dan `guard_files.py`) dan `tools/daftar_rahasia.py`
+     disalin BERSAMAAN: pagar 1.4.2 dengan daftar 1.4.1 menolak perintah dan penulisan berkas yang menyentuh target
+     berkas (galat, fail-closed).
 
 - **KEAMANAN SEGERA: perintah PowerShell tidak terjaga.** Proyek dari DevAgentCore 1.8 atau lebih lama
   (terbukti di dua proyek pertama) memakai matcher hook `Bash` saja dan/atau `guard_bash.py` yang hanya memeriksa
