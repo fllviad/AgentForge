@@ -602,17 +602,44 @@ def cek_git(tok: list[str], cwd: str, dari_xargs: bool):
     defaults = default_branches()
     # 1.4.1: `--output=<berkas>` (opsi diff) MENULIS berkas; targetnya diperiksa seperti pengalihan. Hanya subperintah
     # keluarga diff, termasuk singkatan (`--outp=`), berhenti di `--` (git grep -- --output bukan opsi).
-    # Belum: archive -o, format-patch -o/--output-directory, bundle create (sasaran 1.4.2).
+    # 1.4.2 (Databeat #2, L4-3): juga `stash show`/`reflog --output`, `archive -o/--output`, `format-patch
+    # -o/--output-directory`, `bundle create <berkas>`. Target relatif diperiksa juga terhadap folder `-C`.
+    def tulis_git(t: str) -> None:
+        periksa_target_tulis(t)
+        if lokasi_lain and t and not t.startswith(("/", "~", "\\")) and not re.match(r"^[A-Za-z]:", t):
+            periksa_target_tulis(os.path.join(cwd_git, t).replace("\\", "/"))
+
     if sub in ("diff", "log", "show", "whatchanged", "format-patch", "range-diff", "diff-tree", "diff-files",
-               "diff-index"):
+               "diff-index", "stash", "reflog"):
         for j, a in enumerate(args):
             if a == "--":
                 break
             if opsi(a, "--output"):
                 if "=" in a:
-                    periksa_target_tulis(a.split("=", 1)[1])
+                    tulis_git(a.split("=", 1)[1])
                 elif j + 1 < len(args):
-                    periksa_target_tulis(args[j + 1])
+                    tulis_git(args[j + 1])
+    if sub in ("archive", "format-patch"):
+        panjang = "--output" if sub == "archive" else "--output-directory"
+        for j, a in enumerate(args):
+            if a == "--":
+                break
+            k = kluster_pendek(a)
+            if opsi(a, panjang):
+                if "=" in a:
+                    tulis_git(a.split("=", 1)[1])
+                elif j + 1 < len(args):
+                    tulis_git(args[j + 1])
+            elif "o" in k:  # `-o x`, `-ox`, `-vo x`
+                sisa = k.split("o", 1)[1]
+                if sisa:
+                    tulis_git(sisa)
+                elif j + 1 < len(args):
+                    tulis_git(args[j + 1])
+    if sub == "bundle" and args and args[0] == "create":
+        pos = [a for a in args[1:] if not a.startswith("-")]
+        if pos:
+            tulis_git(pos[0])
     if sub == "stage":  # alias bawaan git untuk add
         sub = "add"
 

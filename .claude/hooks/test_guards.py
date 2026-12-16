@@ -534,6 +534,15 @@ KASUS_BASH = [
     ("git tag -a v1 -F .env", "deny"), ("git notes add -F .env", "deny"), ("git commit -F server.key.", "deny"),
     ("git commit --template .env", "deny"), ("git commit -F pesan.txt -- a.ts", "allow"),
     ("git tag -a v1 -F logs/pesan-tag.txt", "allow"), ("git commit --message \"pakai .env.local\" -- README.md", "allow"),
+    # --- 1.4.2 (Databeat #2, L4-3): git yang MENULIS berkas: archive, format-patch, bundle create, stash show/reflog ---
+    ("git archive --output=AGENTS.md HEAD", "deny"), ("git archive --output .claude/settings.json HEAD", "deny"),
+    ("git archive -oAGENTS.md HEAD", "deny"), ("git archive -vo AGENTS.md HEAD", "deny"),
+    ("git format-patch -o .claude/hooks HEAD~1", "deny"), ("git format-patch --output-directory=.git/hooks HEAD~1", "deny"),
+    ("git bundle create -q AGENTS.md HEAD", "deny"), ("git stash show -p --output=AGENTS.md", "deny"),
+    ("git -C .claude archive -o settings.json HEAD", "deny"), ("git -C sub archive -o ../AGENTS.md HEAD", "deny"),
+    ("git archive -o logs/rilis.zip HEAD", "allow"), ("git format-patch -o logs/patch HEAD~3", "allow"),
+    ("git bundle create logs/repo.bundle --all", "allow"), ("git -C ../wt archive -o ../rilis.zip HEAD", "allow"),
+    ("git archive --format=zip HEAD -o logs/a.zip", "allow"), ("git stash show -p", "allow"),
     # --- harus LOLOS (kerja harian) ---
     ("git status", "allow"), ("git diff --name-only", "allow"), ("git log -n 5 --oneline", "allow"),
     ("git add src/auth/login.ts tests/auth/login.test.ts", "allow"),
