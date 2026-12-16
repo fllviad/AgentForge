@@ -739,6 +739,7 @@ def buat_salinan_umum(tujuan: str, hooks: Path | None = None, tools: Path | None
 # 1.3.3), jadi bawaan 120 detik, dapat diubah lewat AGENTFORGE_BATAS_UJI. Habis waktu diulang SEKALI sebelum gagal.
 BATAS_UJI = int(os.environ.get("AGENTFORGE_BATAS_UJI", "120"))
 JUMLAH_TIMEOUT = [0]
+JUMLAH_TENGGAT = [0]
 
 
 def jalankan_hook_proses(cmd, **kw):
@@ -763,6 +764,14 @@ def jalankan(script: Path, payload: dict, cwd: str, env_tambahan: dict | None = 
     peluncur = (akar / ".claude" / "hooks" / "run_hook.sh") if root is not None else RUN_HOOK
     cmd = [SH, str(peluncur), script.name] if SH else [sys.executable, str(script)]
     r = jalankan_hook_proses(cmd, input=json.dumps(payload), cwd=cwd, env=env)
+    if r.returncode == 2 and "pemeriksaan perintah melewati" in r.stderr:
+        # Tenggat 10 s pagar (1.4.2) kena di mesin sibuk: ulang sekali; bila tetap kena, catat terpisah supaya
+        # kegagalan terbaca sebagai masalah waktu, bukan putusan pagar (review 1.4.2 putaran 7).
+        r = jalankan_hook_proses(cmd, input=json.dumps(payload), cwd=cwd, env=env)
+        if r.returncode == 2 and "pemeriksaan perintah melewati" in r.stderr:
+            JUMLAH_TENGGAT[0] += 1
+            print(f"TENGGAT: pemeriksaan melewati 10 detik dua kali (mesin sibuk/lambat?): "
+                  f"{str(payload.get('tool_input'))[:100]}")
     if r.returncode == 2:
         return "deny"
     if r.returncode == 0 and r.stdout.strip():
@@ -1284,7 +1293,9 @@ def jalankan_semua(rinci: bool, akar_umum: Path) -> int:
             pass  # lebih dari 30 detik = gagal
         lama = _time.monotonic() - t0
         cek.append((f"waktu guard_bash pada masukan patologis ({label_w}) di bawah 5 detik: {lama:.1f} s", lama < 5))
-    # Tepat di bawah batas 16 KB (diperiksa penuh): harus jauh di bawah batas waktu hook 15 detik.
+    # Tepat di bawah batas 16 KB (diperiksa penuh): harus jauh di bawah batas waktu hook 15 detik. Di mesin lambat
+    # kasus ini bisa kena tenggat pagar (TOLAK, gagal-tertutup); labelnya membedakan itu dari putusan salah.
+    LABEL_TENGGAT = " [kena tenggat pagar 10 s: mesin lambat atau regresi kinerja; laporkan waktunya]"
     for label_w, cmd_w in (("env -S x 5400 (~16 KB)", "env " + "-S " * 5400 + "cat .env"),
                            ("find -exec x x 8100 (~16 KB)", "find . -exec " + "x " * 8100 + ";"),
                            ("find -exec kata berbeda (~16 KB)", "find . -exec " + " ".join(f"k{i}" for i in range(2900)) + " ;")):
@@ -1295,7 +1306,8 @@ def jalankan_semua(rinci: bool, akar_umum: Path) -> int:
         except subprocess.TimeoutExpired:
             pass
         lama = _time.monotonic() - t0
-        cek.append((f"waktu guard_bash tepat di bawah batas panjang ({label_w}) di bawah 10 detik: {lama:.1f} s", lama < 10))
+        cek.append((f"waktu guard_bash tepat di bawah batas panjang ({label_w}) di bawah 10 detik: {lama:.1f} s"
+                    + (LABEL_TENGGAT if lama >= 10 else ""), lama < 10))
     # Review putaran 6: pipa unduhan tepat di bawah 16 KB (uji ReDoS putaran 4 kini terpotong batas panjang), dan kelas
     # pengalihan + `$()` + `<#` yang lambat sejak 1.4.1: harus selesai sebelum batas waktu hook (15 s) dengan DENY
     # (tenggat total pagar 10 s, gagal-tertutup).
@@ -1309,8 +1321,8 @@ def jalankan_semua(rinci: bool, akar_umum: Path) -> int:
         except subprocess.TimeoutExpired:
             pass
         lama = _time.monotonic() - t0
-        cek.append((f"waktu guard_bash pipa unduhan tepat di bawah batas ({label_w}) di bawah 10 detik: {lama:.1f} s",
-                    lama < 10))
+        cek.append((f"waktu guard_bash pipa unduhan tepat di bawah batas ({label_w}) di bawah 10 detik: {lama:.1f} s"
+                    + (LABEL_TENGGAT if lama >= 10 else ""), lama < 10))
     for label_w, cmd_w in (("cat $() <# + <a$} (~16 KB)", "cat $() <# " + "<a$}" * 4090),
                            ("echo $() <# + >a$} (~16 KB)", "echo $() <# " + ">a$}" * 4090)):
         t0 = _time.monotonic()
@@ -1341,7 +1353,9 @@ def jalankan_semua(rinci: bool, akar_umum: Path) -> int:
         if rinci or not ok:
             print(f"{'LULUS' if ok else 'GAGAL'}  konf  {label}")
     print(f"\nRINGKASAN: {total - gagal}/{total} kasus sesuai harapan, {gagal} gagal."
-          + (f" ({JUMLAH_TIMEOUT[0]} panggilan hook habis waktu lalu diulang)" if JUMLAH_TIMEOUT[0] else ""))
+          + (f" ({JUMLAH_TIMEOUT[0]} panggilan hook habis waktu lalu diulang)" if JUMLAH_TIMEOUT[0] else "")
+          + (f" ({JUMLAH_TENGGAT[0]} kasus kena tenggat 10 s pagar dua kali: mesin sibuk/lambat, lapor waktunya)"
+             if JUMLAH_TENGGAT[0] else ""))
     print("Perintah: python .claude/hooks/test_guards.py" + (" --rinci" if rinci else ""))
     return 0 if gagal == 0 else 1
 

@@ -28,7 +28,9 @@ putaran (pelonggaran `find` yang sempat ditambahkan dicabut karena menjadi regre
     tidak lagi dilewati: argumennya diperiksa seperti perintah biasa.
   - Batas waktu pemeriksaan: perintah Bash/PowerShell di atas 16 KB ditolak tanpa diperiksa, dan pemeriksaan yang
     belum selesai dalam 10 detik berakhir dengan TOLAK (sebelumnya perintah tertentu bisa membuat pemeriksaan
-    melewati batas waktu hook 15 detik). Berlaku juga lewat adapter Antigravity.
+    melewati batas waktu hook 15 detik). Berlaku juga lewat adapter Antigravity. Waktu pagar proyek
+    (`pagar_proyek.py`) termasuk dalam tenggat itu. `test_guards.py` mengulang sekali kasus yang kena tenggat dan
+    melaporkannya terpisah (mesin lambat).
   - Perintah bersarang melewati batas kedalaman pemeriksaan (termasuk `find -exec`) kini ditolak (sebelumnya
     dilewati tanpa putusan). Substitusi perintah yang ditulis dengan escape di dalam `eval` kini diperiksa.
   - `env -S`/`--split-string` (juga singkatannya) dan `env.exe`: string itu diperiksa sebagai perintah. Pembungkus
