@@ -129,8 +129,9 @@ def main() -> int:
         hasil.append(("G3 regresi hijau", "PERLU-BUKTI", "beri --hasil-tes <berkas> dengan baris '[exit code: N]'"))
 
     # G4
+    # Alat anak mencetak UTF-8 (P9); dibaca UTF-8, bukan cp1252, agar nama berkas non-ASCII tidak membuat gerbang crash.
     r = subprocess.run([sys.executable, str(HERE / "pindai_rahasia.py"), "--range", f"{basis}...{cabang}"],
-                       capture_output=True, text=True)
+                       capture_output=True, encoding="utf-8", errors="replace")
     ringkas = r.stdout.strip().splitlines()[0] if r.stdout else r.stderr.strip()
     konfig = [f for f in daftar if re.search(r"(\.ya?ml|\.properties|\.ini|\.toml|\.conf|\.cfg|\.json|"
                                              r"docker-compose[^/]*|\.env\.example)$", f, re.IGNORECASE)]
@@ -146,7 +147,7 @@ def main() -> int:
     # --diff membaca daftar berkas di dalam alatnya sendiri: daftar panjang tidak dikirim sebagai argumen (di Windows
     # diff besar gagal dengan WinError 206, baris perintah terlalu panjang; kejadian nyata, AgentForge 1.3.1).
     r = subprocess.run([sys.executable, str(HERE / "cek_akhir_baris.py"), "--diff", basis, "--ref", cabang],
-                       capture_output=True, text=True)
+                       capture_output=True, encoding="utf-8", errors="replace")
     hasil.append(("G5 akhir baris", "LULUS" if r.returncode == 0 else "GAGAL", r.stdout.strip().splitlines()[-1] if r.stdout else r.stderr.strip()))
 
     # G6

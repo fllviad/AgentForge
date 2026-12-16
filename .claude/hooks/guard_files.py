@@ -123,7 +123,7 @@ def main() -> int:
         if tool in TULIS:
             # Bentuk Win32 juga diperiksa: `AGENTS.md.`, `.git./config`, `settings.json::$DATA` (1.4.2 P1)
             varian = [norm, posixpath.normpath(DR.normalkan_nama_windows(norm) or ".")]
-            if any(re.search(r"(^|/)\.git/", v) for v in varian):
+            if any(re.search(r"(^|/)\.git/", v, re.IGNORECASE) for v in varian):  # `.GIT/` (review 1.4.2)
                 return keluar_tolak("Menulis langsung ke folder `.git/` dilarang; gunakan perintah Git yang sah.")
             for pola in POLA_KONFIG_AGENT:
                 if any(re.search(pola, v, re.IGNORECASE) for v in varian):  # Windows/macOS tidak peka huruf (review 6, B4)

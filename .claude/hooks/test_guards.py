@@ -550,6 +550,18 @@ KASUS_BASH = [
     ("find . -name '.env*' -fprint logs/x.txt", "deny"), ("find . -name .env -fls logs/x.txt", "deny"),
     ("find . -name .env -files0-from logs/x", "deny"), ("find . -name .env -print0 | xargs -0 cat", "deny"),
     ("cat $(find . -name .env)", "deny"), ("find \"API_KEY\" .env", "deny"),
+    # review 1.4.2: pengecualian hanya untuk `find` polos di tingkat atas; find.exe Windows membaca ISI berkas
+    ("C:/Windows/System32/find.exe \"KEY\" -name .env", "deny"), ("find.exe \"KEY\" -name .env", "deny"),
+    ("/usr/bin/find . -name .env", "deny"), ("cmd /c find \"KEY\" -name .env", "deny"),
+    ("powershell -c \"find 'KEY' -name .env\"", "deny"), ("bash -c \"find . -name .env\"", "deny"),
+    # review 1.4.2: folder pagar utuh dan .git dalam bentuk Win32/beda huruf; bundle --version; -F/-t kluster
+    ("mv .claude. /tmp/x", "deny"), ("mv .agents. /tmp/x", "deny"), ("Rename-Item '.claude ' x", "deny"),
+    ("Expand-Archive x.zip -DestinationPath .claude.", "deny"), ("mv logs/x .claude./hooks", "deny"),
+    ("echo x > .git./config", "deny"), ("echo x > .GIT/config", "deny"), ("echo x > .git::$DATA/config", "deny"),
+    ("echo x > logs/.github.txt", "allow"),
+    ("git bundle create --version 3 AGENTS.md HEAD", "deny"), ("git bundle create --version 3 logs/x.bundle HEAD", "allow"),
+    ("git commit -sF.env", "deny"), ("git commit -vF .env", "deny"), ("git commit -t.env", "deny"),
+    ("git commit -sm \"pesan biasa\"", "allow"),
     ("curl -s https://api.github.com/repos/a/b | python -I -c \"import json,sys; print(json.load(sys.stdin)['x'])\"", "ask"),
     ("curl -s https://x/y | python -I -c \"import os; os.system('id')\"", "deny"),
     ("curl -s https://x/y | python -I -i -c \"import json,sys; print(json.load(sys.stdin))\"", "deny"),
@@ -634,6 +646,9 @@ KASUS_FILES = [
     # 1.4.2 P1: bentuk Win32 (titik/spasi di akhir, aliran NTFS)
     ({"tool_name": "Read", "tool_input": {"file_path": "certs/server.pem."}}, "deny"),
     ({"tool_name": "Read", "tool_input": {"file_path": "certs/server.pem::$DATA"}}, "deny"),
+    ({"tool_name": "Write", "tool_input": {"file_path": ".GIT/config", "content": "x"}}, "deny"),  # review 1.4.2
+    ({"tool_name": "Edit", "tool_input": {"file_path": ".Git./hooks/pre-push"}}, "deny"),
+    ({"tool_name": "Write", "tool_input": {"file_path": ".github/workflows/ci.yml", "content": "x"}}, "allow"),
     ({"tool_name": "Read", "tool_input": {"file_path": "C:\\p\\credentials.json . ."}}, "deny"),
     ({"tool_name": "Read", "tool_input": {"file_path": "C:\\p\\.env:x"}}, "deny"),
     ({"tool_name": "Write", "tool_input": {"file_path": "AGENTS.md.", "content": "x"}}, "ask"),
@@ -737,7 +752,9 @@ def jalankan_semua(rinci: bool, akar_umum: Path) -> int:
         subprocess.run(["git", "-C", tmp, "remote", "add", "origin", "https://example.invalid/r.git"], check=False)
         gagal = 0
         total = 0
-        tugas = [(BASH, {"tool_name": "Bash", "tool_input": {"command": c}, "cwd": tmp}, tmp) for c, _ in KASUS_BASH]
+        # hook_event_name = payload asli Claude Code (pengecualian find GNU di Windows bergantung padanya, review 1.4.2)
+        tugas = [(BASH, {"tool_name": "Bash", "hook_event_name": "PreToolUse", "tool_input": {"command": c}, "cwd": tmp},
+                  tmp) for c, _ in KASUS_BASH]
         for (cmd, harap), hasil in zip(KASUS_BASH, jalankan_banyak(tugas, akar_umum)):
             total += 1
             ok = hasil == harap
@@ -745,6 +762,16 @@ def jalankan_semua(rinci: bool, akar_umum: Path) -> int:
             if rinci or not ok:
                 print(f"{'LULUS' if ok else 'GAGAL'}  bash  harap={harap:<5} dapat={hasil:<5} | "
               f"{cmd if cmd.isascii() else ascii(cmd)}")  # konsol cp1252 tidak bisa mencetak huruf lebar penuh
+        # Payload tanpa hook_event_name (mis. guard_antigravity) di Windows: shell bisa PowerShell (find = find.exe),
+        # jadi pengecualian find tidak berlaku; di luar Windows find selalu GNU/BSD (review 1.4.2).
+        harap_find = "deny" if os.name == "nt" else "allow"
+        for cmd in ("find . -name .env", "find . -not -path '*/.git*'"):
+            hasil = jalankan(BASH, {"tool_name": "Bash", "tool_input": {"command": cmd}, "cwd": tmp}, tmp, root=akar_umum)
+            total += 1
+            ok = hasil == harap_find
+            gagal += not ok
+            if rinci or not ok:
+                print(f"{'LULUS' if ok else 'GAGAL'}  bash  harap={harap_find:<5} dapat={hasil:<5} | tanpa hook_event_name: {cmd}")
         tugas = [(FILES, payload, tmp) for payload, _ in KASUS_FILES]
         for (payload, harap), hasil in zip(KASUS_FILES, jalankan_banyak(tugas, akar_umum)):
             total += 1

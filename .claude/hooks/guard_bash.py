@@ -72,6 +72,10 @@ KUNCI_CONFIG_TERLARANG = re.compile(r"^(core\.hookspath|alias\..*|remote\..*\.pu
                                     r"remote\..*\.(fetch|url)|url\..*)$", re.IGNORECASE)
 # Status cabang efektif sepanjang satu rangkaian perintah (checkout/switch/cd mengubahnya).
 STATUS = {"cabang": None, "tidak_pasti": False}
+# Shell pemanggil pasti POSIX (find = GNU/BSD): di luar Windows, atau alat Bash Claude Code (Git Bash). Payload tanpa
+# hook_event_name (mis. guard_antigravity) di Windows bisa berjalan di PowerShell, tempat `find` = find.exe yang
+# membaca ISI berkas (review 1.4.2).
+PAYLOAD = {"shell_posix": os.name != "nt"}
 
 
 class Keputusan(Exception):
@@ -637,7 +641,15 @@ def cek_git(tok: list[str], cwd: str, dari_xargs: bool):
                 elif j + 1 < len(args):
                     tulis_git(args[j + 1])
     if sub == "bundle" and args and args[0] == "create":
-        pos = [a for a in args[1:] if not a.startswith("-")]
+        pos, lewati = [], False
+        for a in args[1:]:
+            if lewati:  # `--version 3`: nilai terpisah bukan berkas tujuan (review 1.4.2)
+                lewati = False
+                continue
+            if a == "--version":
+                lewati = True
+            elif not a.startswith("-"):
+                pos.append(a)
         if pos:
             tulis_git(pos[0])
     if sub == "stage":  # alias bawaan git untuk add
@@ -1166,7 +1178,8 @@ def dalam_trailer_commit(cmd: str, posisi: int) -> bool:
 def periksa_target_tulis(target: str):
     if DR and DR.adalah_berkas_rahasia(target):
         tolak("Menulis ke berkas rahasia dilarang; nilai rahasia dikendalikan User (AGENTS.md 19C butir 5-6).")
-    if re.search(r"(^|[\\/])\.git([\\/]|$)", target.replace("\\", "/")):
+    if any(re.search(r"(^|/)\.git(/|$)", t, re.IGNORECASE)  # `.git.`, `.GIT`, `.git::$DATA` (review 1.4.2)
+           for t in (target.replace("\\", "/"), DR.normalkan_nama_windows(target) if DR else target)):
         tolak(f"Menulis ke `{target}` (isi folder .git: ref, config, hook) lewat shell dilarang; pakai perintah git "
               "biasa (AGENTS.md 34/36).")
     if terlindung(target):
@@ -1285,8 +1298,9 @@ def cek_berkas_pagar(tok: list[str]):
                 jalur = posixpath.normpath(posixpath.join(base.replace("\\", "/"), tj.replace("\\", "/")))
                 akar = posixpath.normpath(ROOT.replace("\\", "/"))
                 rel = posixpath.relpath(jalur, akar) if jalur == akar or jalur.startswith(akar + "/") else jalur
-                if re.search(r"(^|/)(\.agents|\.claude|\.gemini)(/(hooks|rules|agents|skills|prompts|workflows))?$|"
-                             r"^tools(/git-hooks)?$|(^|/)\.git/hooks$", rel, re.IGNORECASE):
+                if any(re.search(r"(^|/)(\.agents|\.claude|\.gemini)(/(hooks|rules|agents|skills|prompts|workflows))?$|"
+                                 r"^tools(/git-hooks)?$|(^|/)\.git/hooks$", r, re.IGNORECASE)
+                       for r in (rel, DR.normalkan_nama_windows(rel))):
                     if not sumber or any(s.rstrip("/").endswith((".", "*")) for s in sumber):
                         tolak(f"`{c}` menyalin ke folder pagar `{tj}` (dapat menimpa berkas pagar) dilarang lewat shell.")
                     target += [posixpath.join(tj, posixpath.basename(s.rstrip("/").replace("\\", "/"))) for s in sumber]
@@ -1299,7 +1313,8 @@ def cek_berkas_pagar(tok: list[str]):
                   and j + 1 < len(args)] + [a[2:] for a in args if a.startswith("-o") and len(a) > 2 and c == "7z"]
         target = tujuan
         for tj in tujuan:
-            if re.search(r"(^|[/\\])(\.agents|\.claude|\.gemini)([/\\]|$)|(^|[/\\])tools([/\\]git-hooks)?[/\\]?$", tj, re.I):
+            if any(re.search(r"(^|[/\\])(\.agents|\.claude|\.gemini)([/\\]|$)|(^|[/\\])tools([/\\]git-hooks)?[/\\]?$", t, re.I)
+                   for t in (tj, DR.normalkan_nama_windows(tj))):
                 tolak(f"Mengekstrak arsip ke folder pagar `{tj}` dilarang lewat shell (HANDOVER_PROTOCOL 4.4).")
     elif c == "dd":
         target = [a.split("=", 1)[1] for a in args if a.startswith("of=")]
@@ -1327,8 +1342,9 @@ def cek_berkas_pagar(tok: list[str]):
                 jalur = posixpath.normpath(posixpath.join(base.replace("\\", "/"), a.replace("\\", "/")))
                 akar = posixpath.normpath(ROOT.replace("\\", "/"))
                 rel = posixpath.relpath(jalur, akar) if jalur == akar or jalur.startswith(akar + "/") else jalur
-                if re.search(r"^(\.agents|\.claude|\.claude/hooks|\.agents/hooks|\.agents/rules|tools|tools/git-hooks)$",
-                             rel, re.IGNORECASE) or re.search(r"(^|/)(\.agents|\.claude)$", rel, re.IGNORECASE):
+                if any(re.search(r"^(\.agents|\.claude|\.claude/hooks|\.agents/hooks|\.agents/rules|tools|tools/git-hooks)$",
+                                 r, re.IGNORECASE) or re.search(r"(^|/)(\.agents|\.claude)$", r, re.IGNORECASE)
+                       for r in (rel, DR.normalkan_nama_windows(rel))):  # `.claude.`, `.claude ` (review 1.4.2)
                     tolak(f"`{c}` pada folder pagar `{a}` dilarang lewat shell (HANDOVER_PROTOCOL 4.4).")
     for a in target:
         if terlindung(a):
@@ -1426,8 +1442,9 @@ def argumen_untuk_cek_rahasia(tok: list[str]) -> list[str]:
                 if a in ("-m", "--message") or (a.startswith("-m") and len(a) > 2):
                     lewati = a in ("-m", "--message")
                     continue
-                if a.startswith("-F") and len(a) > 2:
-                    a = a[2:]  # `-F.env`
+                m_berkas = re.fullmatch(r"-[A-Za-z]*?[Ft](.+)", a) if not a.startswith("--") else None
+                if m_berkas:
+                    a = m_berkas.group(1)  # `-F.env`, `-sF.env`, `-t.env` (kluster pendek, review 1.4.2)
                 hasil.append(a)
             return hasil
         if sub in ("log", "shortlog", "rev-list", "whatchanged"):
@@ -1468,7 +1485,7 @@ def argumen_untuk_cek_rahasia(tok: list[str]) -> list[str]:
                 continue
             hasil.append(a)
         return hasil
-    if c == "find" and not any(a in FIND_BERTINDAK or a.startswith("-fprint") for a in args):
+    if c == "find" and STATUS.get("find_gnu") and not any(a in FIND_BERTINDAK or a.startswith("-fprint") for a in args):
         # 1.4.2 (P5, salah tolak Pochi): tanpa aksi, find hanya mencetak NAMA. Nilai predikat nama/jalur adalah pola,
         # dan -newer/-samefile hanya membaca waktu/inode. Titik awal dan argumen lain tetap diperiksa (find.exe
         # Windows `find "KEY" .env` membaca isi).
@@ -1725,6 +1742,9 @@ def periksa_segmen(seg: str, cwd: str, kedalaman: int):
     if not tok:
         return
     STATUS["perintah_asli"] = tok[0]  # jalur asli (mis. `.venv/bin/pip`) untuk cek_dependensi
+    # Pengecualian find (P5) hanya untuk `find` polos di tingkat atas pada shell POSIX: bukan find.exe/jalur, bukan
+    # di dalam `cmd /c`, `powershell -c`, atau `bash -c` (review 1.4.2: find.exe membaca isi berkas sesudah -name).
+    STATUS["find_gnu"] = kedalaman == 0 and PAYLOAD["shell_posix"] and tok[0] == "find"
     c = os.path.basename(tok[0]).lower()
     if c.endswith(".exe"):
         c = c[:-4]
@@ -1842,6 +1862,7 @@ def main() -> int:
     data = json.loads(sys.stdin.buffer.read().decode("utf-8"))  # UTF-8 eksplisit (Windows: bukan cp1252)
     if data.get("tool_name") not in (None, "Bash", "PowerShell"):  # PowerShell: matcher `Bash|PowerShell`
         return 0
+    PAYLOAD["shell_posix"] = os.name != "nt" or (data.get("tool_name") == "Bash" and "hook_event_name" in data)
     cmd = (data.get("tool_input") or {}).get("command") or ""
     cwd = data.get("cwd") or os.getcwd()
     if not cmd.strip():
