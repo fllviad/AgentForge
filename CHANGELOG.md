@@ -8,21 +8,26 @@ Berkas ini adalah sumber resmi nomor versi kit. Proyek mencatat versi kit yang d
 
 Status: **Dalam uji cabang (belum diterima User).** Rilis cepat: celah TINGGI hasil uji Windows (Pochi) dan laporan
 penerapan 1.4.1 (Databeat), ditambah perbaikan kecil alat dan dokumen. Pagar berubah: setiap perubahan dibuktikan
-merah di pagar lama dan hijau di pagar baru, lalu direview independent-reviewer dan specialist-security baru.
+merah di pagar lama dan hijau di pagar baru, lalu direview independent-reviewer dan specialist-security baru
+(temuan putaran 1 diperbaiki di rilis ini, termasuk satu regresi pelonggaran `find`). test_guards: 1163 kasus.
 
 - **Pagar, celah yang ditutup** (hanya MENAMBAH penolakan dibanding 1.4.1):
   - Nama berkas bentuk Win32 dinormalkan sebelum dicocokkan ke daftar rahasia dan berkas pagar: titik dan spasi di
     akhir komponen jalur, akhiran `::$DATA` dan aliran NTFS `:<nama>`. Berlaku di `guard_bash` (Bash dan
-    PowerShell) dan `guard_files`. Uji Windows Pochi membuktikan PowerShell 5 membaca atau menimpa berkas asli
-    lewat bentuk itu (Git Bash tidak).
-  - `git commit/tag/notes -F/--file/--template <berkas>`: berkas pesan diperiksa terhadap daftar rahasia (hanya
-    `-m/--message` yang dilewati, seperti sebelumnya). Laporan Databeat #1.
-  - Target tulis `git archive -o/--output`, `format-patch -o/--output-directory`, `bundle create`, dan `--output`
-    pada `stash show`/`reflog` diperiksa sebagai berkas terlindung, juga relatif terhadap `git -C <folder>`.
-    Laporan Databeat #2.
+    PowerShell) dan `guard_files`, juga untuk folder pagar utuh (`.claude`, `.agents`) dan folder `.git` (kini juga
+    tidak peka huruf). Uji Windows Pochi membuktikan PowerShell 5 membaca atau menimpa berkas asli lewat bentuk itu
+    (Git Bash tidak).
+  - `git commit/tag/notes -F/--file/-t/--template <berkas>`, termasuk kluster pendek (`-sF<berkas>`): berkas pesan
+    diperiksa terhadap daftar rahasia (hanya `-m/--message` yang dilewati, seperti sebelumnya). Laporan Databeat #1.
+  - Target tulis `git archive -o/--output`, `format-patch -o/--output-directory`, `bundle create` (juga dengan
+    `--version <n>`), dan `--output` pada `stash show`/`reflog` diperiksa sebagai berkas terlindung, juga relatif
+    terhadap `git -C <folder>`. Laporan Databeat #2.
 - **Pagar, pelonggaran yang disengaja (dua):**
   - `find` dengan `-path`/`-not -path '<glob>'` tidak lagi ditolak bila tanpa aksi (`-exec`, `-execdir`, `-ok`,
-    `-okdir`, `-delete`, `-fls`, `-fprint*`, `-files0-from`); hanya mencetak nama. Laporan Pochi.
+    `-okdir`, `-delete`, `-fls`, `-fprint*`, `-files0-from`); hanya mencetak nama. Laporan Pochi. HANYA untuk
+    `find` polos di tingkat atas pada shell POSIX: di Windows hanya alat Bash Claude Code (Git Bash). `find.exe`,
+    jalur lengkap, `cmd /c`, `powershell -c`, `bash -c`, dan payload Antigravity di Windows tetap diperiksa seperti
+    1.4.1, karena `find.exe` Windows membaca ISI berkas yang disebut sesudah `-name`.
   - Unduhan yang dialirkan ke `python` dengan bendera sebelum `-c` (mis. `python -I -c '<kode baca data>'`) kini
     DITANYA, bukan ditolak. `python -i` tetap ditolak (REPL membaca unduhan sebagai kode).
 - **Alat:**
@@ -30,8 +35,10 @@ merah di pagar lama dan hijau di pagar baru, lalu direview independent-reviewer 
     `daftar_rahasia.py` hanya muncul bila berkas proyek beda dari kit pada tag versi proyek (uji cabang 1.4.1:
     muncul walau berkas identik dengan kit lama).
   - `test_guards.py` dan alat `tools/` mencetak UTF-8: sebelumnya gagal `UnicodeEncodeError` saat keluaran
-    dialihkan ke berkas di Windows (cp1252) dan ada label atau nama berkas non-ASCII.
-  - Skill `/cek-produksi` mencari judul "Sinyal Produksi" tanpa peka huruf, di root maupun `docs/`.
+    dialihkan ke berkas di Windows (cp1252) dan ada label atau nama berkas non-ASCII. `cek_gerbang_push.py` membaca
+    keluaran alat anaknya sebagai UTF-8 (tanpa itu gerbang push crash pada nama berkas non-ASCII).
+  - Skill `/cek-produksi` mencari judul "Sinyal Produksi" tanpa peka huruf, di root maupun `docs/`, juga di berkas
+    yang belum dikomit.
 - **Aturan dan dokumen:**
   - 19C butir 9: `.env` di laptop pengembang boleh ada asal isinya nilai pengembangan; kredensial produksi hanya
     di server.
@@ -44,9 +51,13 @@ merah di pagar lama dan hijau di pagar baru, lalu direview independent-reviewer 
   - Status 1.4.0 dan 1.4.1 di berkas ini: diterima User.
 - **Celah yang dipindah ke 1.5.0** (keputusan User 16 Des 2026: pendekatan pagar baru, normalisasi nama plus
   tanya untuk kata dinamis, menggantikan tambal per kasus): semua butir "sasaran 1.4.2" di entri 1.4.1 selain yang
-  ditutup di atas. Tetap dilarang 19C butir 8.
-- **Salah tolak baru yang diketahui (sasaran 1.5.0):** pesan commit `-m` yang memuat teks unduhan dialirkan ke
-  `python` ditolak sebagai pipe-to-shell (pemeriksaan teks mentah tidak sadar kutip).
+  ditutup di atas. Tetap dilarang 19C butir 8. Ditambah temuan review 1.4.2 (celah lama, bukan regresi; rincian
+  disimpan pemelihara di luar repo): nama pendek 8.3 Windows (`~1`) untuk berkas pagar dan rahasia; jalur
+  relatif-drive (`C:nama`) pada berkas pagar; daftar nama hasil `find` yang dialirkan ke shell; daftar hitam kata di
+  `| python -c` (sasaran: daftar putih sempit).
+- **Salah tolak yang diketahui (ditemukan 16 Des 2026, sasaran 1.5.0):** pesan commit `-m` yang memuat teks unduhan
+  dialirkan ke `python` ditolak sebagai pipe-to-shell (pemeriksaan teks mentah tidak sadar kutip). Di Windows,
+  `find` tanpa aksi lewat Antigravity, `bash -c`, atau jalur lengkap masih ditolak seperti 1.4.1.
 
 ## AgentForge 1.4.1 — 15 Desember 2026
 
