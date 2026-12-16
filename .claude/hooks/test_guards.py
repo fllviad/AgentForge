@@ -543,14 +543,23 @@ KASUS_BASH = [
     ("git archive -o logs/rilis.zip HEAD", "allow"), ("git format-patch -o logs/patch HEAD~3", "allow"),
     ("git bundle create logs/repo.bundle --all", "allow"), ("git -C ../wt archive -o ../rilis.zip HEAD", "allow"),
     ("git archive --format=zip HEAD -o logs/a.zip", "allow"), ("git stash show -p", "allow"),
-    # --- 1.4.2 P5: find tanpa aksi hanya mencetak nama (salah tolak Pochi dan pemelihara); curl | python -I -c = tanya ---
-    ("find . -path ./node_modules -prune -o -path ./.git -prune -o -name '.env*' -print", "allow"),
-    ("find src -not -path '*/.git*'", "allow"), ("find . -name '*.ts' -newer .env", "allow"),
+    # --- 1.4.2 P5: curl | python -I -c = tanya. Pengecualian find DICABUT (review 1.4.2 putaran 2: di Windows `find`
+    # bisa menjadi find.exe yang membaca isi berkas, lewat jalur, PATH, fungsi, atau hash); salah tolak -> 1.5.0 ---
+    ("find . -path ./node_modules -prune -o -path ./.git -prune -o -name '.env*' -print", "deny"),
+    ("find src -not -path '*/.git*'", "deny"), ("find . -name '*.ts' -newer .env", "deny"),
+    ("PATH=/c/Windows/System32:$PATH find 'KEY' -name .env", "deny"), ("find() { :; }; find . -iname .env", "deny"),
+    # review 1.4.2 putaran 2: cmd dengan `//c` (Git Bash) dan shell tanpa perintah yang bisa dipastikan tidak lagi
+    # dilewati; target -fprint/-fls milik find diperiksa sebagai target tulis
+    ("cmd //c type .env", "deny"), ("cmd //C copy logs\\x AGENTS.md", "deny"), ("cmd /ctype .env", "deny"),
+    ("cmd //c del '.claude\\hooks\\guard_bash.py'", "deny"), ("cmd //c del .claude/hooks/guard_bash.py", "deny"), ("sh -v .env", "deny"), ("bash -x .env.local", "deny"),
+    ("cmd //c dir", "allow"), ("bash scripts/build.sh", "allow"), ("sh -v scripts/build.sh", "allow"),
+    ("find . -name '*.py' -fprint AGENTS.md", "deny"), ("find . -fprintf .claude/settings.json '%p'", "deny"),
+    ("find . -name '*.py' -fls .agents/rules/x.md", "deny"), ("find . -name '*.py' -fprint logs/daftar.txt", "allow"),
     ("find . -name .env -exec cat {} \\;", "deny"), ("find . -name '.env*' -delete", "deny"),
     ("find . -name '.env*' -fprint logs/x.txt", "deny"), ("find . -name .env -fls logs/x.txt", "deny"),
     ("find . -name .env -files0-from logs/x", "deny"), ("find . -name .env -print0 | xargs -0 cat", "deny"),
     ("cat $(find . -name .env)", "deny"), ("find \"API_KEY\" .env", "deny"),
-    # review 1.4.2: pengecualian hanya untuk `find` polos di tingkat atas; find.exe Windows membaca ISI berkas
+    # review 1.4.2: find.exe Windows membaca ISI berkas (pengunci agar pengecualian find tidak kembali diam-diam)
     ("C:/Windows/System32/find.exe \"KEY\" -name .env", "deny"), ("find.exe \"KEY\" -name .env", "deny"),
     ("/usr/bin/find . -name .env", "deny"), ("cmd /c find \"KEY\" -name .env", "deny"),
     ("powershell -c \"find 'KEY' -name .env\"", "deny"), ("bash -c \"find . -name .env\"", "deny"),
@@ -752,9 +761,7 @@ def jalankan_semua(rinci: bool, akar_umum: Path) -> int:
         subprocess.run(["git", "-C", tmp, "remote", "add", "origin", "https://example.invalid/r.git"], check=False)
         gagal = 0
         total = 0
-        # hook_event_name = payload asli Claude Code (pengecualian find GNU di Windows bergantung padanya, review 1.4.2)
-        tugas = [(BASH, {"tool_name": "Bash", "hook_event_name": "PreToolUse", "tool_input": {"command": c}, "cwd": tmp},
-                  tmp) for c, _ in KASUS_BASH]
+        tugas = [(BASH, {"tool_name": "Bash", "tool_input": {"command": c}, "cwd": tmp}, tmp) for c, _ in KASUS_BASH]
         for (cmd, harap), hasil in zip(KASUS_BASH, jalankan_banyak(tugas, akar_umum)):
             total += 1
             ok = hasil == harap
@@ -762,16 +769,6 @@ def jalankan_semua(rinci: bool, akar_umum: Path) -> int:
             if rinci or not ok:
                 print(f"{'LULUS' if ok else 'GAGAL'}  bash  harap={harap:<5} dapat={hasil:<5} | "
               f"{cmd if cmd.isascii() else ascii(cmd)}")  # konsol cp1252 tidak bisa mencetak huruf lebar penuh
-        # Payload tanpa hook_event_name (mis. guard_antigravity) di Windows: shell bisa PowerShell (find = find.exe),
-        # jadi pengecualian find tidak berlaku; di luar Windows find selalu GNU/BSD (review 1.4.2).
-        harap_find = "deny" if os.name == "nt" else "allow"
-        for cmd in ("find . -name .env", "find . -not -path '*/.git*'"):
-            hasil = jalankan(BASH, {"tool_name": "Bash", "tool_input": {"command": cmd}, "cwd": tmp}, tmp, root=akar_umum)
-            total += 1
-            ok = hasil == harap_find
-            gagal += not ok
-            if rinci or not ok:
-                print(f"{'LULUS' if ok else 'GAGAL'}  bash  harap={harap_find:<5} dapat={hasil:<5} | tanpa hook_event_name: {cmd}")
         tugas = [(FILES, payload, tmp) for payload, _ in KASUS_FILES]
         for (payload, harap), hasil in zip(KASUS_FILES, jalankan_banyak(tugas, akar_umum)):
             total += 1

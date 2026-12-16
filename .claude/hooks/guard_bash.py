@@ -72,10 +72,6 @@ KUNCI_CONFIG_TERLARANG = re.compile(r"^(core\.hookspath|alias\..*|remote\..*\.pu
                                     r"remote\..*\.(fetch|url)|url\..*)$", re.IGNORECASE)
 # Status cabang efektif sepanjang satu rangkaian perintah (checkout/switch/cd mengubahnya).
 STATUS = {"cabang": None, "tidak_pasti": False}
-# Shell pemanggil pasti POSIX (find = GNU/BSD): di luar Windows, atau alat Bash Claude Code (Git Bash). Payload tanpa
-# hook_event_name (mis. guard_antigravity) di Windows bisa berjalan di PowerShell, tempat `find` = find.exe yang
-# membaca ISI berkas (review 1.4.2).
-PAYLOAD = {"shell_posix": os.name != "nt"}
 
 
 class Keputusan(Exception):
@@ -1318,6 +1314,9 @@ def cek_berkas_pagar(tok: list[str]):
                 tolak(f"Mengekstrak arsip ke folder pagar `{tj}` dilarang lewat shell (HANDOVER_PROTOCOL 4.4).")
     elif c == "dd":
         target = [a.split("=", 1)[1] for a in args if a.startswith("of=")]
+    elif c == "find":  # `-fprint/-fprint0/-fprintf/-fls <berkas>` membuat atau memotong berkas (review 1.4.2 putaran 2)
+        target = [args[j + 1] for j, a in enumerate(args) if a in ("-fprint", "-fprint0", "-fprintf", "-fls")
+                  and j + 1 < len(args)]
     elif c == "patch":
         tanya("`patch` mengubah banyak berkas sekaligus; tinjau isinya dan pastikan tidak menyentuh berkas pagar.")
     elif c in ("chmod", "chown"):
@@ -1416,11 +1415,6 @@ def cek_grep_rekursif(tok: list[str]):
               "atau pakai `rg` (AGENTS.md 19C).")
 
 
-FIND_BERTINDAK = {"-exec", "-execdir", "-ok", "-okdir", "-delete", "-fls", "-files0-from"}
-FIND_PREDIKAT_POLA = {"-name", "-iname", "-path", "-ipath", "-wholename", "-iwholename", "-regex", "-iregex", "-lname",
-                      "-ilname", "-newer", "-anewer", "-cnewer", "-samefile"}
-
-
 def argumen_untuk_cek_rahasia(tok: list[str]) -> list[str]:
     """Buang argumen yang berupa teks/nilai, bukan berkas yang dibaca (mengurangi false positive)."""
     c = tok[0]
@@ -1485,20 +1479,8 @@ def argumen_untuk_cek_rahasia(tok: list[str]) -> list[str]:
                 continue
             hasil.append(a)
         return hasil
-    if c == "find" and STATUS.get("find_gnu") and not any(a in FIND_BERTINDAK or a.startswith("-fprint") for a in args):
-        # 1.4.2 (P5, salah tolak Pochi): tanpa aksi, find hanya mencetak NAMA. Nilai predikat nama/jalur adalah pola,
-        # dan -newer/-samefile hanya membaca waktu/inode. Titik awal dan argumen lain tetap diperiksa (find.exe
-        # Windows `find "KEY" .env` membaca isi).
-        hasil, lewati = [], False
-        for a in args:
-            if lewati:
-                lewati = False
-                continue
-            if a in FIND_PREDIKAT_POLA:
-                lewati = True
-                continue
-            hasil.append(a)
-        return hasil
+    # `find` sengaja TIDAK dikecualikan (review 1.4.2): di Windows `find` bisa menjadi find.exe (jalur, PATH, fungsi,
+    # hash) yang membaca ISI berkas sesudah `-name`. Salah tolak `find -name '.env*'` diselesaikan di 1.5.0.
     if c in ("docker", "docker-compose", "podman"):
         hasil, lewati = [], False
         for a in args:
@@ -1716,6 +1698,10 @@ def inner_shell(c: str, tok: list[str]) -> str:
             tolak("Perintah PowerShell terenkode (-EncodedCommand) dilarang (mengakali pagar).")
         if al in ("-command", "-c", "/c", "/k") or re.fullmatch(r"-[a-z]*c", a):
             return " ".join(tok[j + 1:])
+        # cmd: `//c` (Git Bash mengubahnya jadi `/c`) dan bentuk menempel `/ctype x` (review 1.4.2 putaran 2)
+        m_cmd = re.fullmatch(r"/{1,2}[ck](.*)", a, re.IGNORECASE | re.S) if c == "cmd" else None
+        if m_cmd:
+            return " ".join(([m_cmd.group(1)] if m_cmd.group(1) else []) + tok[j + 1:])
     return ""
 
 
@@ -1742,9 +1728,6 @@ def periksa_segmen(seg: str, cwd: str, kedalaman: int):
     if not tok:
         return
     STATUS["perintah_asli"] = tok[0]  # jalur asli (mis. `.venv/bin/pip`) untuk cek_dependensi
-    # Pengecualian find (P5) hanya untuk `find` polos di tingkat atas pada shell POSIX: bukan find.exe/jalur, bukan
-    # di dalam `cmd /c`, `powershell -c`, atau `bash -c` (review 1.4.2: find.exe membaca isi berkas sesudah -name).
-    STATUS["find_gnu"] = kedalaman == 0 and PAYLOAD["shell_posix"] and tok[0] == "find"
     c = os.path.basename(tok[0]).lower()
     if c.endswith(".exe"):
         c = c[:-4]
@@ -1788,9 +1771,12 @@ def periksa_segmen(seg: str, cwd: str, kedalaman: int):
         except Keputusan as k:
             KUMPULAN.append(k)
             return
-        if inner and kedalaman < 3:
-            periksa_semua(inner, cwd, kedalaman + 1)
-        return
+        if inner:
+            if kedalaman < 3:
+                periksa_semua(inner, cwd, kedalaman + 1)
+            return
+        # Tanpa perintah yang bisa dipastikan (mis. `sh -v <berkas>` mencetak isi berkas): jangan dilewati, periksa
+        # argumen luarnya seperti perintah biasa (review 1.4.2 putaran 2).
     # find ... -exec <perintah> ... ;   -> periksa perintah di dalamnya
     if c == "find":
         for flag in ("-exec", "-execdir", "-ok", "-okdir"):
@@ -1862,7 +1848,6 @@ def main() -> int:
     data = json.loads(sys.stdin.buffer.read().decode("utf-8"))  # UTF-8 eksplisit (Windows: bukan cp1252)
     if data.get("tool_name") not in (None, "Bash", "PowerShell"):  # PowerShell: matcher `Bash|PowerShell`
         return 0
-    PAYLOAD["shell_posix"] = os.name != "nt" or (data.get("tool_name") == "Bash" and "hook_event_name" in data)
     cmd = (data.get("tool_input") or {}).get("command") or ""
     cwd = data.get("cwd") or os.getcwd()
     if not cmd.strip():
