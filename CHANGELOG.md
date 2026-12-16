@@ -8,8 +8,8 @@ Berkas ini adalah sumber resmi nomor versi kit. Proyek mencatat versi kit yang d
 
 Status: **Dalam uji cabang (belum diterima User).** Rilis cepat: celah TINGGI hasil uji Windows (Pochi) dan laporan
 penerapan 1.4.1 (Databeat), ditambah perbaikan kecil alat dan dokumen. Pagar berubah: setiap perubahan dibuktikan
-merah di pagar lama dan hijau di pagar baru, lalu direview independent-reviewer dan specialist-security baru
-(tiga putaran; pelonggaran `find` yang sempat ditambahkan dicabut karena menjadi regresi). test_guards: 1177 kasus.
+merah di pagar lama dan hijau di pagar baru, lalu direview independent-reviewer dan specialist-security baru tiap
+putaran (pelonggaran `find` yang sempat ditambahkan dicabut karena menjadi regresi). test_guards: 1206 kasus.
 
 - **Pagar, celah yang ditutup** (hanya MENAMBAH penolakan dibanding 1.4.1):
   - Nama berkas bentuk Win32 dinormalkan sebelum dicocokkan ke daftar rahasia dan berkas pagar: titik dan spasi di
@@ -22,11 +22,16 @@ merah di pagar lama dan hijau di pagar baru, lalu direview independent-reviewer 
   - Target tulis `git archive -o/--output`, `format-patch -o/--output-directory`, `bundle create` (juga dengan
     `--version <n>`), dan `--output` pada `stash show`/`reflog` diperiksa sebagai berkas terlindung, juga relatif
     terhadap `git -C <folder>`. Laporan Databeat #2.
-  - `cmd` yang dipanggil dari Git Bash dengan `//c` atau `//k`, dan bentuk menempel `/c<perintah>`, kini diperiksa
-    seperti `cmd /c` (sebelumnya seluruh perintah lolos tanpa pemeriksaan). Shell yang perintahnya tidak bisa
-    dipastikan (mis. `sh -v <berkas>`, yang mencetak isi berkas) tidak lagi dilewati: argumennya diperiksa seperti
-    perintah biasa.
-  - Target `find -fprint/-fprint0/-fprintf/-fls <berkas>` diperiksa sebagai target tulis berkas pagar.
+  - `cmd` yang dipanggil dari Git Bash dengan `//c`, `//k`, atau `//r`, dan bentuk menempel `/c<perintah>`, kini
+    diperiksa seperti `cmd /c` (sebelumnya seluruh perintah lolos tanpa pemeriksaan). Shell yang perintahnya tidak
+    bisa dipastikan (mis. `sh -v <berkas>`, yang mencetak isi berkas) tidak lagi dilewati: argumennya diperiksa
+    seperti perintah biasa.
+  - Perintah bersarang melewati batas kedalaman pemeriksaan kini ditolak (sebelumnya dilewati tanpa putusan).
+  - `env -S`/`--split-string "<perintah>"`: string itu diperiksa sebagai perintah.
+  - Unduhan yang dialirkan ke shell atau interpreter kini dikenali juga lewat jalur penuh, pembungkus, dan pipa
+    bertingkat (sebelumnya hanya nama polos tepat sesudah pipa pertama).
+  - Target `find -fprint/-fprint0/-fprintf/-fls <berkas>` diperiksa sebagai target tulis (berkas pagar, rahasia,
+    dan isi `.git/`).
 - **Pagar, pelonggaran yang disengaja (satu):**
   - Unduhan yang dialirkan ke `python` dengan bendera sebelum `-c` (mis. `python -I -c '<kode baca data>'`) kini
     DITANYA, bukan ditolak. `python -i` tetap ditolak (REPL membaca unduhan sebagai kode).
@@ -52,16 +57,18 @@ merah di pagar lama dan hijau di pagar baru, lalu direview independent-reviewer 
 - **Celah yang dipindah ke 1.5.0** (keputusan User 16 Des 2026: pendekatan pagar baru, normalisasi nama plus
   tanya untuk kata dinamis, menggantikan tambal per kasus): semua butir "sasaran 1.4.2" di entri 1.4.1 selain yang
   ditutup di atas. Tetap dilarang 19C butir 8. Ditambah temuan review 1.4.2 (celah lama, bukan regresi; rincian
-  disimpan pemelihara di luar repo): nama pendek 8.3 Windows (`~1`) untuk berkas pagar dan rahasia; jalur
-  relatif-drive (`C:nama`) pada berkas pagar; daftar nama hasil `find` yang dialirkan ke shell; daftar hitam kata di
-  `| python -c` (sasaran: daftar putih sempit); tulis ke `.git/` lewat `cp`/`Set-Content` (bukan pengalihan atau
-  keluaran git); stderr alat kit belum UTF-8.
+  disimpan pemelihara di luar repo): beberapa bentuk penulisan nama berkas dan cara memanggil perintah yang belum
+  dinormalkan pagar (Windows dan shell), daftar hitam kata pada pembacaan data unduhan (sasaran: daftar putih
+  sempit), dan stderr alat kit belum UTF-8.
 - **Salah tolak yang diketahui (sasaran 1.5.0):**
   - `find` yang menyebut nama rahasia sebagai pola (`-name '.env*'`, `-not -path '*/.git*'`, `-newer .env`) tetap
     ditolak seperti 1.4.1 (laporan Pochi). Pengecualian yang sempat dibuat di 1.4.2 dicabut: di Windows `find` bisa
     dialihkan ke `find.exe` yang membaca ISI berkas, dan setiap batasan bisa dilewati dengan cara lain.
   - Pesan commit `-m` yang memuat teks unduhan dialirkan ke `python` ditolak sebagai pipe-to-shell (pemeriksaan
     teks mentah tidak sadar kutip; ditemukan 16 Des 2026).
+  - Pengalihan `2>&1` ditolak sebagai tulis ke berkas pagar bila folder kerja sesi berada di dalam folder pagar
+    (mis. `.claude/hooks`); ditemukan 16 Des 2026.
+  - `git grep "\.env"` ditolak, padahal `rg "\.env"` diizinkan.
 
 ## AgentForge 1.4.1 — 15 Desember 2026
 

@@ -465,6 +465,21 @@ def kluster_pendek(arg: str) -> str:
     return ""
 
 
+def env_split_string(o: str):
+    """`env -S`/`--split-string`: nilai yang menempel ('' bila nilainya token berikut); None bila bukan opsi itu."""
+    if o == "--split-string":
+        return ""
+    if o.startswith("--split-string="):
+        return o.split("=", 1)[1]
+    if o.startswith("-") and not o.startswith("--"):
+        for k, ch in enumerate(o[1:], 1):
+            if ch in "uC":  # opsi bernilai lain: sisa kluster adalah nilainya
+                return None
+            if ch == "S":
+                return o[k + 1:]
+    return None
+
+
 def buang_pembungkus(tok: list[str]) -> tuple[list[str], list[str]]:
     """Kembalikan (perintah inti, daftar pembungkus yang dilewati)."""
     dilewati = []
@@ -482,11 +497,22 @@ def buang_pembungkus(tok: list[str]) -> tuple[list[str], list[str]]:
             dilewati.append(nama)
             ambil_nilai, lewat_posisi = PEMBUNGKUS[nama]
             i += 1
+            pecah = None
             while i < len(tok) and tok[i].startswith("-") and tok[i] != "--":
                 o = tok[i]
                 i += 1
+                nilai_s = env_split_string(o) if nama == "env" else None
+                if nilai_s is not None:
+                    if nilai_s == "" and i < len(tok):
+                        nilai_s, i = tok[i], i + 1
+                    pecah = token_dari(nilai_s)
+                    break
                 if o in ambil_nilai and "=" not in o:
                     i += 1
+            if pecah is not None:
+                # `env -S "<perintah>"` memecah string itu menjadi perintah (review 1.4.2 putaran 3): periksa isinya
+                tok, i = pecah + tok[i:], 0
+                continue
             if i < len(tok) and tok[i] == "--":
                 i += 1
             i += lewat_posisi
@@ -1059,8 +1085,11 @@ def cek_pipa_ke_pelaksana(cmd: str):
 
 def cek_teks_mentah(cmd: str):
     low = cmd.lower()
-    m_pipa = re.search(r"(curl|wget|iwr|invoke-webrequest|irm|invoke-restmethod)\b[^|]*\|\s*(sudo\s+)?"
-                       r"(bash|sh|zsh|dash|python3?|py|node|pwsh|powershell|iex)\b(.*)", low)
+    # Sisi kanan pipa MANA PUN sesudah unduhan, dengan jalur (`/bin/sh`) dan pembungkus (`env`, `sudo -E`, `VAR=1`)
+    # (review 1.4.2 putaran 3; 1.4.1 hanya mencocokkan nama polos tepat sesudah pipa pertama).
+    m_pipa = re.search(r"(curl|wget|iwr|invoke-webrequest|irm|invoke-restmethod)\b[^|]*(?:\|[^|]*?)*?\|\s*"
+                       r"((?:(?:sudo|doas|env|command|exec|nohup|time|nice|stdbuf|[a-z_][a-z0-9_]*=\S*)\s+(?:-\S+\s+)*)*)"
+                       r"(?:\S*[/\\])?(bash|sh|zsh|dash|python3?|py|node|pwsh|powershell|iex)(?:\.exe)?\b(.*)", low)
     if m_pipa:
         sisa = m_pipa.group(4)
         # Data JSON dari API dibaca Python, bukan dieksekusi (laporan Pochi, 25 Nov 2026): `| python -m json.tool`
@@ -1317,6 +1346,8 @@ def cek_berkas_pagar(tok: list[str]):
     elif c == "find":  # `-fprint/-fprint0/-fprintf/-fls <berkas>` membuat atau memotong berkas (review 1.4.2 putaran 2)
         target = [args[j + 1] for j, a in enumerate(args) if a in ("-fprint", "-fprint0", "-fprintf", "-fls")
                   and j + 1 < len(args)]
+        for t in target:  # termasuk isi .git/ dan berkas rahasia (review 1.4.2 putaran 3)
+            periksa_target_tulis(t)
     elif c == "patch":
         tanya("`patch` mengubah banyak berkas sekaligus; tinjau isinya dan pastikan tidak menyentuh berkas pagar.")
     elif c in ("chmod", "chown"):
@@ -1696,10 +1727,11 @@ def inner_shell(c: str, tok: list[str]) -> str:
         al = a.lower()
         if c.startswith(("pwsh", "powershell")) and al in ("-encodedcommand", "-enc", "-ec", "-e"):
             tolak("Perintah PowerShell terenkode (-EncodedCommand) dilarang (mengakali pagar).")
-        if al in ("-command", "-c", "/c", "/k") or re.fullmatch(r"-[a-z]*c", a):
+        if al in ("-command", "-c", "/c", "/k", "/r") or re.fullmatch(r"-[a-z]*c", a):
             return " ".join(tok[j + 1:])
-        # cmd: `//c` (Git Bash mengubahnya jadi `/c`) dan bentuk menempel `/ctype x` (review 1.4.2 putaran 2)
-        m_cmd = re.fullmatch(r"/{1,2}[ck](.*)", a, re.IGNORECASE | re.S) if c == "cmd" else None
+        # cmd: `//c` (Git Bash mengubahnya jadi `/c`), bentuk menempel `/ctype x` (review 1.4.2 putaran 2), dan `/r`
+        # (sinonim lama `/c`, putaran 3)
+        m_cmd = re.fullmatch(r"/{1,2}[ckr](.*)", a, re.IGNORECASE | re.S) if c == "cmd" else None
         if m_cmd:
             return " ".join(([m_cmd.group(1)] if m_cmd.group(1) else []) + tok[j + 1:])
     return ""
@@ -1774,6 +1806,9 @@ def periksa_segmen(seg: str, cwd: str, kedalaman: int):
         if inner:
             if kedalaman < 3:
                 periksa_semua(inner, cwd, kedalaman + 1)
+            else:  # di batas kedalaman: tolak, jangan lewati tanpa putusan (review 1.4.2 putaran 3)
+                coba(tolak, "Perintah bersarang lebih dari 3 tingkat (eval/bash -c/cmd /c) tidak bisa diperiksa pagar; "
+                            "tulis perintahnya langsung (HANDOVER_PROTOCOL 4.4).")
             return
         # Tanpa perintah yang bisa dipastikan (mis. `sh -v <berkas>` mencetak isi berkas): jangan dilewati, periksa
         # argumen luarnya seperti perintah biasa (review 1.4.2 putaran 2).
@@ -1823,6 +1858,9 @@ def periksa_semua(cmd: str, cwd: str, kedalaman: int = 0):
                 simpan = dict(STATUS)
                 periksa_semua(inner, cwd, kedalaman + 1)
                 STATUS.update(simpan)
+    elif any(s.strip() for s in re.findall(r"`([^`]*)`", cmd) + re.findall(r"\$\(([^()]*)\)", cmd)):
+        coba(tolak, "Substitusi perintah bersarang lebih dari 3 tingkat tidak bisa diperiksa pagar; tulis perintahnya "
+                    "langsung (HANDOVER_PROTOCOL 4.4; review 1.4.2 putaran 3).")
     for seg in pecah_segmen(cmd):
         periksa_segmen(seg, cwd, kedalaman)
 
