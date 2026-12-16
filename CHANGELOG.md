@@ -6,7 +6,7 @@ Berkas ini adalah sumber resmi nomor versi kit. Proyek mencatat versi kit yang d
 
 ## AgentForge 1.4.1 — 15 Desember 2026
 
-Status: **Dalam uji cabang (belum diterima User).** Perbaikan dari laporan penerapan 1.4.0 (Databeat), putaran uji
+Status: **Diterima User (16 Desember 2026).** Perbaikan dari laporan penerapan 1.4.0 (Databeat), putaran uji
 1.4.0, dan pindahan pemeliharaan kit ke Claude Code. Pagar berubah: setiap perubahan dibuktikan merah di pagar lama
 dan hijau di pagar baru, lalu direview independent-reviewer dan specialist-security baru (7 putaran), ditambah
 review independen atas seluruh diff di gerbang push.
@@ -62,7 +62,7 @@ review independen atas seluruh diff di gerbang push.
 
 ## AgentForge 1.4.0 — 14 Desember 2026
 
-Status: **Menunggu penerimaan User.** Rilis fitur besar dari pilot model cascade (36 sub-task nyata dan uji coba di
+Status: **Diterima User (14 Desember 2026).** Rilis fitur besar dari pilot model cascade (36 sub-task nyata dan uji coba di
 Pochi dan Databeat: 94% diselesaikan Haiku, 61% lolos percobaan pertama, 2 naik ke Sonnet), praktik tim besar
 (review AI per PR, umpan balik produksi), dokumen untuk developer/engineer, workspace di luar repo, versi aplikasi,
 dan jebakan umum lintas proyek.

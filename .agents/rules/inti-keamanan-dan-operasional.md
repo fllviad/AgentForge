@@ -166,7 +166,8 @@ data serta memicu panggilan API berbayar.
 9. Pagar teks (`guard_bash.py`) menangkap bentuk umum, bukan semua penyamaran. Batas yang diketahui: nama yang
    dirakit dari potongan (`A=.e; B=nv; cat $A$B`), daftar berkas dari `ls -A`/`mapfile` yang dialirkan ke pembaca.
    Bentuk itu tetap DILARANG oleh butir 8. Jaminan terkuat: rahasia asli tidak disimpan di folder proyek bila
-   tidak perlu, dan aturan izin baca platform tetap dipasang (paritas, butir di bawah).
+   tidak perlu, dan aturan izin baca platform tetap dipasang (paritas, butir di bawah). `.env` di laptop pengembang
+   boleh ada asal isinya nilai pengembangan; kredensial produksi hanya disimpan di server.
 
 ### Daftar Rahasia & Paritas Kunci Platform (sejak DevAgentCore 1.4):
 1. Daftar berkas/pola rahasia BAWAAN kit ditulis di sini; tambahan khusus proyek ditulis di
