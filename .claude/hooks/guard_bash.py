@@ -29,6 +29,7 @@ import re
 import shlex
 import subprocess
 import sys
+import threading
 from pathlib import Path
 
 ROOT = os.environ.get("CLAUDE_PROJECT_DIR") or str(Path(__file__).resolve().parents[2])
@@ -43,6 +44,20 @@ except Exception as _e:  # noqa: BLE001 - mis. tools/daftar_rahasia_proyek.py ti
 
 DEFAULT_BRANCH_TETAP = {"main", "master"}
 BATAS_PANJANG_PERINTAH = 16 * 1024  # byte UTF-8; di atasnya ditolak (review 1.4.2 putaran 5, keputusan User)
+TENGGAT_DETIK = 10  # pemeriksaan lebih lama = tolak; batas waktu hook 15 s (review 1.4.2 putaran 6, keputusan User)
+SARAN_PANJANG = ("Pecah menjadi beberapa perintah, atau tulis DATA panjang (pesan commit, teks) ke berkas lewat alat "
+                 "Write lalu rujuk berkasnya (mis. `git commit -F <berkas>`); perintah terlarang tetap dilarang di "
+                 "dalam skrip.")
+
+
+def _tenggat_habis():
+    # Gagal-tertutup: pemeriksaan yang terlalu lama tidak boleh berakhir di batas waktu hook (yang bisa meloloskan).
+    try:
+        sys.stderr.write(f"DITOLAK PAGAR AgentForge: pemeriksaan perintah melewati {TENGGAT_DETIK} detik, jadi perintah "
+                         f"ditahan. {SARAN_PANJANG} Jangan mengakali pagar ini; berhenti dan lapor.\n")
+        sys.stderr.flush()
+    finally:
+        os._exit(2)
 SHELL = {"bash", "sh", "zsh", "dash", "ksh", "fish", "pwsh", "powershell", "powershell.exe", "pwsh.exe",
          "cmd", "cmd.exe", "bash.exe", "sh.exe"}
 # Pembungkus: nama -> (opsi yang mengambil nilai, jumlah argumen posisi yang dilewati sebelum perintah)
@@ -1932,8 +1947,10 @@ def main() -> int:
     # pemeriksaan melewati batas waktu hook. Ditolak tanpa diperiksa (gagal-tertutup), bukan diperiksa setengah.
     if len(cmd.encode("utf-8")) > BATAS_PANJANG_PERINTAH:
         return keluar([Keputusan("deny", f"Perintah lebih dari {BATAS_PANJANG_PERINTAH // 1024} KB tidak bisa diperiksa "
-                                         "pagar tepat waktu. Pecah perintahnya, atau tulis isi panjang ke berkas lewat "
-                                         "alat Write lalu jalankan berkas itu.")])
+                                         f"pagar tepat waktu. {SARAN_PANJANG}")])
+    tenggat = threading.Timer(TENGGAT_DETIK, _tenggat_habis)
+    tenggat.daemon = True
+    tenggat.start()
     # Periksa dua bentuk: (1) sambungan baris digabung seperti shell, (2) apa adanya (baris baru = pemisah).
     # Keputusan digabung; tolak menang. Bentuk kedua menangkap backtick-baris-baru yang di bash bukan sambungan.
     # Bentuk ketiga (review 6, B1): `#` TIDAK dianggap komentar dan `\`+LF tetap pemisah, supaya `#` yang di shell

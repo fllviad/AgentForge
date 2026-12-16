@@ -9,7 +9,7 @@ Berkas ini adalah sumber resmi nomor versi kit. Proyek mencatat versi kit yang d
 Status: **Dalam uji cabang (belum diterima User).** Rilis cepat: celah TINGGI hasil uji Windows (Pochi) dan laporan
 penerapan 1.4.1 (Databeat), ditambah perbaikan kecil alat dan dokumen. Pagar berubah: setiap perubahan dibuktikan
 merah di pagar lama dan hijau di pagar baru, lalu direview independent-reviewer dan specialist-security baru tiap
-putaran (pelonggaran `find` yang sempat ditambahkan dicabut karena menjadi regresi). test_guards: 1247 kasus.
+putaran (pelonggaran `find` yang sempat ditambahkan dicabut karena menjadi regresi). test_guards: 1252 kasus.
 
 - **Pagar, celah yang ditutup** (hanya MENAMBAH penolakan dibanding 1.4.1):
   - Nama berkas bentuk Win32 dinormalkan sebelum dicocokkan ke daftar rahasia dan berkas pagar: titik dan spasi di
@@ -26,8 +26,9 @@ putaran (pelonggaran `find` yang sempat ditambahkan dicabut karena menjadi regre
     lain di depannya (`/d/c`), kini diperiksa seperti `cmd /c` (sebelumnya seluruh perintah lolos tanpa
     pemeriksaan). Shell yang perintahnya tidak bisa dipastikan (mis. `sh -v <berkas>`, yang mencetak isi berkas)
     tidak lagi dilewati: argumennya diperiksa seperti perintah biasa.
-  - Batas panjang perintah: perintah Bash/PowerShell di atas 16 KB ditolak tanpa diperiksa (sebelumnya perintah yang
-    sangat panjang bisa membuat pemeriksaan melewati batas waktu hook). Isi panjang ditulis lewat alat Write.
+  - Batas waktu pemeriksaan: perintah Bash/PowerShell di atas 16 KB ditolak tanpa diperiksa, dan pemeriksaan yang
+    belum selesai dalam 10 detik berakhir dengan TOLAK (sebelumnya perintah tertentu bisa membuat pemeriksaan
+    melewati batas waktu hook 15 detik). Berlaku juga lewat adapter Antigravity.
   - Perintah bersarang melewati batas kedalaman pemeriksaan (termasuk `find -exec`) kini ditolak (sebelumnya
     dilewati tanpa putusan). Substitusi perintah yang ditulis dengan escape di dalam `eval` kini diperiksa.
   - `env -S`/`--split-string` (juga singkatannya) dan `env.exe`: string itu diperiksa sebagai perintah. Pembungkus
@@ -76,7 +77,10 @@ putaran (pelonggaran `find` yang sempat ditambahkan dicabut karena menjadi regre
     (mis. `.claude/hooks`); ditemukan 16 Des 2026.
   - `git grep "\.env"` ditolak, padahal `rg "\.env"` diizinkan.
   - Pipa sesudah kata unduhan di mana pun dalam perintah ikut diperiksa (juga bila kata itu hanya pola pencarian).
-  - Pemeriksaan nama rahasia per kata lebih lambat dari 1.4.1 (aman di bawah batas 16 KB; dipercepat di 1.5.0).
+  - Pemeriksaan nama rahasia per kata lebih lambat dari 1.4.1 (dibatasi tenggat 10 detik; dipercepat di 1.5.0).
+  - Perintah sah di atas 16 KB (mis. heredoc pesan commit sangat panjang) kini ditolak (keputusan User): pecah
+    perintahnya, atau tulis datanya ke berkas lalu rujuk berkasnya (mis. `git commit -F <berkas>`). Di mesin yang
+    sangat lambat, perintah yang pemeriksaannya lewat 10 detik juga ditolak.
 
 ## AgentForge 1.4.1 — 15 Desember 2026
 

@@ -1296,6 +1296,34 @@ def jalankan_semua(rinci: bool, akar_umum: Path) -> int:
             pass
         lama = _time.monotonic() - t0
         cek.append((f"waktu guard_bash tepat di bawah batas panjang ({label_w}) di bawah 10 detik: {lama:.1f} s", lama < 10))
+    # Review putaran 6: pipa unduhan tepat di bawah 16 KB (uji ReDoS putaran 4 kini terpotong batas panjang), dan kelas
+    # pengalihan + `$()` + `<#` yang lambat sejak 1.4.1: harus selesai sebelum batas waktu hook (15 s) dengan DENY
+    # (tenggat total pagar 10 s, gagal-tertutup).
+    for label_w, cmd_w in (("curl| x 3270 (~16 KB)", "git status # " + "curl|" * 3270),
+                           ("|a x 8180 (~16 KB)", "curl -V; echo x #" + "|a" * 8180),
+                           ("curl | x 2725 (~16 KB)", "curl |" * 2725)):
+        t0 = _time.monotonic()
+        try:
+            subprocess.run([sys.executable, str(BASH)], input=json.dumps({"tool_name": "Bash", "tool_input":
+                           {"command": cmd_w}, "cwd": str(ROOT)}), capture_output=True, text=True, timeout=30, cwd=str(ROOT))
+        except subprocess.TimeoutExpired:
+            pass
+        lama = _time.monotonic() - t0
+        cek.append((f"waktu guard_bash pipa unduhan tepat di bawah batas ({label_w}) di bawah 10 detik: {lama:.1f} s",
+                    lama < 10))
+    for label_w, cmd_w in (("cat $() <# + <a$} (~16 KB)", "cat $() <# " + "<a$}" * 4090),
+                           ("echo $() <# + >a$} (~16 KB)", "echo $() <# " + ">a$}" * 4090)):
+        t0 = _time.monotonic()
+        kode = None
+        try:
+            kode = subprocess.run([sys.executable, str(BASH)], input=json.dumps({"tool_name": "Bash", "tool_input":
+                                  {"command": cmd_w}, "cwd": str(ROOT)}), capture_output=True, text=True, timeout=60,
+                                  cwd=str(ROOT)).returncode
+        except subprocess.TimeoutExpired:
+            pass
+        lama = _time.monotonic() - t0
+        cek.append((f"guard_bash kelas pengalihan lambat ({label_w}) selesai di bawah 13 detik dengan DENY: "
+                    f"{lama:.1f} s, exit {kode}", lama < 13 and kode == 2))
     # Uji khusus proyek (AgentForge 1.2): .claude/hooks/test_pagar_proyek.py dijalankan bila ada dan wajib lulus.
     tpp = HERE / "test_pagar_proyek.py"
     if tpp.is_file():
