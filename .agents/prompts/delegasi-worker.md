@@ -18,6 +18,11 @@ BACA DULU
 - docs/TASKS.md baris <ID>.
 - AGENTS.md bagian <nomor> dan modul .agents/rules/<nama-modul>.md bagian <nomor>.
 - (Opsional) Playbook docs/standards/... blok <huruf> untuk <alasan>.
+- <jalur persis lain> bagian/judul <...> (hanya bagian itu).
+
+JANGAN BACA (tidak relevan; perlu = BERHENTI dan tanya; bacaan wajib 44 butir 2b tidak boleh di sini)
+- <jalur/folder besar yang tidak relevan, mis. RESOURCES.md, logs/, playbook utuh>
+Perlu berkas di luar BACA DULU: baca seperlunya dan sebut di laporan.
 
 BERKAS YANG BOLEH DISENTUH (selain ini DILARANG; perlu berkas lain = BERHENTI dan lapor)
 - <jalur 1>

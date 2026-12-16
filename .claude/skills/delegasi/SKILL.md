@@ -22,7 +22,8 @@ Task: $ARGUMENTS
 2. Setiap task (termasuk task Main Agent) di worktree terisolasi
    `git worktree add --no-track -b task/<id>-<deskripsi> <folder-worktree> <sprint-branch>`.
 3. Isi templat `.agents/prompts/delegasi-worker.md` lengkap: TARGET, basis (ujung cabang + SHA leluhur
-   wajib), daftar berkas yang boleh disentuh, tes pengunci terkait (cari dulu dengan subagen `pencari`,
+   wajib), daftar BACA DULU (jalur persis, bila bisa bagian) dan JANGAN BACA (44 butir 2d), daftar berkas
+   yang boleh disentuh, tes pengunci terkait (cari dulu dengan subagen `pencari`,
    23B butir 7), acceptance criteria, baris `Selesai bila:` per task, Blok Aturan Keras Baku.
 4. Panggil subagen `worker-ringan`, `worker`, atau `worker-kuat` BARU per task (sesuai risiko dan kelengkapan brief).
 5. Setelah laporan akhir (bukan notifikasi "menunggu"): jalankan ulang cek `Selesai bila:` yang menentukan

@@ -231,6 +231,10 @@ Setiap prompt delegasi dari Main Agent kepada Worker atau Specialist WAJIB memat
       inti `AGENTS.md` DAN semua modul terkait secara utuh.
    c. Bila sub-agent menemui situasi yang tidak tercakup brief, ia BERHENTI dan melapor,
       bukan menebak aturan.
+   d. Brief memuat daftar BACA (jalur persis; bila bisa judul atau nomor bagian berkas) dan JANGAN BACA
+      (berkas besar yang tidak relevan dengan task, mis. katalog, log, playbook utuh, folder lain). JANGAN BACA
+      tidak boleh memuat bacaan wajib butir b. Perlu berkas di luar BACA = baca seperlunya dan sebut di laporan;
+      perlu berkas di JANGAN BACA = BERHENTI dan tanya.
 
 3. **Batasan Batch & Dynamic WIP**:
    - Task independen (berkas tidak beririsan) dikerjakan paralel secara bawaan (bagian 43, Skalabilitas).
