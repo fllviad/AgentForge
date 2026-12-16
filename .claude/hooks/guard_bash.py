@@ -42,6 +42,7 @@ except Exception as _e:  # noqa: BLE001 - mis. tools/daftar_rahasia_proyek.py ti
     DR, GALAT_DR = None, str(_e)
 
 DEFAULT_BRANCH_TETAP = {"main", "master"}
+BATAS_PANJANG_PERINTAH = 16 * 1024  # byte UTF-8; di atasnya ditolak (review 1.4.2 putaran 5, keputusan User)
 SHELL = {"bash", "sh", "zsh", "dash", "ksh", "fish", "pwsh", "powershell", "powershell.exe", "pwsh.exe",
          "cmd", "cmd.exe", "bash.exe", "sh.exe"}
 # Pembungkus: nama -> (opsi yang mengambil nilai, jumlah argumen posisi yang dilewati sebelum perintah)
@@ -1927,6 +1928,12 @@ def main() -> int:
         print(f"PAGAR GAGAL DIMUAT: {GALAT_DR}. Perintah ditahan sampai pagar diperbaiki (lapor ke User).",
               file=sys.stderr)
         return 2
+    # Batas panjang (review 1.4.2 putaran 5, keputusan User 16 Des 2026): perintah sangat panjang bisa membuat
+    # pemeriksaan melewati batas waktu hook. Ditolak tanpa diperiksa (gagal-tertutup), bukan diperiksa setengah.
+    if len(cmd.encode("utf-8")) > BATAS_PANJANG_PERINTAH:
+        return keluar([Keputusan("deny", f"Perintah lebih dari {BATAS_PANJANG_PERINTAH // 1024} KB tidak bisa diperiksa "
+                                         "pagar tepat waktu. Pecah perintahnya, atau tulis isi panjang ke berkas lewat "
+                                         "alat Write lalu jalankan berkas itu.")])
     # Periksa dua bentuk: (1) sambungan baris digabung seperti shell, (2) apa adanya (baris baru = pemisah).
     # Keputusan digabung; tolak menang. Bentuk kedua menangkap backtick-baris-baru yang di bash bukan sambungan.
     # Bentuk ketiga (review 6, B1): `#` TIDAK dianggap komentar dan `\`+LF tetap pemisah, supaya `#` yang di shell
