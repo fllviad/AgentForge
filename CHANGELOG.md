@@ -9,7 +9,7 @@ Berkas ini adalah sumber resmi nomor versi kit. Proyek mencatat versi kit yang d
 Status: **Dalam uji cabang (belum diterima User).** Rilis cepat: celah TINGGI hasil uji Windows (Pochi) dan laporan
 penerapan 1.4.1 (Databeat), ditambah perbaikan kecil alat dan dokumen. Pagar berubah: setiap perubahan dibuktikan
 merah di pagar lama dan hijau di pagar baru, lalu direview independent-reviewer dan specialist-security baru
-(temuan putaran 1 diperbaiki di rilis ini, termasuk satu regresi pelonggaran `find`). test_guards: 1163 kasus.
+(tiga putaran; pelonggaran `find` yang sempat ditambahkan dicabut karena menjadi regresi). test_guards: 1177 kasus.
 
 - **Pagar, celah yang ditutup** (hanya MENAMBAH penolakan dibanding 1.4.1):
   - Nama berkas bentuk Win32 dinormalkan sebelum dicocokkan ke daftar rahasia dan berkas pagar: titik dan spasi di
@@ -22,12 +22,12 @@ merah di pagar lama dan hijau di pagar baru, lalu direview independent-reviewer 
   - Target tulis `git archive -o/--output`, `format-patch -o/--output-directory`, `bundle create` (juga dengan
     `--version <n>`), dan `--output` pada `stash show`/`reflog` diperiksa sebagai berkas terlindung, juga relatif
     terhadap `git -C <folder>`. Laporan Databeat #2.
-- **Pagar, pelonggaran yang disengaja (dua):**
-  - `find` dengan `-path`/`-not -path '<glob>'` tidak lagi ditolak bila tanpa aksi (`-exec`, `-execdir`, `-ok`,
-    `-okdir`, `-delete`, `-fls`, `-fprint*`, `-files0-from`); hanya mencetak nama. Laporan Pochi. HANYA untuk
-    `find` polos di tingkat atas pada shell POSIX: di Windows hanya alat Bash Claude Code (Git Bash). `find.exe`,
-    jalur lengkap, `cmd /c`, `powershell -c`, `bash -c`, dan payload Antigravity di Windows tetap diperiksa seperti
-    1.4.1, karena `find.exe` Windows membaca ISI berkas yang disebut sesudah `-name`.
+  - `cmd` yang dipanggil dari Git Bash dengan `//c` atau `//k`, dan bentuk menempel `/c<perintah>`, kini diperiksa
+    seperti `cmd /c` (sebelumnya seluruh perintah lolos tanpa pemeriksaan). Shell yang perintahnya tidak bisa
+    dipastikan (mis. `sh -v <berkas>`, yang mencetak isi berkas) tidak lagi dilewati: argumennya diperiksa seperti
+    perintah biasa.
+  - Target `find -fprint/-fprint0/-fprintf/-fls <berkas>` diperiksa sebagai target tulis berkas pagar.
+- **Pagar, pelonggaran yang disengaja (satu):**
   - Unduhan yang dialirkan ke `python` dengan bendera sebelum `-c` (mis. `python -I -c '<kode baca data>'`) kini
     DITANYA, bukan ditolak. `python -i` tetap ditolak (REPL membaca unduhan sebagai kode).
 - **Alat:**
@@ -38,7 +38,7 @@ merah di pagar lama dan hijau di pagar baru, lalu direview independent-reviewer 
     dialihkan ke berkas di Windows (cp1252) dan ada label atau nama berkas non-ASCII. `cek_gerbang_push.py` membaca
     keluaran alat anaknya sebagai UTF-8 (tanpa itu gerbang push crash pada nama berkas non-ASCII).
   - Skill `/cek-produksi` mencari judul "Sinyal Produksi" tanpa peka huruf, di root maupun `docs/`, juga di berkas
-    yang belum dikomit.
+    yang belum dikomit (lewat `rg`, yang tidak membaca `.env`).
 - **Aturan dan dokumen:**
   - 19C butir 9: `.env` di laptop pengembang boleh ada asal isinya nilai pengembangan; kredensial produksi hanya
     di server.
@@ -54,10 +54,14 @@ merah di pagar lama dan hijau di pagar baru, lalu direview independent-reviewer 
   ditutup di atas. Tetap dilarang 19C butir 8. Ditambah temuan review 1.4.2 (celah lama, bukan regresi; rincian
   disimpan pemelihara di luar repo): nama pendek 8.3 Windows (`~1`) untuk berkas pagar dan rahasia; jalur
   relatif-drive (`C:nama`) pada berkas pagar; daftar nama hasil `find` yang dialirkan ke shell; daftar hitam kata di
-  `| python -c` (sasaran: daftar putih sempit).
-- **Salah tolak yang diketahui (ditemukan 16 Des 2026, sasaran 1.5.0):** pesan commit `-m` yang memuat teks unduhan
-  dialirkan ke `python` ditolak sebagai pipe-to-shell (pemeriksaan teks mentah tidak sadar kutip). Di Windows,
-  `find` tanpa aksi lewat Antigravity, `bash -c`, atau jalur lengkap masih ditolak seperti 1.4.1.
+  `| python -c` (sasaran: daftar putih sempit); tulis ke `.git/` lewat `cp`/`Set-Content` (bukan pengalihan atau
+  keluaran git); stderr alat kit belum UTF-8.
+- **Salah tolak yang diketahui (sasaran 1.5.0):**
+  - `find` yang menyebut nama rahasia sebagai pola (`-name '.env*'`, `-not -path '*/.git*'`, `-newer .env`) tetap
+    ditolak seperti 1.4.1 (laporan Pochi). Pengecualian yang sempat dibuat di 1.4.2 dicabut: di Windows `find` bisa
+    dialihkan ke `find.exe` yang membaca ISI berkas, dan setiap batasan bisa dilewati dengan cara lain.
+  - Pesan commit `-m` yang memuat teks unduhan dialirkan ke `python` ditolak sebagai pipe-to-shell (pemeriksaan
+    teks mentah tidak sadar kutip; ditemukan 16 Des 2026).
 
 ## AgentForge 1.4.1 — 15 Desember 2026
 
