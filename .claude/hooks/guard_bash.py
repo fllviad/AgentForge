@@ -1378,9 +1378,13 @@ def argumen_untuk_cek_rahasia(tok: list[str]) -> list[str]:
                 if lewati:
                     lewati = False
                     continue
-                if a in ("-m", "-F", "--message", "--file") or (a.startswith("-m") and len(a) > 2):
-                    lewati = a in ("-m", "-F", "--message", "--file")
+                # Hanya nilai -m/--message (teks pesan) yang dilewati. -F/--file/-t/--template adalah BERKAS yang
+                # dibaca git ke dalam pesan, jadi diperiksa (1.4.2, laporan Databeat #1 1.4.1).
+                if a in ("-m", "--message") or (a.startswith("-m") and len(a) > 2):
+                    lewati = a in ("-m", "--message")
                     continue
+                if a.startswith("-F") and len(a) > 2:
+                    a = a[2:]  # `-F.env`
                 hasil.append(a)
             return hasil
         if sub in ("log", "shortlog", "rev-list", "whatchanged"):

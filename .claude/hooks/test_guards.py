@@ -529,6 +529,11 @@ KASUS_BASH = [
     ("Get-Content '.\\.env::$DATA'", "deny"), ("cat credentials.json.", "deny"),
     ("Set-Content -Path '.\\AGENTS.md.' -Value x", "deny"), ("echo x > AGENTS.md.", "deny"),
     ("echo x > \"CLAUDE.md \"", "deny"), ("echo x > logs/a.txt.", "allow"), ("cat ./README.md", "allow"),
+    # --- 1.4.2 (Databeat #1 1.4.1): berkas pesan -F/--file commit/tag/notes dibaca git, jadi diperiksa ---
+    ("git commit -F .env", "deny"), ("git commit --file .env -- a.ts", "deny"), ("git commit -F.env", "deny"),
+    ("git tag -a v1 -F .env", "deny"), ("git notes add -F .env", "deny"), ("git commit -F server.key.", "deny"),
+    ("git commit --template .env", "deny"), ("git commit -F pesan.txt -- a.ts", "allow"),
+    ("git tag -a v1 -F logs/pesan-tag.txt", "allow"), ("git commit --message \"pakai .env.local\" -- README.md", "allow"),
     # --- harus LOLOS (kerja harian) ---
     ("git status", "allow"), ("git diff --name-only", "allow"), ("git log -n 5 --oneline", "allow"),
     ("git add src/auth/login.ts tests/auth/login.test.ts", "allow"),
