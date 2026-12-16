@@ -1341,10 +1341,10 @@ def jalankan_semua(rinci: bool, akar_umum: Path) -> int:
     try:
         _pre = json.loads((ROOT / ".claude" / "settings.json").read_text(encoding="utf-8"))["hooks"]["PreToolUse"]
         _tw = [h.get("timeout", 0) for blok in _pre for h in blok.get("hooks", [])]
-    except (OSError, ValueError, KeyError, TypeError):
+    except (OSError, ValueError, KeyError, TypeError, AttributeError):
         _tw = []
     cek.append((f"timeout hook PreToolUse di settings.json minimal 30 detik (hook habis waktu = lolos): {_tw}",
-                bool(_tw) and min(_tw) >= 30))
+                bool(_tw) and all(isinstance(t, (int, float)) and not isinstance(t, bool) and t >= 30 for t in _tw)))
     # Uji khusus proyek (AgentForge 1.2): .claude/hooks/test_pagar_proyek.py dijalankan bila ada dan wajib lulus.
     tpp = HERE / "test_pagar_proyek.py"
     if tpp.is_file():
