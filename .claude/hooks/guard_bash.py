@@ -1057,12 +1057,23 @@ def cek_teks_mentah(cmd: str):
         sisa = m_pipa.group(4)
         # Data JSON dari API dibaca Python, bukan dieksekusi (laporan Pochi, 25 Nov 2026): `| python -m json.tool`
         # dan `| python -c '<kode literal>'` (stdin = data) diloloskan; kode -c yang memuat ekspansi tetap ditolak.
-        baca_data = m_pipa.group(3) in ("python", "python3", "py") and (
-            re.match(r"\s+-m\s+json\.tool\b[^|;&]*$", sisa)
-            or (re.match(r"\s+-c\s+(['\"]).*\1\s*$", sisa) and not re.search(r"\$\(|`|\$\{?\w", sisa)
-                and not re.search(r"\b(exec|eval|compile|__import__|subprocess|system|popen|runpy|importlib|"
-                                  r"open|write|marshal|pickle|ctypes|code)\b", sisa)))
-        if not baca_data:
+        def kode_data(pola_c: str) -> bool:
+            return bool(re.match(pola_c, sisa) and not re.search(r"\$\(|`|\$\{?\w", sisa)
+                        and not re.search(r"\b(exec|eval|compile|__import__|subprocess|system|popen|runpy|importlib|"
+                                          r"open|write|marshal|pickle|ctypes|code)\b", sisa))
+        python = m_pipa.group(3) in ("python", "python3", "py")
+        baca_data = python and (re.match(r"\s+-m\s+json\.tool\b[^|;&]*$", sisa)
+                                or kode_data(r"\s+-c\s+(['\"]).*\1\s*$"))
+        # Bendera dicek pada teks ASLI (bukan huruf kecil): `-I` (isolasi) aman, `-i` (interaktif) membaca stdin unduhan
+        # sebagai kode Python sesudah -c selesai, jadi tidak pernah dikecualikan.
+        sisa_asli = cmd[m_pipa.start(4):m_pipa.end(4)] if len(cmd) == len(low) else ""
+        if not baca_data and python and kode_data(r"(\s+-[a-z]+)+\s+-c\s+(['\"]).*\2\s*$") and \
+                re.match(r"(\s+-[IBEsSuOqb]+)+\s+-c\s", sisa_asli):
+            # 1.4.2 (P5): `| python -I -c '<kode>'` - bendera interpreter sebelum -c: tanya, tidak ditolak.
+            # Ditampung, bukan raise: pemeriksaan teks di bawah tetap berjalan (deny tetap menang).
+            KUMPULAN.append(Keputusan("ask", "Data unduhan dialirkan ke `python <bendera> -c '<kode>'`. Pastikan kodenya "
+                                             "hanya MEMBACA data stdin (mis. json.load), bukan menjalankannya."))
+        elif not baca_data:
             tolak("Mengunduh lalu langsung menjalankan skrip (pipe-to-shell) dilarang (HANDOVER_PROTOCOL 4.4, AGENTS.md "
                   "14B). Untuk MEMBACA data JSON: `curl ... | python -m json.tool`, `curl ... | python -c '<kode>'`, "
                   "`curl ... | jq`, atau simpan dulu ke berkas di `logs/` lalu baca.")
@@ -1389,6 +1400,11 @@ def cek_grep_rekursif(tok: list[str]):
               "atau pakai `rg` (AGENTS.md 19C).")
 
 
+FIND_BERTINDAK = {"-exec", "-execdir", "-ok", "-okdir", "-delete", "-fls", "-files0-from"}
+FIND_PREDIKAT_POLA = {"-name", "-iname", "-path", "-ipath", "-wholename", "-iwholename", "-regex", "-iregex", "-lname",
+                      "-ilname", "-newer", "-anewer", "-cnewer", "-samefile"}
+
+
 def argumen_untuk_cek_rahasia(tok: list[str]) -> list[str]:
     """Buang argumen yang berupa teks/nilai, bukan berkas yang dibaca (mengurangi false positive)."""
     c = tok[0]
@@ -1449,6 +1465,20 @@ def argumen_untuk_cek_rahasia(tok: list[str]) -> list[str]:
                 continue
             if not pola_diambil:
                 pola_diambil = True
+                continue
+            hasil.append(a)
+        return hasil
+    if c == "find" and not any(a in FIND_BERTINDAK or a.startswith("-fprint") for a in args):
+        # 1.4.2 (P5, salah tolak Pochi): tanpa aksi, find hanya mencetak NAMA. Nilai predikat nama/jalur adalah pola,
+        # dan -newer/-samefile hanya membaca waktu/inode. Titik awal dan argumen lain tetap diperiksa (find.exe
+        # Windows `find "KEY" .env` membaca isi).
+        hasil, lewati = [], False
+        for a in args:
+            if lewati:
+                lewati = False
+                continue
+            if a in FIND_PREDIKAT_POLA:
+                lewati = True
                 continue
             hasil.append(a)
         return hasil
