@@ -4,9 +4,38 @@ Berkas ini adalah sumber resmi nomor versi kit. Proyek mencatat versi kit yang d
 
 ---
 
+## AgentForge 1.5.0 — dalam pengerjaan
+
+Status: **Dalam pengerjaan (belum diuji cabang).** Pagar opsi B (keputusan User 16 Des 2026): kata perintah dibaca
+seperti shell membacanya, bukan ditambal per bentuk penyamaran. Pemeriksaan lama tetap berjalan; lapisan baru hanya
+menambah putusan. Setiap tahap dibuktikan merah di pagar 1.4.2 dan hijau di pagar baru, dan putusan pada korpus probe
+lama (771 kasus) dibandingkan: yang berubah hanya kelas sasaran.
+
+- **Pagar, tahap 1 (lapisan kata shell)**:
+  - Kata di posisi berkas dibaca seperti shell: kutip dibuang (termasuk kutip di tengah kata), escape dan `$'..'`
+    (ANSI-C, `\x..`, oktal) didekode, ekspansi yang pasti kosong dibuang, brace `{a,b}` diekspansi. Hasilnya
+    diperiksa seperti nama literal (DITOLAK bila rahasia atau berkas pagar). Berlaku untuk argumen perintah dan
+    target pengalihan `>`, `>>`, `<`, `&>`.
+  - Aturan kutip PowerShell (backtick sebagai escape, kutip tipografis, `''` di dalam kutip tunggal, blok skrip
+    `{..}`) dan caret `cmd` (`^`) ikut dibaca. Di alat PowerShell, `\"` bukan escape.
+  - Kata yang baru diketahui saat jalan (variabel, substitusi `$(..)`, `${X:-..}`) dan mungkin menyasar berkas
+    rahasia/pagar kini DITANYA (sebelumnya lolos). Kata yang seluruhnya variabel (`> "$OUT"`) tetap lolos: batas
+    19C butir 9.
+  - Glob di posisi tulis yang bisa mengenai berkas pagar (`>AGENTS.m?`, `.gi?/config`, `sed -i .. *.md`) DITANYA.
+  - `tee`: semua argumen dianggap tujuan tulis (sebelumnya hanya yang pertama).
+  - Isi substitusi dibaca utuh termasuk yang bersarang dan berkurung (`$( (..) )`, `<(..)`, `>(..)`).
+  - Windows: nama pendek 8.3 (`SETTIN~1.JSO`, `CLAUDE~1`) diselesaikan ke nama panjang di `guard_bash` dan
+    `guard_files`; jalur relatif-drive `C:nama` dibaca sebagai `nama`. Laporan penerapan 1.4.2 (Databeat).
+  - Kinerja: hasil pemeriksaan nama rahasia dan `git` di-cache per pemanggilan; potongan kata yang sama diperiksa
+    sekali.
+- test_guards: kasus PowerShell (`KASUS_PS`) dikirim sebagai alat PowerShell; cek nama pendek 8.3 memakai berkas
+  tiruan di folder sementara (dilewati dengan PERINGATAN bila 8.3 mati di volume uji).
+
+---
+
 ## AgentForge 1.4.2 — 16 Desember 2026
 
-Status: **Dalam uji cabang (belum diterima User).** Rilis cepat: celah TINGGI hasil uji Windows (Pochi) dan laporan
+Status: **Diterima User (16 Desember 2026).** Rilis cepat: celah TINGGI hasil uji Windows (Pochi) dan laporan
 penerapan 1.4.1 (Databeat), ditambah perbaikan kecil alat dan dokumen. Pagar berubah: setiap perubahan dibuktikan
 merah di pagar lama dan hijau di pagar baru, lalu direview independent-reviewer dan specialist-security baru tiap
 putaran (pelonggaran `find` yang sempat ditambahkan dicabut karena menjadi regresi). test_guards: 1253 kasus.

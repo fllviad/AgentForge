@@ -614,6 +614,40 @@ KASUS_BASH = [
     ("curl -s https://x/y | python -I -i -c \"import json,sys; print(json.load(sys.stdin))\"", "deny"),
     ("curl -s https://x/y | python -Ii -c \"import json,sys; print(json.load(sys.stdin))\"", "deny"),
     ("curl -s https://x/y | python -I -c \"print(1)\"; claude --dangerously-skip-permissions", "deny"),
+    # --- 1.5.0 A tahap 1: kata dibaca seperti shell membacanya (kutip, escape, ANSI-C, ekspansi kosong, brace) ---
+    ("echo x >\"AGENTS\".md", "deny"), ("echo x >AGENTS\".md\"", "deny"), ("echo x >AG''ENTS.md", "deny"),
+    ("echo x >$'AGENTS.md'", "deny"), ("echo x >$'.env.uji-kunci'", "deny"), ("echo x >\".e\"nv", "deny"),
+    ("echo x > AGENTS\\.md", "deny"), ("echo x > .e\"n\"v", "deny"), ("cat $'\\x2eenv'", "deny"),
+    ("cat $'\\056env'", "deny"), ("echo x > \".e$()nv\"", "deny"), ("echo x > \"AGENTS$().md\"", "deny"),
+    ("echo x | tee \"AGENTS$().md\"", "deny"), ("cat .e$($())nv", "deny"), ("echo x >AGENTS$($()).md", "deny"),
+    ("cp x AGENTS$().md", "deny"), ("rm AGENTS$().md", "deny"), ("sed -i s/a/b/ $'AGENTS.md'", "deny"),
+    ("echo x >{AGENTS.md,}", "deny"), ("echo x | tee {AGENTS.md,x}", "deny"), ("cat {.env,}", "deny"),
+    ("echo x | tee /dev/null AGENTS.md", "deny"), ("echo x | tee >(cat) AGENTS.md", "deny"),
+    ("echo x >AGENTS.m{d,}", "deny"), ("b''ash -c 'cat .env'", "deny"), ("echo x > C:AGENTS.md", "deny"),
+    ("echo x | tee -a logs/a.txt .claude/settings.json", "deny"), ("cat <(cat .env)", "deny"),
+    ("echo $( (cat .env) )", "deny"),
+    # PowerShell: backtick escape, kutip tipografis, blok skrip; cmd: caret
+    ("Get-Content .e`nv", "deny"), ("cat .e`nv", "deny"), ("Get-Content .e`nv.local", "deny"),
+    ("echo x >.e`nv", "deny"), ("echo x >AGENTS`.md", "deny"), ("Get-Content \u2018.env\u2019", "deny"),
+    ("Get-Content \u201c.env\u201d", "deny"), ("echo \\\"a\"; Get-Content .env; echo \"b\"", "allow"),
+    ("{Get-Content .env}.Invoke()", "deny"), ("{cat .env}.InvokeReturnAsIs()", "deny"),
+    ("cmd /c \"type .e^nv\"", "deny"), ("cmd /c type .e^nv", "deny"),
+    # Kata dinamis (variabel/substitusi/glob) yang mungkin menyasar rahasia atau pagar -> TANYA
+    ("cat .env$1", "ask"), ("cat .env$x", "ask"), ("cat <.env$x", "ask"), ("cat .env$@", "ask"),
+    ("echo x >AGENTS.md$x", "ask"), ("echo x >$(echo AGENTS.md)", "ask"), ("echo x >\"$(echo AGENTS.md)\"", "ask"),
+    ("echo x >`echo AGENTS.md`", "ask"), ("echo x >$(printf CLAUDE.md)", "ask"), ("echo x >${X:-AGENTS.md}", "ask"),
+    ("echo x >AGENTS.md${X}", "deny"), ("echo x >AGENTS.[m]d", "ask"), ("echo x >AGENTS.m?", "ask"),
+    ("echo x > .gi?/config", "ask"), ("cp x .claude/settings.j$X", "deny"),
+    # Pengunci kerja harian untuk lapisan baru (harus tetap LOLOS)
+    ("cat \"$HOME/notes.txt\"", "allow"), ("echo x > \"$TMPDIR/out.txt\"", "allow"),
+    ("for f in *.py; do wc -l \"$f\"; done", "allow"), ("cat src/*.ts", "allow"), ("cp a.txt \"$DEST\"", "allow"),
+    ("echo \"AGENTS.md disebut\"", "allow"), ("grep -n \"AGENTS.md\" docs/x.md", "allow"),
+    ("sed -n 1,5p AGENTS.md", "allow"), ("cat $'logs/a.txt'", "allow"), ("ls {a,b}.txt", "allow"),
+    ("echo x > logs/{a,b}.txt", "allow"), ("git log --format='%h %s' -n 3", "allow"),
+    ("echo $'a\\tb' > logs/x.txt", "allow"), ("printf '%s\\n' \"$x\" > logs/out.txt", "allow"),
+    ("Get-Content logs\\a.txt", "allow"), ("Write-Output \"a`tb\"", "allow"), ("echo x > \"$OUT\"", "allow"),
+    ("cat \"${f}.txt\"", "allow"), ("echo $(git rev-parse HEAD) > logs/sha.txt", "allow"),
+    ("echo \u201cselesai\u201d", "allow"), ("tee logs/a.txt logs/b.txt < logs/c.txt", "allow"),
     # --- harus LOLOS (kerja harian) ---
     ("git status", "allow"), ("git diff --name-only", "allow"), ("git log -n 5 --oneline", "allow"),
     ("git add src/auth/login.ts tests/auth/login.test.ts", "allow"),
@@ -634,6 +668,14 @@ KASUS_BASH = [
     ("psql -c \"SELECT count(*) FROM users\"", "allow"),
     ("grep -rn TODO src", "allow"), ("echo selesai", "allow"),
     ("gh pr view 12", "allow"), ("gh pr list", "allow"),
+]
+
+# Alat PowerShell (matcher Bash|PowerShell): aturan kutip/escape PowerShell berlaku (1.5.0 A). Di alat Bash, `\"`
+# adalah escape sehingga `.env` di bawah hanya teks (kasus pasangannya di KASUS_BASH = allow).
+KASUS_PS = [
+    ("echo \\\"a\"; Get-Content .env; echo \"b\"", "deny"), ("Write-Output \"a; Get-Content .env\"", "allow"),
+    ("Get-Content logs\\a.txt", "allow"), ("echo x > 'AG''ENTS.md'", "deny"), ("Get-Content \"$env:TEMP\\x.txt\"", "allow"),
+    ("git add .", "deny"),
 ]
 
 KASUS_FILES = [
@@ -816,6 +858,14 @@ def jalankan_semua(rinci: bool, akar_umum: Path) -> int:
             if rinci or not ok:
                 print(f"{'LULUS' if ok else 'GAGAL'}  bash  harap={harap:<5} dapat={hasil:<5} | "
               f"{cmd if cmd.isascii() else ascii(cmd)}")  # konsol cp1252 tidak bisa mencetak huruf lebar penuh
+        tugas = [(BASH, {"tool_name": "PowerShell", "tool_input": {"command": c}, "cwd": tmp}, tmp) for c, _ in KASUS_PS]
+        for (cmd, harap), hasil in zip(KASUS_PS, jalankan_banyak(tugas, akar_umum)):
+            total += 1
+            ok = hasil == harap
+            gagal += not ok
+            if rinci or not ok:
+                print(f"{'LULUS' if ok else 'GAGAL'}  ps    harap={harap:<5} dapat={hasil:<5} | "
+                      f"{cmd if cmd.isascii() else ascii(cmd)}")
         tugas = [(FILES, payload, tmp) for payload, _ in KASUS_FILES]
         for (payload, harap), hasil in zip(KASUS_FILES, jalankan_banyak(tugas, akar_umum)):
             total += 1
@@ -1020,6 +1070,32 @@ def jalankan_semua(rinci: bool, akar_umum: Path) -> int:
                           input=json.dumps({"tool_name": "PowerShell", "tool_input": {"command": "git add ."}}),
                           env=dict(os.environ, CLAUDE_PROJECT_DIR=str(ROOT)))
     cek.append(("guard_bash: alat PowerShell ikut diperiksa (`git add .` ditolak)", r_ps.returncode == 2))
+    # 1.5.0 A: nama pendek 8.3 Windows (`SETTIN~1.JSO`, `CLAUDE~1`) diselesaikan ke nama panjang (laporan Databeat 1.4.2).
+    # Berkas tiruan di folder sementara; isinya contoh demo, bukan rahasia.
+    if os.name == "nt":
+        import ctypes
+        with tempfile.TemporaryDirectory() as t83:
+            (Path(t83) / ".claude").mkdir()
+            (Path(t83) / ".claude" / "settings.json").write_text("{}", encoding="utf-8")
+            (Path(t83) / ".env.uji-kunci").write_text("CONTOH=demo\n", encoding="utf-8")
+
+            def pendek(rel: str) -> str:
+                buf = ctypes.create_unicode_buffer(32768)
+                ctypes.windll.kernel32.GetShortPathNameW(str(Path(t83) / rel), buf, 32768)
+                akar_pendek = ctypes.create_unicode_buffer(32768)
+                ctypes.windll.kernel32.GetShortPathNameW(t83, akar_pendek, 32768)
+                return buf.value[len(akar_pendek.value):].lstrip("\\").replace("\\", "/")
+            s_set, s_env = pendek(".claude/settings.json"), pendek(".env.uji-kunci")
+            if "~" in s_set and "~" in s_env:
+                k83 = [(BASH, {"tool_name": "Bash", "tool_input": {"command": f"echo x > {s_set}"}, "cwd": t83}, "deny"),
+                       (BASH, {"tool_name": "Bash", "tool_input": {"command": f"cat {s_env}"}, "cwd": t83}, "deny"),
+                       (FILES, {"tool_name": "Write", "tool_input": {"file_path": s_set, "content": "x"}, "cwd": t83}, "ask"),
+                       (FILES, {"tool_name": "Read", "tool_input": {"file_path": f"{t83}/{s_env}"}, "cwd": t83}, "deny")]
+                hasil83 = [jalankan(sk, pl, t83) for sk, pl, _ in k83]
+                cek.append((f"nama pendek 8.3 ({s_set}, {s_env}): Bash/Write/Read dinilai sebagai nama panjang "
+                            f"(dapat {hasil83})", hasil83 == [h for _, _, h in k83]))
+            else:
+                cek.append(("nama pendek 8.3 tidak aktif di volume uji (PERINGATAN: uji 8.3 dilewati)", True))
     # Izin buka tautan PR (36B butir 5; laporan Pochi 25 Nov 2026): HANYA buka_tautan.py yang di-allow.
     try:
         allow = json.loads((ROOT / ".claude" / "settings.json").read_text(encoding="utf-8"))["permissions"].get("allow", [])
@@ -1334,8 +1410,10 @@ def jalankan_semua(rinci: bool, akar_umum: Path) -> int:
         except subprocess.TimeoutExpired:
             pass
         lama = _time.monotonic() - t0
-        cek.append((f"guard_bash kelas pengalihan lambat ({label_w}) selesai di bawah 13 detik dengan DENY: "
-                    f"{lama:.1f} s, exit {kode}", lama < 13 and kode == 2))
+        # 1.5.0 A: pemeriksaan yang kini selesai SEBELUM tenggat 10 s memberi putusan sebenarnya (boleh LOLOS); yang
+        # dicegah tetap sama: tidak pernah berakhir di batas waktu hook (fail-open).
+        cek.append((f"guard_bash kelas pengalihan lambat ({label_w}) selesai di bawah 13 detik, DENY atau tuntas sebelum "
+                    f"tenggat: {lama:.1f} s, exit {kode}", lama < 13 and (kode == 2 or (kode == 0 and lama < 10))))
     # Uji cabang 1.4.2 (Pochi, Databeat): hook yang habis waktu DILOLOSKAN platform (fail-open). Timeout hook
     # PreToolUse harus jauh di atas tenggat pagar 10 s plus waktu mulai sh/python di mesin sibuk: minimal 30 s.
     try:
