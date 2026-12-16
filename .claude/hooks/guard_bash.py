@@ -126,6 +126,13 @@ def terlindung(target: str) -> bool:
     if not target:
         return False
     mentah = target.strip("'\"").replace("\\", "/")
+    win = DR.normalkan_nama_windows(mentah) if DR else mentah
+    if win and win != mentah and _terlindung(win):  # `AGENTS.md.`, `"CLAUDE.md "`, `x::$DATA` (1.4.2 P1)
+        return True
+    return _terlindung(mentah)
+
+
+def _terlindung(mentah: str) -> bool:
     calon = {mentah, posixpath.normpath(mentah) if mentah else mentah}
     if not mentah.startswith(("/", "~")) and not re.match(r"^[A-Za-z]:/", mentah):
         for base in CWD_KANDIDAT or [ROOT]:

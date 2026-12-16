@@ -524,6 +524,11 @@ KASUS_BASH = [
     ("psql -c \"DROP TABLE users\"", "ask"), ("mysql -e 'TRUNCATE orders'", "ask"),
     ("npx prisma migrate deploy", "ask"), ("alembic upgrade head", "ask"), ("python manage.py migrate", "ask"),
     ("sudo apt install jq", "ask"), ("winget install Git.Git", "ask"),
+    # --- 1.4.2 P1: Win32 membuang titik/spasi di akhir komponen dan akhiran aliran NTFS (uji Pochi 16 Des 2026) ---
+    ("Get-Content server.pem.", "deny"), ("Get-Content 'certs\\server.pem::$DATA'", "deny"),
+    ("Get-Content '.\\.env::$DATA'", "deny"), ("cat credentials.json.", "deny"),
+    ("Set-Content -Path '.\\AGENTS.md.' -Value x", "deny"), ("echo x > AGENTS.md.", "deny"),
+    ("echo x > \"CLAUDE.md \"", "deny"), ("echo x > logs/a.txt.", "allow"), ("cat ./README.md", "allow"),
     # --- harus LOLOS (kerja harian) ---
     ("git status", "allow"), ("git diff --name-only", "allow"), ("git log -n 5 --oneline", "allow"),
     ("git add src/auth/login.ts tests/auth/login.test.ts", "allow"),
@@ -600,6 +605,16 @@ KASUS_FILES = [
     ({"tool_name": "Edit", "tool_input": {"file_path": "tools/cek_gerbang_push.py"}}, "ask"),
     ({"tool_name": "Edit", "tool_input": {"file_path": "tools/daftar_rahasia_proyek.py"}}, "ask"),
     ({"tool_name": "Write", "tool_input": {"file_path": ".agents/rules/proyek-identitas.md"}}, "ask"),
+    # 1.4.2 P1: bentuk Win32 (titik/spasi di akhir, aliran NTFS)
+    ({"tool_name": "Read", "tool_input": {"file_path": "certs/server.pem."}}, "deny"),
+    ({"tool_name": "Read", "tool_input": {"file_path": "certs/server.pem::$DATA"}}, "deny"),
+    ({"tool_name": "Read", "tool_input": {"file_path": "C:\\p\\credentials.json . ."}}, "deny"),
+    ({"tool_name": "Read", "tool_input": {"file_path": "C:\\p\\.env:x"}}, "deny"),
+    ({"tool_name": "Write", "tool_input": {"file_path": "AGENTS.md.", "content": "x"}}, "ask"),
+    ({"tool_name": "Write", "tool_input": {"file_path": "C:\\p\\.claude\\settings.json::$DATA", "content": "x"}}, "ask"),
+    ({"tool_name": "Write", "tool_input": {"file_path": "C:\\p\\.claude.\\hooks\\guard_bash.py", "content": "x"}}, "ask"),
+    ({"tool_name": "Write", "tool_input": {"file_path": "C:\\p\\.git.\\config", "content": "x"}}, "deny"),
+    ({"tool_name": "Write", "tool_input": {"file_path": "C:\\p\\src\\a.ts.", "content": "x"}}, "allow"),
     ({"tool_name": "Read", "tool_input": {"file_path": ".env.example"}}, "allow"),
     ({"tool_name": "Read", "tool_input": {"file_path": "src/env.ts"}}, "allow"),
     ({"tool_name": "Read", "tool_input": {"file_path": "docs/environment.md"}}, "allow"),

@@ -195,9 +195,27 @@ def _jalur(path: str) -> str:
     return p
 
 
+def normalkan_nama_windows(path: str) -> str:
+    """Bentuk jalur yang dipakai Win32: titik dan spasi di akhir tiap komponen dibuang, akhiran aliran NTFS
+    (`::$DATA`, `:<aliran>`) dibuang. PowerShell membuka berkas ASLI lewat `.env.`, `"x.pem "`, `x.pem::$DATA`
+    (uji Pochi 16 Des 2026, AgentForge 1.4.2 P1). Huruf `C:` di awal jalur tetap."""
+    bagian = str(path).strip().strip("'\"").replace("\\", "/").split("/")
+    for i, b in enumerate(bagian):
+        if ":" in b and not (i == 0 and re.fullmatch(r"[A-Za-z]:", b)):
+            b = b.split(":", 1)[0]
+        if b.strip("."):  # `.` dan `..` tetap
+            b = b.rstrip(" .")
+        bagian[i] = b
+    return "/".join(bagian)
+
+
 def adalah_berkas_rahasia(path: str) -> bool:
     """True bila NAMA berkas cocok daftar rahasia (atau akhiran JALUR cocok POLA_JALUR_RAHASIA)
-    dan bukan templat pengecualian."""
+    dan bukan templat pengecualian. Bentuk asli DAN bentuk Win32 (`normalkan_nama_windows`) diperiksa."""
+    return _rahasia_mentah(path) or _rahasia_mentah(normalkan_nama_windows(path))
+
+
+def _rahasia_mentah(path: str) -> bool:
     nama = _nama(path)
     if not nama:
         return False
