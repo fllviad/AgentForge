@@ -44,7 +44,7 @@ except Exception as _e:  # noqa: BLE001 - mis. tools/daftar_rahasia_proyek.py ti
 
 DEFAULT_BRANCH_TETAP = {"main", "master"}
 BATAS_PANJANG_PERINTAH = 16 * 1024  # byte UTF-8; di atasnya ditolak (review 1.4.2 putaran 5, keputusan User)
-TENGGAT_DETIK = 10  # pemeriksaan lebih lama = tolak; batas waktu hook 15 s (review 1.4.2 putaran 6, keputusan User)
+TENGGAT_DETIK = 10  # pemeriksaan lebih lama = tolak; batas waktu hook 30 s (review 1.4.2 putaran 6, keputusan User)
 SARAN_PANJANG = ("Pecah menjadi beberapa perintah, atau tulis DATA panjang (pesan commit, teks) ke berkas lewat alat "
                  "Write lalu rujuk berkasnya (mis. `git commit -F <berkas>`); perintah terlarang tetap dilarang di "
                  "dalam skrip.")

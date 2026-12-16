@@ -71,7 +71,7 @@
                     {
                         "type": "command",
                         "command": "sh \"${CLAUDE_PROJECT_DIR}/.claude/hooks/run_hook.sh\" guard_bash.py",
-                        "timeout": 15
+                        "timeout": 30
                     }
                 ]
             },
@@ -81,7 +81,7 @@
                     {
                         "type": "command",
                         "command": "sh \"${CLAUDE_PROJECT_DIR}/.claude/hooks/run_hook.sh\" guard_files.py",
-                        "timeout": 15
+                        "timeout": 30
                     }
                 ]
             },
@@ -91,7 +91,7 @@
                     {
                         "type": "command",
                         "command": "sh \"${CLAUDE_PROJECT_DIR}/.claude/hooks/run_hook.sh\" catat_delegasi.py",
-                        "timeout": 15
+                        "timeout": 30
                     }
                 ]
             }

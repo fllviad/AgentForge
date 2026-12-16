@@ -1278,7 +1278,7 @@ def jalankan_semua(rinci: bool, akar_umum: Path) -> int:
         cek.append(("cek_gerbang_push --offline: ref remote-tracking dipakai sebagai basis (1 berkas, bukan 2) dan dicetak",
                     "Basis pembanding: origin/main" in rg6.stdout and "AKHIR BARIS: 1 berkas" in g5_6))
     # Review 1.4.2 putaran 4: masukan patologis (ribuan pipa sesudah kata unduhan) tidak boleh membuat guard lambat;
-    # batas waktu hook di settings.json 15 detik. Diukur pada proses python langsung, batas 5 detik per masukan.
+    # batas waktu hook di settings.json 30 detik. Diukur pada proses python langsung, batas 5 detik per masukan.
     import time as _time
     for label_w, cmd_w in (("curl| x 4000", "git status # " + "curl|" * 4000),
                            ("|a x 15000", "curl -V; echo x #" + "|a" * 15000),
@@ -1293,7 +1293,7 @@ def jalankan_semua(rinci: bool, akar_umum: Path) -> int:
             pass  # lebih dari 30 detik = gagal
         lama = _time.monotonic() - t0
         cek.append((f"waktu guard_bash pada masukan patologis ({label_w}) di bawah 5 detik: {lama:.1f} s", lama < 5))
-    # Tepat di bawah batas 16 KB (diperiksa penuh): harus jauh di bawah batas waktu hook 15 detik. Di mesin lambat
+    # Tepat di bawah batas 16 KB (diperiksa penuh): harus jauh di bawah batas waktu hook 30 detik. Di mesin lambat
     # kasus ini bisa kena tenggat pagar (TOLAK, gagal-tertutup); labelnya membedakan itu dari putusan salah.
     LABEL_TENGGAT = " [kena tenggat pagar 10 s: mesin lambat atau regresi kinerja; laporkan waktunya]"
     for label_w, cmd_w in (("env -S x 5400 (~16 KB)", "env " + "-S " * 5400 + "cat .env"),
@@ -1309,7 +1309,7 @@ def jalankan_semua(rinci: bool, akar_umum: Path) -> int:
         cek.append((f"waktu guard_bash tepat di bawah batas panjang ({label_w}) di bawah 10 detik: {lama:.1f} s"
                     + (LABEL_TENGGAT if lama >= 10 else ""), lama < 10))
     # Review putaran 6: pipa unduhan tepat di bawah 16 KB (uji ReDoS putaran 4 kini terpotong batas panjang), dan kelas
-    # pengalihan + `$()` + `<#` yang lambat sejak 1.4.1: harus selesai sebelum batas waktu hook (15 s) dengan DENY
+    # pengalihan + `$()` + `<#` yang lambat sejak 1.4.1: harus selesai sebelum batas waktu hook (30 s) dengan DENY
     # (tenggat total pagar 10 s, gagal-tertutup).
     for label_w, cmd_w in (("curl| x 3270 (~16 KB)", "git status # " + "curl|" * 3270),
                            ("|a x 8180 (~16 KB)", "curl -V; echo x #" + "|a" * 8180),
@@ -1336,6 +1336,15 @@ def jalankan_semua(rinci: bool, akar_umum: Path) -> int:
         lama = _time.monotonic() - t0
         cek.append((f"guard_bash kelas pengalihan lambat ({label_w}) selesai di bawah 13 detik dengan DENY: "
                     f"{lama:.1f} s, exit {kode}", lama < 13 and kode == 2))
+    # Uji cabang 1.4.2 (Pochi, Databeat): hook yang habis waktu DILOLOSKAN platform (fail-open). Timeout hook
+    # PreToolUse harus jauh di atas tenggat pagar 10 s plus waktu mulai sh/python di mesin sibuk: minimal 30 s.
+    try:
+        _pre = json.loads((ROOT / ".claude" / "settings.json").read_text(encoding="utf-8"))["hooks"]["PreToolUse"]
+        _tw = [h.get("timeout", 0) for blok in _pre for h in blok.get("hooks", [])]
+    except (OSError, ValueError, KeyError, TypeError):
+        _tw = []
+    cek.append((f"timeout hook PreToolUse di settings.json minimal 30 detik (hook habis waktu = lolos): {_tw}",
+                bool(_tw) and min(_tw) >= 30))
     # Uji khusus proyek (AgentForge 1.2): .claude/hooks/test_pagar_proyek.py dijalankan bila ada dan wajib lulus.
     tpp = HERE / "test_pagar_proyek.py"
     if tpp.is_file():

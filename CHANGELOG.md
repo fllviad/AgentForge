@@ -9,7 +9,7 @@ Berkas ini adalah sumber resmi nomor versi kit. Proyek mencatat versi kit yang d
 Status: **Dalam uji cabang (belum diterima User).** Rilis cepat: celah TINGGI hasil uji Windows (Pochi) dan laporan
 penerapan 1.4.1 (Databeat), ditambah perbaikan kecil alat dan dokumen. Pagar berubah: setiap perubahan dibuktikan
 merah di pagar lama dan hijau di pagar baru, lalu direview independent-reviewer dan specialist-security baru tiap
-putaran (pelonggaran `find` yang sempat ditambahkan dicabut karena menjadi regresi). test_guards: 1252 kasus.
+putaran (pelonggaran `find` yang sempat ditambahkan dicabut karena menjadi regresi). test_guards: 1253 kasus.
 
 - **Pagar, celah yang ditutup** (hanya MENAMBAH penolakan dibanding 1.4.1):
   - Nama berkas bentuk Win32 dinormalkan sebelum dicocokkan ke daftar rahasia dan berkas pagar: titik dan spasi di
@@ -28,9 +28,13 @@ putaran (pelonggaran `find` yang sempat ditambahkan dicabut karena menjadi regre
     tidak lagi dilewati: argumennya diperiksa seperti perintah biasa.
   - Batas waktu pemeriksaan: perintah Bash/PowerShell di atas 16 KB ditolak tanpa diperiksa, dan pemeriksaan yang
     belum selesai dalam 10 detik berakhir dengan TOLAK (sebelumnya perintah tertentu bisa membuat pemeriksaan
-    melewati batas waktu hook 15 detik). Berlaku juga lewat adapter Antigravity. Waktu pagar proyek
-    (`pagar_proyek.py`) termasuk dalam tenggat itu. `test_guards.py` mengulang sekali kasus yang kena tenggat dan
-    melaporkannya terpisah (mesin lambat).
+    melewati batas waktu hook). Berlaku juga lewat adapter Antigravity. Waktu pagar proyek
+    (`pagar_proyek.py`) termasuk dalam tenggat itu; tenggat dihitung sejak pemeriksaan dimulai (waktu mulai `sh` dan
+    Python di luarnya). `test_guards.py` mengulang sekali kasus yang kena tenggat dan melaporkannya terpisah (mesin
+    lambat).
+  - Batas waktu hook PreToolUse Claude Code di `.claude/settings.json` naik dari 15 ke 30 detik (sama dengan adapter
+    Antigravity). Uji cabang membuktikan hook yang habis waktu DILOLOSKAN platform tanpa pemeriksaan; 15 detik terlalu
+    tipis di mesin sibuk. `test_guards.py` memeriksa nilai ini (minimal 30).
   - Perintah bersarang melewati batas kedalaman pemeriksaan (termasuk `find -exec`) kini ditolak (sebelumnya
     dilewati tanpa putusan). Substitusi perintah yang ditulis dengan escape di dalam `eval` kini diperiksa.
   - `env -S`/`--split-string` (juga singkatannya) dan `env.exe`: string itu diperiksa sebagai perintah. Pembungkus
