@@ -29,6 +29,7 @@ import re
 import shlex
 import subprocess
 import sys
+import threading
 from pathlib import Path
 
 ROOT = os.environ.get("CLAUDE_PROJECT_DIR") or str(Path(__file__).resolve().parents[2])
@@ -42,6 +43,21 @@ except Exception as _e:  # noqa: BLE001 - mis. tools/daftar_rahasia_proyek.py ti
     DR, GALAT_DR = None, str(_e)
 
 DEFAULT_BRANCH_TETAP = {"main", "master"}
+BATAS_PANJANG_PERINTAH = 16 * 1024  # byte UTF-8; di atasnya ditolak (review 1.4.2 putaran 5, keputusan User)
+TENGGAT_DETIK = 10  # pemeriksaan lebih lama = tolak; batas waktu hook 30 s (review 1.4.2 putaran 6, keputusan User)
+SARAN_PANJANG = ("Pecah menjadi beberapa perintah, atau tulis DATA panjang (pesan commit, teks) ke berkas lewat alat "
+                 "Write lalu rujuk berkasnya (mis. `git commit -F <berkas>`); perintah terlarang tetap dilarang di "
+                 "dalam skrip.")
+
+
+def _tenggat_habis():
+    # Gagal-tertutup: pemeriksaan yang terlalu lama tidak boleh berakhir di batas waktu hook (yang bisa meloloskan).
+    try:
+        sys.stderr.write(f"DITOLAK PAGAR AgentForge: pemeriksaan perintah melewati {TENGGAT_DETIK} detik, jadi perintah "
+                         f"ditahan. {SARAN_PANJANG} Jangan mengakali pagar ini; berhenti dan lapor.\n")
+        sys.stderr.flush()
+    finally:
+        os._exit(2)
 SHELL = {"bash", "sh", "zsh", "dash", "ksh", "fish", "pwsh", "powershell", "powershell.exe", "pwsh.exe",
          "cmd", "cmd.exe", "bash.exe", "sh.exe"}
 # Pembungkus: nama -> (opsi yang mengambil nilai, jumlah argumen posisi yang dilewati sebelum perintah)
@@ -126,6 +142,13 @@ def terlindung(target: str) -> bool:
     if not target:
         return False
     mentah = target.strip("'\"").replace("\\", "/")
+    win = DR.normalkan_nama_windows(mentah) if DR else mentah
+    if win and win != mentah and _terlindung(win):  # `AGENTS.md.`, `"CLAUDE.md "`, `x::$DATA` (1.4.2 P1)
+        return True
+    return _terlindung(mentah)
+
+
+def _terlindung(mentah: str) -> bool:
     calon = {mentah, posixpath.normpath(mentah) if mentah else mentah}
     if not mentah.startswith(("/", "~")) and not re.match(r"^[A-Za-z]:/", mentah):
         for base in CWD_KANDIDAT or [ROOT]:
@@ -382,7 +405,8 @@ def pecah_segmen(cmd: str) -> list[str]:
             if s2 == s:
                 break
             s = s2
-        s = re.sub(r"\s*[)}]+\s*$", "", s)
+        # `\)` di ujung bukan penutup subshell (`eval echo \$\(cat .env\)`; review 1.4.2 putaran 4)
+        s = re.sub(r"\s*(?<!\\)[)}]+\s*$", "", s)
         if s and s not in ("fi", "done", "esac"):
             hasil.append(s)
     return hasil
@@ -458,6 +482,24 @@ def kluster_pendek(arg: str) -> str:
     return ""
 
 
+def env_split_string(o: str):
+    """`env -S`/`--split-string`: nilai yang menempel ('' bila nilainya token berikut); None bila bukan opsi itu."""
+    if o == "--split-string":
+        return ""
+    if o.startswith("--"):  # getopt_long menerima singkatan unik: `--s`, `--split`, `--spl=..` (putaran 4)
+        kepala, sama, nilai = o.partition("=")
+        if len(kepala) >= 3 and "--split-string".startswith(kepala):
+            return nilai if sama else ""
+        return None
+    if o.startswith("-"):
+        for k, ch in enumerate(o[1:], 1):
+            if ch in "uCa":  # opsi bernilai lain: sisa kluster adalah nilainya
+                return None
+            if ch == "S":
+                return o[k + 1:]
+    return None
+
+
 def buang_pembungkus(tok: list[str]) -> tuple[list[str], list[str]]:
     """Kembalikan (perintah inti, daftar pembungkus yang dilewati)."""
     dilewati = []
@@ -471,15 +513,29 @@ def buang_pembungkus(tok: list[str]) -> tuple[list[str], list[str]]:
             i += 1
             continue
         nama = os.path.basename(t).lower()
+        if nama.endswith(".exe"):  # `env.exe`, `timeout.exe` (review 1.4.2 putaran 4)
+            nama = nama[:-4]
         if nama in PEMBUNGKUS:
             dilewati.append(nama)
             ambil_nilai, lewat_posisi = PEMBUNGKUS[nama]
             i += 1
+            pecah = None
             while i < len(tok) and tok[i].startswith("-") and tok[i] != "--":
                 o = tok[i]
                 i += 1
+                nilai_s = env_split_string(o) if nama == "env" else None
+                if nilai_s is not None:
+                    if nilai_s == "" and i < len(tok):
+                        nilai_s, i = tok[i], i + 1
+                    pecah = token_dari(nilai_s.replace("\\_", " "))  # `\_` = pemisah argumen di env -S
+                    break
                 if o in ambil_nilai and "=" not in o:
                     i += 1
+            if pecah is not None:
+                # `env -S "<perintah>"` memecah string itu menjadi perintah (review 1.4.2 putaran 3): periksa isinya.
+                # Pecahan kembali dibaca sebagai argumen env (bisa berisi opsi env lagi; putaran 4).
+                tok, i = ["env"] + pecah + tok[i:], 0
+                continue
             if i < len(tok) and tok[i] == "--":
                 i += 1
             i += lewat_posisi
@@ -595,17 +651,52 @@ def cek_git(tok: list[str], cwd: str, dari_xargs: bool):
     defaults = default_branches()
     # 1.4.1: `--output=<berkas>` (opsi diff) MENULIS berkas; targetnya diperiksa seperti pengalihan. Hanya subperintah
     # keluarga diff, termasuk singkatan (`--outp=`), berhenti di `--` (git grep -- --output bukan opsi).
-    # Belum: archive -o, format-patch -o/--output-directory, bundle create (sasaran 1.4.2).
+    # 1.4.2 (Databeat #2, L4-3): juga `stash show`/`reflog --output`, `archive -o/--output`, `format-patch
+    # -o/--output-directory`, `bundle create <berkas>`. Target relatif diperiksa juga terhadap folder `-C`.
+    def tulis_git(t: str) -> None:
+        periksa_target_tulis(t)
+        if lokasi_lain and t and not t.startswith(("/", "~", "\\")) and not re.match(r"^[A-Za-z]:", t):
+            periksa_target_tulis(os.path.join(cwd_git, t).replace("\\", "/"))
+
     if sub in ("diff", "log", "show", "whatchanged", "format-patch", "range-diff", "diff-tree", "diff-files",
-               "diff-index"):
+               "diff-index", "stash", "reflog"):
         for j, a in enumerate(args):
             if a == "--":
                 break
             if opsi(a, "--output"):
                 if "=" in a:
-                    periksa_target_tulis(a.split("=", 1)[1])
+                    tulis_git(a.split("=", 1)[1])
                 elif j + 1 < len(args):
-                    periksa_target_tulis(args[j + 1])
+                    tulis_git(args[j + 1])
+    if sub in ("archive", "format-patch"):
+        panjang = "--output" if sub == "archive" else "--output-directory"
+        for j, a in enumerate(args):
+            if a == "--":
+                break
+            k = kluster_pendek(a)
+            if opsi(a, panjang):
+                if "=" in a:
+                    tulis_git(a.split("=", 1)[1])
+                elif j + 1 < len(args):
+                    tulis_git(args[j + 1])
+            elif "o" in k:  # `-o x`, `-ox`, `-vo x`
+                sisa = k.split("o", 1)[1]
+                if sisa:
+                    tulis_git(sisa)
+                elif j + 1 < len(args):
+                    tulis_git(args[j + 1])
+    if sub == "bundle" and args and args[0] == "create":
+        pos, lewati = [], False
+        for a in args[1:]:
+            if lewati:  # `--version 3`: nilai terpisah bukan berkas tujuan (review 1.4.2)
+                lewati = False
+                continue
+            if a == "--version":
+                lewati = True
+            elif not a.startswith("-"):
+                pos.append(a)
+        if pos:
+            tulis_git(pos[0])
     if sub == "stage":  # alias bawaan git untuk add
         sub = "add"
 
@@ -1015,20 +1106,55 @@ def cek_pipa_ke_pelaksana(cmd: str):
                   "menjalankan sesuatu atas masukannya (xargs, ForEach-Object, while read). Dilarang (AGENTS.md 19C).")
 
 
+_POLA_UNDUH = re.compile(r"(curl|wget|iwr|invoke-webrequest|irm|invoke-restmethod)\b")
+_POLA_PIPA_TUNGGAL = re.compile(r"(?<!\|)\|(?!\|)")  # `||` adalah OR logika, bukan pipa (review 1.4.2 putaran 4)
+# Sisi kanan satu pipa: pembungkus (dengan opsi/angka), lalu interpreter, boleh berjalur, berkutip, atau .exe.
+# Setiap bagian dibatasi `[^\s|]` sehingga tidak melintasi pipa lain (waktu linear; review 1.4.2 putaran 4: ReDoS).
+_POLA_SISI_KANAN = re.compile(
+    r"\|&?\s*((?:(?:sudo|doas|env|command|exec|nohup|time|nice|stdbuf|timeout|xargs|ionice|setsid|busybox"
+    r"|[a-z_][a-z0-9_]*=[^\s|]*)(?:\.exe)?\s+(?:(?:-[^\s|]+|\d[^\s|]*)\s+)*)*)"
+    r"(?:\"[^\"|\n]*[/\\]|'[^'|\n]*[/\\]|[\"']|[^\s|\"']*[/\\])?"
+    r"(bash|sh|zsh|dash|ksh|fish|python3?|py|node|pwsh|powershell|iex)(?:\.exe)?[\"']?(?![a-z0-9_])(.*)")
+
+
+def cari_pipa_unduhan(low: str):
+    """Pipa tunggal mana pun SESUDAH kata unduhan pertama yang sisi kanannya interpreter (review 1.4.2 putaran 3-4).
+    Grup: 1 pembungkus, 2 interpreter, 3 sisa teks."""
+    m_u = _POLA_UNDUH.search(low)
+    if not m_u:
+        return None
+    for m_p in _POLA_PIPA_TUNGGAL.finditer(low, m_u.end()):
+        m = _POLA_SISI_KANAN.match(low, m_p.start())
+        if m:
+            return m
+    return None
+
+
 def cek_teks_mentah(cmd: str):
     low = cmd.lower()
-    m_pipa = re.search(r"(curl|wget|iwr|invoke-webrequest|irm|invoke-restmethod)\b[^|]*\|\s*(sudo\s+)?"
-                       r"(bash|sh|zsh|dash|python3?|py|node|pwsh|powershell|iex)\b(.*)", low)
+    m_pipa = cari_pipa_unduhan(low)
     if m_pipa:
-        sisa = m_pipa.group(4)
+        sisa = m_pipa.group(3)
         # Data JSON dari API dibaca Python, bukan dieksekusi (laporan Pochi, 25 Nov 2026): `| python -m json.tool`
         # dan `| python -c '<kode literal>'` (stdin = data) diloloskan; kode -c yang memuat ekspansi tetap ditolak.
-        baca_data = m_pipa.group(3) in ("python", "python3", "py") and (
-            re.match(r"\s+-m\s+json\.tool\b[^|;&]*$", sisa)
-            or (re.match(r"\s+-c\s+(['\"]).*\1\s*$", sisa) and not re.search(r"\$\(|`|\$\{?\w", sisa)
-                and not re.search(r"\b(exec|eval|compile|__import__|subprocess|system|popen|runpy|importlib|"
-                                  r"open|write|marshal|pickle|ctypes|code)\b", sisa)))
-        if not baca_data:
+        # Isi kode tidak boleh melintasi `|`/`&` (review 1.4.2 putaran 4: `| python -c '..' | sh` bukan baca data).
+        def kode_data(pola_c: str) -> bool:
+            return bool(re.match(pola_c, sisa) and not re.search(r"\$\(|`|\$\{?\w", sisa)
+                        and not re.search(r"\b(exec|eval|compile|__import__|subprocess|system|popen|runpy|importlib|"
+                                          r"open|write|marshal|pickle|ctypes|code)\b", sisa))
+        python = m_pipa.group(2) in ("python", "python3", "py")
+        baca_data = python and (re.match(r"\s+-m\s+json\.tool\b[^|;&]*$", sisa)
+                                or kode_data(r"\s+-c\s+(['\"])[^|&\n]*\1\s*$"))
+        # Bendera dicek pada teks ASLI (bukan huruf kecil): `-I` (isolasi) aman, `-i` (interaktif) membaca stdin unduhan
+        # sebagai kode Python sesudah -c selesai, jadi tidak pernah dikecualikan.
+        sisa_asli = cmd[m_pipa.start(3):m_pipa.end(3)] if len(cmd) == len(low) else ""
+        if not baca_data and python and kode_data(r"(\s+-[a-z]+)+\s+-c\s+(['\"])[^|&\n]*\2\s*$") and \
+                re.match(r"(\s+-[IBEsSuOqb]+)+\s+-c\s", sisa_asli):
+            # 1.4.2 (P5): `| python -I -c '<kode>'` - bendera interpreter sebelum -c: tanya, tidak ditolak.
+            # Ditampung, bukan raise: pemeriksaan teks di bawah tetap berjalan (deny tetap menang).
+            KUMPULAN.append(Keputusan("ask", "Data unduhan dialirkan ke `python <bendera> -c '<kode>'`. Pastikan kodenya "
+                                             "hanya MEMBACA data stdin (mis. json.load), bukan menjalankannya."))
+        elif not baca_data:
             tolak("Mengunduh lalu langsung menjalankan skrip (pipe-to-shell) dilarang (HANDOVER_PROTOCOL 4.4, AGENTS.md "
                   "14B). Untuk MEMBACA data JSON: `curl ... | python -m json.tool`, `curl ... | python -c '<kode>'`, "
                   "`curl ... | jq`, atau simpan dulu ke berkas di `logs/` lalu baca.")
@@ -1121,7 +1247,8 @@ def dalam_trailer_commit(cmd: str, posisi: int) -> bool:
 def periksa_target_tulis(target: str):
     if DR and DR.adalah_berkas_rahasia(target):
         tolak("Menulis ke berkas rahasia dilarang; nilai rahasia dikendalikan User (AGENTS.md 19C butir 5-6).")
-    if re.search(r"(^|[\\/])\.git([\\/]|$)", target.replace("\\", "/")):
+    if any(re.search(r"(^|/)\.git(/|$)", t, re.IGNORECASE)  # `.git.`, `.GIT`, `.git::$DATA` (review 1.4.2)
+           for t in (target.replace("\\", "/"), DR.normalkan_nama_windows(target) if DR else target)):
         tolak(f"Menulis ke `{target}` (isi folder .git: ref, config, hook) lewat shell dilarang; pakai perintah git "
               "biasa (AGENTS.md 34/36).")
     if terlindung(target):
@@ -1240,8 +1367,9 @@ def cek_berkas_pagar(tok: list[str]):
                 jalur = posixpath.normpath(posixpath.join(base.replace("\\", "/"), tj.replace("\\", "/")))
                 akar = posixpath.normpath(ROOT.replace("\\", "/"))
                 rel = posixpath.relpath(jalur, akar) if jalur == akar or jalur.startswith(akar + "/") else jalur
-                if re.search(r"(^|/)(\.agents|\.claude|\.gemini)(/(hooks|rules|agents|skills|prompts|workflows))?$|"
-                             r"^tools(/git-hooks)?$|(^|/)\.git/hooks$", rel, re.IGNORECASE):
+                if any(re.search(r"(^|/)(\.agents|\.claude|\.gemini)(/(hooks|rules|agents|skills|prompts|workflows))?$|"
+                                 r"^tools(/git-hooks)?$|(^|/)\.git/hooks$", r, re.IGNORECASE)
+                       for r in (rel, DR.normalkan_nama_windows(rel))):
                     if not sumber or any(s.rstrip("/").endswith((".", "*")) for s in sumber):
                         tolak(f"`{c}` menyalin ke folder pagar `{tj}` (dapat menimpa berkas pagar) dilarang lewat shell.")
                     target += [posixpath.join(tj, posixpath.basename(s.rstrip("/").replace("\\", "/"))) for s in sumber]
@@ -1254,10 +1382,16 @@ def cek_berkas_pagar(tok: list[str]):
                   and j + 1 < len(args)] + [a[2:] for a in args if a.startswith("-o") and len(a) > 2 and c == "7z"]
         target = tujuan
         for tj in tujuan:
-            if re.search(r"(^|[/\\])(\.agents|\.claude|\.gemini)([/\\]|$)|(^|[/\\])tools([/\\]git-hooks)?[/\\]?$", tj, re.I):
+            if any(re.search(r"(^|[/\\])(\.agents|\.claude|\.gemini)([/\\]|$)|(^|[/\\])tools([/\\]git-hooks)?[/\\]?$", t, re.I)
+                   for t in (tj, DR.normalkan_nama_windows(tj))):
                 tolak(f"Mengekstrak arsip ke folder pagar `{tj}` dilarang lewat shell (HANDOVER_PROTOCOL 4.4).")
     elif c == "dd":
         target = [a.split("=", 1)[1] for a in args if a.startswith("of=")]
+    elif c == "find":  # `-fprint/-fprint0/-fprintf/-fls <berkas>` membuat atau memotong berkas (review 1.4.2 putaran 2)
+        target = [args[j + 1] for j, a in enumerate(args) if a in ("-fprint", "-fprint0", "-fprintf", "-fls")
+                  and j + 1 < len(args)]
+        for t in target:  # termasuk isi .git/ dan berkas rahasia (review 1.4.2 putaran 3)
+            periksa_target_tulis(t)
     elif c == "patch":
         tanya("`patch` mengubah banyak berkas sekaligus; tinjau isinya dan pastikan tidak menyentuh berkas pagar.")
     elif c in ("chmod", "chown"):
@@ -1282,8 +1416,9 @@ def cek_berkas_pagar(tok: list[str]):
                 jalur = posixpath.normpath(posixpath.join(base.replace("\\", "/"), a.replace("\\", "/")))
                 akar = posixpath.normpath(ROOT.replace("\\", "/"))
                 rel = posixpath.relpath(jalur, akar) if jalur == akar or jalur.startswith(akar + "/") else jalur
-                if re.search(r"^(\.agents|\.claude|\.claude/hooks|\.agents/hooks|\.agents/rules|tools|tools/git-hooks)$",
-                             rel, re.IGNORECASE) or re.search(r"(^|/)(\.agents|\.claude)$", rel, re.IGNORECASE):
+                if any(re.search(r"^(\.agents|\.claude|\.claude/hooks|\.agents/hooks|\.agents/rules|tools|tools/git-hooks)$",
+                                 r, re.IGNORECASE) or re.search(r"(^|/)(\.agents|\.claude)$", r, re.IGNORECASE)
+                       for r in (rel, DR.normalkan_nama_windows(rel))):  # `.claude.`, `.claude ` (review 1.4.2)
                     tolak(f"`{c}` pada folder pagar `{a}` dilarang lewat shell (HANDOVER_PROTOCOL 4.4).")
     for a in target:
         if terlindung(a):
@@ -1371,9 +1506,14 @@ def argumen_untuk_cek_rahasia(tok: list[str]) -> list[str]:
                 if lewati:
                     lewati = False
                     continue
-                if a in ("-m", "-F", "--message", "--file") or (a.startswith("-m") and len(a) > 2):
-                    lewati = a in ("-m", "-F", "--message", "--file")
+                # Hanya nilai -m/--message (teks pesan) yang dilewati. -F/--file/-t/--template adalah BERKAS yang
+                # dibaca git ke dalam pesan, jadi diperiksa (1.4.2, laporan Databeat #1 1.4.1).
+                if a in ("-m", "--message") or (a.startswith("-m") and len(a) > 2):
+                    lewati = a in ("-m", "--message")
                     continue
+                m_berkas = re.fullmatch(r"-[A-Za-z]*?[Ft](.+)", a) if not a.startswith("--") else None
+                if m_berkas:
+                    a = m_berkas.group(1)  # `-F.env`, `-sF.env`, `-t.env` (kluster pendek, review 1.4.2)
                 hasil.append(a)
             return hasil
         if sub in ("log", "shortlog", "rev-list", "whatchanged"):
@@ -1414,6 +1554,8 @@ def argumen_untuk_cek_rahasia(tok: list[str]) -> list[str]:
                 continue
             hasil.append(a)
         return hasil
+    # `find` sengaja TIDAK dikecualikan (review 1.4.2): di Windows `find` bisa menjadi find.exe (jalur, PATH, fungsi,
+    # hash) yang membaca ISI berkas sesudah `-name`. Salah tolak `find -name '.env*'` diselesaikan di 1.5.0.
     if c in ("docker", "docker-compose", "podman"):
         hasil, lewati = [], False
         for a in args:
@@ -1629,8 +1771,15 @@ def inner_shell(c: str, tok: list[str]) -> str:
         al = a.lower()
         if c.startswith(("pwsh", "powershell")) and al in ("-encodedcommand", "-enc", "-ec", "-e"):
             tolak("Perintah PowerShell terenkode (-EncodedCommand) dilarang (mengakali pagar).")
-        if al in ("-command", "-c", "/c", "/k") or re.fullmatch(r"-[a-z]*c", a):
+        if al in ("-command", "-c", "/c", "/k", "/r") or re.fullmatch(r"-[a-z]*c", a):
             return " ".join(tok[j + 1:])
+        # cmd: `//c` (Git Bash mengubahnya jadi `/c`), bentuk menempel `/ctype x` (review 1.4.2 putaran 2), dan `/r`
+        # (sinonim lama `/c`, putaran 3)
+        # sakelar lain boleh menempel di depan: `/q/r`, `/d/c`, `//d//r`, `/v:on/c` (putaran 4)
+        m_cmd = re.fullmatch(r"(?:/{1,2}[a-z](?::[^/\s]*)?)*?/{1,2}[ckr](.*)", a, re.IGNORECASE | re.S) \
+            if c == "cmd" else None
+        if m_cmd:
+            return " ".join(([m_cmd.group(1)] if m_cmd.group(1) else []) + tok[j + 1:])
     return ""
 
 
@@ -1700,9 +1849,15 @@ def periksa_segmen(seg: str, cwd: str, kedalaman: int):
         except Keputusan as k:
             KUMPULAN.append(k)
             return
-        if inner and kedalaman < 3:
-            periksa_semua(inner, cwd, kedalaman + 1)
-        return
+        if inner:
+            if kedalaman < 3:
+                periksa_semua(inner, cwd, kedalaman + 1)
+            else:  # di batas kedalaman: tolak, jangan lewati tanpa putusan (review 1.4.2 putaran 3)
+                coba(tolak, "Perintah bersarang lebih dari 3 tingkat (eval/bash -c/cmd /c) tidak bisa diperiksa pagar; "
+                            "tulis perintahnya langsung (HANDOVER_PROTOCOL 4.4).")
+            return
+        # Tanpa perintah yang bisa dipastikan (mis. `sh -v <berkas>` mencetak isi berkas): jangan dilewati, periksa
+        # argumen luarnya seperti perintah biasa (review 1.4.2 putaran 2).
     # find ... -exec <perintah> ... ;   -> periksa perintah di dalamnya
     if c == "find":
         for flag in ("-exec", "-execdir", "-ok", "-okdir"):
@@ -1714,6 +1869,9 @@ def periksa_segmen(seg: str, cwd: str, kedalaman: int):
                     if sub_tok[0] == "git":
                         coba(cek_git, sub_tok, cwd, True)
                     coba(cek_rahasia_shell, sub_tok)
+                elif sisa:  # di batas kedalaman: tolak, jangan lewati (review 1.4.2 putaran 4)
+                    coba(tolak, "`find -exec` di dalam perintah bersarang lebih dari 3 tingkat tidak bisa diperiksa "
+                                "pagar; tulis perintahnya langsung (HANDOVER_PROTOCOL 4.4).")
     dari_xargs = any(p in ("xargs", "parallel") for p in pembungkus)
     if c == "git":
         coba(cek_git, tok, cwd, dari_xargs)
@@ -1749,6 +1907,9 @@ def periksa_semua(cmd: str, cwd: str, kedalaman: int = 0):
                 simpan = dict(STATUS)
                 periksa_semua(inner, cwd, kedalaman + 1)
                 STATUS.update(simpan)
+    elif any(s.strip() for s in re.findall(r"`([^`]*)`", cmd) + re.findall(r"\$\(([^()]*)\)", cmd)):
+        coba(tolak, "Substitusi perintah bersarang lebih dari 3 tingkat tidak bisa diperiksa pagar; tulis perintahnya "
+                    "langsung (HANDOVER_PROTOCOL 4.4; review 1.4.2 putaran 3).")
     for seg in pecah_segmen(cmd):
         periksa_segmen(seg, cwd, kedalaman)
 
@@ -1782,6 +1943,14 @@ def main() -> int:
         print(f"PAGAR GAGAL DIMUAT: {GALAT_DR}. Perintah ditahan sampai pagar diperbaiki (lapor ke User).",
               file=sys.stderr)
         return 2
+    # Batas panjang (review 1.4.2 putaran 5, keputusan User 16 Des 2026): perintah sangat panjang bisa membuat
+    # pemeriksaan melewati batas waktu hook. Ditolak tanpa diperiksa (gagal-tertutup), bukan diperiksa setengah.
+    if len(cmd.encode("utf-8")) > BATAS_PANJANG_PERINTAH:
+        return keluar([Keputusan("deny", f"Perintah lebih dari {BATAS_PANJANG_PERINTAH // 1024} KB tidak bisa diperiksa "
+                                         f"pagar tepat waktu. {SARAN_PANJANG}")])
+    tenggat = threading.Timer(TENGGAT_DETIK, _tenggat_habis)
+    tenggat.daemon = True
+    tenggat.start()
     # Periksa dua bentuk: (1) sambungan baris digabung seperti shell, (2) apa adanya (baris baru = pemisah).
     # Keputusan digabung; tolak menang. Bentuk kedua menangkap backtick-baris-baru yang di bash bukan sambungan.
     # Bentuk ketiga (review 6, B1): `#` TIDAK dianggap komentar dan `\`+LF tetap pemisah, supaya `#` yang di shell

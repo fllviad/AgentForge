@@ -121,10 +121,12 @@ def main() -> int:
                         re.search(r"(^|/)\*?\.env(\*|\.\*|$)|\*\.(pem|key|p12|pfx|jks|keystore)$", c, re.I):
                     return keluar_tolak("Pola pencarian menyasar berkas rahasia (AGENTS.md 19C).")
         if tool in TULIS:
-            if re.search(r"(^|/)\.git/", norm):
+            # Bentuk Win32 juga diperiksa: `AGENTS.md.`, `.git./config`, `settings.json::$DATA` (1.4.2 P1)
+            varian = [norm, posixpath.normpath(DR.normalkan_nama_windows(norm) or ".")]
+            if any(re.search(r"(^|/)\.git/", v, re.IGNORECASE) for v in varian):  # `.GIT/` (review 1.4.2)
                 return keluar_tolak("Menulis langsung ke folder `.git/` dilarang; gunakan perintah Git yang sah.")
             for pola in POLA_KONFIG_AGENT:
-                if re.search(pola, norm, re.IGNORECASE):  # Windows/macOS tidak peka huruf (review 6, B4)
+                if any(re.search(pola, v, re.IGNORECASE) for v in varian):  # Windows/macOS tidak peka huruf (review 6, B4)
                     return keluar_tanya(
                         f"Mengubah `{norm}` = mengubah aturan atau pagar agent. Butuh ACC User beserta analisis "
                         "risiko (AGENTS.md 11; HANDOVER_PROTOCOL 4.4). Setelah diubah, jalankan "

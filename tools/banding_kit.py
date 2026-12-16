@@ -233,14 +233,16 @@ def temuan_isi(proyek: Path, kit: Path, b: dict[str, tuple[str, str]]) -> list[s
     """Saran pemindahan isi khusus proyek untuk berkas yang beda isi (agar bisa ditimpa)."""
     t = []
     st = lambda j: b.get(j, ("", ""))[1]
-    if st("AGENTS.md") == "BEDA-ISI":
+    # Berkas yang identik dengan kit versi proyek hanya tertinggal versi, tanpa isi proyek untuk dipindah (P3).
+    pindah = lambda j: st(j) == "BEDA-ISI" and keadaan_lokal(proyek, kit, j) != "tertinggal"
+    if pindah("AGENTS.md"):
         t.append("`AGENTS.md` beda dari kit: nama/identitas proyek dan aturan khusus proyek dipindah ke "
                  "`.agents/rules/proyek-identitas.md` / `proyek-*.md`, perbaikan umum dibawa ke kit, lalu timpa.")
-    if st("tools/daftar_rahasia.py") == "BEDA-ISI":
+    if pindah("tools/daftar_rahasia.py"):
         t.append("`tools/daftar_rahasia.py` beda: tambahan proyek (pola/folder rahasia) dipindah ke "
                  "`tools/daftar_rahasia_proyek.py` (POLA_BERKAS_RAHASIA, POLA_JALUR_RAHASIA, POLA_FOLDER_RAHASIA, "
                  "POLA_ISI_RAHASIA; hanya menambah), lalu timpa.")
-    if st(".claude/hooks/test_guards.py") == "BEDA-ISI":
+    if pindah(".claude/hooks/test_guards.py"):
         t.append("`.claude/hooks/test_guards.py` beda: kasus uji khusus proyek dipindah ke "
                  "`.claude/hooks/test_pagar_proyek.py` (dijalankan di langkah uji), lalu timpa.")
     drp = proyek / "tools" / "daftar_rahasia_proyek.py"
@@ -685,6 +687,36 @@ def _uji_keterangan_versi() -> bool:
         return ok
 
 
+def _uji_temuan_isi_tertinggal() -> bool:
+    """P3 (uji cabang 1.4.1 Pochi/Databeat): saran "pindahkan isi khusus proyek" hanya bila berkas proyek beda dari
+    kit versi proyek; berkas yang identik dengan tag dasar (hanya tertinggal versi) tidak memunculkannya."""
+    with tempfile.TemporaryDirectory() as t:
+        k, p = Path(t) / "kit", Path(t) / "proyek"
+        jalur = [".claude/hooks/test_guards.py", "AGENTS.md", "tools/daftar_rahasia.py"]
+        for j in jalur:
+            (k / j).parent.mkdir(parents=True, exist_ok=True)
+            (p / j).parent.mkdir(parents=True, exist_ok=True)
+            (k / j).write_text("lama\n", encoding="utf-8")
+        g = lambda *x: subprocess.run(["git", "-C", str(k), "-c", "user.email=u@x", "-c", "user.name=u", *x],
+                                      capture_output=True)
+        g("init", "-q"); g("add", "-A"); g("commit", "-q", "-m", "1"); g("tag", "v1.0")
+        for j in jalur:
+            (k / j).write_text("baru\n", encoding="utf-8")
+            (p / j).write_text("lama\n", encoding="utf-8")
+        (p / ".agentforge-version").write_text("1.0\n", encoding="utf-8")
+        b = {j: ("TIMPA", "BEDA-ISI") for j in jalur}
+        tertinggal = temuan_isi(p, k, b)
+        for j in jalur:
+            (p / j).write_text("lama\nkasus proyek\n", encoding="utf-8")
+        diubah = temuan_isi(p, k, b)
+        (p / ".agentforge-version").write_text("9.9\n", encoding="utf-8")  # tag tidak ada: tetap disarankan
+        tak_pasti = temuan_isi(p, k, b)
+        kunci = ("test_guards.py", "AGENTS.md", "daftar_rahasia.py")
+        ada = lambda daftar, x: any(f"`{x}" in s or f"/{x}`" in s for s in daftar)
+        return (not any(ada(tertinggal, x) for x in kunci) and all(ada(diubah, x) for x in kunci)
+                and all(ada(tak_pasti, x) for x in kunci))
+
+
 def ps_literal(x) -> str:
     """String literal PowerShell berkutip tunggal (tanpa ekspansi $ atau backtick); ' digandakan."""
     teks = str(x)
@@ -844,6 +876,7 @@ def uji() -> int:
              _versi_tidak_valid_aman(kit)),
             ("keterangan versi: TIMPA tertinggal versi dan BANDING kit tetap dikenali", _uji_keterangan_versi()),
             ("--dasar tidak sah -> galat argumen jelas (exit 2), bukan diabaikan diam-diam", _uji_dasar_tidak_sah()),
+            ("saran pindah isi proyek hanya bila berkas beda dari kit versi proyek (P3)", _uji_temuan_isi_tertinggal()),
             ("templat dokumen 1.3.0 belum ada di proyek -> temuan DOKUMEN BARU", _uji_templat_docs()),
             ("bagian baru Daftar Risiko belum ada di docs/PROJECT.md -> temuan BAGIAN BARU", _uji_bagian_baru()),
             ("settings.json: entri yang dihapus kit -> DIHAPUS KIT, bukan izin milik proyek", _uji_settings_dihapus_kit()),
@@ -945,4 +978,5 @@ def main() -> int:
 
 
 if __name__ == "__main__":
+    sys.stdout.reconfigure(encoding="utf-8", errors="replace")  # cp1252 saat dialihkan (P9)
     sys.exit(main())

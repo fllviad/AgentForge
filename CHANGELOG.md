@@ -4,9 +4,93 @@ Berkas ini adalah sumber resmi nomor versi kit. Proyek mencatat versi kit yang d
 
 ---
 
+## AgentForge 1.4.2 — 16 Desember 2026
+
+Status: **Dalam uji cabang (belum diterima User).** Rilis cepat: celah TINGGI hasil uji Windows (Pochi) dan laporan
+penerapan 1.4.1 (Databeat), ditambah perbaikan kecil alat dan dokumen. Pagar berubah: setiap perubahan dibuktikan
+merah di pagar lama dan hijau di pagar baru, lalu direview independent-reviewer dan specialist-security baru tiap
+putaran (pelonggaran `find` yang sempat ditambahkan dicabut karena menjadi regresi). test_guards: 1253 kasus.
+
+- **Pagar, celah yang ditutup** (hanya MENAMBAH penolakan dibanding 1.4.1):
+  - Nama berkas bentuk Win32 dinormalkan sebelum dicocokkan ke daftar rahasia dan berkas pagar: titik dan spasi di
+    akhir komponen jalur, akhiran `::$DATA` dan aliran NTFS `:<nama>`. Berlaku di `guard_bash` (Bash dan
+    PowerShell) dan `guard_files`, juga untuk folder pagar utuh (`.claude`, `.agents`) dan folder `.git` (kini juga
+    tidak peka huruf). Uji Windows Pochi membuktikan PowerShell 5 membaca atau menimpa berkas asli lewat bentuk itu
+    (Git Bash tidak).
+  - `git commit/tag/notes -F/--file/-t/--template <berkas>`, termasuk kluster pendek (`-sF<berkas>`): berkas pesan
+    diperiksa terhadap daftar rahasia (hanya `-m/--message` yang dilewati, seperti sebelumnya). Laporan Databeat #1.
+  - Target tulis `git archive -o/--output`, `format-patch -o/--output-directory`, `bundle create` (juga dengan
+    `--version <n>`), dan `--output` pada `stash show`/`reflog` diperiksa sebagai berkas terlindung, juga relatif
+    terhadap `git -C <folder>`. Laporan Databeat #2.
+  - `cmd` yang dipanggil dari Git Bash dengan `//c`, `//k`, atau `//r`, bentuk menempel `/c<perintah>`, dan sakelar
+    lain di depannya (`/d/c`), kini diperiksa seperti `cmd /c` (sebelumnya seluruh perintah lolos tanpa
+    pemeriksaan). Shell yang perintahnya tidak bisa dipastikan (mis. `sh -v <berkas>`, yang mencetak isi berkas)
+    tidak lagi dilewati: argumennya diperiksa seperti perintah biasa.
+  - Batas waktu pemeriksaan: perintah Bash/PowerShell di atas 16 KB ditolak tanpa diperiksa, dan pemeriksaan yang
+    belum selesai dalam 10 detik berakhir dengan TOLAK (sebelumnya perintah tertentu bisa membuat pemeriksaan
+    melewati batas waktu hook). Berlaku juga lewat adapter Antigravity. Waktu pagar proyek
+    (`pagar_proyek.py`) termasuk dalam tenggat itu; tenggat dihitung sejak pemeriksaan dimulai (waktu mulai `sh` dan
+    Python di luarnya). `test_guards.py` mengulang sekali kasus yang kena tenggat dan melaporkannya terpisah (mesin
+    lambat).
+  - Batas waktu hook PreToolUse Claude Code di `.claude/settings.json` naik dari 15 ke 30 detik (sama dengan adapter
+    Antigravity). Uji cabang membuktikan hook yang habis waktu DILOLOSKAN platform tanpa pemeriksaan; 15 detik terlalu
+    tipis di mesin sibuk. `test_guards.py` memeriksa nilai ini (minimal 30).
+  - Perintah bersarang melewati batas kedalaman pemeriksaan (termasuk `find -exec`) kini ditolak (sebelumnya
+    dilewati tanpa putusan). Substitusi perintah yang ditulis dengan escape di dalam `eval` kini diperiksa.
+  - `env -S`/`--split-string` (juga singkatannya) dan `env.exe`: string itu diperiksa sebagai perintah. Pembungkus
+    dengan akhiran `.exe` dikenali.
+  - Unduhan yang dialirkan ke shell atau interpreter kini dikenali juga lewat jalur penuh, nama berkutip,
+    pembungkus, dan pipa bertingkat (sebelumnya hanya nama polos tepat sesudah pipa pertama). Pemeriksaannya
+    berwaktu linear (ada uji waktu untuk masukan patologis). Jalur baca data `| python -c '<kode>'` tidak berlaku
+    bila sesudahnya ada pipa lain, atau bila kodenya memuat `|`/`&` (salah tolak kecil yang diterima).
+  - Target `find -fprint/-fprint0/-fprintf/-fls <berkas>` diperiksa sebagai target tulis (berkas pagar, rahasia,
+    dan isi `.git/`).
+- **Pagar, pelonggaran yang disengaja (satu):**
+  - Unduhan yang dialirkan ke `python` dengan bendera sebelum `-c` (mis. `python -I -c '<kode baca data>'`) kini
+    DITANYA, bukan ditolak. `python -i` tetap ditolak (REPL membaca unduhan sebagai kode).
+- **Alat:**
+  - `banding_kit.py`: saran "pindahkan isi khusus proyek" untuk `test_guards.py`, `AGENTS.md`, dan
+    `daftar_rahasia.py` hanya muncul bila berkas proyek beda dari kit pada tag versi proyek (uji cabang 1.4.1:
+    muncul walau berkas identik dengan kit lama).
+  - `test_guards.py` dan alat `tools/` mencetak UTF-8: sebelumnya gagal `UnicodeEncodeError` saat keluaran
+    dialihkan ke berkas di Windows (cp1252) dan ada label atau nama berkas non-ASCII. `cek_gerbang_push.py` membaca
+    keluaran alat anaknya sebagai UTF-8 (tanpa itu gerbang push crash pada nama berkas non-ASCII).
+  - Skill `/cek-produksi` mencari judul "Sinyal Produksi" tanpa peka huruf, di root maupun `docs/`, juga di berkas
+    yang belum dikomit (lewat `rg`, yang tidak membaca `.env`).
+- **Aturan dan dokumen:**
+  - 19C butir 9: `.env` di laptop pengembang boleh ada asal isinya nilai pengembangan; kredensial produksi hanya
+    di server.
+  - 44 butir 2d dan templat delegasi: brief memuat daftar BACA (jalur persis, bila bisa bagian) dan JANGAN BACA.
+  - `KIT_UPDATE.md`: Semgrep 1.38 ke atas tidak jalan lewat `python -m semgrep` setelah folder venv dipindah (buat
+    ulang venv); jumlah kasus `test_guards.py` di proyek boleh beda dari angka kit asal 0 gagal.
+  - `PITFALLS.md` P-013 sampai P-017 dari kandidat pelajaran Databeat: tes merah hanya di regresi penuh, kunci
+    bersama yang basi, alat migrasi yang percaya catatan, galat mentah di log, pemeriksa kuota yang lolos saat
+    status tidak terbaca.
+  - Status 1.4.0 dan 1.4.1 di berkas ini: diterima User.
+- **Celah yang dipindah ke 1.5.0** (keputusan User 16 Des 2026: pendekatan pagar baru, normalisasi nama plus
+  tanya untuk kata dinamis, menggantikan tambal per kasus): semua butir "sasaran 1.4.2" di entri 1.4.1 selain yang
+  ditutup di atas. Tetap dilarang 19C butir 8. Ditambah temuan review 1.4.2 (celah lama, bukan regresi; rincian
+  disimpan pemelihara di luar repo): beberapa bentuk penulisan nama berkas dan cara memanggil perintah yang belum
+  dinormalkan pagar (Windows dan shell), daftar hitam kata pada pembacaan data unduhan (sasaran: daftar putih
+  sempit), dan stderr alat kit belum UTF-8.
+- **Salah tolak yang diketahui (sasaran 1.5.0):**
+  - `find` yang menyebut nama rahasia sebagai pola (`-name '.env*'`, `-not -path '*/.git*'`, `-newer .env`) tetap
+    ditolak seperti 1.4.1 (laporan Pochi). Pengecualian yang sempat dibuat di 1.4.2 dicabut: di Windows `find` bisa
+    dialihkan ke `find.exe` yang membaca ISI berkas, dan setiap batasan bisa dilewati dengan cara lain.
+  - Pesan commit `-m` yang memuat teks unduhan dialirkan ke `python` ditolak sebagai pipe-to-shell (pemeriksaan
+    teks mentah tidak sadar kutip; ditemukan 16 Des 2026).
+  - Pengalihan `2>&1` ditolak sebagai tulis ke berkas pagar bila folder kerja sesi berada di dalam folder pagar
+    (mis. `.claude/hooks`); ditemukan 16 Des 2026.
+  - `git grep "\.env"` ditolak, padahal `rg "\.env"` diizinkan.
+  - Pipa sesudah kata unduhan di mana pun dalam perintah ikut diperiksa (juga bila kata itu hanya pola pencarian).
+  - Pemeriksaan nama rahasia per kata lebih lambat dari 1.4.1 (dibatasi tenggat 10 detik; dipercepat di 1.5.0).
+  - Perintah sah di atas 16 KB (mis. heredoc pesan commit sangat panjang) kini ditolak (keputusan User): pecah
+    perintahnya, atau tulis datanya ke berkas lalu rujuk berkasnya (mis. `git commit -F <berkas>`). Di mesin yang
+    sangat lambat, perintah yang pemeriksaannya lewat 10 detik juga ditolak.
+
 ## AgentForge 1.4.1 — 15 Desember 2026
 
-Status: **Dalam uji cabang (belum diterima User).** Perbaikan dari laporan penerapan 1.4.0 (Databeat), putaran uji
+Status: **Diterima User (16 Desember 2026).** Perbaikan dari laporan penerapan 1.4.0 (Databeat), putaran uji
 1.4.0, dan pindahan pemeliharaan kit ke Claude Code. Pagar berubah: setiap perubahan dibuktikan merah di pagar lama
 dan hijau di pagar baru, lalu direview independent-reviewer dan specialist-security baru (7 putaran), ditambah
 review independen atas seluruh diff di gerbang push.
@@ -62,7 +146,7 @@ review independen atas seluruh diff di gerbang push.
 
 ## AgentForge 1.4.0 — 14 Desember 2026
 
-Status: **Menunggu penerimaan User.** Rilis fitur besar dari pilot model cascade (36 sub-task nyata dan uji coba di
+Status: **Diterima User (14 Desember 2026).** Rilis fitur besar dari pilot model cascade (36 sub-task nyata dan uji coba di
 Pochi dan Databeat: 94% diselesaikan Haiku, 61% lolos percobaan pertama, 2 naik ke Sonnet), praktik tim besar
 (review AI per PR, umpan balik produksi), dokumen untuk developer/engineer, workspace di luar repo, versi aplikasi,
 dan jebakan umum lintas proyek.
