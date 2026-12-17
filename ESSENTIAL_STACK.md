@@ -301,5 +301,9 @@ memasang dengan konfigurasi persis seperti tertulis. Alat ber-hook PreToolUse wa
 ## 7. Perawatan
 
 - Versi terpasang dicatat di session log saat pemasangan; pembaruan alat = perubahan konfigurasi agen (ACC).
+- Pemeriksaan versi baru (sejak 1.5.0): `python tools/cek_pembaruan.py` membaca `ASAL-PEMASANGAN.txt` dan
+  membandingkan versi terpasang dengan rilis terbaru di GitHub/PyPI/npm/crates.io (hanya nama paket yang dikirim);
+  dijalankan mingguan lewat `/mulai-sesi`, hanya melapor. User (sekali): di repo GitHub tiap alat inti, klik Watch >
+  Custom > Releases + Security alerts supaya rilis dan advisory masuk ke email.
 - Daftar ini ditinjau saat kit naik versi atau bila sebuah alat berubah lisensi, kepemilikan, atau perilaku.
 - Mengubah berkas ini (menambah/mencoret alat) hanya dengan ACC User; catat di `CHANGELOG.md`.

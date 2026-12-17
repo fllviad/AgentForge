@@ -27,7 +27,8 @@ ke-12 langkahnya berurutan. Langkah 1-10 hanya membaca; jangan mengubah berkas a
     tempatmu berjalan: Claude Code 3A-3F dan 3H, Antigravity 3G; skill UI blok E dipasang agent HANYA di
     Claude Code, Avoid AI Writing dan skill di Claude Design dipasang User; alat 3I hanya diusulkan): alat yang
     belum terpasang langsung dipasang tanpa menunggu ACC (daftar sudah di-ACC User), diverifikasi, dicatat
-    versinya di session log, dan dilaporkan di langkah 12.
+    versinya di session log, dan dilaporkan di langkah 12. Jalankan juga `python tools/cek_pembaruan.py
+    --jika-jatuh-tempo` (mingguan, baca-saja): alat yang punya versi baru dilaporkan di langkah 12, TIDAK dipasang.
     Jalankan `python tools/cek_kit.py` (identitas proyek, git hook, perintah-cek, status pengaturan, ukuran berkas
     aturan). Setiap GAGAL = butir `KIT_UPDATE.md` langkah 8B (di proyek: `docs/standards/KIT_UPDATE.md`) yang
     dikerjakan sekarang (yang butuh User: beri tautannya); PERINGATAN ukuran = usulkan pecah modul. Laporkan di

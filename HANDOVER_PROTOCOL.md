@@ -187,7 +187,8 @@ jalankan urutan verifikasi berikut:
     berjalan (`IN PROGRESS`), task yang terhambat (`BLOCKED`), risiko teknis
     yang ada, dan langkah kerja berikutnya. Cek juga alat wajib di
     `ESSENTIAL_STACK.md` bagian 1-2 (inti + bersyarat sesuai jenis proyek); yang belum terpasang langsung dipasang
-    (daftar sudah di-ACC User) dan dilaporkan di langkah 12.
+    (daftar sudah di-ACC User) dan dilaporkan di langkah 12. Mingguan: `python tools/cek_pembaruan.py
+    --jika-jatuh-tempo` melaporkan alat yang punya versi baru (baca-saja; memperbarui = ACC).
 
 11. **Buka Session Log & Cek Audit Kembali**: Buat berkas session log baru
     untuk sesi ini (bagian 3.3). Jika sesi ini berjalan di platform utama yang

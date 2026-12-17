@@ -132,6 +132,11 @@ substitusi yang kini dibuka; tulis perintahnya langsung).
     butir 5 untuk Databeat.
   - Bagian 26: Playwright (library dan CLI) dihitung sebagai pembungkus bila headless, profil sementara, tanpa
     `attach`; butir 2, 4, 6 tetap berlaku, lebar HP lewat viewport Playwright.
+- **`tools/cek_pembaruan.py` (BARU, E/D5, ACC User 16 Des 2026)**: membaca `ASAL-PEMASANGAN.txt` proyek dan
+  `~/.agentforge/alat/*`, membandingkan versi/commit terpasang dengan rilis terbaru GitHub, PyPI, npm, crates.io, dan
+  hanya melapor (tidak memasang). Mingguan lewat `/mulai-sesi` (`--jika-jatuh-tempo`, HANDOVER_PROTOCOL 2.2 langkah
+  10). Uji mandiri 12 kasus, masuk CI. ESSENTIAL_STACK 7: langkah sekali User "Watch > Custom > Releases + Security
+  alerts" di repo alat inti.
 
 ---
 
