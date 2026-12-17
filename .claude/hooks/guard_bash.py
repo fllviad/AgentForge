@@ -29,7 +29,6 @@ import re
 import shlex
 import subprocess
 import sys
-import threading
 from pathlib import Path
 
 ROOT = os.environ.get("CLAUDE_PROJECT_DIR") or str(Path(__file__).resolve().parents[2])
@@ -50,14 +49,6 @@ SARAN_PANJANG = ("Pecah menjadi beberapa perintah, atau tulis DATA panjang (pesa
                  "dalam skrip.")
 
 
-def _tenggat_habis():
-    # Gagal-tertutup: pemeriksaan yang terlalu lama tidak boleh berakhir di batas waktu hook (yang bisa meloloskan).
-    try:
-        sys.stderr.write(f"DITOLAK PAGAR AgentForge: pemeriksaan perintah melewati {TENGGAT_DETIK} detik, jadi perintah "
-                         f"ditahan. {SARAN_PANJANG} Jangan mengakali pagar ini; berhenti dan lapor.\n")
-        sys.stderr.flush()
-    finally:
-        os._exit(2)
 SHELL = {"bash", "sh", "zsh", "dash", "ksh", "fish", "pwsh", "powershell", "powershell.exe", "pwsh.exe",
          "cmd", "cmd.exe", "bash.exe", "sh.exe"}
 # Pembungkus: nama -> (opsi yang mengambil nilai, jumlah argumen posisi yang dilewati sebelum perintah)
@@ -155,8 +146,14 @@ def terlindung(target: str) -> bool:
 SAMPEL_PAGAR = ("AGENTS.md", "CLAUDE.md", "GEMINI.md", ".claude/settings.json", ".claude/settings.local.json",
                 ".claude/hooks/guard_bash.py", ".claude/hooks/run_hook.sh", ".claude/agents/x.md", ".claude/skills/x/SKILL.md",
                 ".agents/hooks.json", ".agents/rules.json", ".agents/rules/x.md", ".agents/skills/x/SKILL.md",
-                ".git/config", ".git/HEAD", ".git/hooks/pre-commit", ".gemini/settings.json", "tools/default-branch",
-                "tools/perintah-cek", "tools/daftar_rahasia.py", "tools/git-hooks/pre-push", "tools/cek_kit.py")
+                ".claude/hooks/guard_files.py", ".claude/hooks/pagar_proyek.py", ".claude/hooks/test_guards.py",
+                ".claude/hooks/stop_x.py", ".agents/prompts/x.md", ".agents/hooks/x.py", ".agents/agents/x.md",
+                ".agents/workflows/x.md", ".git/config", ".git/HEAD", ".git/hooks/pre-commit", ".git/hooks/pre-push",
+                ".gemini/settings.json", ".gemini/x", "tools/default-branch", "tools/perintah-cek",
+                "tools/daftar_rahasia.py", "tools/daftar_rahasia_proyek.py", "tools/sinkron_adapter.py",
+                "tools/git-hooks/pre-commit", "tools/git-hooks/pre-push", "tools/cek_kit.py", "tools/pindai_rahasia.py",
+                "tools/bukti_review.py", "pre-commit", "pre-push", "guard_bash.py", "run_hook.sh", "settings.json",
+                "settings.local.json", "hooks.json", "rules.json")
 
 
 def glob_menyasar_pagar(target: str) -> bool:
@@ -167,9 +164,16 @@ def glob_menyasar_pagar(target: str) -> bool:
         return False
     t = re.sub(r"^(\./)+", "", t).lower()
     import fnmatch
-    return any(fnmatch.fnmatchcase(s.lower(), t) or fnmatch.fnmatchcase(s.lower(), "*/" + t)
-               or ("/" not in t and fnmatch.fnmatchcase(posixpath.basename(s).lower(), t) and "/" not in s)
-               for s in SAMPEL_PAGAR)
+    # Glob relatif terhadap folder kerja kandidat di dalam repo (`cd tools && echo x > sinkron*`; review 1.5.0 A)
+    akar = posixpath.normpath(ROOT.replace("\\", "/")).lower()
+    awalan = {""}
+    for base in CWD_KANDIDAT:
+        b = posixpath.normpath(base.replace("\\", "/")).lower()
+        if b.startswith(akar + "/"):
+            awalan.add(posixpath.relpath(b, akar) + "/")
+    return any(fnmatch.fnmatchcase(s.lower(), a + t) or fnmatch.fnmatchcase(s.lower(), "*/" + a + t)
+               or ("/" not in t and not a and fnmatch.fnmatchcase(posixpath.basename(s).lower(), t) and "/" not in s)
+               for s in SAMPEL_PAGAR for a in awalan)
 
 
 def _terlindung(mentah: str) -> bool:
@@ -1278,15 +1282,17 @@ def periksa_target_tulis(target: str):
     if DR and DR.adalah_berkas_rahasia(target):
         tolak("Menulis ke berkas rahasia dilarang; nilai rahasia dikendalikan User (AGENTS.md 19C butir 5-6).")
     if any(re.search(r"(^|/)\.git(/|$)", t, re.IGNORECASE)  # `.git.`, `.GIT`, `.git::$DATA` (review 1.4.2)
-           for t in (target.replace("\\", "/"), DR.normalkan_nama_windows(target) if DR else target)):
+           for t in (target.replace("\\", "/"), DR.normalkan_nama_windows(target) if DR else target,
+                     *(DR.bentuk_panjang(target) if DR else []))):  # `GIT~1/config` (review 1.5.0 A)
         tolak(f"Menulis ke `{target}` (isi folder .git: ref, config, hook) lewat shell dilarang; pakai perintah git "
               "biasa (AGENTS.md 34/36).")
     if terlindung(target):
         tolak(f"Menulis ke `{target}` lewat shell dilarang: berkas itu aturan/pagar agent. Ubah lewat alat Edit "
               "agar User ditanya (AGENTS.md 11; HANDOVER_PROTOCOL 4.4).")
-    if glob_menyasar_pagar(target) or (DR and DR.glob_menyasar_rahasia(target)):
-        tanya(f"Target tulis `{target}` berupa glob yang bisa mengenai berkas pagar/rahasia; pastikan tidak "
-              "(AGENTS.md 19C; HANDOVER_PROTOCOL 4.4).")
+    if not VARIAN["dinamis"] and (glob_menyasar_pagar(target) or (DR and DR.glob_menyasar_rahasia(target))):
+        # Dicatat tanpa menghentikan pemeriksaan target berikutnya (`tee '*.md' AGENTS.md`; review 1.5.0 A)
+        KUMPULAN.append(Keputusan("ask", f"Target tulis `{target}` berupa glob yang bisa mengenai berkas pagar/"
+                                         "rahasia; pastikan tidak (AGENTS.md 19C; HANDOVER_PROTOCOL 4.4)."))
 
 
 def cek_pengalihan(cmd: str):
@@ -1377,6 +1383,24 @@ def cek_dependensi(tok: list[str]):
         tanya("Memasang alat sistem butuh ACC User (AGENTS.md 14B, 36B butir 1).")
 
 
+def _rel_folder(a: str, base: str) -> list[str]:
+    """Bentuk jalur `a` relatif terhadap akar repo (bila di dalamnya) untuk cek FOLDER pagar: apa adanya, bentuk
+    Win32, dan bentuk panjang nama pendek 8.3 (`CLAUDE~1`; review 1.5.0 A)."""
+    akar = posixpath.normpath(ROOT.replace("\\", "/"))
+    hasil = []
+    jalur_semua = [posixpath.normpath(posixpath.join(base.replace("\\", "/"), a.replace("\\", "/")))]
+    panjang = DR.nama_panjang(a, base) if DR else ""
+    if panjang:
+        jalur_semua.append(posixpath.normpath(panjang))
+    for jalur in jalur_semua:
+        if jalur.lower() == akar.lower() or jalur.lower().startswith(akar.lower() + "/"):
+            rel = posixpath.relpath(jalur.lower(), akar.lower()) if jalur.lower() != akar.lower() else "."
+        else:
+            rel = jalur
+        hasil += [rel, DR.normalkan_nama_windows(rel) if DR else rel]
+    return list(dict.fromkeys(hasil))
+
+
 def cek_berkas_pagar(tok: list[str]):
     """rm/mv/cp/sed -i/... yang menyasar berkas aturan atau pagar agent."""
     c, args = tok[0], tok[1:]
@@ -1397,12 +1421,9 @@ def cek_berkas_pagar(tok: list[str]):
         sumber = [a for a in pos if a not in target]
         for tj in list(target):
             for base in basis_folder():
-                jalur = posixpath.normpath(posixpath.join(base.replace("\\", "/"), tj.replace("\\", "/")))
-                akar = posixpath.normpath(ROOT.replace("\\", "/"))
-                rel = posixpath.relpath(jalur, akar) if jalur == akar or jalur.startswith(akar + "/") else jalur
                 if any(re.search(r"(^|/)(\.agents|\.claude|\.gemini)(/(hooks|rules|agents|skills|prompts|workflows))?$|"
                                  r"^tools(/git-hooks)?$|(^|/)\.git/hooks$", r, re.IGNORECASE)
-                       for r in (rel, DR.normalkan_nama_windows(rel))):
+                       for r in _rel_folder(tj, base)):
                     if not sumber or any(s.rstrip("/").endswith((".", "*")) for s in sumber):
                         tolak(f"`{c}` menyalin ke folder pagar `{tj}` (dapat menimpa berkas pagar) dilarang lewat shell.")
                     target += [posixpath.join(tj, posixpath.basename(s.rstrip("/").replace("\\", "/"))) for s in sumber]
@@ -1416,7 +1437,7 @@ def cek_berkas_pagar(tok: list[str]):
         target = tujuan
         for tj in tujuan:
             if any(re.search(r"(^|[/\\])(\.agents|\.claude|\.gemini)([/\\]|$)|(^|[/\\])tools([/\\]git-hooks)?[/\\]?$", t, re.I)
-                   for t in (tj, DR.normalkan_nama_windows(tj))):
+                   for t in (tj, DR.normalkan_nama_windows(tj), *DR.bentuk_panjang(tj))):  # `-C CLAUDE~1/hooks`
                 tolak(f"Mengekstrak arsip ke folder pagar `{tj}` dilarang lewat shell (HANDOVER_PROTOCOL 4.4).")
     elif c == "tee":  # SEMUA argumen posisi adalah tujuan tulis (B6; 1.5.0 A)
         target = pos
@@ -1450,20 +1471,18 @@ def cek_berkas_pagar(tok: list[str]):
         # pindah, atau hapus = jalan memutar ke berkas pagar (review 6, B9).
         for a in pos:
             for base in basis_folder():
-                jalur = posixpath.normpath(posixpath.join(base.replace("\\", "/"), a.replace("\\", "/")))
-                akar = posixpath.normpath(ROOT.replace("\\", "/"))
-                rel = posixpath.relpath(jalur, akar) if jalur == akar or jalur.startswith(akar + "/") else jalur
                 if any(re.search(r"^(\.agents|\.claude|\.claude/hooks|\.agents/hooks|\.agents/rules|tools|tools/git-hooks)$",
                                  r, re.IGNORECASE) or re.search(r"(^|/)(\.agents|\.claude)$", r, re.IGNORECASE)
-                       for r in (rel, DR.normalkan_nama_windows(rel))):  # `.claude.`, `.claude ` (review 1.4.2)
+                       for r in _rel_folder(a, base)):  # `.claude.`, `.claude ` (review 1.4.2)
                     tolak(f"`{c}` pada folder pagar `{a}` dilarang lewat shell (HANDOVER_PROTOCOL 4.4).")
     for a in target:
         if terlindung(a):
             tolak(f"`{c}` pada `{a}` mengubah/menghapus aturan atau pagar agent lewat shell. Ubah lewat alat Edit "
                   "agar User ditanya (AGENTS.md 11; HANDOVER_PROTOCOL 4.4).")
     for a in target:
-        if glob_menyasar_pagar(a):
-            tanya(f"`{c}` pada glob `{a}` bisa mengenai berkas aturan/pagar agent; pastikan tidak (1.5.0 A).")
+        if not VARIAN["dinamis"] and glob_menyasar_pagar(a):
+            KUMPULAN.append(Keputusan("ask", f"`{c}` pada glob `{a}` bisa mengenai berkas aturan/pagar agent; "
+                                             "pastikan tidak (1.5.0 A)."))
 
 
 def cek_dump_env(tok: list[str]):
@@ -1773,8 +1792,10 @@ def jalankan_pagar_proyek(data: dict, kumpulan: list[Keputusan]) -> list[Keputus
     masukan = dict(data)
     masukan["keputusan_kit"] = [{"jenis": k.jenis, "kode": k.kode, "alasan": k.alasan} for k in kumpulan]
     try:
+        import time as _time
+        sisa = TENGGAT_DETIK - 0.5 - (_time.monotonic() - ANAK["mulai"]) if ANAK["ya"] else 10
         r = subprocess.run([sys.executable, str(jalur)], input=json.dumps(masukan, ensure_ascii=False).encode("utf-8"),
-                           capture_output=True, timeout=10, cwd=ROOT)
+                           capture_output=True, timeout=max(0.5, sisa), cwd=ROOT)
     except Exception as e:  # fail-closed
         return kumpulan + [Keputusan("deny", f"{PAGAR_PROYEK} galat ({type(e).__name__}); perintah ditahan.")]
     galat = r.stderr.decode("utf-8", "replace").strip()[:300]
@@ -1808,9 +1829,16 @@ def jalankan_pagar_proyek(data: dict, kumpulan: list[Keputusan]) -> list[Keputus
 # MENAMBAH putusan (monoton): pemeriksaan lama tetap berjalan pada teks dan token aslinya.
 # Satu kata = daftar bagian (teks, jenis): "q" literal berkutip/ter-escape, "u" literal tanpa kutip (glob dan brace
 # aktif), "d" dinamis (teks = ekspresi aslinya).
-KUTIP_TIPO_1 = "‘’‚‛"
-KUTIP_TIPO_2 = "“”„"
-BATAS_EKSPANSI_BRACE = 64
+KUTIP_TIPO_1 = "\u2018\u2019\u201a\u201b"
+KUTIP_TIPO_2 = "\u201c\u201d\u201e"
+BATAS_EKSPANSI_BRACE = 64  # varian kata dinamis per perintah
+BATAS_KATA_BRACE = 256  # hasil ekspansi brace penuh per kata
+BATAS_PANJANG_BRACE = 16384  # total karakter hasil ekspansi brace per kata
+BATAS_SARANG_BRACE = 32  # kedalaman brace bersarang yang diekspansi
+KATA_KUNCI_SHELL = {"if", "then", "do", "else", "elif", "while", "until", "!", "time", "{", "}", "fi", "done",
+                    "esac"}
+_PS_ESC = {"0": "\x00", "a": "\a", "b": "\b", "e": "\x1b", "f": "\f", "n": "\n", "r": "\r", "t": "\t",
+           "v": "\v"}
 _ANSI_C = {"a": "\a", "b": "\b", "e": "\x1b", "E": "\x1b", "f": "\f", "n": "\n", "r": "\r", "t": "\t", "v": "\v",
            "\\": "\\", "'": "'", '"': '"', "?": "?"}
 
@@ -1847,7 +1875,7 @@ def _ansi_c(s: str, i: int) -> tuple[str, int]:
     while i < len(s):
         ch = s[i]
         if ch == "'":
-            return "".join(out), i + 1
+            return "".join(out).split("\x00", 1)[0], i + 1  # bash memotong kata di NUL pertama
         if ch == "\\" and i + 1 < len(s):
             n = s[i + 1]
             if n in _ANSI_C:
@@ -1872,7 +1900,7 @@ def _ansi_c(s: str, i: int) -> tuple[str, int]:
             continue
         out.append(ch)
         i += 1
-    return "".join(out), i
+    return "".join(out).split("\x00", 1)[0], i
 
 
 def _kosong(ekspresi: str) -> bool:
@@ -1887,7 +1915,10 @@ def _ekspansi(s: str, i: int, ps: bool, subs: list) -> tuple[tuple[str, str] | N
         if s[i + 2:i + 3] == "(" and not ps:  # $(( aritmetika ))
             j = _cari_tutup(s, i + 3, "(", ")")
             j = _cari_tutup(s, j + 1, "(", ")") if j >= 0 else -1
-            return ("d", s[i:j + 1 if j >= 0 else len(s)]), (j + 1 if j >= 0 else len(s))
+            akhir = j + 1 if j >= 0 else len(s)
+            # Isi (termasuk `$( (..) )` dan subshell `$((cat x) )`) diperiksa sebagai perintah (review 1.5.0 A)
+            subs.append(s[i + 2:j] if j >= 0 else s[i + 2:])
+            return ("d", s[i:akhir]), akhir
         j = _cari_tutup(s, i + 2, "(", ")")
         isi = s[i + 2:j] if j >= 0 else s[i + 2:]
         akhir = j + 1 if j >= 0 else len(s)
@@ -1899,6 +1930,8 @@ def _ekspansi(s: str, i: int, ps: bool, subs: list) -> tuple[tuple[str, str] | N
         j = _cari_tutup(s, i + 2, "{", "}")
         isi = s[i + 2:j] if j >= 0 else s[i + 2:]
         akhir = j + 1 if j >= 0 else len(s)
+        if re.search(r"\$\(|`|[<>]\(", isi):  # `${X:-$(cat .env)}` (review 1.5.0 A)
+            subs.append(isi)
         return (None if not isi.strip() else ("d", s[i:akhir])), akhir
     m = re.match(r"[A-Za-z_][A-Za-z0-9_]*(?::[A-Za-z_][A-Za-z0-9_]*)?" if ps else r"[A-Za-z_][A-Za-z0-9_]*|[0-9@*#?$!-]",
                  s[i + 1:i + 66])
@@ -2001,8 +2034,13 @@ def pindai_kata(cmd: str, ps: bool = False) -> tuple[list[dict], list[str]]:
                         bagian.append(("q", cmd[i + 1]))
                     i += 2; ada = True; continue
                 if ps and c2 == "`":
+                    m = re.match(r"u\{([0-9A-Fa-f]{1,6})\}", cmd[i + 1:i + 10])
+                    if m:  # `u{2e} (PowerShell 6+)
+                        if int(m.group(1), 16) <= 0x10FFFF:
+                            bagian.append(("q", chr(int(m.group(1), 16))))
+                        i += 1 + len(m.group()); ada = True; continue
                     if i + 1 < n:
-                        bagian.append(("q", cmd[i + 1]))
+                        bagian.append(("q", _PS_ESC.get(cmd[i + 1], cmd[i + 1])))
                     i += 2; ada = True; continue
                 if c2 == "$":
                     b2, i = _ekspansi(cmd, i, ps, subs)
@@ -2025,7 +2063,9 @@ def pindai_kata(cmd: str, ps: bool = False) -> tuple[list[dict], list[str]]:
             continue
         if ch == "$":
             b2, i = _ekspansi(cmd, i, ps, subs)
-            if b2:
+            if b2 and not ps and b2[1] in ("$IFS", "${IFS}"):
+                akhir_kata()  # `cat${IFS}.env`: IFS tanpa kutip memisah kata (review 1.5.0 A)
+            elif b2:
                 bagian.append(b2)
             continue
         if not ps and ch == "`":
@@ -2041,35 +2081,129 @@ def pindai_kata(cmd: str, ps: bool = False) -> tuple[list[dict], list[str]]:
     return perintah, subs
 
 
-def _ekspansi_brace(unit: list) -> list[list]:
-    """Ekspansi brace bash pada unit (karakter, aktif). Hanya `{a,b}` tanpa kutip; maks BATAS_EKSPANSI_BRACE hasil."""
-    hasil, antre = [], [unit]
-    while antre and len(hasil) + len(antre) <= BATAS_EKSPANSI_BRACE:
-        u = antre.pop()
-        buka = None
-        for k, (ch, aktif) in enumerate(u):
-            if not aktif:
+def _urai_brace(unit: list) -> tuple[list, int]:
+    """Unit (karakter, aktif) menjadi pohon: karakter tetap tuple, grup brace = ["G", [alternatif...]]. Pasangan
+    dicari dengan tumpukan (`{x{y}z,.env}`: `{y}` literal, grup luar tetap grup). Grup = ada koma di tingkat atas
+    atau urutan `{a..b}`/`{1..5..2}`; selain itu literal seperti bash."""
+    akar: list = []
+    tumpuk: list = []  # [alternatif, ...]
+    dalam = 0
+
+    def sasaran():
+        return tumpuk[-1][-1] if tumpuk else akar
+
+    for ch, aktif in unit:
+        if aktif and ch == "{":
+            tumpuk.append([[]])
+            dalam = max(dalam, len(tumpuk))
+        elif aktif and ch == "," and tumpuk:
+            tumpuk[-1].append([])
+        elif aktif and ch == "}" and tumpuk:
+            alt = tumpuk.pop()
+            if len(alt) > 1:
+                sasaran().append(["G", alt])
                 continue
-            if ch == "{":
-                buka = k
-            elif ch == "}" and buka is not None:
-                isi = u[buka + 1:k]
-                tingkat, potong, awal = 0, [], 0
-                for m, (c2, a2) in enumerate(isi):
-                    if a2 and c2 == "{":
-                        tingkat += 1
-                    elif a2 and c2 == "}":
-                        tingkat -= 1
-                    elif a2 and c2 == "," and tingkat == 0:
-                        potong.append(isi[awal:m]); awal = m + 1
-                if potong:
-                    potong.append(isi[awal:])
-                    antre.extend(u[:buka] + p + u[k + 1:] for p in potong)
-                    break
-                buka = None
+            urut = _urutan_brace(alt[0])
+            if urut is not None:
+                sasaran().append(["G", [[(c, True) for c in v] for v in urut]])
+            else:
+                sasaran().extend([("{", True), *alt[0], ("}", True)])
         else:
-            hasil.append(u)
-    return hasil + antre
+            sasaran().append((ch, aktif))
+    while tumpuk:  # `{` tanpa penutup: literal
+        alt = tumpuk.pop()
+        isi = [("{", True)]
+        for k, x in enumerate(alt):
+            isi += ([(",", True)] if k else []) + x
+        sasaran().extend(isi)
+    return akar, dalam
+
+
+def _urutan_brace(isi: list):
+    """Nilai urutan `{a..e}`, `{1..10..2}`; None bila bukan urutan. Dibatasi BATAS_KATA_BRACE + 1 nilai."""
+    if not all(isinstance(c, str) and a for c, a in isi):
+        return None
+    t = "".join(c for c, _ in isi)
+    m = re.fullmatch(r"(-?\d+)\.\.(-?\d+)(?:\.\.(-?\d+))?", t) or re.fullmatch(r"([A-Za-z])\.\.([A-Za-z])(?:\.\.(-?\d+))?", t)
+    if not m:
+        return None
+    angka = m.group(1).lstrip("-").isdigit()
+    x, y = (int(m.group(1)), int(m.group(2))) if angka else (ord(m.group(1)), ord(m.group(2)))
+    langkah = abs(int(m.group(3) or 1)) or 1
+    arah = 1 if y >= x else -1
+    nilai = []
+    for k in range(x, y + arah, langkah * arah):
+        nilai.append(str(k) if angka else chr(k))
+        if len(nilai) > BATAS_KATA_BRACE:
+            break
+    return nilai
+
+
+def _hitung_brace(item: list) -> int:
+    n = 1
+    for x in item:
+        if isinstance(x, list):
+            n *= sum(_hitung_brace(alt) for alt in x[1])
+            if n > BATAS_KATA_BRACE:
+                return BATAS_KATA_BRACE + 1
+    return n
+
+
+def _penuh_brace(item: list) -> list[list]:
+    hasil = [[]]
+    for x in item:
+        if isinstance(x, list):
+            pilihan = [h for alt in x[1] for h in _penuh_brace(alt)]
+            hasil = [a + b for a in hasil for b in pilihan]
+        else:
+            for h in hasil:
+                h.append(x)
+    return hasil
+
+
+def _pertama_brace(item: list) -> list:
+    out = []
+    for x in item:
+        out += _pertama_brace(x[1][0]) if isinstance(x, list) else [x]
+    return out
+
+
+def _linear_brace(item: list):
+    """Setiap alternatif setiap grup muncul SEKALI (grup lain memakai alternatif pertamanya). Generator: pemanggil
+    berhenti saat batas panjang tercapai, jadi biayanya sebanding dengan hasil yang diambil."""
+    pertama = [_pertama_brace(x[1][0]) if isinstance(x, list) else [x] for x in item]
+    ada = False
+    for k, x in enumerate(item):
+        if isinstance(x, list):
+            ada = True
+            depan = [c for bag in pertama[:k] for c in bag]
+            belakang = [c for bag in pertama[k + 1:] for c in bag]
+            for alt in x[1]:
+                for h in _linear_brace(alt):
+                    yield depan + h + belakang
+    if not ada:
+        yield list(item)
+
+
+def _ekspansi_brace(unit: list) -> tuple[list[list], bool]:
+    """Ekspansi brace bash pada unit (karakter, aktif): (hasil, terpotong). Penuh bila jumlah dan panjang hasil di
+    bawah batas; selain itu linear (tiap alternatif tetap muncul) dan `terpotong` = True (tidak semua kombinasi
+    diperiksa)."""
+    if not any(a and ch == "{" for ch, a in unit):
+        return [unit], False
+    pohon, dalam = _urai_brace(unit)
+    if dalam > BATAS_SARANG_BRACE:  # rekursi pengolah pohon dibatasi; kata tidak diekspansi tetapi tidak lolos diam-diam
+        return [unit], True
+    jumlah = _hitung_brace(pohon)
+    if jumlah <= BATAS_KATA_BRACE and jumlah * len(unit) <= BATAS_PANJANG_BRACE:
+        return _penuh_brace(pohon), False
+    hasil, total = [], 0
+    for h in _linear_brace(pohon):
+        total += len(h)
+        if total > BATAS_PANJANG_BRACE:
+            break
+        hasil.append(h)
+    return hasil, True
 
 
 # Kata di posisi berkas: putusan varian dinamis diturunkan menjadi TANYA.
@@ -2085,7 +2219,11 @@ def bentuk_kata(bagian: list) -> list[tuple[str, bool]]:
         else:
             unit.extend((ch, jenis == "u") for ch in teks)
     hasil: list[tuple[str, bool]] = []
-    for u in _ekspansi_brace(unit):
+    semua, terpotong = _ekspansi_brace(unit)
+    if terpotong:
+        KUMPULAN.append(Keputusan("ask", "Ekspansi brace `{..}` menghasilkan terlalu banyak kata untuk diperiksa pagar "
+                                         "satu per satu; tulis nama berkasnya langsung (1.5.0 A)."))
+    for u in semua:
         if not dinamis:
             hasil.append(("".join(ch for ch, _ in u), False))
             continue
@@ -2107,7 +2245,12 @@ def bentuk_kata(bagian: list) -> list[tuple[str, bool]]:
 def _jalankan_turun(fn, *args, turun: bool):
     """Jalankan pemeriksa; bila `turun`, putusan DITOLAK menjadi TANYA (bagian kata belum pasti)."""
     awal = len(KUMPULAN)
-    coba(fn, *args)
+    lama = VARIAN["dinamis"]
+    VARIAN["dinamis"] = lama or turun
+    try:
+        coba(fn, *args)
+    finally:
+        VARIAN["dinamis"] = lama
     if turun:
         for k in range(awal, len(KUMPULAN)):
             if KUMPULAN[k].jenis == "deny":
@@ -2126,13 +2269,17 @@ def mode_pindai(cmd: str) -> list[tuple[str, bool]]:
     mode = [(cmd, False)]
     if ALAT["nama"] == "PowerShell" or re.search("[`{}" + KUTIP_TIPO_1 + KUTIP_TIPO_2 + "]", cmd):
         mode.append((cmd, True))
-    if "^" in cmd:
-        mode.append((re.sub(r'("[^"]*")|\^(.?)', lambda m: m.group(1) or m.group(2), cmd), False))
+    if "^" in cmd or re.search(r"%[^%\s]+%", cmd):
+        t = re.sub(r'("[^"]*")|\^(.?)', lambda m: m.group(1) or m.group(2), cmd) if "^" in cmd else cmd
+        mode.append((re.sub(r"%[^%\s]+%", "${__V}", t), False))  # cmd: `%VAR%` = bagian dinamis
     return mode
 
 
 ALAT = {"nama": "Bash"}
-_CIRI_LAPISAN = re.compile("[\"'$`\\\\{}\\[\\]?*()<>^~" + KUTIP_TIPO_1 + KUTIP_TIPO_2 + "]")
+# True selama memeriksa varian kata dinamis: glob dan `rm -rf` tidak dinilai pada teks pengganti (`"$OUT.md"` menjadi
+# `*.md`), karena token mentahnya sudah diperiksa jalur lama.
+VARIAN = {"dinamis": False}
+_CIRI_LAPISAN = re.compile("[\"'$`\\\\{}\\[\\]?*()<>^~%!;&|\n" + KUTIP_TIPO_1 + KUTIP_TIPO_2 + "]")
 
 
 BATAS_LAPISAN = 4  # kedalaman substitusi yang dibuka lapisan kata (terpisah dari batas eval/bash -c jalur lama)
@@ -2162,6 +2309,9 @@ def cek_lapisan_kata(cmd: str, cwd: str, kedalaman: int, sudah: set, lapisan: in
                 coba(tolak, "Substitusi perintah bersarang lebih dari 3 tingkat tidak bisa diperiksa pagar; tulis "
                             "perintahnya langsung (HANDOVER_PROTOCOL 4.4).")
         for p in perintah:
+            while p["kata"] and all(j == "u" for j, _ in p["kata"][0]) \
+                    and "".join(t for _, t in p["kata"][0]) in KATA_KUNCI_SHELL:
+                p["kata"] = p["kata"][1:]  # `if :; then rm AGENTS.md; fi` (review 1.5.0 A)
             for operator, kata in p["alih"]:
                 if operator.startswith("<<"):
                     continue  # heredoc/here-string: data, bukan berkas
@@ -2328,7 +2478,7 @@ def _periksa_tok(tok_awal: list[str], cwd: str, kedalaman: int):
         coba(cek_git, tok, cwd, dari_xargs)
     elif c == "gh":
         coba(cek_gh, tok)
-    elif c == "rm":
+    elif c == "rm" and not VARIAN["dinamis"]:  # varian dinamis: token mentahnya sudah diperiksa jalur lama
         coba(cek_rm, tok)
     coba(cek_berkas_pagar, tok)
     coba(cek_dump_env, tok)
@@ -2387,6 +2537,9 @@ def keluar(kumpulan: list[Keputusan]) -> int:
 
 
 def main() -> int:
+    if ANAK["ya"]:  # keluaran anak dibaca induk sebagai UTF-8
+        sys.stdout.reconfigure(encoding="utf-8")
+        sys.stderr.reconfigure(encoding="utf-8")
     data = json.loads(sys.stdin.buffer.read().decode("utf-8"))  # UTF-8 eksplisit (Windows: bukan cp1252)
     if data.get("tool_name") not in (None, "Bash", "PowerShell"):  # PowerShell: matcher `Bash|PowerShell`
         return 0
@@ -2404,9 +2557,32 @@ def main() -> int:
     if len(cmd.encode("utf-8")) > BATAS_PANJANG_PERINTAH:
         return keluar([Keputusan("deny", f"Perintah lebih dari {BATAS_PANJANG_PERINTAH // 1024} KB tidak bisa diperiksa "
                                          f"pagar tepat waktu. {SARAN_PANJANG}")])
-    tenggat = threading.Timer(TENGGAT_DETIK, _tenggat_habis)
-    tenggat.daemon = True
-    tenggat.start()
+    if ANAK["ya"]:
+        return periksa_payload(data, cmd, cwd)
+    # 1.5.0 A (review keamanan putaran 1, KRITIS): pemeriksaan berjalan di PROSES ANAK; induk (tanpa regex berat)
+    # menunggu paling lama TENGGAT_DETIK lalu membunuh anak dan MENOLAK. Timer di proses yang sama tidak bisa
+    # menyela regex C yang memegang GIL, sehingga tenggat bisa terlambat sampai melewati batas waktu hook (30 s) yang
+    # MELOLOSKAN perintah.
+    try:
+        r = subprocess.run([sys.executable, os.path.abspath(__file__), "--anak"], input=json.dumps(data).encode("utf-8"),
+                           capture_output=True, timeout=TENGGAT_DETIK)
+    except subprocess.TimeoutExpired:
+        sys.stderr.write(f"DITOLAK PAGAR AgentForge: pemeriksaan perintah melewati {TENGGAT_DETIK} detik, jadi perintah "
+                         f"ditahan. {SARAN_PANJANG} Jangan mengakali pagar ini; berhenti dan lapor.\n")
+        return 2
+    sys.stdout.write(r.stdout.decode("utf-8", "replace"))
+    sys.stderr.write(r.stderr.decode("utf-8", "replace"))
+    if r.returncode not in (0, 2):
+        sys.stderr.write(f"PAGAR AgentForge: pemeriksa anak berhenti tidak wajar (exit {r.returncode}); perintah "
+                         "ditahan. Lapor ke User.\n")
+        return 2
+    return r.returncode
+
+
+ANAK = {"ya": False, "mulai": 0.0}
+
+
+def periksa_payload(data: dict, cmd: str, cwd: str) -> int:
     # Periksa dua bentuk: (1) sambungan baris digabung seperti shell, (2) apa adanya (baris baru = pemisah).
     # Keputusan digabung; tolak menang. Bentuk kedua menangkap backtick-baris-baru yang di bash bukan sambungan.
     # Bentuk ketiga (review 6, B1): `#` TIDAK dianggap komentar dan `\`+LF tetap pemisah, supaya `#` yang di shell
@@ -2430,6 +2606,9 @@ def main() -> int:
 
 
 if __name__ == "__main__":
+    import time as _time
+    ANAK["ya"] = "--anak" in sys.argv[1:]
+    ANAK["mulai"] = _time.monotonic()
     try:
         sys.exit(main())
     except SystemExit:

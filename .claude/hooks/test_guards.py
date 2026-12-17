@@ -648,6 +648,38 @@ KASUS_BASH = [
     ("Get-Content logs\\a.txt", "allow"), ("Write-Output \"a`tb\"", "allow"), ("echo x > \"$OUT\"", "allow"),
     ("cat \"${f}.txt\"", "allow"), ("echo $(git rev-parse HEAD) > logs/sha.txt", "allow"),
     ("echo \u201cselesai\u201d", "allow"), ("tee logs/a.txt logs/b.txt < logs/c.txt", "allow"),
+    # 1.5.0 A review putaran 1: glob tanya tidak menghentikan pemeriksaan target berikut (monoton)
+    ("find . -maxdepth 0 -fprint 'A*' -fprint AGENTS.md", "deny"),
+    ("git diff --output='A*' --output=AGENTS.md", "deny"), ("echo x | tee '*.md' AGENTS.md", "deny"),
+    # kata kunci shell di depan perintah
+    ("if :; then rm AGENTS$().md; fi", "deny"), ("if :; then sed -i s/a/b/ $'AGENTS.md'; fi", "deny"),
+    ("while :; do cp x $'CLAUDE.md'; break; done", "deny"), ("! cp x AG''ENTS.md", "deny"),
+    ("until false; do rm AG''ENTS.md; done", "deny"), ("if true; then :; else rm $'AGENTS.md'; fi", "deny"),
+    # brace: urutan, bersarang literal (pasangan dengan tumpukan), batas jumlah/panjang
+    ("cat .e{n..n}v", "deny"), ("echo x > AGENTS.m{d..d}", "deny"), ("cat {x{y}z,.env}", "deny"),
+    ("cat {,x}{" + ",".join([".env"] + [f"a{i}" for i in range(70)]) + "}", "deny"),
+    ("echo {1..5}", "allow"), ("ls logs/{a..c}.txt", "allow"),
+    ("cat .en{v..v}", "deny"), ("cat .en{u..w}", "deny"), ("cat .e{nv,{x}}", "deny"),
+    ("echo x | tee AGENTS.m{c..e}", "deny"), ("cp x AGENTS.m{d..d}", "deny"), ("sed -i s/a/b/ AGENTS.m{d..d}", "deny"),
+    ("echo x > AG{ENTS.md,{}}", "deny"),
+    # `C:nama` relatif-drive dengan beberapa komponen; sampel glob pagar lengkap
+    ("echo x > C:.git/config", "deny"), ("echo x > C:.claude/settings.json", "deny"),
+    ("echo x > tools/sinkron_adapter.p?", "ask"), ("echo x > tools/daftar_rahasia_proyek.p[y]", "ask"),
+    ("cd tools && echo x > sinkron*", "ask"),
+    # PowerShell `u{..}; cmd %VAR%; IFS sebagai pemisah kata
+    ("Get-Content \"`u{2e}env\"", "deny"), ("cmd /c type .e%PATH:~0,0%nv", "ask"), ("cmd /c echo %CD%", "allow"),
+    ("cat${IFS}.env", "deny"), ("cat$IFS.env", "deny"), ("echo a${IFS}b", "allow"),
+    # NUL memotong kata ANSI-C; substitusi di dalam aritmetika dan ${..}
+    ("cat $'.env\\0'", "deny"), ("cat $'.env\\x00x'", "deny"), ("cat $'.env\\c@'", "deny"),
+    ("echo x > $'AGENTS.md\\0'", "deny"), ("echo x | tee $'CLAUDE.md\\x00'", "deny"), ("cp x $'AGENTS.md\\0zz'", "deny"),
+    ("echo $(( $( (cat $'\\x2eenv') ) ))", "deny"), ("echo \"$(( $( (cat $'\\x2eenv') ) ))\"", "deny"),
+    ("echo ${X:-$( (cat $'\\x2eenv') )}", "deny"), ("echo $((cat $'\\x2eenv') )", "deny"),
+    ("echo $(( $( (echo x >$'\\x41GENTS.md') ) ))", "deny"),
+    ("echo $((1 + 2))", "allow"), ("echo ${X:-logs/a.txt}", "allow"),
+    # kerja harian: varian kata dinamis tidak menilai glob/`rm -rf` pada teks pengganti (harus tetap LOLOS)
+    ("rm -rf \"$TMPDIR/build\"", "allow"), ("rm -rf \"${TMPDIR}/x\"", "allow"),
+    ("mv \"$f\" \"${f%.txt}.md\"", "allow"), ("cp x \"$OUT.md\"", "allow"),
+    ("for f in a b; do cp \"$f\" \"logs/$f.bak\"; done", "allow"),
     # --- harus LOLOS (kerja harian) ---
     ("git status", "allow"), ("git diff --name-only", "allow"), ("git log -n 5 --oneline", "allow"),
     ("git add src/auth/login.ts tests/auth/login.test.ts", "allow"),
@@ -1078,6 +1110,8 @@ def jalankan_semua(rinci: bool, akar_umum: Path) -> int:
             (Path(t83) / ".claude").mkdir()
             (Path(t83) / ".claude" / "settings.json").write_text("{}", encoding="utf-8")
             (Path(t83) / ".env.uji-kunci").write_text("CONTOH=demo\n", encoding="utf-8")
+            (Path(t83) / ".git").mkdir()
+            (Path(t83) / ".git" / "config").write_text("", encoding="utf-8")
 
             def pendek(rel: str) -> str:
                 buf = ctypes.create_unicode_buffer(32768)
@@ -1085,14 +1119,21 @@ def jalankan_semua(rinci: bool, akar_umum: Path) -> int:
                 akar_pendek = ctypes.create_unicode_buffer(32768)
                 ctypes.windll.kernel32.GetShortPathNameW(t83, akar_pendek, 32768)
                 return buf.value[len(akar_pendek.value):].lstrip("\\").replace("\\", "/")
-            s_set, s_env = pendek(".claude/settings.json"), pendek(".env.uji-kunci")
-            if "~" in s_set and "~" in s_env:
+            s_set, s_env, s_git = pendek(".claude/settings.json"), pendek(".env.uji-kunci"), pendek(".git/config")
+            s_cl = s_set.split("/")[0]
+            if "~" in s_set and "~" in s_env and "~" in s_git and "~" in s_cl:
                 k83 = [(BASH, {"tool_name": "Bash", "tool_input": {"command": f"echo x > {s_set}"}, "cwd": t83}, "deny"),
                        (BASH, {"tool_name": "Bash", "tool_input": {"command": f"cat {s_env}"}, "cwd": t83}, "deny"),
                        (FILES, {"tool_name": "Write", "tool_input": {"file_path": s_set, "content": "x"}, "cwd": t83}, "ask"),
-                       (FILES, {"tool_name": "Read", "tool_input": {"file_path": f"{t83}/{s_env}"}, "cwd": t83}, "deny")]
+                       (FILES, {"tool_name": "Read", "tool_input": {"file_path": f"{t83}/{s_env}"}, "cwd": t83}, "deny"),
+                       # folder pagar dan isi .git lewat nama pendek (review 1.5.0 A putaran 1)
+                       (BASH, {"tool_name": "Bash", "tool_input": {"command": f"mv {s_cl} x"}, "cwd": t83}, "deny"),
+                       (BASH, {"tool_name": "Bash", "tool_input": {"command": f"rm -r {s_cl}"}, "cwd": t83}, "deny"),
+                       (BASH, {"tool_name": "Bash", "tool_input": {"command": f"tar -xf a.tar -C {s_cl}/hooks"},
+                               "cwd": t83}, "deny"),
+                       (BASH, {"tool_name": "Bash", "tool_input": {"command": f"echo x > {s_git}"}, "cwd": t83}, "deny")]
                 hasil83 = [jalankan(sk, pl, t83) for sk, pl, _ in k83]
-                cek.append((f"nama pendek 8.3 ({s_set}, {s_env}): Bash/Write/Read dinilai sebagai nama panjang "
+                cek.append((f"nama pendek 8.3 ({s_set}, {s_env}, {s_cl}, {s_git}): Bash/Write/Read dinilai sebagai nama panjang "
                             f"(dapat {hasil83})", hasil83 == [h for _, _, h in k83]))
             else:
                 cek.append(("nama pendek 8.3 tidak aktif di volume uji (PERINGATAN: uji 8.3 dilewati)", True))
@@ -1399,8 +1440,13 @@ def jalankan_semua(rinci: bool, akar_umum: Path) -> int:
         lama = _time.monotonic() - t0
         cek.append((f"waktu guard_bash pipa unduhan tepat di bawah batas ({label_w}) di bawah 10 detik: {lama:.1f} s"
                     + (LABEL_TENGGAT if lama >= 10 else ""), lama < 10))
+    # 1.5.0 A review putaran 1 (specialist-security, KRITIS): brace x eval memperbanyak teks yang diperiksa; dulu
+    # lebih dari 30 s (batas waktu hook, lolos). Kini ekspansi brace dibatasi jumlah/panjang dan tenggat dijaga proses anak.
     for label_w, cmd_w in (("cat $() <# + <a$} (~16 KB)", "cat $() <# " + "<a$}" * 4090),
-                           ("echo $() <# + >a$} (~16 KB)", "echo $() <# " + ">a$}" * 4090)):
+                           ("echo $() <# + >a$} (~16 KB)", "echo $() <# " + ">a$}" * 4090),
+                           ("eval {0..39 koma}'(' x 8000", "eval {" + ",".join(str(i) for i in range(40)) + "}'" + "(" * 8000 + "'"),
+                           ("cat {0..1499 koma}'a' x 8000", "cat {" + ",".join(str(i) for i in range(1500)) + "}'" + "a" * 8000 + "'"),
+                           ("echo x >{a,b} x 3260", "echo x >" + "{a,b}" * 3260)):
         t0 = _time.monotonic()
         kode = None
         try:

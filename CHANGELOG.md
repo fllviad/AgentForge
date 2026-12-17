@@ -9,27 +9,45 @@ Berkas ini adalah sumber resmi nomor versi kit. Proyek mencatat versi kit yang d
 Status: **Dalam pengerjaan (belum diuji cabang).** Pagar opsi B (keputusan User 16 Des 2026): kata perintah dibaca
 seperti shell membacanya, bukan ditambal per bentuk penyamaran. Pemeriksaan lama tetap berjalan; lapisan baru hanya
 menambah putusan. Setiap tahap dibuktikan merah di pagar 1.4.2 dan hijau di pagar baru, dan putusan pada korpus probe
-lama (771 kasus) dibandingkan: yang berubah hanya kelas sasaran.
+lama (771 kasus) dibandingkan: 17 putusan berubah, semuanya lebih ketat (allow menjadi deny atau ask), tidak ada yang
+melonggar. Satu di luar kelas sasaran: `eval eval eval "echo $(date)"` kini DITOLAK (batas kedalaman eval bertemu
+substitusi yang kini dibuka; tulis perintahnya langsung).
 
 - **Pagar, tahap 1 (lapisan kata shell)**:
   - Kata di posisi berkas dibaca seperti shell: kutip dibuang (termasuk kutip di tengah kata), escape dan `$'..'`
-    (ANSI-C, `\x..`, oktal) didekode, ekspansi yang pasti kosong dibuang, brace `{a,b}` diekspansi. Hasilnya
-    diperiksa seperti nama literal (DITOLAK bila rahasia atau berkas pagar). Berlaku untuk argumen perintah dan
-    target pengalihan `>`, `>>`, `<`, `&>`.
-  - Aturan kutip PowerShell (backtick sebagai escape, kutip tipografis, `''` di dalam kutip tunggal, blok skrip
-    `{..}`) dan caret `cmd` (`^`) ikut dibaca. Di alat PowerShell, `\"` bukan escape.
+    (ANSI-C, `\x..`, oktal; kata terpotong di NUL seperti bash) didekode, ekspansi yang pasti kosong dibuang, `$IFS`
+    tanpa kutip memisah kata. Hasilnya diperiksa seperti nama literal (DITOLAK bila rahasia atau berkas pagar).
+    Berlaku untuk argumen perintah dan target pengalihan `>`, `>>`, `<`, `&>`, juga sesudah kata kunci shell
+    (`if`, `then`, `do`, `else`, `while`, `until`, `!`, `time`, `{`).
+  - Brace diekspansi seperti bash: koma `{a,b}`, urutan `{a..e}`/`{1..9..2}`, dan pasangan bersarang (`{x{y}z,.env}`).
+    Hasil dibatasi 256 kata dan 16 KB per kata; di atas batas itu setiap alternatif tetap diperiksa sekali dan
+    perintahnya DITANYA (tidak semua kombinasi bisa diperiksa).
+  - Aturan kutip PowerShell (backtick sebagai escape termasuk `` `n `` dan `` `u{2e} ``, kutip tipografis, `''` di
+    dalam kutip tunggal, blok skrip `{..}`), caret `cmd` (`^`), dan `%VAR%` cmd (dibaca sebagai bagian dinamis)
+    ikut dibaca. Di alat PowerShell, `\"` bukan escape.
   - Kata yang baru diketahui saat jalan (variabel, substitusi `$(..)`, `${X:-..}`) dan mungkin menyasar berkas
     rahasia/pagar kini DITANYA (sebelumnya lolos). Kata yang seluruhnya variabel (`> "$OUT"`) tetap lolos: batas
     19C butir 9.
-  - Glob di posisi tulis yang bisa mengenai berkas pagar (`>AGENTS.m?`, `.gi?/config`, `sed -i .. *.md`) DITANYA.
-  - `tee`: semua argumen dianggap tujuan tulis (sebelumnya hanya yang pertama).
-  - Isi substitusi dibaca utuh termasuk yang bersarang dan berkurung (`$( (..) )`, `<(..)`, `>(..)`).
-  - Windows: nama pendek 8.3 (`SETTIN~1.JSO`, `CLAUDE~1`) diselesaikan ke nama panjang di `guard_bash` dan
-    `guard_files`; jalur relatif-drive `C:nama` dibaca sebagai `nama`. Laporan penerapan 1.4.2 (Databeat).
+  - Glob di posisi tulis yang bisa mengenai berkas pagar (`>AGENTS.m?`, `.gi?/config`, `sed -i .. *.md`,
+    `cd tools && echo x > sinkron*`) DITANYA; pemeriksaan target berikutnya tetap berjalan (`tee '*.md' AGENTS.md`
+    tetap DITOLAK). Teks pengganti variabel (`"$OUT.md"` menjadi `*.md`) tidak dinilai sebagai glob.
+  - `tee` di dalam rangkaian perintah: semua argumen diperiksa sebagai tujuan tulis lewat pemeriksa berkas pagar
+    (sebelumnya hanya pola pengalihan teks).
+  - Isi substitusi dibaca utuh termasuk yang bersarang dan berkurung (`$( (..) )`, `<(..)`, `>(..)`), juga di dalam
+    aritmetika `$((..))` dan `${X:-$(..)}`.
+  - Windows: nama pendek 8.3 (`SETTIN~1.JSO`, `CLAUDE~1`, `GIT~1`) diselesaikan ke nama panjang di `guard_bash`
+    (berkas, folder pagar utuh, isi `.git`, tujuan ekstrak arsip) dan `guard_files`; jalur relatif-drive `C:nama`
+    (juga `C:.git/config`) dibaca sebagai `nama`. Laporan penerapan 1.4.2 (Databeat).
+  - Batas waktu: pemeriksaan berjalan di proses anak yang dihentikan setelah 10 detik (DITOLAK), jadi tenggat tidak
+    lagi bergantung pada regex yang memegang GIL. Masukan brace x eval yang dulu melewati batas waktu hook 30 detik
+    (dan diloloskan platform) kini selesai 2-5 detik.
   - Kinerja: hasil pemeriksaan nama rahasia dan `git` di-cache per pemanggilan; potongan kata yang sama diperiksa
     sekali.
 - test_guards: kasus PowerShell (`KASUS_PS`) dikirim sebagai alat PowerShell; cek nama pendek 8.3 memakai berkas
-  tiruan di folder sementara (dilewati dengan PERINGATAN bila 8.3 mati di volume uji).
+  tiruan di folder sementara (dilewati dengan PERINGATAN bila 8.3 mati di volume uji); uji waktu brace x eval.
+  Cek kelas pengalihan lambat kini menerima putusan sebenarnya bila selesai sebelum tenggat 10 detik (sebelumnya
+  harus DITOLAK karena selalu kena tenggat); yang dicegah tetap: tidak pernah berakhir di batas waktu hook.
+  1391 kasus.
 
 ---
 

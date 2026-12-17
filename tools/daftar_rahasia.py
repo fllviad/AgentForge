@@ -201,7 +201,7 @@ def normalkan_nama_windows(path: str) -> str:
     (uji Pochi 16 Des 2026, AgentForge 1.4.2 P1). Huruf `C:` di awal jalur tetap."""
     bagian = str(path).strip().strip("'\"").replace("\\", "/").split("/")
     for i, b in enumerate(bagian):
-        if i == 0 and len(bagian) == 1 and re.fullmatch(r"[A-Za-z]:.+", b):
+        if i == 0 and re.fullmatch(r"[A-Za-z]:.+", b):
             b = b[2:]  # `C:AGENTS.md` = jalur relatif-drive, bukan aliran NTFS (1.5.0 A)
         if ":" in b and not (i == 0 and re.fullmatch(r"[A-Za-z]:", b)):
             b = b.split(":", 1)[0]
