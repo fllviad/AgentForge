@@ -78,7 +78,8 @@ pengambil keputusan, TANPA keharusan menguasai detail teknis mendalam. Karena it
 6. Semua langkah yang menyentuh server/produksi = CRITICAL (bagian 7, 11): agent menyiapkan perintah dan
    penjelasan; eksekusi atas ACC User per tindakan; konfigurasi dicatat di `OPERATIONS.md` + IaC/skrip bila ada.
 7. **Kesiapan pulih** (syarat Sprint Hardening; dicatat di `OPERATIONS.md` bagian 5 dan 6A; sejak AgentForge 1.5.0,
-   dari kejadian nyata: aplikasi macet 2 hari, pemantau dan backup ikut di server yang sama):
+   dari kejadian nyata: aplikasi macet 2 hari, pemantau dan backup ikut di server yang sama; `python tools/cek_kit.py`
+   memberi PERINGATAN PULIH bila bagian 5/6A masih templat atau proyek LIVE tanpa `OPERATIONS.md`):
    - RTO dan RPO tertulis (awal wajar usaha kecil: RTO 4 jam, RPO 24 jam).
    - Backup otomatis harian 3-2-1-1-0: 3 salinan, 2 media, 1 di LUAR penyedia server, 1 immutable/offline, 0 galat
      saat uji pulih. Volume berkas (unggahan, media) ikut dicadangkan. Retensi mis. 7 harian + 4 mingguan.

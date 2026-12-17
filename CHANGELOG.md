@@ -114,6 +114,16 @@ substitusi yang kini dibuka; tulis perintahnya langsung).
   - Playbook R (F9): halaman kebijakan pengembalian dana/pembatalan untuk produk berbayar. Butir F9 lain (kunci di
     riwayat chat agen, source map, password bawaan, tanda tangan webhook, rahasia di riwayat Git, batas biaya,
     404, og:image) sudah ada di playbook I.7/R.3/Z.
+- **`cek_kit.py` mode proyek** (B, F6, I6; uji mandiri 48 -> 66 kasus; diuji baca-saja pada Pochi dan Databeat):
+  - JALUR/TAUTAN (PERINGATAN): jalur di kode sebaris `docs/PROJECT.md`, `ARCHITECTURE.md`, modul `proyek-*` yang tidak
+    ada di repo, dan tautan Markdown relatif yang rusak. Satu peringatan per berkas (jumlah + 5 contoh). Dilewati:
+    nama cabang/paket (segmen pertama bukan folder repo), glob/placeholder, `berkas.py::simbol`, `berkas.py:12`,
+    `modul.fungsi`, awalan nama (`db/migrations/003`), jalur yang diabaikan git, berkas opsional kit.
+  - PENANDA (PERINGATAN): `[PERLU KLARIFIKASI:`, `[ASUMSI:`, `[DIKECUALIKAN:` di `docs/*.md` dan dokumen spesifikasi
+    root (di luar kode).
+  - ENV-TERLACAK (GAGAL): `.env`/`.env.*` selain templat terlacak git (19C butir 7; hanya nama, isi tidak dibaca).
+  - PULIH (PERINGATAN): `OPERATIONS.md` bagian 5/6A masih isian templat atau belum ada, dan README berfase LIVE
+    tanpa `OPERATIONS.md`. Fase dikenali dari baris tabel maupun butir `- **Fase**:`.
 
 ---
 
