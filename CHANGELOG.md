@@ -124,6 +124,14 @@ substitusi yang kini dibuka; tulis perintahnya langsung).
   - ENV-TERLACAK (GAGAL): `.env`/`.env.*` selain templat terlacak git (19C butir 7; hanya nama, isi tidak dibaca).
   - PULIH (PERINGATAN): `OPERATIONS.md` bagian 5/6A masih isian templat atau belum ada, dan README berfase LIVE
     tanpa `OPERATIONS.md`. Fase dikenali dari baris tabel maupun butir `- **Fase**:`.
+- **Modul UI** (D2-D4, ACC User 16 Des 2026):
+  - "Larangan visual" (12 butir disaring dari playbook D.7.2) di bagian 20; boleh dilanggar hanya bila
+    `DESIGN_SYSTEM.md` proyek memutuskannya sadar dengan alasan.
+  - Bagian 22 (pill/badge tanpa warna latar) adalah aturan merek satu proyek (Databeat): kini dipindah ke
+    `DESIGN_SYSTEM.md` proyek pemiliknya; bagian 22 kit hanya menjelaskan pemindahannya. `KIT_UPDATE.md` 1.5.0
+    butir 5 untuk Databeat.
+  - Bagian 26: Playwright (library dan CLI) dihitung sebagai pembungkus bila headless, profil sementara, tanpa
+    `attach`; butir 2, 4, 6 tetap berlaku, lebar HP lewat viewport Playwright.
 
 ---
 
