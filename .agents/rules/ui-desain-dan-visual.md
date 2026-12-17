@@ -10,10 +10,11 @@ description: 'DESAIN/UI, RESPONSIF, PILL DAN BADGE, VERIFIKASI VISUAL HEADLESS, 
 # 20. DESAIN / UI
 # ============================================================
 
-Skill UI wajib untuk proyek ber-UI (`ESSENTIAL_STACK.md` bagian 2 dan blok E) terpasang di Claude Design oleh
-User, BUKAN dipasang agent proyek di Claude Code/Antigravity. Saat desain dikerjakan, skill itu dipakai dengan urutan prioritas: `DESIGN_SYSTEM.md` proyek,
+Skill UI wajib untuk proyek ber-UI (`ESSENTIAL_STACK.md` bagian 2 dan blok E) dipasang agent di Claude Code
+(sejak 1.5.0) dan oleh User di Claude Design; Antigravity tidak memasangnya. Saat desain dikerjakan, skill itu dipakai dengan urutan prioritas: `DESIGN_SYSTEM.md` proyek,
 lalu Anti-Slop (filter), lalu ui-ux-pro-max (data gaya, palet, font), lalu Emil Kowalski (gerak dan polish;
-preset animasi ui-ux-pro-max tidak dipakai). Modern Web Guidance untuk API web; Avoid AI Writing (wajib bersyarat sendiri: proyek yang
+preset animasi ui-ux-pro-max tidak dipakai). UI baru: ui-ux-pro-max + Anti-Slop; UI yang sudah ada (perbaikan,
+polish, audit): Impeccable. Verifikasi UI oleh agent memakai Playwright CLI (agent-browser hanya cadangan). Modern Web Guidance untuk API web; Avoid AI Writing (wajib bersyarat sendiri: proyek yang
 menerbitkan tulisan panjang) untuk tulisan panjang yang dipublikasikan. Skill tidak boleh menimpa keputusan di `DESIGN_SYSTEM.md`.
 
 Ketika spesifikasi proyek mengidentifikasi mockup atau file HTML yang ada

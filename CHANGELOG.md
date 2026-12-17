@@ -78,6 +78,25 @@ substitusi yang kini dibuka; tulis perintahnya langsung).
     tertutup (rute publik dikecualikan satu per satu), 20a object storage privat secara bawaan; tabel I.7.8 baris 13-14.
   - I.7 kini dirujuk dari Hardening C (modul sprint + TASKS), specialist-security (review rilis), dan checklist code
     review AR.9 butir 4 (mass assignment, RCE, storage publik). Sebelumnya I.7 tidak dirujuk dari mana pun.
+- **Essential Stack: skill UI di Claude Code, alat baru, telemetri mati** (D1 16 Des 2026; keputusan User 18 Des 2026
+  setelah riset lanjut; fakta versi dicek ke README/rilis resmi 18 Des 2026):
+  - Skill UI blok E (Anti-Slop, ui-ux-pro-max, Emil, Modern Web Guidance) kini DIPASANG agent di Claude Code untuk
+    proyek ber-UI; Avoid AI Writing dan skill di Claude Design tetap dipasang User. Modul UI 20, `/mulai-sesi`,
+    `KIT_UPDATE.md` langkah 8, `CARA_PAKAI.md`, dan playbook AF.6 butir 31 disesuaikan.
+  - Wajib bersyarat baru: Playwright CLI (verifikasi UI oleh agent, utama; profil di memori, tanpa `attach`/
+    `--persistent`), agent-browser (cadangan; tanpa `--cdp`/`--auto-connect`), Impeccable (skill saja, tanpa hook,
+    offline, telemetri mati), claude-code-owasp (panduan saat menulis kode), REA (bagian 3H: `--dry-run` dulu,
+    registrasi MCP scope `local` per proyek). Playwright MCP tidak lagi "boleh dengan alasan".
+  - Bagian 3I "siap pasang saat dibutuhkan" (satu ACC per proyek, konfigurasi aman tertulis): TokenEconomizer,
+    codegraph, Chrome DevTools MCP, Headroom (library saja). Tidak dipasang: rtk, claude-mem, Craft Anything;
+    context-mode ditahan sampai pagar mencakup alat MCP.
+  - Aturan pilih di bagian 4: Playwright CLI vs agent-browser vs library; UI baru vs UI lama; owasp vs Cloudflare vs
+    Semgrep; Graphify vs codegraph.
+  - Bagian 0B butir 5: telemetri dan cek pembaruan otomatis dimatikan untuk semua alat.
+  - SkillSpector (F1): perintah kit `skillspector scan <path> --no-llm` (tanpa itu isi skill dikirim ke penyedia
+    model), pasang terpatok dengan `--python 3.13`, catatan OSV.dev. Playbook AK diperbarui lewat master.
+  - Graphify (K-B): versi dipatok minimal 0.9.70 (GHSA-pcc4-rvhr-2pr8), `.graphifyignore` berisi Daftar Rahasia
+    sebelum graf pertama, log kueri dimatikan, jangan mengindeks repo tak tepercaya di Windows.
 
 ---
 

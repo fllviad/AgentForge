@@ -104,9 +104,10 @@ lokasinya dicatat di `docs/PROJECT.md`), `PROMPT_PROYEK_BARU.txt`, `CHANGELOG.md
    jalan bila berkasnya ada, dan setiap sesi/agen/perangkat harus membaca aturan yang sama. Yang tidak masuk
    repo: `.claude/settings.local.json`, `logs/`, `.env` dan berkas rahasia lain.
 8. **Pasang Essential Stack.** Jalankan `/mulai-sesi`: agen menyajikan alat wajib inti + bersyarat sesuai jenis
-   proyek (`ESSENTIAL_STACK.md` bagian 1-2; skill UI blok E TIDAK dipasang agent karena terpasang di Claude
-   Design oleh User, cukup diingatkan), memasang langsung tanpa ACC per alat (daftar sudah di-ACC), mematok
-   versi, mencatat `ASAL-PEMASANGAN.txt`, lalu melaporkan.
+   proyek (`ESSENTIAL_STACK.md` bagian 1-2; sejak 1.5.0 skill UI blok E dipasang agent di Claude Code, Avoid AI
+   Writing dan skill di Claude Design tetap dipasang User; alat 3I hanya diusulkan, satu ACC per proyek),
+   memasang langsung tanpa ACC per alat (daftar sudah di-ACC), mematok versi, mematikan telemetri dan cek
+   pembaruan otomatis (bagian 0B butir 5), mencatat `ASAL-PEMASANGAN.txt`, lalu melaporkan.
 8B. **Pengaturan per proyek (sekali per proyek, diulang bila belum lengkap; keputusan User 26 Nov 2026).**
     Dulu tugas User; kini agent yang menjalankan, User hanya mengerjakan yang butuh akun/peramban. Hasil dicatat di
     `docs/PROJECT.md` bagian "Status pengaturan kit" (tanggal + hasil per butir). `/mulai-sesi` memeriksa bagian

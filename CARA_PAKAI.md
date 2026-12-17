@@ -23,7 +23,9 @@ Selain itu agent memutuskan sendiri dan melapor (termasuk memasang library di fo
 ## Yang kamu kerjakan sendiri (agent tidak bisa)
 
 - Klik "Create pull request" lalu "Merge pull request" di GitHub setelah push (proyek dan repo kit).
-- Memasang skill UI di Claude Design (Anti-Slop, ui-ux-pro-max, Emil, Modern Web Guidance, Avoid AI Writing).
+- Memasang skill UI di Claude Design bila desain juga dikerjakan di sana (Anti-Slop, ui-ux-pro-max, Emil, Modern
+  Web Guidance, Impeccable, Avoid AI Writing). Di Claude Code skill UI dipasang agent.
+- Memberi satu ACC per proyek saat agent mengusulkan alat "siap pasang saat dibutuhkan" (`ESSENTIAL_STACK.md` 3I).
 - Login sekali bila diminta (mis. Context7), menyiapkan akun kedua untuk Agent Reach.
 - Memilih model sesi (`/model`): Opus (effort medium, atau high untuk kerja berat/berisiko) sebagai sesi utama.
   Sejak 1.4.0 Opus membagi kerja ke subagen: Haiku (`worker-ringan`) mengerjakan lebih dulu, naik ke Sonnet bila
