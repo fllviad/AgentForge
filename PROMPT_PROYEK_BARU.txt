@@ -375,7 +375,11 @@ Susun dokumen fondasi secara bertahap menggunakan template yang tersedia:
    dan 19C), pemetaan tingkat model murah/sedang/kuat ke nama model per
    platform (AGENTS.md 43, modul delegasi-dan-subagen), dan tabel FEATURE CATALOG (format di `AGENTS.md` bagian 29 B2, modul dokumentasi-dan-laporan; proyek baru boleh
    "Belum ada fitur per <tanggal>", proyek existing wajib mendata fitur yang
-   sudah ada).
+   sudah ada), dan bagian KONTRAK SCOPE (sejak AgentForge 1.5.0; AGENTS.md 10
+   dan 11): (a) Jalur yang boleh diubah agent, (b) Area baca-saja (mis. data
+   migrasi lama, berkas vendor, aset dari klien), (c) Tindakan terlarang khusus
+   proyek di luar daftar bagian 11. Isi yang belum diketahui ditulis
+   `[PERLU KLARIFIKASI: ...]`, bukan dikarang.
 8. SPRINT_LOG.md — Struktur + entri pembuka "Sprint 0 dimulai <tanggal>".
 9. Tech Debt — isi bagian "TECH DEBT" di TASKS.md dan bagian 7 (Decision Log / ADR)
    di ARCHITECTURE.md (boleh "Belum ada utang teknis per <tanggal>").

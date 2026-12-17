@@ -206,6 +206,11 @@ Rincian di `HANDOVER_PROTOCOL.md` 2.5.
 7. **Komunikasi dengan pemilik pemula**: langkah di antarmuka grafis (mis. alat
    administrasi database) diberikan SATU per satu dengan keadaan layar yang
    diharapkan; minta tangkapan layar untuk memverifikasi, bukan menebak.
+8. **Loop agen otomatis** (sejak AgentForge 1.5.0; mis. "Ralph Loop": prompt yang sama dijalankan berulang
+   sampai agen menganggap selesai, atau `/loop` tanpa batas). Sebelum dijalankan WAJIB tertulis di task:
+   (a) batas iterasi, (b) batas waktu, (c) batas biaya/token; dan loop berhenti sendiri bila tes yang sama gagal
+   3 kali berturut-turut (bagian 25). Loop TIDAK pernah push, membuat/merge PR, atau menjalankan tindakan daftar
+   bagian 11; hasilnya dikomit lokal dan dilaporkan. Loop tanpa ketiga batas itu tidak dijalankan.
 
 
 # ============================================================

@@ -97,6 +97,23 @@ substitusi yang kini dibuka; tulis perintahnya langsung).
     model), pasang terpatok dengan `--python 3.13`, catatan OSV.dev. Playbook AK diperbarui lewat master.
   - Graphify (K-B): versi dipatok minimal 0.9.70 (GHSA-pcc4-rvhr-2pr8), `.graphifyignore` berisi Daftar Rahasia
     sebelum graf pertama, log kueri dimatikan, jangan mengindeks repo tak tepercaya di Windows.
+- **Aturan agent dari riset alat** (F2-F7, F9, K-A, K-C; ACC User 17-18 Des 2026):
+  - Modul 47 C butir 6 (K-A): alat MCP (`mcp__*`) tidak dijaga pagar kit; ACC pemasangan MCP wajib menyebut
+    kemampuan baca/tulis/shell, MCP berkemampuan shell tidak dipasang di proyek yang menyimpan rahasia di folder
+    proyek, tanpa auto-allow `mcp__*`.
+  - Modul 47 C butir 7 (F3): proxy/gateway di jalur API model (`ANTHROPIC_BASE_URL`, OmniRoute, Headroom proxy,
+    rtk-proxy, router berbayar) = ACC.
+  - Modul 43F butir 8 (F4): loop agen otomatis wajib batas iterasi, waktu, biaya; berhenti setelah 3 gagal; tanpa push.
+  - Modul 48 (F5, K-C): plugin yang menulis pengaturan agent atau menyetujui pemanggilan alat = ACC; uji urutan hook
+    (3 perintah harus tetap DITOLAK, 1 DITANYA) sebelum alat ber-hook PreToolUse dipakai bersama pagar kit.
+  - Modul 46D butir 6 (F2): skill di luar Essential Stack yang dipakai rutin dinilai dengan/tanpa skill pada 2-3 task
+    nyata; dinilai ulang saat model utama diganti.
+  - Modul 29 C3 (F6): penanda `[PERLU KLARIFIKASI: ..]`, `[ASUMSI: ..]`, `[DIKECUALIKAN: .. - disetujui User ..]`.
+  - `PROMPT_PROYEK_BARU.txt` butir 7 (F7): `docs/PROJECT.md` memuat KONTRAK SCOPE (jalur boleh diubah, area
+    baca-saja, tindakan terlarang khusus proyek). `KIT_UPDATE.md` bagian 3: "Pembaruan ke 1.5.0".
+  - Playbook R (F9): halaman kebijakan pengembalian dana/pembatalan untuk produk berbayar. Butir F9 lain (kunci di
+    riwayat chat agen, source map, password bawaan, tanda tangan webhook, rahasia di riwayat Git, batas biaya,
+    404, og:image) sudah ada di playbook I.7/R.3/Z.
 
 ---
 

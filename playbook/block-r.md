@@ -40,7 +40,7 @@
 ### R.3.5 Lima prompt pra-rilis (#44)
 1. **Audit**: "Audit situs [repo/URL] terhadap checklist peluncuran. Tiap butir: ada, sebagian, atau tidak ada. Urutkan yang hilang menurut dampaknya pada kepercayaan pengunjung pertama. Jangan perbaiki apa pun dulu."
 2. **SEO**: judul unik sekitar 60 karakter, deskripsi sekitar 120 sampai 155 (heuristik), Open Graph dengan gambar, set favicon, `robots.txt`, `sitemap.xml`; daftar setiap berkas yang diubah.
-3. **Halaman legal**: draf kebijakan privasi, syarat, dan banner cookie sesuai data yang dikumpulkan; daftar setiap klausul yang ditebak untuk ditinjau ahli hukum (lihat juga V untuk UU PDP).
+3. **Halaman legal**: draf kebijakan privasi, syarat, banner cookie sesuai data yang dikumpulkan, dan kebijakan pengembalian dana/pembatalan bila menjual produk atau langganan; daftar setiap klausul yang ditebak untuk ditinjau ahli hukum (lihat juga V untuk UU PDP).
 4. **Mobile** pada lebar 390 px: perbaiki scroll horizontal, teks di bawah 16 px, target sentuh di bawah 44 px; CTA bawah lengket hanya di mobile; laporan per halaman.
 5. **Tinjauan akhir**: 404, halaman terima kasih, state loading/error formulir, alt text, kompresi gambar, CTA di atas lipatan, analitik aktif, kontak nyata; lalu "apa yang masih akan kamu perbaiki bila ini situsmu".
 Jalankan prompt audit lebih dulu. Semua tetap tunduk gerbang ACC dan bukti (`AGENTS.md`).

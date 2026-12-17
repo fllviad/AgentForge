@@ -197,6 +197,17 @@ lokasinya dicatat di `docs/PROJECT.md`), `PROMPT_PROYEK_BARU.txt`, `CHANGELOG.md
      disalin BERSAMAAN: pagar 1.4.2 dengan daftar 1.4.1 menolak perintah dan penulisan berkas yang menyentuh target
      berkas (galat, fail-closed).
 
+- **Pembaruan ke 1.5.0 (sekali jalan).** Selain prosedur biasa:
+  1. Essential Stack: alat baru sesuai jenis proyek (`ESSENTIAL_STACK.md` bagian 2: Playwright CLI, agent-browser,
+     Impeccable, claude-code-owasp, REA; skill UI blok E kini dipasang agent di Claude Code). Matikan telemetri dan
+     cek pembaruan otomatis tiap alat (bagian 0B butir 5). Alat bagian 3I TIDAK dipasang; hanya diusulkan bila perlu.
+  2. Alat yang sudah terpasang: perintah SkillSpector kini `scan <path> --no-llm`; Graphify dipatok minimal
+     0.9.70 dan `.graphifyignore` berisi Daftar Rahasia dibuat sebelum graf dibangun ulang.
+  3. `docs/PROJECT.md`: tambah bagian KONTRAK SCOPE (jalur yang boleh diubah agent, area baca-saja, tindakan
+     terlarang khusus proyek; `PROMPT_PROYEK_BARU.txt` butir 7). Isi yang belum diketahui = `[PERLU KLARIFIKASI: ..]`.
+  4. Skill di luar Essential Stack yang dipakai rutin: nilai dengan/tanpa skill (modul `standar-rekayasa.md` 46D
+     butir 6), catat di `docs/PROJECT.md`.
+
 - **KEAMANAN SEGERA: perintah PowerShell tidak terjaga.** Proyek dari DevAgentCore 1.8 atau lebih lama
   (terbukti di dua proyek pertama) memakai matcher hook `Bash` saja dan/atau `guard_bash.py` yang hanya memeriksa
   alat `Bash`; perintah lewat alat PowerShell lolos tanpa pagar kit. `banding_kit.py` melaporkannya sebagai
