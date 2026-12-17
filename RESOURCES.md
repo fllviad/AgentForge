@@ -80,6 +80,43 @@ Alat yang WAJIB dipasang di setiap proyek (keputusan User) TIDAK ditentukan di s
 4. **Memulai proyek baru**: alur *Analyze, Select, Safe Apply, Report* (`AGENTS.md` 1C); minta persetujuan User sebelum menambah paket eksternal.
 
 # ============================================================
+# STATUS ALAT HASIL RISET 1.5.0 (17-18 DES 2026) - MENGGANTI CATATAN LAMA BILA BERBEDA
+# ============================================================
+
+Sumber: riset web 17 Des 2026 (README, berkas hook/plugin, advisory, rilis GitHub) dan keputusan User 18 Des 2026.
+Entri lama di blok lain tetap sebagai riwayat; bila bertentangan, tabel ini yang berlaku. Alat yang kini WAJIB ada di
+`ESSENTIAL_STACK.md` (cara pasang dan konfigurasi aman di sana, bukan di sini).
+
+| Alat | Status 1.5.0 | Alasan / syarat ringkas |
+|---|---|---|
+| Playwright CLI (microsoft/playwright-cli, Apache-2.0) | ESSENTIAL_STACK (ber-UI), utama verifikasi UI | Profil di memori bawaan; tanpa `attach`/`--persistent` |
+| agent-browser (vercel-labs, Apache-2.0) | ESSENTIAL_STACK (ber-UI), cadangan | Tanpa `--cdp`/`--auto-connect` |
+| Impeccable (pbakaus, Apache-2.0) | ESSENTIAL_STACK blok E, skill saja | Hook-nya jalan walau perintah model ditolak; telemetri nyala bawaan (matikan), mesin biner di `~/.impeccable/bin` |
+| agamm/claude-code-owasp (MIT) | ESSENTIAL_STACK (web/backend) | Skill instruksi saja; folder `scripts/` hanya uji pengembang |
+| REA (morluto/rea, MIT) | ESSENTIAL_STACK 3H (rekayasa balik aplikasi sendiri/berizin) | `setup` biasa menulis ke `~/.claude.json` untuk semua proyek; pakai `--dry-run` lalu MCP scope `local` |
+| SkillSpector (NVIDIA) | ESSENTIAL_STACK, kini `--no-llm` | Tanpa `--no-llm` isi skill dikirim ke penyedia model; dependensi tetap ke OSV.dev |
+| Graphify | ESSENTIAL_STACK, dipatok >= 0.9.70 | GHSA-pcc4-rvhr-2pr8; `.graphifyignore` rahasia; UNC/SMB di Windows |
+| TokenEconomizer (microsoft, MIT, dibuat Okt 2026) | ESSENTIAL_STACK 3I (siap pasang, 1 ACC per proyek) | Hook tanpa PreToolUse; toolprune menulis `.claude/settings.local.json`; dukungan Claude Code 2.1.300-2.1.329 |
+| codegraph | ESSENTIAL_STACK 3I | `install` menambah auto-allow `mcp__codegraph__*` dan blok CLAUDE.md; telemetri nyala; issue #3731 "Possible Supply Chain Exploit" |
+| Chrome DevTools MCP (BSD-3-Clause) | ESSENTIAL_STACK 3I | Statistik pemakaian, cek update, dan CrUX nyala bawaan; matikan semua |
+| Headroom | ESSENTIAL_STACK 3I, mode library saja (fitur AI produk) | Beacon nyala bawaan; `headroom_read` membaca di luar workspace (< 0.43.0); mode `wrap`/`proxy` [BAHAYA] |
+| context-mode (mksglu, ELv2) | DITAHAN | `ctx_execute` menjalankan shell lewat MCP di luar pagar kit; hook fail-open |
+| rtk (rtk-ai) | TIDAK DIPASANG | GHSA-7gxq-fvfc-g327 (CVE-2026-54555): hook memberi "allow" dan meloloskan perintah tersembunyi setelah awalan aman |
+| claude-mem | TIDAK DIPASANG | Menyimpan keluaran alat (termasuk rahasia) ke SQLite lalu menyuntikkannya lagi; analitik nyala |
+| Craft Anything (storytold) | TIDAK DIPASANG | Alpha; menjalankan build dan skrip install; plugin "overseer" komunitas menyuruh izin Allow semua |
+| Cloudflare Code Mode | Rujukan desain fitur AI produk (modul 49) | Fitur Agents SDK eksperimental, bukan alat Claude Code |
+| NVIDIA SkillEvaluator (Apache-2.0) + arXiv 2608.20614 | Katalog; dasar aturan 46D butir 6 | Sekitar 9% kasus skill MEMBURUKKAN hasil; nilai skill dengan/tanpa |
+| Ralph Loop (ghuntley.com/ralph) | Pola, bukan alat | Loop tanpa batas yang commit dan push sendiri; kit: modul 43F butir 8 |
+| walkinglabs/learn-harness-engineering (MIT) | Katalog | Kit sudah setara (TASKS, HANDOVER, perintah-cek, /tutup-sesi) |
+| ZeeMaicee/project-blueprint (MIT, dibuat 17 Des 2026) | Ide diambil (penanda dokumen, kontrak scope), tidak dipasang | Repo terlalu baru |
+| git-bug (GPL-3.0) | Tidak dipakai | `git bug push` mendorong ref di luar review PR; kit memakai TASKS.md |
+| Dokploy | CATATAN 3 syarat (lihat BLOK D) | 21 advisory Nov 2026 termasuk 2 critical; minimal 0.31.1; `install.sh` membuat `/etc/dokploy` 0777 (belum diperbaiki) |
+| GoPlusSecurity/agentguard, AgricDaniel/claude-cybersecurity | Belum diriset | Skill keamanan; bandingkan dengan owasp + security-audit sebelum dipertimbangkan |
+| CodeRabbit, Taskmaster, Claude Code Router, SuperClaude | Belum diriset | Pembanding alur kit; Claude Code Router = proxy jalur API (modul 47 C butir 7) |
+| jakubkrehel/make-interfaces-feel-better, Better Icons | Belum diriset | Skill UI; bandingkan dengan blok E |
+| jury.md, MausBot, OpenMuse, floorplan, VibeWise | Katalog / tidak ditemukan | floorplan dan VibeWise tanpa repo resmi (404) |
+
+# ============================================================
 # BLOK A: SKILL, RULES, PLUGIN & MCP UNTUK AGEN
 # ============================================================
 
@@ -477,7 +514,7 @@ Catatan risiko awal yang perlu diperhatikan:
   - **Apa itu**: Alat uji kualitas jawaban aplikasi AI (evals) dan red teaming keamanan LLM sebelum aplikasi dipakai orang. Relevan untuk fitur LLM di produk (playbook Y.4).
   - Sumber: IG #138
 
-- **Playwright CLI (Microsoft)** `[STATUS: UNVERIFIED]` `[STATUS: REQUIRES APPROVAL]`
+- **Playwright CLI (Microsoft)** `[STATUS: VERIFIED]` (sejak 1.5.0 di `ESSENTIAL_STACK.md`, lihat tabel status 1.5.0)
   - URL: https://github.com/microsoft/playwright-cli
   - **Apa itu**: Versi CLI + skill dari Playwright untuk agen; menurut unggahan lebih hemat token daripada Playwright MCP. Aturan verifikasi visual proyek (profil sekali-pakai, tanpa tag analitik) tetap berlaku.
   - Sumber: IG #30, #84
@@ -825,6 +862,8 @@ Alat bantu untuk mengekstrak atau merumuskan panduan desain ke format Markdown a
 | Log dan error | Axiom (axiom.co), Sentry (sentry.io) | Sentry: set user ID dan aturan alert "issue baru" | #27, #36, #64 |
 | Pencarian/riset untuk agen | Exa (exa.ai), Perplexity | Berbayar per panggilan | #27, #36 |
 
+**Dokploy (pembaruan 18 Des 2026)**: 21 advisory (umumnya 12 Nov 2026) termasuk 2 critical (IDOR lintas organisasi; akses kontainer lewat WebSocket); perbaikan di 0.31.1; `install.sh` membuat `/etc/dokploy` berizin 0777 (belum diperbaiki). Syarat dipakai: lebih dari 2-3 aplikasi per server atau deploy manual berat, panel TIDAK dibuka ke internet (SSH tunnel/Tailscale), versi >= 0.31.1 dan izin `/etc/dokploy` diperbaiki.
+
 **Dokploy (pembaruan 24 Nov 2026)**: https://github.com/Dokploy/dokploy, inti Apache-2.0 dengan beberapa komponen berlisensi terpisah; fitur: deploy dari GitHub, database, Docker Compose, domain, log, monitoring. Catatan advisory keamanan di atas tetap berlaku. Sumber: IG #117, #122, #124.
 
 **Kiri (1ibracoder)** `[STATUS: UNVERIFIED]`: https://github.com/1ibracoder/kiri. Pengganti Docker Desktop berbasis Rust untuk macOS, Windows, Linux; tetap memakai docker CLI, Compose, buildx; klaim daemon sekitar 15 MB saat idle dan container start sekitar 80 kali lebih cepat (klaim pembuat). Proyek baru (rilis 2 Nov 2026); uji dulu sebelum menggantikan Docker di mesin kerja. Sumber: IG #166.
@@ -1041,13 +1080,13 @@ Alat bantu untuk mengekstrak atau merumuskan panduan desain ke format Markdown a
 | GODMOD3 / "Claude God Mode" (elder-plinius/godmod3, AGPL) | Antarmuka "jailbreak" yang menghapus pembatas keamanan model lewat OpenRouter | Jangan dipasang | IG #145 |
 | Konoha | Eksekusi shell lewat Telegram, konfigurasi global, paket tak dipatok | Jangan dipasang | BLOK A 1.1 |
 | Be Ambitious | Agen bertindak tanpa bertanya, izin luas | Jangan dipakai | BLOK E 7 |
-| claude-mem | `curl \| bash`, telemetri bawaan, promosi token kripto | Jangan dipakai | BLOK A 1.2 |
+| claude-mem | `curl \| bash`, telemetri bawaan, promosi token kripto; menyimpan keluaran alat (termasuk rahasia) lalu menyuntikkannya lagi | Jangan dipakai | BLOK A 1.2 |
 | OmniRoute | Proxy atas semua prompt ke banyak pihak ketiga, akun gratis pihak lain | Tidak untuk kode klien | BLOK A 1.3 |
 | Classai Router / `ANTHROPIC_BASE_URL` pihak ketiga | Server asing menerima prompt, berkas, token | Jangan dipakai | BLOK A 1.3 |
 | Kickbacks (kickbacks.ai) | Menampilkan iklan di VS Code saat menunggu AI dan membayar pengguna; menambah ekstensi yang membaca editor, tidak ada manfaat teknis | Jangan dipasang | IG #43 |
 | Watermark Remover (guillaumemeyer/watermarks-remover) | Menghapus watermark gambar/video milik orang lain berisiko melanggar hak cipta; klaim belum diverifikasi | Jangan dipakai untuk karya orang lain | IG #63, #107 |
 | CloakBrowser, Camoufox, browser "tembus Cloudflare" | Alat anti-deteksi bot; melanggar syarat layanan situs | Jangan untuk proyek klien | BLOK E |
-| Craft Anything | Klon produk orang lain: risiko hak cipta/merek | Hanya produk milik sendiri | BLOK E |
+| Craft Anything | Klon produk orang lain: risiko hak cipta/merek; alpha, menjalankan build dan skrip install | Tidak dipasang (keputusan User 18 Des 2026) | BLOK E |
 | Strix, Agentic Bug Hunter, Claude-BugHunter | Alat serang aktif | Hanya sandbox, aset sendiri/berizin, ACC per run | BLOK C |
 | Sellbird (dulu Harvey, ethanplusai/sellbird) | Agen sales yang mengirim cold email otomatis; pemindai direktori menandai perintah berbahaya di `CLAUDE.md`-nya; email massal tanpa izin bisa melanggar UU PDP dan anti-spam | Jangan dipasang tanpa audit dan dasar hukum | IG #109 |
 | auth-pddikti | Data pribadi mahasiswa lewat jalur tidak resmi | Jangan dipakai | BLOK E 7 |
@@ -1059,6 +1098,17 @@ Alat bantu untuk mengekstrak atau merumuskan panduan desain ke format Markdown a
 | `claude --dangerously-skip-permissions` (tips komentar) | Mematikan semua izin; bertentangan dengan gerbang ACC kit | Jangan dipakai | B2-#50 |
 | Model lokal "uncensored/abliterated/heretic" | Pembatas keamanan model sengaja dihapus | Tidak untuk produk | BLOK G |
 | Konoha (tambahan) | Menurut komentar pengguna: menghapus folder `agents/` dan `conversations/` Antigravity (riwayat hilang), menimpa `settings.json`, memasang hook | Jangan dipasang | B2-#41 |
+| Skillpedia (useskillpedia.com) | Direktori 15.220 skill + MCP, operator tak dikenal; prompt CLAUDE.md anjurannya menyimpan skill ke `.claude/skills` TANPA bertanya dan tanpa pemindaian | Jangan dipakai sebagai sumber pasang | Riset F 17 Des 2026 |
+| smartworldarafath/REA_Skill | 549 skill ofensif, menjalankan disassembler tanpa sandbox, klaim "Persistent Owner Authorization" | Jangan dipasang (beda dengan morluto/rea) | Riset F 17 Des 2026 |
+| craft-anything-overseer (plugin komunitas) | Menyuruh set SEMUA izin builder ke Allow (push, hapus di luar proyek, ubah sistem) | Jangan dipasang | Riset F 17 Des 2026 |
+| rtk (hook) | GHSA-7gxq-fvfc-g327: hook mengeluarkan "allow" dan meloloskan perintah tersembunyi (newline, `&`, `$()`, backtick) setelah awalan aman | Jangan dipasang bersama pagar kit | Riset F 17 Des 2026 |
+| Obscura (h4ckf0r0day/obscura) | Mesin browser sendiri berfokus stealth/anti-deteksi, pemelihara anonim, biner tanpa tanda tangan | Jangan dipasang | Pertanyaan User 17 Des 2026 |
+| khanh020905/my-office | Memasang 19 hook + layanan latar sekaligus | Jangan dipasang | IG ekstraksi 052 |
+| omp (omp.sh) | Pasang lewat `curl \| sh` | Jangan dipasang tanpa audit | IG ekstraksi 282 |
+| Spicetify (iwr), Windhawk/UpWidget (exe), WinRust | Skrip/exe pengubah sistem dari tautan unggahan | Bukan alat pengembangan; jangan dijalankan di laptop kerja | IG ekstraksi 034, 075, 181, 186 |
+| Tema Antigravity "auto-install" | Memasang Scheduled Task Windows | Jangan dipasang | IG ekstraksi 303 |
+| OSINT CCTV publik | Mengakses kamera orang lain | Jangan dipakai | IG ekstraksi 239, 311 |
+| "Tempel tautan ke Claude lalu install skill" | Pola pemasangan tanpa tinjau (14B) | Selalu baca + SkillSpector + ACC | IG ekstraksi 207, 209, 286, 301, 303 |
 
 # ============================================================
 # BLOK G: DI LUAR PENGEMBANGAN SOFTWARE

@@ -137,6 +137,12 @@ substitusi yang kini dibuka; tulis perintahnya langsung).
   hanya melapor (tidak memasang). Mingguan lewat `/mulai-sesi` (`--jika-jatuh-tempo`, HANDOVER_PROTOCOL 2.2 langkah
   10). Uji mandiri 12 kasus, masuk CI. ESSENTIAL_STACK 7: langkah sekali User "Watch > Custom > Releases + Security
   alerts" di repo alat inti.
+- **RESOURCES.md (H, bagian pertama; F8)**: tabel "Status alat hasil riset 1.5.0" sebelum BLOK A (27 alat: masuk
+  Essential Stack, siap pasang 3I, ditahan, tidak dipasang, katalog, belum diriset; mengganti catatan lama bila
+  berbeda). BLOK F ditambah 12 baris [BAHAYA] (Skillpedia, REA_Skill, craft-anything-overseer, hook rtk, Obscura,
+  my-office, omp, skrip pengubah sistem, tema Antigravity auto-install, OSINT CCTV, pola "tempel tautan lalu
+  install"); baris Craft Anything dan claude-mem diperbarui. Dokploy: advisory Nov 2026 dan 3 syarat. Pemilahan
+  besar RESOURCES ke playbook/arsip (keputusan 16 Des 2026) BELUM dikerjakan.
 
 ---
 
