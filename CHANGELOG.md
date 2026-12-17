@@ -48,6 +48,29 @@ substitusi yang kini dibuka; tulis perintahnya langsung).
   Cek kelas pengalihan lambat kini menerima putusan sebenarnya bila selesai sebelum tenggat 10 detik (sebelumnya
   harus DITOLAK karena selalu kena tenggat); yang dicegah tetap: tidak pernah berakhir di batas waktu hook.
   1391 kasus.
+- **Kesiapan pulih dan "server down"** (usulan User dari kejadian Databeat 16 Des 2026: produksi 502 dua hari,
+  pemantau dan backup di server yang sama; ACC User 17 Des 2026):
+  - Templat `OPERATIONS.md`: bagian 6A "Server down" (tabel bentuk galat -> letak masalah, urutan 7 langkah, isian
+    proyek); bagian 5 memuat target RTO/RPO, volume berkas, kredensial backup terpisah, bahan bangun ulang, gladi.
+    Data diselamatkan dulu HANYA bila backup luar terbaru lebih tua dari RPO; selain itu pemulihan layanan dulu
+    (menyatukan usulan dengan 50 C.4).
+  - Modul `siklus-hidup-proyek.md` 50 C.2: butir 7 "Kesiapan pulih" (RTO/RPO tertulis, backup 3-2-1-1-0 termasuk
+    volume berkas, pemantau dan DNS di luar penyedia server, skrip operasional di repo, tahan tumbang, gladi bangun
+    ulang) jadi syarat Sprint Hardening; fail2ban dan uji jalur konsol penyedia naik jadi wajib (butir 2).
+  - `PITFALLS.md` P-018 sampai P-022. Playbook M.3 (fail2ban wajib, MaxStartups) dan W.2 (3-2-1-1-0, volume berkas,
+    retensi, kredensial terpisah, gladi bangun ulang).
+- **SEO dan akun cloud** (permintaan User 16 Des 2026; ACC 17 Des 2026; fakta dicek ke dokumentasi resmi Google
+  17 Des 2026):
+  - Hardening E: web publik tidak Go Live sebelum checklist SEO R.3 selesai dan Search Console terverifikasi atas
+    nama akun bisnis. Hardening C: akun cloud aman (50 C.2 butir 8).
+  - Playbook R.3.6 baru (gerbang, pemilik Search Console, halaman terbaca tanpa JavaScript, pindah domain 301/308 +
+    Change of Address, hreflang, keputusan crawler AI di `robots.txt`); batas karakter judul/deskripsi ditandai
+    heuristik (Google tidak menetapkan batas resmi); Core Web Vitals lapangan.
+  - Playbook K.3 baru (tata kelola akun cloud: pemilik bisnis lebih dari satu, MFA, peran minimum, service account
+    tanpa kunci JSON, pembatasan kunci API, OAuth consent screen) dan Z.2 baru (budget, alert TIDAK menghentikan
+    biaya, kuota API berbayar). Kalender perawatan bulanan: Search Console dan tagihan cloud.
+  - Daftar rahasia tidak ditambah pola nama kunci service account (nama bawaan tidak berpola tetap); pemindai isi
+    rahasia sudah menangkap blok private key di dalamnya dan kunci API Google.
 
 ---
 

@@ -249,7 +249,8 @@ benar-benar siap digunakan publik, bukan hanya "berfungsi di lokal".
 - Deployment ke production environment
 - Konfigurasi domain + DNS + SSL/TLS HTTPS
 - Verifikasi rollback plan (bisa kembali ke versi sebelumnya)
-- Backup terjadwal untuk database production
+- Kesiapan pulih terpenuhi (modul `siklus-hidup-proyek.md` 50 C.2 butir 7): backup 3-2-1-1-0 termasuk volume
+  berkas, pemantau di luar server, runbook "Server down" (`OPERATIONS.md` 6A) terisi
 
 **B. Payment Gateway (jika ada transaksi):**
 - Integrasi payment gateway dalam mode production
@@ -264,6 +265,8 @@ benar-benar siap digunakan publik, bukan hanya "berfungsi di lokal".
 - Verifikasi `.env` tidak ter-commit
 - Security headers aktif (HSTS, CSP, X-Frame-Options, dll)
 - Rate limiting pada endpoint sensitif
+- Akun cloud aman (50 C.2 butir 8; Playbook K.3, Z.2): pemilik akun bisnis + MFA, kunci API dibatasi,
+  budget + alert per project
 - Penetration test atau security audit (sesuai skala proyek)
 
 **D. Performance & Reliability:**
@@ -279,6 +282,8 @@ benar-benar siap digunakan publik, bukan hanya "berfungsi di lokal".
 **E. Go Live Activities:**
 - Announcement ke target user
 - Publikasi dokumentasi user (jika ada)
+- Web publik: checklist SEO Playbook R.3 selesai dan properti Search Console terverifikasi atas nama akun
+  bisnis (bukan akun pribadi developer)
 - Update status di `README.md` Navigator menjadi "LIVE"
 - Close Sprint Calendar, catat di `docs/SPRINT_LOG.md`
 - Post-launch monitoring (1-2 minggu pertama, siap respons insiden)

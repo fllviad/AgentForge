@@ -24,10 +24,10 @@
 3. URL pendek, deskriptif, ramah manusia; internal link antar halaman; breadcrumbs; broken link (404) diperiksa berkala.
 
 ### R.3.2 Isi halaman
-4. Meta title unik di bawah 60 karakter; meta description 120 sampai 155 karakter; satu H1 per halaman; hierarki heading tanpa lompatan.
+4. Meta title unik, sekitar 60 karakter; meta description sekitar 120 sampai 155 karakter (heuristik agar tidak terpotong; Google tidak menetapkan batas resmi, dicek 17 Des 2026); satu H1 per halaman; hierarki heading tanpa lompatan.
 5. Alt text di gambar konten; gambar WebP/AVIF terkompresi (di atas 200 KB diperiksa); Open Graph 1200x630 per halaman.
 6. Schema JSON-LD (Organization, LocalBusiness, Product, Article sesuai jenis situs). Uji dulu di Google Rich Results Test (tab Code, tempel JSON-LD, perbaiki error dan warning sampai bersih). Lolos tes TIDAK menjamin Google menampilkan hasil kaya.
-7. Core Web Vitals: LCP di bawah 2,5 detik, CLS di bawah 0,1, INP di bawah 200 ms; tampilan mobile-friendly.
+7. Core Web Vitals: LCP di bawah 2,5 detik, CLS di bawah 0,1, INP di bawah 200 ms; tampilan mobile-friendly. Setelah tayang, pantau data lapangan (laporan Core Web Vitals di Search Console), bukan hanya uji lab.
 
 ### R.3.3 Bisnis lokal dan GEO
 8. Google Business Profile untuk bisnis lokal: lengkapi foto, jam buka, dan deskripsi; posting rutin; minta ulasan dengan QR; balas ulasan (B2-#64).
@@ -39,11 +39,27 @@
 
 ### R.3.5 Lima prompt pra-rilis (#44)
 1. **Audit**: "Audit situs [repo/URL] terhadap checklist peluncuran. Tiap butir: ada, sebagian, atau tidak ada. Urutkan yang hilang menurut dampaknya pada kepercayaan pengunjung pertama. Jangan perbaiki apa pun dulu."
-2. **SEO**: judul unik di bawah 60 karakter, deskripsi 120 sampai 155, Open Graph dengan gambar, set favicon, `robots.txt`, `sitemap.xml`; daftar setiap berkas yang diubah.
+2. **SEO**: judul unik sekitar 60 karakter, deskripsi sekitar 120 sampai 155 (heuristik), Open Graph dengan gambar, set favicon, `robots.txt`, `sitemap.xml`; daftar setiap berkas yang diubah.
 3. **Halaman legal**: draf kebijakan privasi, syarat, dan banner cookie sesuai data yang dikumpulkan; daftar setiap klausul yang ditebak untuk ditinjau ahli hukum (lihat juga V untuk UU PDP).
 4. **Mobile** pada lebar 390 px: perbaiki scroll horizontal, teks di bawah 16 px, target sentuh di bawah 44 px; CTA bawah lengket hanya di mobile; laporan per halaman.
 5. **Tinjauan akhir**: 404, halaman terima kasih, state loading/error formulir, alt text, kompresi gambar, CTA di atas lipatan, analitik aktif, kontak nyata; lalu "apa yang masih akan kamu perbaiki bila ini situsmu".
 Jalankan prompt audit lebih dulu. Semua tetap tunduk gerbang ACC dan bukti (`AGENTS.md`).
 
+
+### R.3.6 Gerbang, kepemilikan, dan perpindahan (BARU 1.5.0, fakta dicek ke Google Search Central 17 Des 2026)
+12. Gerbang: web publik tidak Go Live sebelum R.3.1-R.3.4 selesai (modul `sprint-dan-siklus-task.md` Hardening E).
+13. Properti Search Console dimiliki akun BISNIS (pemilik aplikasi), developer ditambahkan sebagai pengguna; bukan
+    akun pribadi developer yang bisa pergi. Verifikasi domain lewat DNS TXT dikerjakan User (blok "UNTUK USER").
+14. Halaman publik terbaca tanpa JavaScript (SSR, SSG, atau prerender); halaman yang hanya dirender di browser
+    berisiko tidak terindeks atau terindeks kosong.
+15. Pindah domain atau struktur URL: redirect permanen sisi server (301/308) dari SETIAP URL lama ke URL baru, tanpa
+    rantai redirect, dipertahankan minimal 1 tahun; pindah domain/subdomain juga lewat "Change of Address tool" di
+    Search Console (tidak untuk HTTP ke HTTPS atau www). Panduan resmi: "How to move a site".
+16. Multi-bahasa: `hreflang` di setiap versi halaman, menyebut dirinya sendiri dan semua versi lain, plus `x-default`.
+17. Crawler AI di `robots.txt` adalah keputusan sadar User, dicatat di dokumen proyek. Token per tujuan (berubah;
+    cek dokumentasi resmi penyedia sebelum menulis): pelatihan model (GPTBot, ClaudeBot, Google-Extended), mesin
+    pencari AI (OAI-SearchBot, Claude-SearchBot, PerplexityBot), permintaan pengguna (ChatGPT-User, Claude-User).
+    Memblokir crawler pencari AI menyembunyikan situs dari jawaban asisten itu (bertentangan dengan GEO R.3.3).
+    `Google-Extended` tidak memengaruhi Google Search.
 ---
 
