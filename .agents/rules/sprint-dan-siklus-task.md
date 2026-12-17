@@ -265,6 +265,7 @@ benar-benar siap digunakan publik, bukan hanya "berfungsi di lokal".
 - Verifikasi `.env` tidak ter-commit
 - Security headers aktif (HSTS, CSP, X-Frame-Options, dll)
 - Rate limiting pada endpoint sensitif
+- Checklist keamanan pra-rilis Playbook I.7 diperiksa dan tabel I.7.8 terisi dengan bukti
 - Akun cloud aman (50 C.2 butir 8; Playbook K.3, Z.2): pemilik akun bisnis + MFA, kunci API dibatasi,
   budget + alert per project
 - Penetration test atau security audit (sesuai skala proyek)

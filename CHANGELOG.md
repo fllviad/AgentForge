@@ -71,6 +71,13 @@ substitusi yang kini dibuka; tulis perintahnya langsung).
     biaya, kuota API berbayar). Kalender perawatan bulanan: Search Console dan tagihan cloud.
   - Daftar rahasia tidak ditambah pola nama kunci service account (nama bawaan tidak berpola tetap); pemindai isi
     rahasia sudah menangkap blok private key di dalamnya dan kunci API Google.
+- **Checklist keamanan pra-rilis** (bahan User 17 Des 2026: "18 celah aplikasi vibe-coded"; 14 sudah wajib di kit;
+  ACC 17 Des 2026):
+  - Playbook I.7 ditambah: 10a cegah RCE (tanpa eval/exec pada input, shell dengan argumen terpisah, deserialisasi
+    aman), 10b pengingat prompt injection dan izin alat AI (aturannya tetap di modul 49), 11 autentikasi bawaan
+    tertutup (rute publik dikecualikan satu per satu), 20a object storage privat secara bawaan; tabel I.7.8 baris 13-14.
+  - I.7 kini dirujuk dari Hardening C (modul sprint + TASKS), specialist-security (review rilis), dan checklist code
+    review AR.9 butir 4 (mass assignment, RCE, storage publik). Sebelumnya I.7 tidak dirujuk dari mana pun.
 
 ---
 

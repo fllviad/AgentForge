@@ -67,9 +67,11 @@ Kategori resmi OWASP Top 10:2025:
 8. Query berparameter / ORM (anti SQL injection); output di-encode (anti XSS); CSP aktif.
 9. Respons API disaring: tidak mengirim hash password, token internal, atau kolom sensitif.
 10. Cegah SSRF pada pemanggilan URL eksternal dan path traversal pada nama berkas.
+10a. Cegah eksekusi kode dari input (RCE, sejak 1.5.0): tidak ada `eval`/`exec`/`Function()` atau template yang dirakit dari input; perintah shell dipanggil dengan daftar argumen terpisah tanpa shell (`subprocess.run([...])`, `execFile`), bukan string gabungan; deserialisasi data tak tepercaya hanya format data (JSON), bukan `pickle`/`yaml.load` tanpa safe loader/serialisasi objek. Rujuk I.3 A05 dan A08.
+10b. Fitur AI di produk: masukan pengguna dan dokumen tidak tepercaya diperlakukan sebagai data (prompt injection), dan alat/izin model dibatasi minimum dengan konfirmasi manusia untuk aksi berisiko. Aturannya di modul `fitur-ai-dalam-produk.md` 49 B.1-B.3 dan Y.1-Y.2; butir ini hanya pengingat di checklist.
 
 ### I.7.3 Autentikasi dan sesi
-11. Status login diverifikasi di server pada semua rute privat; identitas diambil dari sesi/token server, BUKAN dari `userId` di body.
+11. Status login diverifikasi di server pada semua rute privat; identitas diambil dari sesi/token server, BUKAN dari `userId` di body. Sebaiknya bawaan TERTUTUP: middleware autentikasi berlaku global dan rute publik dikecualikan satu per satu (didata di #27), sehingga rute baru tidak lupa dilindungi.
 12. Password di-hash Argon2id (atau bcrypt); pesan gagal login netral (tidak membedakan email tidak ada vs password salah).
 13. Cookie sesi `HttpOnly`, `Secure`, `SameSite=Lax/Strict`; logout mematikan sesi di server, bukan sekadar menghapus cookie.
 14. Token reset password sekali pakai dan cepat kedaluwarsa.
@@ -81,6 +83,7 @@ Kategori resmi OWASP Top 10:2025:
 18. Uji IDOR: login sebagai A, ganti ID di URL/payload ke milik B; harus 403/404. Jadikan tes otomatis (tes negatif "Pengguna B membaca/mengubah data A").
 19. Row Level Security aktif di SEMUA tabel yang diakses langsung dari klien (Supabase/Firebase), lengkap dengan policy "hanya baca data sendiri".
 20. Database tidak terbuka ke internet; akun DB memakai hak minimum.
+20a. Object storage (bucket S3/R2/GCS/Supabase Storage, sejak 1.5.0) privat secara bawaan: tidak ada izin baca/daftar publik kecuali folder aset publik yang disengaja; berkas pengguna diakses lewat server yang memeriksa otorisasi atau URL bertanda tangan berumur pendek; nama objek tidak bisa ditebak. Periksa dari luar: daftar isi bucket dan URL objek tanpa tanda tangan harus ditolak.
 
 ### I.7.5 Unggah berkas
 21. Batasi MIME dan ukuran; nama berkas diacak ulang oleh server; konten dipindai; batas ukuran request juga di reverse proxy (`client_max_body_size`).
@@ -116,6 +119,8 @@ Kategori resmi OWASP Top 10:2025:
 | 10 | Audit logging | | log transaksi dan aksi admin |
 | 11 | Pemindaian dependensi | | hasil `npm audit` / `pip-audit` |
 | 12 | Kebersihan error | | respons 500 tanpa stack trace |
+| 13 | Object storage privat | | kebijakan bucket, uji akses tanpa tanda tangan ditolak |
+| 14 | Fitur AI: prompt injection dan izin alat | | daftar alat model + konfirmasi manusia (modul 49) |
 
 ## I.8 Tujuh celah khas aplikasi buatan AI
 1. Rahasia di bundle browser. Perbaikan: pindahkan panggilan pihak ketiga ke backend.
