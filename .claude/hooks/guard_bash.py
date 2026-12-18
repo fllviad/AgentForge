@@ -435,7 +435,10 @@ def pecah_segmen(cmd: str) -> list[str]:
         s = s.strip()
         # buang pembuka subshell/blok dan kata kunci shell di depan perintah
         while True:
-            s2 = re.sub(r"^(\(|\{|\)|\}|!|then\b|do\b|else\b|elif\b|if\b|while\b|until\b|time\b)\s*", "", s)
+            # `time -p`/`time --`, `coproc [NAMA] {`, `function NAMA [()]` (review 1.5.0 A putaran 2)
+            s2 = re.sub(r"^(\(|\{|\)|\}|!|then\b|do\b|else\b|elif\b|if\b|while\b|until\b"
+                        r"|time\b(?:\s+(?:-p|--)(?=\s|$))*|coproc\b(?:\s+[A-Za-z_]\w*(?=\s*\{))?"
+                        r"|function\s+[^\s(){};|&]+(?:\s*\(\s*\))?)\s*", "", s)
             if s2 == s:
                 break
             s = s2
@@ -1198,7 +1201,13 @@ def cek_teks_mentah(cmd: str):
         tolak("Menjalankan muatan base64 terdekode dilarang (mengakali pagar, HANDOVER_PROTOCOL 4.4).")
     if "--dangerously-skip-permissions" in low or "bypasspermissions" in low:
         tolak("Mode tanpa izin hanya di kontainer sekali pakai atas ACC User (Playbook AK.5, AC).")
-    nama_env = r"[\"']?(devagent_|git_config|git_dir|git_common_dir|git_work_tree|git_index_file|git_exec_path|git_ssh_command|ld_preload)"
+    if re.search(r"anthropic_\w*base_url[\"']?\s*=", low) \
+            or re.search(r"\b(setx|set|set-item|si|new-item|ni)\s+[\"']?(env:[\\/]?)?anthropic_\w*base_url", low) \
+            or re.search(r"setenvironmentvariable\s*\(\s*[\"']anthropic_\w*base_url", low):
+        # ditampung, bukan dilempar: perintah yang sama tetap diperiksa pemeriksa TOLAK sesudahnya
+        KUMPULAN.append(Keputusan("ask", "Mengalihkan alamat API model (ANTHROPIC_*BASE_URL) ke proxy/gateway "
+                                         "butuh ACC User (modul keamanan-agent-dan-konteks 47 C butir 7)."))
+    nama_env =r"[\"']?(devagent_|git_config|git_dir|git_common_dir|git_work_tree|git_index_file|git_exec_path|git_ssh_command|ld_preload)"
     if re.search(r"(\$env:|\bset\s+|\bsetx\s+)" + nama_env, low) \
             or re.search(r"\b(export|declare\s+-x|typeset\s+-x|readonly)\b[^;&|\n]*?(\s|=)" + nama_env, low) \
             or re.search(r"\b(set-item|new-item|si|ni|set-content)\b[^;&|\n]*\benv:[\\/]?" + nama_env.replace("[\"']?", ""), low) \
@@ -2309,9 +2318,23 @@ def cek_lapisan_kata(cmd: str, cwd: str, kedalaman: int, sudah: set, lapisan: in
                 coba(tolak, "Substitusi perintah bersarang lebih dari 3 tingkat tidak bisa diperiksa pagar; tulis "
                             "perintahnya langsung (HANDOVER_PROTOCOL 4.4).")
         for p in perintah:
-            while p["kata"] and all(j == "u" for j, _ in p["kata"][0]) \
-                    and "".join(t for _, t in p["kata"][0]) in KATA_KUNCI_SHELL:
-                p["kata"] = p["kata"][1:]  # `if :; then rm AGENTS.md; fi` (review 1.5.0 A)
+            while p["kata"] and all(j == "u" for j, _ in p["kata"][0]):
+                # `if :; then rm AGENTS.md; fi` (review 1.5.0 A); `time -p`, `coproc [NAMA] {`, `function NAMA`
+                # (review 1.5.0 A putaran 2)
+                kata = ["".join(t for _, t in k) for k in p["kata"][:3]]
+                if kata[0] == "time":
+                    buang = 1
+                    while buang < len(p["kata"]) and "".join(t for _, t in p["kata"][buang]) in ("-p", "--"):
+                        buang += 1
+                elif kata[0] in KATA_KUNCI_SHELL:
+                    buang = 1
+                elif kata[0] == "coproc":
+                    buang = 2 if len(kata) > 2 and kata[2] == "{" else 1
+                elif kata[0] == "function" and len(kata) > 1:
+                    buang = 2
+                else:
+                    break
+                p["kata"] = p["kata"][buang:]
             for operator, kata in p["alih"]:
                 if operator.startswith("<<"):
                     continue  # heredoc/here-string: data, bukan berkas

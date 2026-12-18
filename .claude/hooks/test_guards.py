@@ -655,6 +655,20 @@ KASUS_BASH = [
     ("if :; then rm AGENTS$().md; fi", "deny"), ("if :; then sed -i s/a/b/ $'AGENTS.md'; fi", "deny"),
     ("while :; do cp x $'CLAUDE.md'; break; done", "deny"), ("! cp x AG''ENTS.md", "deny"),
     ("until false; do rm AG''ENTS.md; done", "deny"), ("if true; then :; else rm $'AGENTS.md'; fi", "deny"),
+    # 1.5.0 A review putaran 2: opsi `time`, `coproc`, definisi fungsi di depan perintah (celah lama)
+    ("time -p git push --force origin main", "deny"), ("time -p rm -rf ~", "deny"), ("time -p rm AGENTS.md", "deny"),
+    ("time -- rm AGENTS.md", "deny"), ("time -p rm $'\\x41GENTS.md'", "deny"), ("time -p ls", "allow"),
+    ("coproc rm AGENTS.md", "deny"), ("coproc rm $'AGENTS.md'", "deny"), ("coproc K { rm AGENTS.md; }", "deny"),
+    ("function f { rm $'AGENTS.md'; }; f", "deny"), ("function f() { git push --force origin main; }; f", "deny"),
+    ("f() { rm AGENTS.md; }; f", "deny"), ("g () { git push -f origin main; }", "deny"),
+    ("function f { echo hai; }; f", "allow"), ("time make test", "allow"),
+    # F3 (keputusan User 17 Des 2026): alamat API model dialihkan ke proxy/gateway = TANYA (modul 47 C butir 7)
+    ("ANTHROPIC_BASE_URL=https://proxy.contoh.test claude", "ask"),
+    ("export ANTHROPIC_BASE_URL=http://127.0.0.1:8080", "ask"), ("env ANTHROPIC_BASE_URL=http://x claude -p hai", "ask"),
+    ("$env:ANTHROPIC_BASE_URL = 'http://x'", "ask"), ("echo $ANTHROPIC_BASE_URL", "allow"),
+    ("setx ANTHROPIC_BASE_URL https://router.contoh.test", "ask"),
+    ("ANTHROPIC_BASE_URL=http://x; rm AGENTS.md", "deny"), ("export ANTHROPIC_BASE_URL=x && git push --force", "deny"),
+    ("time -p bash -c 'rm AGENTS.md'", "deny"), ("echo $(time -p rm AGENTS.md)", "deny"),
     # brace: urutan, bersarang literal (pasangan dengan tumpukan), batas jumlah/panjang
     ("cat .e{n..n}v", "deny"), ("echo x > AGENTS.m{d..d}", "deny"), ("cat {x{y}z,.env}", "deny"),
     ("cat {,x}{" + ",".join([".env"] + [f"a{i}" for i in range(70)]) + "}", "deny"),

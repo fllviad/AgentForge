@@ -48,6 +48,14 @@ substitusi yang kini dibuka; tulis perintahnya langsung).
   Cek kelas pengalihan lambat kini menerima putusan sebenarnya bila selesai sebelum tenggat 10 detik (sebelumnya
   harus DITOLAK karena selalu kena tenggat); yang dicegah tetap: tidak pernah berakhir di batas waktu hook.
   1391 kasus.
+- **Pagar, tahap 2 (temuan review putaran 2, 18 Des 2026)**, bukti merah di pagar e097a75 lalu hijau:
+  - `time -p`/`time --`, `coproc [NAMA]`, dan `function NAMA` di depan perintah dibuang seperti kata kunci lain di
+    kedua jalur (lama dan lapisan kata). Sebelumnya `time -p git push --force origin main`, `time -p rm AGENTS.md`,
+    `coproc rm AGENTS.md`, dan `function f { rm $'AGENTS.md'; }; f` LOLOS.
+  - Menyetel `ANTHROPIC_*BASE_URL` (`VAR=..`, `export`, `env`, `setx`, `$env:`, `Set-Item env:`) DITANYA (modul
+    47 C butir 7). Membaca nilainya (`echo $ANTHROPIC_BASE_URL`) tetap lolos. Putusan TANYA ini ditampung, jadi
+    penolakan lain pada perintah yang sama tetap berlaku.
+  - test_guards 1417 kasus.
 - **Kesiapan pulih dan "server down"** (usulan User dari kejadian Databeat 16 Des 2026: produksi 502 dua hari,
   pemantau dan backup di server yang sama; ACC User 17 Des 2026):
   - Templat `OPERATIONS.md`: bagian 6A "Server down" (tabel bentuk galat -> letak masalah, urutan 7 langkah, isian
