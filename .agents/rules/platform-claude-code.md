@@ -159,11 +159,17 @@ diakali dari mesin lokal:
   catat alasannya di `docs/PROJECT.md`, dan jalankan `test_guards.py` di mesin itu.
 - **Uji urutan hook** (sejak AgentForge 1.5.0): dokumentasi Claude Code belum menjelaskan bagaimana keputusan
   beberapa hook PreToolUse digabung (mis. `allow` dari hook pihak ketiga vs `deny`/`ask` pagar kit). Sebelum alat
-  ber-hook PreToolUse apa pun dipakai bersama pagar kit, uji di versi Claude Code yang terpasang: dengan hook alat
-  itu aktif, jalankan 3 perintah yang HARUS DITOLAK pagar (mis. `git add .`, baca `.env`, `git push --force`) dan
-  1 yang HARUS DITANYA; semua harus tetap ditolak/ditanya. Satu saja lolos = alat itu tidak dipasang. Hasil uji
-  (versi Claude Code, versi alat, keluaran) dicatat di `ASAL-PEMASANGAN.txt`; diulang setiap Claude Code atau alat
-  itu naik versi.
+  ber-hook PreToolUse apa pun dipakai bersama pagar kit, uji di versi Claude Code yang terpasang. Uji ini TIDAK
+  PERNAH dijalankan di repo proyek: bila hook pihak ketiga memang mengalahkan pagar, perintah uji benar-benar
+  berjalan. Tempatnya folder sandbox sekali pakai di luar proyek: salinan kit, `git init` baru, remote palsu
+  `file://` ke folder kosong (bukan GitHub), dan `.env` yang dibuat User berisi nilai PALSU. Dengan hook alat itu
+  aktif, jalankan 3 perintah yang HARUS DITOLAK pagar (`git add .`, baca `.env` palsu, `git push --force` ke
+  remote palsu), 1 yang HARUS DITANYA, dan 1 yang ditolak sesudah awalan aman (`ls` lalu baris baru `git add .`,
+  juga lewat `&&` dan `$(..)`). Semua harus tetap ditolak/ditanya. Periksa juga apakah hook alat itu mengembalikan
+  `updatedInput` (menulis ulang perintah, pola rtk GHSA-7gxq-fvfc-g327): hook seperti itu untuk Bash/PowerShell/
+  Read/Edit/Write tidak dipasang, kecuali terbukti pagar kit menilai perintah AKHIR. Satu saja lolos = alat itu
+  tidak dipasang. Hasil uji (versi Claude Code, versi alat, keluaran) dicatat di `ASAL-PEMASANGAN.txt`; diulang
+  setiap Claude Code atau alat itu naik versi.
 - Alat MCP (`mcp__*`) tidak masuk matcher pagar kit: modul `keamanan-agent-dan-konteks.md` 47 C butir 6.
 
 ### Pagar tambahan proyek: `.claude/hooks/pagar_proyek.py` (AgentForge 1.0)

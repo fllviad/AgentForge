@@ -323,16 +323,31 @@ def cek_penanda_dokumen(root: Path, h: Hasil) -> None:
 
 
 def cek_env_terlacak(root: Path, h: Hasil) -> None:
-    """GAGAL (1.5.0 F6) bila berkas `.env` / `.env.*` selain templat terlacak git (19C butir 7). Hanya nama dari
-    `git ls-files`; isi tidak dibaca."""
-    r = subprocess.run(["git", "-C", str(root), "ls-files", "-z"], capture_output=True, text=True, timeout=60)
-    if r.returncode != 0:
+    """GAGAL (1.5.0 F6) bila berkas di Daftar Rahasia (`.env`, `.env.*` selain templat, `*.pem`, `*.key`, dst.;
+    pencocok yang sama dengan pagar: `tools/daftar_rahasia.py` + tambahan proyek) terlacak git (19C butir 7). Hanya
+    nama dari `git ls-files`; isi tidak dibaca. Tidak bisa diperiksa = PERINGATAN, bukan dilewati diam-diam."""
+    try:
+        r = subprocess.run(["git", "-C", str(root), "ls-files", "-z"], capture_output=True, timeout=60)
+    except (OSError, subprocess.TimeoutExpired) as e:
+        h.peringatan.append(f"ENV-TERLACAK tidak bisa diperiksa: {type(e).__name__}")
         return
-    templat = (".env.example", ".env.sample", ".env.template", ".env.dist")
-    for f in r.stdout.split("\0"):
-        nama = f.rsplit("/", 1)[-1]
-        if (nama == ".env" or nama.startswith(".env.")) and nama not in templat:
-            h.gagal.append(f"ENV-TERLACAK: `{f}` terlacak git (19C butir 7). Jangan buka isinya; hentikan pelacakan "
+    if r.returncode != 0:
+        h.peringatan.append("ENV-TERLACAK tidak bisa diperiksa: `git ls-files` gagal (bukan repo git?)")
+        return
+    try:
+        sys.path.insert(0, str(Path(__file__).resolve().parent))
+        import daftar_rahasia as dr  # noqa: PLC0415
+        cocok = dr.adalah_berkas_rahasia
+    except Exception:  # noqa: BLE001 - daftar tidak terbaca: pakai aturan .env bawaan
+        def cocok(f: str) -> bool:
+            n = f.rsplit("/", 1)[-1].lower()
+            return (n == ".env" or n.startswith(".env.")) and not re.match(
+                r"\.env\.(example|sample|template|dist)(\..*)?$", n)
+    # Nama berkas didekode UTF-8 sendiri (git -z mengeluarkan byte mentah; cp1252 Windows bisa gagal; review 1.5.0)
+    for f in r.stdout.decode("utf-8", errors="replace").split("\0"):
+        if f and cocok(f):
+            label = "ENV-TERLACAK" if f.rsplit("/", 1)[-1].lower().startswith(".env") else "RAHASIA-TERLACAK"
+            h.gagal.append(f"{label}: `{f}` terlacak git (19C butir 7). Jangan buka isinya; hentikan pelacakan "
                            "dengan `git rm --cached` (ACC) dan ikuti 19D bila pernah di-push")
 
 
@@ -349,11 +364,12 @@ def cek_kesiapan_pulih(root: Path, h: Hasil) -> None:
     if op is None and not live:
         return
     if op is None:
-        h.peringatan.append("PULIH: proyek LIVE tanpa OPERATIONS.md (salin `templates/OPERATIONS.md`, isi bagian 5 "
+        h.peringatan.append("PULIH: proyek LIVE tanpa OPERATIONS.md (salin `templates/OPERATIONS.md` dari folder kit "
+                            "acuan, isi bagian 5 "
                             "backup + RTO/RPO dan 6A server down; modul siklus-hidup-proyek 50 C)")
         return
     isi = op.read_text(encoding="utf-8", errors="replace")
-    for bag, pola in (("bagian 5", r"(?ms)^## 5\..*?(?=^## )"), ("bagian 6A", r"(?ms)^## 6A\..*?(?=^## )")):
+    for bag, pola in (("bagian 5", r"(?ms)^## 5\..*?(?=^## |\Z)"), ("bagian 6A", r"(?ms)^## 6A\..*?(?=^## |\Z)")):
         m = re.search(pola, isi)
         if m is None or re.search(r"\[(?:mis\.|\.\.\.|YYYY-MM-DD|database utama|volume berkas)", m.group(0)):
             h.peringatan.append(f"PULIH: {op.relative_to(root).as_posix()} {bag} belum diisi (masih isian templat atau "
@@ -735,13 +751,31 @@ def uji() -> int:
         subprocess.run(["git", "add", "-f", "config/.env.production"], **sp)
         kasus.append(("F6: .env.production terlacak git -> GAGAL (19C butir 7)",
                       any("ENV-TERLACAK" in x for x in env_terlacak().gagal)))
+        for nama in (".env.example.local", "Á.txt", "\U0001F601.png"):
+            (r / nama).write_text("contoh demo\n", encoding="utf-8")
+            subprocess.run(["git", "add", "-f", nama], **sp)
+        hx = env_terlacak()
+        kasus.append(("F6: templat .env.example.local dan nama non-ASCII terlacak -> tanpa temuan baru, tanpa crash",
+                      len(hx.gagal) == 1 and not hx.peringatan))
+        (r / "server.pem").write_text("contoh demo, bukan kunci\n", encoding="utf-8")
+        subprocess.run(["git", "add", "-f", "server.pem"], **sp)
+        kasus.append(("F6: server.pem terlacak -> GAGAL RAHASIA-TERLACAK (daftar rahasia yang sama dengan pagar)",
+                      any("RAHASIA-TERLACAK" in x and "server.pem" in x for x in env_terlacak().gagal)))
+        with tempfile.TemporaryDirectory() as bukan_git:
+            hx = Hasil()
+            cek_env_terlacak(Path(bukan_git), hx)
+            kasus.append(("F6: bukan repo git -> PERINGATAN, bukan dilewati diam-diam",
+                          any("tidak bisa diperiksa" in x for x in hx.peringatan) and not hx.gagal))
 
         def pulih() -> Hasil:
             hx = Hasil()
             cek_kesiapan_pulih(r, hx)
             return hx
 
-        tmpl = (Path(__file__).resolve().parents[1] / "templates" / "OPERATIONS.md").read_text(encoding="utf-8")
+        jalur_tmpl = Path(__file__).resolve().parents[1] / "templates" / "OPERATIONS.md"
+        # templates/ tidak disalin ke proyek: di proyek, isi templat tiruan yang memuat isian khas templat
+        tmpl = jalur_tmpl.read_text(encoding="utf-8") if jalur_tmpl.is_file() else (
+            "## 5. Backup\n- Target: [mis. RTO 4 jam]\n\n## 6. Insiden\nx\n\n## 6A. Server down\n1. [...]\n\n## 7. Lain\n")
         (r / "README.md").write_text("| **Fase** | Sprint 2 |\n", encoding="utf-8")
         kasus.append(("I6: belum LIVE -> tanpa peringatan kesiapan pulih", not pulih().peringatan))
         (r / "README.md").write_text("| **Fase** | LIVE - Maintenance (siklus M-2026-12) |\n", encoding="utf-8")

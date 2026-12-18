@@ -199,8 +199,9 @@ lokasinya dicatat di `docs/PROJECT.md`), `PROMPT_PROYEK_BARU.txt`, `CHANGELOG.md
 
 - **Pembaruan ke 1.5.0 (sekali jalan).** Selain prosedur biasa:
   1. Essential Stack: alat baru sesuai jenis proyek (`ESSENTIAL_STACK.md` bagian 2: Playwright CLI, agent-browser,
-     Impeccable, claude-code-owasp, REA; skill UI blok E kini dipasang agent di Claude Code). Matikan telemetri dan
-     cek pembaruan otomatis tiap alat (bagian 0B butir 5). Alat bagian 3I TIDAK dipasang; hanya diusulkan bila perlu.
+     Impeccable, claude-code-owasp; skill UI blok E kini dipasang agent di Claude Code). Matikan telemetri dan
+     cek pembaruan otomatis tiap alat (bagian 0B butir 5). Alat bagian 3H (REA) dan 3I TIDAK dipasang otomatis;
+     hanya diusulkan bila perlu (ACC User per proyek).
   2. Alat yang sudah terpasang: perintah SkillSpector kini `scan <path> --no-llm`; Graphify dipatok minimal
      0.9.70 dan `.graphifyignore` berisi Daftar Rahasia dibuat sebelum graf dibangun ulang.
   3. `docs/PROJECT.md`: tambah bagian KONTRAK SCOPE (jalur yang boleh diubah agent, area baca-saja, tindakan

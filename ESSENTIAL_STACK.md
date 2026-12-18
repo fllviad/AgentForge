@@ -24,9 +24,12 @@ hanya memuat yang wajib, cara memasang, cara terpanggil, dan aturan bila bentrok
 ## 0B. Pemasangan dipatok (14B)
 
 1. Bentuk yang mematok dipakai bila alat mendukungnya: paket npm `nama@<versi>`, `pipx install nama==<versi>`,
-   `uv tool install git+<url>@<commit>`, `npx skills add <pemilik>/<repo>` disusul pencatatan commit yang
+   `uv tool install git+<url>@<commit>`, `npx skills@<versi> add <pemilik>/<repo>` disusul pencatatan commit yang
    terpasang. Perintah di bagian 3 dan 3G ditulis tanpa nomor versi; agen MENGISI versi/commit terbaru yang
-   sudah dicek saat pemasangan, bukan `@latest`.
+   sudah dicek saat pemasangan, bukan `@latest`. `npx <paket>` SELALU dijalankan sebagai `npx <paket>@<versi>`:
+   tanpa versi npx mengunduh versi terbaru dan, di shell agent tanpa TTY, langsung menjalankannya (review 1.5.0).
+   Repo yang hanya diambil sebagian (satu folder skill): `git clone` ke `~/.agentforge/alat/<nama>`, `git checkout
+   <commit>`, lalu salin foldernya (bukan `npx degit`).
 2. Plugin marketplace yang memperbarui diri: catat commit terpasang; matikan pembaruan otomatis bila ada opsinya.
    Pembaruan berikutnya = perubahan konfigurasi agent (ACC).
 3. `ASAL-PEMASANGAN.txt` berisi: nama alat, URL resmi, lisensi, versi/commit, tanggal, siapa yang ACC, lokasi
@@ -39,7 +42,9 @@ hanya memuat yang wajib, cara memasang, cara terpanggil, dan aturan bila bentrok
    ditambah: tambahkan ke PATH User saja (jangan menyalin PATH sistem ke PATH User). Alat yang sudah terpasang di
    dalam folder proyek dipindah saat `KIT_UPDATE.md` langkah 8B.
 5. **Telemetri dan cek pembaruan otomatis DIMATIKAN untuk semua alat** (keputusan User 18 Des 2026): pakai opsi
-   resmi alat (variabel lingkungan, flag, atau berkas konfigurasi; dicatat per alat di bagian 3). Alat tetap
+   resmi alat (variabel lingkungan, flag, atau berkas konfigurasi; dicatat per alat di bagian 3). Variabel
+   lingkungan disetel menetap (variabel lingkungan User Windows / profil shell; untuk MCP lewat `claude mcp add -e`),
+   bukan `export` di satu shell; hasilnya diverifikasi (mis. alat tidak memanggil jaringan). Alat tetap
    berfungsi penuh. Opsi yang dipakai ditulis di `ASAL-PEMASANGAN.txt`. Alat tanpa opsi mematikan telemetri yang
    nyala bawaan = laporkan ke User sebelum dipasang.
 
@@ -63,9 +68,10 @@ Saat User menyuruh agen membaca kit (proyek baru, melanjutkan proyek, atau `/mul
 4. Setelah terpasang, setiap alat terpanggil sendiri sesuai kolom "Terpanggil" di bagian 3.
 
 Level pemasangan:
-- **Global** (sekali untuk semua proyek): blok A, B, dan F, serta gitleaks dan SkillSpector.
+- **Global** (sekali untuk semua proyek): blok A, B, dan F, gitleaks, SkillSpector, Playwright CLI, agent-browser,
+  claude-code-owasp, dan skill UI blok E.
 - **Per proyek**: Semgrep, Cloudflare security-audit, Strix (konfigurasi dan kunci berbeda per proyek);
-  Playwright (devDependency); `graphify hook install`; registrasi MCP REA (scope `local`, bagian 3H).
+  Playwright (devDependency); `graphify hook install`; registrasi MCP REA (scope `local`, bagian 3H, sesudah ACC User).
 - **Skill UI blok E** (keputusan User 16 Des 2026, D1): di Claude Code, agent MEMASANG Anti-Slop, ui-ux-pro-max,
   Emil Kowalski Skills, Modern Web Guidance, dan Impeccable (skill saja) untuk proyek ber-UI, level global (sekali
   untuk semua proyek). Di Claude Design (akun claude.ai) skill yang sama dipasang User. Avoid AI Writing tetap
@@ -86,7 +92,7 @@ Level pemasangan:
 | Proyek web, punya backend, atau akan deploy | Semgrep, Cloudflare security-audit-skill, claude-code-owasp (panduan saat menulis kode), Strix (sebelum deploy) |
 | Agen perlu membaca web | Agent Reach |
 | Menyiapkan proyek atau mencari alat baru | Claude Code Setup, find-skills (repo vercel-labs/skills) |
-| Perlu memeriksa aplikasi atau biner tanpa kode sumber (milik sendiri atau berizin) | REA (bagian 3H) |
+| Perlu memeriksa aplikasi atau biner tanpa kode sumber (milik sendiri atau berizin) | REA (bagian 3H: diusulkan agent, ACC User per proyek) |
 
 Contoh: aplikasi desktop offline satu pengguna = inti + skill UI + Playwright + Playwright CLI; tanpa Strix,
 Cloudflare, Semgrep, Graphify, Context7 kecuali syaratnya berubah.
@@ -129,9 +135,9 @@ Catatan:
   Jangan menyuruh agen membaca seluruh folder manual bila graf tersedia.
 - Graphify keamanan (riset 17 Des 2026, keputusan User 18 Des 2026): (1) versi dipatok, minimal 0.9.70
   (GHSA-pcc4-rvhr-2pr8: mengindeks repo tak tepercaya bisa membaca berkas host); (2) sebelum graf pertama, buat
-  `.graphifyignore` di akar proyek berisi pola Daftar Rahasia (`AGENTS.md` 19C: `.env`, `.env.*`, `*.pem`, `*.key`,
-  `id_rsa*`, `id_ed25519*`, `credentials.json`, `service-account*.json`, `.npmrc`, `.pypirc`, `*.p12`, `*.pfx`,
-  `*.jks`, `*.keystore`, `.netrc`) ditambah daftar `tools/daftar_rahasia_proyek.py`; (3) log kueri dimatikan
+  `.graphifyignore` di akar proyek berisi SEMUA pola Daftar Rahasia, disalin dari sumber tunggalnya
+  `tools/daftar_rahasia.py` (POLA_BERKAS_RAHASIA dan POLA_JALUR_RAHASIA) ditambah `tools/daftar_rahasia_proyek.py`,
+  bukan diketik dari ingatan; diperbarui bila daftar berubah; (3) log kueri dimatikan
   (`GRAPHIFY_QUERY_LOG_DISABLE=1`; cek nama variabel di dokumentasi versi terpasang); (4) di Windows jangan
   mengindeks repo tak tepercaya (advisory jalur UNC yang memicu autentikasi SMB keluar). Menurut README, Graphify
   tanpa telemetri.
@@ -143,8 +149,8 @@ Catatan:
 |---|---|---|---|---|
 | Agent Reach | https://github.com/Panniantong/Agent-Reach | Mengikuti `install.md` repo; isi dibaca dulu sebelum dijalankan | Otomatis saat agen perlu membaca platform yang memblokir bot | Menyalin cookie login Chrome: pakai AKUN KEDUA. Data di `~/.agent-reach` |
 | Playwright | https://github.com/microsoft/playwright | `npm i -D @playwright/test` per proyek | Saat menulis/menjalankan tes E2E | Library tes. Playwright MCP tidak dipakai (verifikasi UI lewat Playwright CLI, membaca web lewat Agent Reach) |
-| Playwright CLI | https://github.com/microsoft/playwright-cli | `npm install -g @playwright/cli@<versi>`, lalu `playwright-cli install --skills --global` (Node >= 20) | Agen memakainya sendiri untuk membuka aplikasi lokal, mengklik, dan mengambil tangkapan layar saat memverifikasi UI | UTAMA untuk verifikasi UI oleh agent. Profil browser di memori (bawaan); DILARANG `--persistent`, `--profile=<jalur>`, dan `attach` (menyambung ke browser User yang berisi sesi login) |
-| agent-browser | https://github.com/vercel-labs/agent-browser | `npm install -g agent-browser@<versi>`, lalu `agent-browser install` (Chrome for Testing), skill `npx skills add vercel-labs/agent-browser` (catat commit) | Hanya bila Playwright CLI gagal atau tidak tersedia | CADANGAN. DILARANG `--cdp` dan `--auto-connect` (menyambung ke Chrome yang sedang berjalan) |
+| Playwright CLI | https://github.com/microsoft/playwright-cli | `npm install -g @playwright/cli@<versi>`, lalu `playwright-cli install --skills --global` (Node >= 20) | Agen memakainya sendiri untuk membuka aplikasi lokal, mengklik, dan mengambil tangkapan layar saat memverifikasi UI | UTAMA untuk verifikasi UI oleh agent. Profil browser di memori (bawaan); DILARANG `--persistent`, `--profile=<jalur>`, dan `attach` (menyambung ke browser User yang berisi sesi login). Ada cek pembaruan: opsi mematikannya dicari di README/`--help` saat pasang; tidak ada = laporkan ke User (0B butir 5). Dasbor `show` hanya di loopback |
+| agent-browser | https://github.com/vercel-labs/agent-browser | `npm install -g agent-browser@<versi>`, lalu `agent-browser install` (Chrome for Testing; catat versinya), skill `npx skills@<versi> add vercel-labs/agent-browser` (catat commit) | Hanya bila Playwright CLI gagal atau tidak tersedia | CADANGAN. DILARANG `--cdp`, `--auto-connect` (menyambung ke Chrome yang sedang berjalan), dan `--profile` ke data browser User; saat pasang, pastikan sesi memakai profil sementara. Opsi mematikan cek pembaruan dicari di README/`--help` saat pasang; tidak ada = laporkan ke User (0B butir 5) |
 
 ### D. Keamanan
 
@@ -154,7 +160,7 @@ Catatan:
 | Semgrep | https://github.com/semgrep/semgrep | `pipx install semgrep` | Agen menjalankan `semgrep scan` sendiri | Tiap task yang menyentuh auth, data, API, unggahan; Sprint Hardening |
 | gitleaks | https://github.com/gitleaks/gitleaks | Paket resmi (`brew install gitleaks`, `winget install gitleaks`, atau rilis biner) | Agen menjalankan `gitleaks detect` sendiri | Sprint Hardening dan sebelum repo dibuat publik (playbook AF / bagian rahasia) |
 | SkillSpector | https://github.com/NVIDIA/SkillSpector | `uv tool install --python 3.13 "skillspector @ git+https://github.com/NVIDIA/SkillSpector.git@<commit>"` | Agen menjalankan `skillspector scan <path> --no-llm` sendiri | SEBELUM memasang skill/plugin baru apa pun, termasuk saran find-skills |
-| claude-code-owasp | https://github.com/agamm/claude-code-owasp | Skill saja: `npx degit agamm/claude-code-owasp/.claude/skills/owasp-security#<commit> ~/.claude/skills/owasp-security` (folder `scripts/` repo hanya uji pengembang, tidak dipasang) | Otomatis saat menulis atau meninjau kode yang menyentuh auth, input, data, API | Saat menulis kode. Panduan, bukan pemindai: Semgrep tetap pemindai pola, Cloudflare security-audit sebelum rilis |
+| claude-code-owasp | https://github.com/agamm/claude-code-owasp | Skill saja: `git clone https://github.com/agamm/claude-code-owasp ~/.agentforge/alat/claude-code-owasp`, `git -C ~/.agentforge/alat/claude-code-owasp checkout <commit>`, lalu salin folder skill owasp-security repo itu (di bawah .claude/skills milik repo) ke `~/.claude/skills/owasp-security` (folder `scripts/` repo hanya uji pengembang, tidak dipasang) | Otomatis saat menulis atau meninjau kode yang menyentuh auth, input, data, API | Saat menulis kode. Panduan, bukan pemindai: Semgrep tetap pemindai pola, Cloudflare security-audit sebelum rilis |
 | Strix | https://github.com/usestrix/strix | `pipx install strix-agent` (bukan `curl \| bash`); butuh Docker dan kunci LLM | Agen MENGUSULKAN run; jalan setelah ACC User per run | Sebelum deploy, HANYA di staging/sandbox dengan data dummy, tanpa kredensial asli. [BAHAYA] Dilarang ke produksi |
 
 Catatan SkillSpector (riset 17 Des 2026, keputusan User 17 Des 2026, F1):
@@ -178,14 +184,15 @@ lewat pengaturan akun.
 | ui-ux-pro-max | https://github.com/nextlevelbuilder/ui-ux-pro-max-skill | `/plugin marketplace add nextlevelbuilder/ui-ux-pro-max-skill` lalu `/plugin install ui-ux-pro-max@ui-ux-pro-max-skill`; butuh Python 3 | Otomatis saat ada pekerjaan UI/UX |
 | Emil Kowalski Skills | https://github.com/emilkowalski/skills | `npx skills add emilkowalski/skills` (seluruh 18 skill; catat commit); di claude.ai unggah zip dengan jalur `<nama>/SKILL.md` | Otomatis saat animasi, gesture, polish komponen |
 | Modern Web Guidance | https://github.com/GoogleChrome/modern-web-guidance | `claude plugin install modern-web-guidance@claude-plugins-official` | Otomatis saat menulis kode web |
-| Impeccable | https://github.com/pbakaus/impeccable | SKILL SAJA, TANPA HOOK: salin folder skill impeccable milik repo Impeccable (jalur .claude/skills/impeccable di repo itu) pada commit/tag terpatok ke `~/.claude/skills/impeccable` (atau submodule + `npx impeccable link --source=<folder> --providers=claude`, yang memasang skill tanpa hook). JANGAN `npx impeccable install` (menawarkan hook) | Saat memperbaiki atau memoles UI yang SUDAH ada |
+| Impeccable | https://github.com/pbakaus/impeccable | SKILL SAJA, TANPA HOOK: salin folder skill impeccable milik repo Impeccable (jalur .claude/skills/impeccable di repo itu) pada commit/tag terpatok (`git clone` ke `~/.agentforge/alat/impeccable` + `git checkout <commit>`) ke `~/.claude/skills/impeccable`. JANGAN `npx impeccable install` (menawarkan hook) dan jangan menaruh repo Impeccable sebagai submodule proyek | Saat memperbaiki atau memoles UI yang SUDAH ada |
 | Avoid AI Writing | https://github.com/conorbronsdon/avoid-ai-writing | `/plugin marketplace add conorbronsdon/avoid-ai-writing` lalu `/plugin install avoid-ai-writing@conorbronsdon-skills` (dipasang User di Claude Design) | Otomatis saat merapikan tulisan panjang yang dipublikasikan |
 
 Catatan:
 - Impeccable (keputusan User 18 Des 2026): tanpa hook (hook perintahnya berjalan walau perintah model ditolak),
   `IMPECCABLE_OFFLINE=1`, `IMPECCABLE_NO_UPDATE_CHECK=1`, `DO_NOT_TRACK=1`, dan `"telemetry": false` di
   `.impeccable/config.json`. Mesin bawaannya berupa biner (`~/.impeccable/bin`) yang dicatat di
-  `ASAL-PEMASANGAN.txt`. Mode live "Apply" menjalankan skrip `package.json` proyek: tidak dipakai tanpa ACC.
+  `ASAL-PEMASANGAN.txt` beserta versinya. Rilis skill yang ada masih pra-rilis (beta): versi persisnya dicatat dan
+  dilaporkan ke User saat pasang. Mode live "Apply" menjalankan skrip `package.json` proyek: tidak dipakai tanpa ACC.
 - Akun claude.ai yang dipakai bersama: 5 duplikat skill Emil versi personal dihapus; plugin milik orang lain
   tidak dimatikan.
 
@@ -221,11 +228,17 @@ Setelah memasang di Antigravity: `agy plugin list` dan `npx skills ls -g -a anti
 Sinkronisasi skill KIT (`/mulai-sesi` dll.) tetap lewat `tools/sinkron_adapter.py`; alat pihak ketiga tidak
 disalin ke `.agents/skills/` kit.
 
-### 3H. Rekayasa balik (REA)
+### 3H. Rekayasa balik (REA): diusulkan agent, ACC User per proyek
+
+REA adalah server MCP yang membaca berkas dan biner, dan alat MCP tidak dijaga pagar kit (modul
+`keamanan-agent-dan-konteks.md` 47 C butir 6). Karena itu REA TIDAK dipasang otomatis: agent mengusulkan saat
+kebutuhannya muncul, dengan kemampuan alatnya (membaca berkas/biner apa pun yang bisa dibaca proses, menjalankan
+alat analisis), dan User memberi ACC sekali per proyek (pola sama dengan 3I). Proyek yang menyimpan rahasia di
+folder proyek (`.env` dsb.) mengikuti 47 C butir 6(b).
 
 | Alat | Repo | Pasang | Terpanggil |
 |---|---|---|---|
-| REA | https://github.com/morluto/rea (MIT) | (1) `npx -y rea-agents@<versi> setup --client claude_code --dry-run` dan baca rencananya; (2) registrasi PER PROYEK: `claude mcp add --scope local rea -- "<jalur node>" "<jalur rea>/scripts/rea.mjs" mcp` | Saat agen perlu memeriksa aplikasi atau biner tanpa kode sumber |
+| REA | https://github.com/morluto/rea (MIT) | (1) `npx -y rea-agents@<versi> setup --client claude_code --dry-run` dan baca rencananya; (2) salinan terpatok: `git clone https://github.com/morluto/rea ~/.agentforge/alat/rea` lalu `git checkout <commit>` (bukan dari cache npx); (3) registrasi PER PROYEK sesudah ACC: `claude mcp add --scope local rea -- "<jalur node>" "~/.agentforge/alat/rea/scripts/rea.mjs" mcp` | Saat agen perlu memeriksa aplikasi atau biner tanpa kode sumber |
 
 Catatan (keputusan User 18 Des 2026):
 - Hanya untuk aplikasi milik sendiri atau yang izinnya jelas.
@@ -240,16 +253,17 @@ Catatan (keputusan User 18 Des 2026):
 ### 3I. Siap pasang saat dibutuhkan (hook/MCP selalu aktif; usul agent, satu ACC User per proyek)
 
 Alat di bawah menambah hook atau MCP yang aktif di setiap sesi, jadi TIDAK dipasang otomatis. Agent mengusulkan
-saat kebutuhannya muncul (alasan, konfigurasi aman di bawah, dampak), User memberi ACC sekali per proyek, lalu agent
+saat kebutuhannya muncul (alasan, konfigurasi aman di bawah, dampak, dan kemampuan alatnya: baca/tulis berkas,
+shell, jaringan; modul 47 C butir 6), User memberi ACC sekali per proyek, lalu agent
 memasang dengan konfigurasi persis seperti tertulis. Alat ber-hook PreToolUse wajib diuji bersama pagar kit dulu
 (modul `platform-claude-code.md` 48, uji urutan hook).
 
 | Alat | Repo | Kebutuhan | Konfigurasi aman wajib |
 |---|---|---|---|
-| TokenEconomizer | https://github.com/microsoft/TokenEconomizer (MIT) | Biaya token sesi sangat tinggi | `git clone` lalu checkout commit terpatok, `claude plugin marketplace add <jalur>`, `claude plugin install tokeneconomizer@tokeneconomizer`; lalu `config set toolprune=off loopguard=off` dan `config set feedback=off --global` (toolprune menulis `.claude/settings.local.json`). Cek versi Claude Code terpasang masuk rentang dukungan README |
-| codegraph | (lihat `RESOURCES.md`) | Navigasi kode sangat besar yang tidak cukup dengan Graphify | `--no-permissions` (tanpa izin auto-allow `mcp__codegraph__*`), `CODEGRAPH_TELEMETRY=0`, versi npm terpatok; tunggu kejelasan issue "Possible Supply Chain Exploit" (#3731); jangan bersamaan dengan Graphify tanpa alasan |
-| Chrome DevTools MCP | https://github.com/ChromeDevTools/chrome-devtools-mcp (BSD-3-Clause) | Debug performa/jaringan yang tidak cukup dengan Playwright CLI | `claude mcp add --scope local chrome-devtools -- npx chrome-devtools-mcp@<versi> --no-usage-statistics --no-performance-crux --isolated --headless`, env `CHROME_DEVTOOLS_MCP_NO_UPDATE_CHECKS=1` |
-| Headroom | (lihat `RESOURCES.md`) | Fitur AI di PRODUK yang butuh kompresi konteks (modul `fitur-ai-dalam-produk.md` 49) | Mode LIBRARY saja, versi >= 0.43.0, `HEADROOM_OFFLINE=1`, `HEADROOM_BEACON=off`, `HEADROOM_UPDATE_CHECK=off`, `HEADROOM_MCP_READ` tidak diset. Mode `wrap`/`proxy` (proxy di jalur API yang memegang kunci) [BAHAYA], tidak dipakai |
+| TokenEconomizer | https://github.com/microsoft/TokenEconomizer (MIT) | Biaya token sesi sangat tinggi | `git clone` lalu checkout commit terpatok, `claude plugin marketplace add <jalur>`, `claude plugin install tokeneconomizer@tokeneconomizer`; lalu `config set toolprune=off loopguard=off microskills=off` dan `config set feedback=off --global` (toolprune menulis `.claude/settings.local.json`). Bahan ACC menyebut: ringkasan sesi disimpan di `~/.tokeneconomizer` lalu disuntikkan lagi (keluaran yang memuat rahasia bisa ikut tersimpan; alasan yang sama dengan penolakan claude-mem). Cek versi Claude Code terpasang masuk rentang dukungan README |
+| codegraph | https://github.com/colbymchenry/codegraph (nama paket persis dibaca dari README repo pada commit yang dipatok, bukan dari ingatan) | Navigasi kode sangat besar yang tidak cukup dengan Graphify | `--no-permissions` (tanpa izin auto-allow `mcp__codegraph__*`), `CODEGRAPH_TELEMETRY=0`, versi npm terpatok; `install` menulis blok ke `CLAUDE.md` (ubah aturan agent = ACC). TIDAK dipasang sampai issue "Possible Supply Chain Exploit" (#3731) ditutup dengan penjelasan; dicek ulang tiap rilis kit. Jangan bersamaan dengan Graphify tanpa alasan |
+| Chrome DevTools MCP | https://github.com/ChromeDevTools/chrome-devtools-mcp (BSD-3-Clause) | Debug performa/jaringan yang tidak cukup dengan Playwright CLI | `claude mcp add --scope local -e CHROME_DEVTOOLS_MCP_NO_UPDATE_CHECKS=1 chrome-devtools -- npx chrome-devtools-mcp@<versi> --no-usage-statistics --no-performance-crux --isolated --headless`. DILARANG `--browserUrl`, `--wsEndpoint`, `--autoConnect`, `--userDataDir` (menyambung ke Chrome User yang berisi sesi login). Bahan ACC menyebut: bisa membuka `file:///` dan menjalankan skrip di halaman (membaca berkas di luar pagar `guard_files`) |
+| Headroom | https://github.com/headroomlabs-ai/headroom (nama paket persis dibaca dari README repo pada versi yang dipatok) | Fitur AI di PRODUK yang butuh kompresi konteks (modul `fitur-ai-dalam-produk.md` 49) | Mode LIBRARY saja, versi persis terpatok (minimal 0.43.0), `HEADROOM_OFFLINE=1`, `HEADROOM_BEACON=off`, `HEADROOM_UPDATE_CHECK=off`, `HEADROOM_MCP_READ` tidak diset. Mode `wrap`/`proxy` (proxy di jalur API yang memegang kunci) [BAHAYA], tidak dipakai |
 
 ## 4. Aturan bila bentrok (hasil adu, ACC User 24 Nov 2026)
 

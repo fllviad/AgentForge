@@ -8,10 +8,10 @@ Frontend engineering membangun antarmuka pengguna, interaksi, manajemen state, p
 ## D.2 Frontend architecture
 Struktur modular per framework: Routes/Pages, Components (atomik/molekul), State Management (isolasi state lokal, server cache, dan global state), API Clients, Schemas/Types (Zod/TypeScript), Styles, dan Design Tokens.
 
-## D.3 Aturan styling UI: Badges & Pills (AgentForge Standard)
-Ketika membuat badge, pill, atau indikator teks berwarna, **JANGAN menggunakan warna latar belakang (background color) sama sekali**. Latar belakang tetap transparan; yang diwarnai hanya teks atau ikon indikator. Border tipis boleh dipakai bila `DESIGN_SYSTEM.md` proyek menetapkannya. Aturan ini menjaga hierarki visual tetap bersih dan profesional.
+## D.3 Aturan styling UI: Badges & Pills (aturan merek proyek)
+Gaya badge, pill, dan indikator teks berwarna ditetapkan `DESIGN_SYSTEM.md` proyek, bukan kit. Contoh aturan merek yang dipakai sebagian proyek: tanpa warna latar sama sekali, hanya teks atau ikon yang diwarnai, border tipis bila `DESIGN_SYSTEM.md` menetapkannya. Bila `DESIGN_SYSTEM.md` proyek memuat aturan seperti itu, ia berlaku seketat aturan kit di proyek tersebut; bila tidak, ikuti token dan komponen yang ditetapkan `DESIGN_SYSTEM.md`.
 
-*Koreksi ver.claude:* v3.5 menulis "jangan background penuh yang mencolok", yang membuka celah untuk background pucat. Itu lebih longgar dari aturan AgentForge (`AGENTS.md` bagian 22: tanpa background). Teks di atas disamakan dengan AgentForge.
+*Catatan AgentForge 1.5.0:* aturan "tanpa background" dulu tertulis di `AGENTS.md` bagian 22 sebagai standar kit. Aturan itu berasal dari satu proyek, jadi dipindah ke `DESIGN_SYSTEM.md` proyek yang memakainya (modul `ui-desain-dan-visual.md` bagian 22).
 
 *Aturan ikon (preferensi User):* emoji/emotikon DILARANG di UI, mockup, dan keluaran agent. Ikon hanya diambil dari library ikon yang ditetapkan `DESIGN_SYSTEM.md` (mis. Lucide, Heroicons, Material Symbols), dengan label teks atau `aria-label` untuk aksesibilitas.
 

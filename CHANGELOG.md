@@ -65,7 +65,42 @@ substitusi yang kini dibuka; tulis perintahnya langsung).
     `pwsh`), interpreter lewat pipa tanpa nama skrip (`| python -`); sebagai argumen untuk `xargs CMD` dan
     `CMD $(cat <<EOF ..)`. Nilai opsi pesan (`-m`, `-F`, `--body`, `--title`, dst.) dan penugasan variabel tetap
     dibaca sebagai data, jadi `git commit -m "$(cat <<'EOF' .. EOF)"` tidak berubah.
-  - test_guards 1446 kasus. Korpus probe lama 771 kasus: 0 putusan berubah.
+  - `#` tepat sesudah ekspansi (`$()#`, `${IFS}#`) tidak lagi dibaca sebagai awal komentar (masih di tengah kata).
+    Sebelumnya `echo $()#; cat $'\x2eenv'` LOLOS.
+  - Nilai bawaan `${X:-kata}` (juga `-`, `:=`, `:+`) dibaca seperti shell (kutip, `$'..'`); target rahasia/pagar
+    di dalamnya DITANYA (variabelnya bisa terisi). Sebelumnya `cat ${X:-$'\x2eenv'}` LOLOS.
+  - Glob bash `[^x]` dan kelas POSIX `[[:alpha:]]` diterjemahkan sebelum dicocokkan (`tools/daftar_rahasia.py`
+    `glob_bash`); sebelumnya `cat .[^x]nv` dan `cat .e[[:alpha:]]v` LOLOS.
+  - Isi `.git/` dilindungi dari tulis/hapus/salin/pindah lewat shell di semua pemeriksa, termasuk sesudah `cd .git`
+    (`cp x .git/config`, `sed -i .. .git/config`, `mv x .git/HEAD`). Folder kerja nama pendek 8.3 (`cd CLAUDE~1`,
+    `cd GIT~1`) diselesaikan ke nama panjang. Membaca isi `.git` tetap boleh. Akibat yang disengaja: menghapus
+    `.git/index.lock` lewat shell kini DITOLAK (minta User).
+  - test_guards 1463 kasus. Korpus probe lama 771 kasus: 2 putusan berubah, keduanya lebih ketat dan sasaran
+    (`cd .git && echo x > config`, `cd .git && find . -fprint config`).
+- **Perbaikan review R1-1.5.0-dok (independent-reviewer: TIDAK LULUS; specialist-security: AMAN DENGAN CATATAN)**:
+  - Modul 48 "Uji urutan hook" kini HANYA di folder sandbox sekali pakai (repo baru, remote palsu `file://`, `.env`
+    palsu buatan User), menguji juga perintah tersembunyi sesudah awalan aman dan menolak hook yang menulis ulang
+    input (`updatedInput`). Sebelumnya uji itu menyuruh menjalankan `git add .`, membaca `.env`, dan force push di
+    repo proyek (TINGGI).
+  - `cek_kit` cek berkas rahasia terlacak: pencocok sama dengan pagar (`tools/daftar_rahasia.py` + tambahan
+    proyek; templat `.env.example.local` tidak lagi GAGAL, `*.pem`/`*.key` dsb. kini RAHASIA-TERLACAK), nama berkas
+    didekode UTF-8 (sebelumnya nama non-ASCII membuat cek_kit crash di Windows), galat git = PERINGATAN.
+    OPERATIONS bagian 6A di akhir berkas dikenali; `--uji` tidak crash di proyek (tanpa `templates/`).
+  - `cek_pembaruan`: teks dari registri hanya dicetak bila berbentuk versi/sha (19F); pengalihan ke host lain
+    ditolak, jawaban dibatasi 2 MB, jalur `..` dilewati; baris "Versi Claude Code" bukan versi alat; bentuk
+    `git+...git@<commit>` dikenali; tag berawalan (`skill-v4.13.19`) dibandingkan nomornya saja.
+  - Playbook D.3 (pill/badge) disamakan dengan modul UI 22: aturan merek proyek di `DESIGN_SYSTEM.md`.
+  - ESSENTIAL_STACK: REA dipindah ke pola usul + ACC; `npx` selalu berversi; owasp dan Impeccable lewat `git clone`
+    + checkout commit; codegraph TIDAK dipasang sampai #3731 jelas; URL resmi codegraph/Headroom; larangan sambung
+    ke Chrome User untuk Chrome DevTools MCP dan agent-browser; lokasi setelan telemetri; daftar global dilengkapi;
+    `.graphifyignore` disalin dari `tools/daftar_rahasia.py`; TokenEconomizer `microskills=off` dan catatan
+    penyimpanan ringkasan.
+  - Modul 47 C: `claude mcp add`/`claude plugin install` hanya sesudah ACC; daftar alat yang dijaga pagar
+    dilengkapi; proxy mencakup Bedrock/Vertex, `apiKeyHelper`, `HTTPS_PROXY`. Modul 43F butir 8: loop tetap dengan
+    pagar aktif. RESOURCES: label [BAHAYA] untuk context-mode, Ralph Loop, Claude Code Router. `/mulai-sesi`:
+    langkah 10 menyebut akses jaringan dan berkas `logs/`.
+  - Belum dikerjakan (dicatat untuk User): pagar `ask` untuk `npx` paket non-lokal dan `claude mcp add`/
+    `claude plugin install`, hook matcher `mcp__.*`.
 - **Kesiapan pulih dan "server down"** (usulan User dari kejadian Databeat 16 Des 2026: produksi 502 dua hari,
   pemantau dan backup di server yang sama; ACC User 17 Des 2026):
   - Templat `OPERATIONS.md`: bagian 6A "Server down" (tabel bentuk galat -> letak masalah, urutan 7 langkah, isian
@@ -103,8 +138,11 @@ substitusi yang kini dibuka; tulis perintahnya langsung).
     `KIT_UPDATE.md` langkah 8, `CARA_PAKAI.md`, dan playbook AF.6 butir 31 disesuaikan.
   - Wajib bersyarat baru: Playwright CLI (verifikasi UI oleh agent, utama; profil di memori, tanpa `attach`/
     `--persistent`), agent-browser (cadangan; tanpa `--cdp`/`--auto-connect`), Impeccable (skill saja, tanpa hook,
-    offline, telemetri mati), claude-code-owasp (panduan saat menulis kode), REA (bagian 3H: `--dry-run` dulu,
-    registrasi MCP scope `local` per proyek). Playwright MCP tidak lagi "boleh dengan alasan".
+    offline, telemetri mati), claude-code-owasp (panduan saat menulis kode). REA (bagian 3H: `--dry-run` dulu,
+    salinan terpatok di `~/.agentforge/alat/rea`, registrasi MCP scope `local` per proyek) diusulkan agent dan
+    dipasang sesudah ACC User per proyek (MCP pembaca berkas, tidak dijaga pagar; review 1.5.0). Semua `npx`
+    dijalankan dengan versi (`npx <paket>@<versi>`); folder skill dari repo diambil dengan `git clone` + checkout
+    commit, bukan `npx degit`. Playwright MCP tidak lagi "boleh dengan alasan".
   - Bagian 3I "siap pasang saat dibutuhkan" (satu ACC per proyek, konfigurasi aman tertulis): TokenEconomizer,
     codegraph, Chrome DevTools MCP, Headroom (library saja). Tidak dipasang: rtk, claude-mem, Craft Anything;
     context-mode ditahan sampai pagar mencakup alat MCP.
@@ -157,7 +195,7 @@ substitusi yang kini dibuka; tulis perintahnya langsung).
   alerts" di repo alat inti.
 - **RESOURCES.md (H, bagian pertama; F8)**: tabel "Status alat hasil riset 1.5.0" sebelum BLOK A (27 alat: masuk
   Essential Stack, siap pasang 3I, ditahan, tidak dipasang, katalog, belum diriset; mengganti catatan lama bila
-  berbeda). BLOK F ditambah 12 baris [BAHAYA] (Skillpedia, REA_Skill, craft-anything-overseer, hook rtk, Obscura,
+  berbeda). BLOK F ditambah 11 baris [BAHAYA] (Skillpedia, REA_Skill, craft-anything-overseer, hook rtk, Obscura,
   my-office, omp, skrip pengubah sistem, tema Antigravity auto-install, OSINT CCTV, pola "tempel tautan lalu
   install"); baris Craft Anything dan claude-mem diperbarui. Dokploy: advisory Nov 2026 dan 3 syarat. Pemilahan
   besar RESOURCES ke playbook/arsip (keputusan 16 Des 2026) BELUM dikerjakan.

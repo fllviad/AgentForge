@@ -100,19 +100,19 @@ Entri lama di blok lain tetap sebagai riwayat; bila bertentangan, tabel ini yang
 | codegraph | ESSENTIAL_STACK 3I | `install` menambah auto-allow `mcp__codegraph__*` dan blok CLAUDE.md; telemetri nyala; issue #3731 "Possible Supply Chain Exploit" |
 | Chrome DevTools MCP (BSD-3-Clause) | ESSENTIAL_STACK 3I | Statistik pemakaian, cek update, dan CrUX nyala bawaan; matikan semua |
 | Headroom | ESSENTIAL_STACK 3I, mode library saja (fitur AI produk) | Beacon nyala bawaan; `headroom_read` membaca di luar workspace (< 0.43.0); mode `wrap`/`proxy` [BAHAYA] |
-| context-mode (mksglu, ELv2) | DITAHAN | `ctx_execute` menjalankan shell lewat MCP di luar pagar kit; hook fail-open |
+| context-mode (mksglu, ELv2) [BAHAYA] | DITAHAN | `ctx_execute` menjalankan shell lewat MCP di luar pagar kit; hook fail-open |
 | rtk (rtk-ai) | TIDAK DIPASANG | GHSA-7gxq-fvfc-g327 (CVE-2026-54555): hook memberi "allow" dan meloloskan perintah tersembunyi setelah awalan aman |
 | claude-mem | TIDAK DIPASANG | Menyimpan keluaran alat (termasuk rahasia) ke SQLite lalu menyuntikkannya lagi; analitik nyala |
 | Craft Anything (storytold) | TIDAK DIPASANG | Alpha; menjalankan build dan skrip install; plugin "overseer" komunitas menyuruh izin Allow semua |
 | Cloudflare Code Mode | Rujukan desain fitur AI produk (modul 49) | Fitur Agents SDK eksperimental, bukan alat Claude Code |
 | NVIDIA SkillEvaluator (Apache-2.0) + arXiv 2608.20614 | Katalog; dasar aturan 46D butir 6 | Sekitar 9% kasus skill MEMBURUKKAN hasil; nilai skill dengan/tanpa |
-| Ralph Loop (ghuntley.com/ralph) | Pola, bukan alat | Loop tanpa batas yang commit dan push sendiri; kit: modul 43F butir 8 |
+| Ralph Loop (ghuntley.com/ralph) [BAHAYA] | Pola, bukan alat | Loop tanpa batas yang commit dan push sendiri; kit: modul 43F butir 8 |
 | walkinglabs/learn-harness-engineering (MIT) | Katalog | Kit sudah setara (TASKS, HANDOVER, perintah-cek, /tutup-sesi) |
 | ZeeMaicee/project-blueprint (MIT, dibuat 17 Des 2026) | Ide diambil (penanda dokumen, kontrak scope), tidak dipasang | Repo terlalu baru |
 | git-bug (GPL-3.0) | Tidak dipakai | `git bug push` mendorong ref di luar review PR; kit memakai TASKS.md |
 | Dokploy | CATATAN 3 syarat (lihat BLOK D) | 21 advisory Nov 2026 termasuk 2 critical; minimal 0.31.1; `install.sh` membuat `/etc/dokploy` 0777 (belum diperbaiki) |
 | GoPlusSecurity/agentguard, AgricDaniel/claude-cybersecurity | Belum diriset | Skill keamanan; bandingkan dengan owasp + security-audit sebelum dipertimbangkan |
-| CodeRabbit, Taskmaster, Claude Code Router, SuperClaude | Belum diriset | Pembanding alur kit; Claude Code Router = proxy jalur API (modul 47 C butir 7) |
+| CodeRabbit, Taskmaster, Claude Code Router [BAHAYA], SuperClaude | Belum diriset | Pembanding alur kit; Claude Code Router = proxy jalur API yang memegang kunci (sejenis Classai Router/OmniRoute di BLOK F; modul 47 C butir 7) |
 | jakubkrehel/make-interfaces-feel-better, Better Icons | Belum diriset | Skill UI; bandingkan dengan blok E |
 | jury.md, MausBot, OpenMuse, floorplan, VibeWise | Katalog / tidak ditemukan | floorplan dan VibeWise tanpa repo resmi (404) |
 

@@ -210,7 +210,8 @@ Rincian di `HANDOVER_PROTOCOL.md` 2.5.
    sampai agen menganggap selesai, atau `/loop` tanpa batas). Sebelum dijalankan WAJIB tertulis di task:
    (a) batas iterasi, (b) batas waktu, (c) batas biaya/token; dan loop berhenti sendiri bila tes yang sama gagal
    3 kali berturut-turut (bagian 25). Loop TIDAK pernah push, membuat/merge PR, atau menjalankan tindakan daftar
-   bagian 11; hasilnya dikomit lokal dan dilaporkan. Loop tanpa ketiga batas itu tidak dijalankan.
+   bagian 11; hasilnya dikomit lokal dan dilaporkan. Loop tanpa ketiga batas itu tidak dijalankan. Pagar tetap
+   aktif (47 D butir 1); konten luar: 47 B.
 
 
 # ============================================================
