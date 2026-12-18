@@ -97,12 +97,40 @@ substitusi yang kini dibuka; tulis perintahnya langsung).
     pembungkus.
   - `claude <opsi> mcp add`/`plugin install` (opsi global di depan), `npm exec <paket>`, `--package=`, `npx.cmd`,
     `npm init <x>`/`create <x>` DITANYA. `ANTHROPIC_BASE_URL=` di dalam teks pesan commit tidak lagi DITANYA.
-  - IFS: hanya bentuk yang hasilnya spasi dibaca pemisah (`${IFS-}`, `${IFS[0]}`, potongan, `#`/`%`); `${IFS/..}`
-    dan `${IFS:+teks}` tidak.
+  - IFS: bentuk yang hasilnya spasi dibaca pemisah (`${IFS}`, `${IFS-}`, `${IFS[0]}`, potongan, `#`/`%`); selain
+    itu setiap bentuk `${IFS..}` juga diperiksa dalam bacaan kedua sebagai pemisah (tahap 3c).
   - Batas yang semula dicatat kini ditutup: `cd .git.`/`cd .g?t`/`cd .[c]laude` (bentuk Win32 dan glob tujuan cd)
     DITOLAK untuk tulis; kode `python -c`/`node -e` yang menyebut `.git/` atau `.mcp.json` DITANYA; tulis
     `.mcp.json`/`.claude.json` lewat shell DITANYA; `ANTHROPIC_BA''SE_URL`, `+=`, `read`/`printf -v` DITANYA;
     extglob `+(..)`/`@(..)` didekati dengan `*` (`cat .+(e)nv` DITOLAK). Merah 12/16 di aff649a, hijau 16/16.
+- **Pagar, tahap 3c (review R3: independent-reviewer TIDAK LULUS, specialist-security TIDAK AMAN)**, 209 kasus
+  baru (merah 102/209 di aff649a, hijau 209/209; tidak ada kasus yang lebih longgar dari aff649a):
+  - Regresi tahap 3 ditutup: penerima heredoc kini juga memakai pemicu teks pagar aff649a (pada teks tersamar)
+    sebagai lapis tambahan; grup/subshell `(bash; cat) <<EOF`, `{ ..; bash; }`, substitusi proses `>(bash)` = isi
+    diperiksa sebagai perintah; `tee >(python3)` = kode interpreter. Interpreter dianggap membaca KODE kecuali argumen
+    pertamanya berkas skrip berakhiran (`.py`, `.js`, ..); opsi bernilai (`-X utf8`, `-W ignore`) dilewati; `-m`/
+    `-c`/`-e`/`-i` = kode. Glob rahasia dihitung bila tidak cocok nama berkas biasa (`*.[k]ey`, `*.pe?`,
+    `i?_rs?`, `[[.period.]]` DITOLAK; `[a-z]*`, `*.md` tetap lolos).
+  - Kepala heredoc berlanjut ke baris berikut bila kutip/`$(`/backtick yang dibuka sesudah `<<` belum ditutup
+    (`cat <<EOF; echo "`+LF+`"; git push ..`), dan penerima di baris sambungan dihitung ulang (`\`+LF+`| xargs rm`).
+    Isi heredoc tanpa kutip diperiksa SEKALI sebagai satu teks (substitusi lintas baris, `\`+LF). `#` sesudah
+    `( .. )`/`(( .. ))` = komentar; isi `${..}` tidak dibaca sebagai `<<`. Here-string PowerShell hanya dikenali
+    bila `@'` di awal kata dan di luar kutip/komentar.
+  - xargs/parallel dikenali dari token (`x\args`, `"xa"rgs`) dan di pipa `$(cat <<'EOF' | xargs rm ..)`. Pesan
+    `-m "$(cat <<..)"` hanya data untuk git commit/tag/merge/notes/stash dan gh/glab, bukan `git branch -m` atau
+    `-t` (templat = jalur).
+  - curl/wget: kluster opsi (`-sSLo X`, `-qO X`, `-o.claude/x`), `-O`/`--remote-name`/wget tanpa `-O` (nama dari
+    URL), `--output-dir`/`-P`; isi permintaan dari berkas rahasia (`-d @.env`, `-F f=@.env`, `--data-binary @x`)
+    DITOLAK.
+  - Penulis berkas baru dikenali: `sort -o`, `iconv -o`, `uniq IN OUT`, `ed`/`ex`, `xxd -r IN OUT`. Pembungkus
+    `taskset`, `flock`, `unbuffer`. `git branch -m main ..` DITOLAK, `git credential fill` DITOLAK,
+    `git fast-import` dan `git credential approve/reject` DITANYA. `claude --mcp-config`, `plugin i/update/disable`
+    DITANYA.
+  - DITANYA (perilaku baru): teks dialirkan ke shell tanpa skrip (`echo 'rm X' | bash`, `rev <<EOF | sh`), awk
+    `system()`/pipa perintah, sed perintah `e`/skrip dari stdin, dan skrip satu baris interpreter yang memanggil
+    subprocess/system/exec. `ANTHROPIC_BASE_URL=` di pesan commit hanya diabaikan bila kutip gandanya sah menurut shell.
+  - Positif palsu yang diterima: `MSG=$(cat <<'EOF' .. .env ..)` DITOLAK (isi menjadi nilai variabel yang
+    menyebut berkas rahasia, sama dengan `x=.env`). Waktu: `_samar_aritmetika` berhenti pada pembuka tanpa penutup.
 - **Perbaikan review R1-1.5.0-dok (independent-reviewer: TIDAK LULUS; specialist-security: AMAN DENGAN CATATAN)**:
   - Modul 48 "Uji urutan hook" kini HANYA di folder sandbox sekali pakai (repo baru, remote palsu `file://`, `.env`
     palsu buatan User), menguji juga perintah tersembunyi sesudah awalan aman dan menolak hook yang menulis ulang

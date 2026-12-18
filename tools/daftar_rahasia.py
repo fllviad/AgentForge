@@ -279,6 +279,9 @@ def _rahasia_mentah(path: str) -> bool:
 _CONTOH_NAMA_RAHASIA = [".env", ".env.local", ".env.production", "id_rsa", "id_ed25519", "server.pem",
                         "server.key", "credentials.json", "service-account.json", ".npmrc", ".pypirc",
                         "app.p12", "app.pfx", "app.jks", "release.keystore", ".netrc", ".git-credentials"]
+_CONTOH_NAMA_BIASA = ["readme.md", "main.py", "index.js", "app.ts", "notes.txt", "package.json", "config.yaml",
+                      "data.csv", "index.html", "style.css", "makefile", "a", "x.md", "app.log", "main.go", "lib.rs",
+                      "ci.yml", "foto.png", "build"]
 _PETUNJUK_GLOB = ("env", "key", "pem", "rsa", "ed25519", "cred", "secret", "netrc", "npmrc", "pypirc",
                   "p12", "pfx", "jks", "keystore", "service-account")
 
@@ -298,6 +301,12 @@ _KELAS_POSIX = {"alpha": "a-zA-Z", "upper": "a-zA-Z", "lower": "a-zA-Z", "digit"
                 "xdigit": "0-9a-fA-F", "space": " \t", "blank": " \t", "punct": ":-@^-`{-~!-/", "word": "a-zA-Z0-9_"}
 
 
+# Nama simbol kolasi POSIX yang dikenal bash; nama lain = karakter tampak apa saja (gagal-tertutup)
+_SIMBOL_KOLASI = {"period": ".", "full-stop": ".", "underscore": "_", "low-line": "_", "hyphen": "-",
+                  "hyphen-minus": "-", "slash": "/", "solidus": "/", "space": " ", "tilde": "~", "plus-sign": "+",
+                  "commercial-at": "@", "dollar-sign": "$", "number-sign": "#", "colon": ":", "comma": ","}
+
+
 def glob_bash(pola: str) -> str:
     """Terjemahkan glob bash ke bentuk fnmatch: `[^x]` menjadi `[!x]`, kelas POSIX `[[:alpha:]]` menjadi rentang
     (huruf besar/kecil disamakan; kelas tak dikenal = semua karakter tampak). fnmatch tidak mengenal keduanya, jadi
@@ -305,7 +314,8 @@ def glob_bash(pola: str) -> str:
     # `!` tidak boleh di awal isi kurung (fnmatch membacanya sebagai negasi): punct diurutkan ulang, kelas tak
     # dikenal = " -~". Kelas ekuivalen `[=e=]` dan simbol kolasi `[.e.]` = karakter itu sendiri (review R2).
     pola = re.sub(r"\[:(\w+):\]", lambda m: _KELAS_POSIX.get(m.group(1).lower(), " -~"), pola)
-    pola = re.sub(r"\[([=.])([^\]])\1\]", lambda m: m.group(2), pola)
+    pola = re.sub(r"\[([=.])([^\]]+?)\1\]", lambda m: m.group(2) if len(m.group(2)) == 1 else
+                  _SIMBOL_KOLASI.get(m.group(2).lower(), " -~"), pola)  # `[[.period.]]` (review R3 T2)
     # extglob `+(a|b)`, `@(..)`, `?(..)`, `*(..)`, `!(..)`: didekati dengan `*` (lebih luas = sisi aman; review R2 S6)
     pola = re.sub(r"[+@?*!]\([^()]*\)", "*", pola)
     return re.sub(r"\[\^", "[!", pola)
@@ -315,9 +325,10 @@ def _glob_menyasar(token: str) -> bool:
     nama = glob_bash(_nama(token))
     if not nama or not any(ch in nama for ch in "*?["):
         return False
-    # `[c]redentials.json` disembunyikan kurung; `[a-z]*` (tanpa huruf tetap) bukan sasaran (review R2: positif palsu)
-    harfiah = re.sub(r"[*?]", "", re.sub(r"\[!?\]?[^\]]*\]", "", nama))
-    if not (nama.startswith(".") or any(p in nama for p in _PETUNJUK_GLOB) or ("[" in nama and len(harfiah) >= 4)):
+    # Kurung `[c]redentials.json`, `*.[k]ey` menyembunyikan petunjuk: glob berkurung dihitung, KECUALI glob umum yang
+    # juga cocok dengan nama berkas biasa (`[a-z]*`, `[a-z]*.md`; review R2 positif palsu, R3 regresi panjang harfiah)
+    # `*.pe?`, `i?_rs?` juga (review R3): syarat satu-satunya = tidak cocok nama berkas biasa
+    if any(fnmatch.fnmatchcase(b, nama) for b in _CONTOH_NAMA_BIASA):
         return False
     return any(fnmatch.fnmatchcase(contoh, nama) for contoh in _CONTOH_NAMA_RAHASIA)
 
