@@ -2199,9 +2199,27 @@ def cek_kontainer(tok: list[str]):
 
 def cek_interpreter(tok: list[str]):
     c, args = tok[0], tok[1:]
-    if not re.fullmatch(r"(python[0-9.]*|py|node|deno|bun|ruby|perl|php)", c):
+    c = c[:-4] if c.endswith(".exe") else c
+    m_c = re.fullmatch(r"(python|py|pythonw|node|nodejs|deno|bun|ruby|perl|php)[0-9.]*(?:-dbg)?", c)
+    if not m_c:
         return
     kode = " ".join(args[j + 1] for j, a in enumerate(args) if a in ("-c", "-e", "-p", "--eval", "--print", "-r") and j + 1 < len(args))
+    # kluster `-Ic`, `-le`, `-pe`, `-E`, `-e'kode'` (review keamanan R8 SEDANG-3)
+    jenis = {"py": "python", "pythonw": "python", "nodejs": "node"}.get(m_c.group(1), m_c.group(1))
+    opsi_j = _OPSI_INTERP.get(jenis, {})
+    for j, a in enumerate(args):
+        if not a.startswith("-") or a.startswith("--") or len(a) < 2:
+            continue
+        for k, h in enumerate(a[1:]):
+            if h in opsi_j.get("nilai", ""):
+                break
+            if h in opsi_j.get("kode", ""):
+                isi = (a[k + 2:] if jenis != "node" else "") or (args[j + 1] if j + 1 < len(args) else "")
+                kode = (kode + " " + isi).strip()
+                break
+    for a in args:  # `--eval=kode`, `--print=kode` (node)
+        if a.startswith(("--eval=", "--print=")):
+            kode = (kode + " " + a.split("=", 1)[1]).strip()
     if c in ("deno", "bun") and args[:1] == ["eval"]:  # `deno eval "<kode>"` (review R3 S2)
         kode = " ".join(args[1:])
     if not kode:
@@ -3262,8 +3280,6 @@ def _periksa_tok(tok_awal: list[str], cwd: str, kedalaman: int):
     coba(cek_powershell_dikenal, c, tok)
     if ALAT["nama"] != "PowerShell":
         coba(cek_pembaca_stdin, c, tok)
-        if c == "busybox" and len(tok) > 1:
-            coba(cek_pembaca_stdin, os.path.basename(tok[1]).lower(), tok[1:])  # `busybox sh`
     if c == "sed":
         coba(cek_sed_dikenal, tok)
     if c == "find":
@@ -3501,6 +3517,11 @@ def cek_heredoc_dikenal(cmd: str) -> None:
                               "hanya mengenali SATU heredoc berbentuk baku; pecah perintahnya.")
     baris = cmd.split("\n")
     idx = cmd.count("\n", 0, pos[0])
+    if idx > 0 and baris[idx - 1].endswith("\\"):
+        # baris heredoc adalah sambungan baris sebelumnya (`xargs rm \`+LF+`cat <<'EOF' > f`): templat dinilai per
+        # baris, jadi penerima sebenarnya tidak terlihat (review keamanan R8)
+        return _tanya_tampung("Baris heredoc menyambung baris sebelumnya (`\\` di akhir baris); pagar tidak bisa "
+                              "memastikan penerimanya.")
     jenis, m = next(((j, t.fullmatch(baris[idx])) for j, t in _TEMPLAT_HEREDOC if t.fullmatch(baris[idx])),
                     (None, None))
     if not m:
@@ -3547,6 +3568,12 @@ def _awal_segmen(kiri: str) -> int:
         if kutip:
             if ch == kutip:
                 kutip = ""
+        elif ch == "#" and (i == 0 or kiri[i - 1] in " \t\n;|&("):
+            j = kiri.find("\n", i)  # komentar sampai akhir baris: kutip di dalamnya bukan kutip (review R8)
+            if j < 0:
+                break
+            i = j
+            continue
         elif ch in "'\"":
             kutip = ch
         elif ch in ";|&\n({`":
@@ -3573,6 +3600,15 @@ def cek_struktur_mentah(cmd: str) -> None:
     if re.search(r"(?:^|[;&|\n(`])[ \t]*\{[^\s}]*(?:,|\.\.)[^}]*\}", cmd):
         _tanya_tampung("`{..}` tanpa spasi di posisi perintah adalah ekspansi brace (`{bash,}` = `bash`), bukan grup; "
                        "nama perintahnya baru diketahui saat jalan.")
+    m_env = re.search(r"(?:^|[\s;&|(])(?:export\s+)?(PYTHONINSPECT|PYTHONSTARTUP|BASH_ENV|NODE_OPTIONS|PERL5OPT|PERL5DB|"
+                      r"RUBYOPT|LD_PRELOAD|LD_AUDIT|PROMPT_COMMAND|ZDOTDIR)=", cmd)
+    if m_env:
+        # variabel lingkungan yang membuat interpreter/shell membaca kode tambahan (review R8)
+        _tanya_tampung(f"`{m_env.group(1)}=` membuat shell/interpreter menjalankan kode tambahan yang tidak diperiksa "
+                       "pagar.")
+    if re.search(r"\bsqlite3?\b", cmd) and re.search(r"\.(?:shell|system|output|once|load|import|backup|save)\b", cmd):
+        _tanya_tampung("Perintah titik sqlite (`.shell`/`.system`/`.output`/..) menjalankan perintah atau menulis berkas "
+                       "yang tidak diperiksa pagar (review R8).")
     if re.search(r"\$\([^)]*\bcase\b", cmd) or "`#" in cmd:
         _tanya_tampung("`case` di dalam `$(..)` atau `#` di awal backtick tidak bisa dibaca pasti oleh pagar.")
     if re.search(r"(?:^|[;&|\n(])[ \t]*(?:function[ \t]+[\w-]+|[\w-]+[ \t]*\([ \t]*\))[ \t]*[{(]", cmd):
@@ -3580,41 +3616,104 @@ def cek_struktur_mentah(cmd: str) -> None:
                        "(19C butir 9). Tulis perintahnya langsung.")
 
 
-_REDIR_TOK = re.compile(r"^\d*(?:[<>]{1,2}|&>>?|>&|<&)\S*$")
-_NAMA_SHELL_STDIN = {"bash", "sh", "zsh", "dash", "ksh", "mksh", "pdksh", "fish", "rbash", "ash", "yash", "csh",
-                     "tcsh", "posh", "oksh", "loksh", "elvish", "nu", "xonsh"}
-# Per interpreter: huruf opsi KODE di argumen (mis. python -c), dan huruf opsi yang MENGAMBIL nilai (token berikut bila
-# tidak menempel). `-m` python ditangani khusus (modul REPL/debugger membaca kode dari stdin).
+_REDIR_TOK = re.compile(r"^\d*(?:<<<|[<>]{1,2}|&>>?|>&|<&)")  # awalan saja: `<<<'a b'` bisa jadi satu token berspasi
+# Shell yang `-c`-nya diperiksa inner_shell; shell lain (rbash, ash, tcsh, nu, ..) selalu DITANYA (review R8).
+_SHELL_DIPERIKSA = {"bash", "sh", "zsh", "dash", "ksh", "fish"}
+_SHELL_LAIN = {"mksh", "pdksh", "rbash", "ash", "yash", "csh", "tcsh", "posh", "oksh", "loksh", "elvish", "nu",
+               "xonsh", "hush", "msh", "busybox"}
+# Per interpreter (DAFTAR PUTIH huruf opsi pendek, review R8): kode = kode di argumen (diperiksa cek_interpreter),
+# nilai = mengambil nilai (menempel atau token berikut), bendera = tanpa efek baca kode. Huruf lain = DITANYA.
 _OPSI_INTERP = {
-    "python": ("c", "WXQ"), "node": ("ep", "r"), "deno": ("", ""), "bun": ("e", "r"),
-    "perl": ("eE", "IMmxdD"), "ruby": ("e", "rIEC"), "php": ("rf", "cdz"),  # php -f <skrip>: skrip berkas
+    "python": {"kode": "c", "nilai": "WXQ", "bendera": "bBdEhIOqsSuvVxR"},
+    "node": {"kode": "ep", "nilai": "rC", "bendera": "chv"},
+    "perl": {"kode": "eE", "nilai": "IMmxdDCl0", "bendera": "naspwTtUWXcFi"},
+    "ruby": {"kode": "e", "nilai": "rIECKx", "bendera": "naplwWvdscyiU"},
+    "php": {"kode": "r", "nilai": "cdzf", "bendera": "nqhisHlwveC"},
 }
+_VERSI_INTERP = {"--version", "--help", "-v", "-V", "-h", "-VV", "-version", "-help", "/?"}
+_LONG_NODE_NILAI = {"--require", "--import", "--loader", "--experimental-loader", "--title", "--env-file",
+                    "--conditions", "--input-type", "--stack-size", "--test-reporter", "--test-name-pattern"}
 _MODUL_REPL = {"code", "pdb", "idlelib", "asyncio", "ipython", "ptpython", "bpython", "ipdb", "pudb", "runpy",
-               "pydoc", "trace", "profile", "cprofile"}
+               "pydoc", "trace", "profile", "cprofile", "pickle", "pickletools", "doctest", "timeit", "this",
+               "antigravity", "webbrowser", "unittest.__main__", "rlcompleter"}
+_INTERP_LAIN = re.compile(r"^(pypy[0-9.]*|lua[0-9.]*|luajit|julia|rscript|r|tclsh[0-9.]*|wish|groovy|jshell|"
+                          r"osascript|irb|ghci|scala|kotlin|swift|elixir|iex|erl|guile|racket|sbcl|clisp)$")
 
 
 def _jalur_stdin(a: str) -> bool:
-    """Argumen yang (setelah normalisasi kasar) menunjuk stdin/fd/proc atau substitusi proses."""
-    return a == "-" or a.startswith(("<(", ">(")) or "(" in a or ")" in a or "$" in a or "`" in a or \
-        bool(re.search(r"(^|[/\\])(dev|proc)([/\\]|$)", a, re.I))
+    """Argumen skrip yang menunjuk stdin/fd/proc, substitusi proses, atau yang baru pasti saat jalan (glob `/d?v/stdin`,
+    variabel, `~`; review R8)."""
+    return a == "-" or a.startswith(("<(", ">(", "~")) or bool(re.search(r"[()$`*?\[\]{}]", a)) or \
+        a.lower().startswith("php://") or bool(re.search(r"(^|[/\\])(dev|proc)[/\\]", a, re.I))  # `dev` saja = kata biasa
+
+
+def _tanya_stdin(c: str, sebab: str = "") -> None:
+    _tanya_tampung(f"`{c}` {sebab or 'tanpa skrip berkas'} membaca kode dari stdin (pipa/heredoc/here-string/`<`) "
+                   "atau dalam bentuk yang tidak dikenali pasti; isinya tidak bisa diperiksa pagar. Jalankan "
+                   "perintahnya langsung.")
 
 
 def cek_pembaca_stdin(c: str, tok: list[str]) -> None:
-    """Shell/interpreter hanya TIDAK ditanya bila jelas menjalankan skrip berkas atau kode di argumen (`-c`, `-e`).
-    Selain itu ia membaca KODE dari stdin (pipa, heredoc, here-string, `<`, `<(..)`) dan DITANYA apa pun sumbernya
-    (review R6 T5/T14, R7: `-v` verbose, kluster `-eo pipefail`, `/dev/./stdin`, `rbash`, `-m code`)."""
+    """Shell/interpreter hanya TIDAK ditanya bila jelas menjalankan skrip berkas atau kode di argumen (`-c`, `-e`)
+    dengan opsi dari DAFTAR PUTIH. Selain itu DITANYA (review R6-R8)."""
     nama = c[:-4] if c.endswith(".exe") else c
-    shell = nama in _NAMA_SHELL_STDIN
-    m_int = re.match(r"^(python[0-9.]*|py|pythonw|node|deno|bun|perl[0-9.]*|ruby[0-9.]*|php[0-9.]*)$", nama)
+    arg = list(tok[1:])
+    tanpa_alih = [a for a in arg if not _REDIR_TOK.match(a)]
+    if nama in _SHELL_LAIN:
+        return _tanya_stdin(c, "(shell di luar yang diperiksa pagar)")
+    if nama in ("su", "at", "batch", "script"):
+        # menjalankan shell/antrean perintah dari stdin atau dari argumen yang tidak diperiksa (review R8 SEDANG-2)
+        return _tanya_stdin(c, "(menjalankan shell/antrean perintah)")
+    if nama in ("make", "gmake", "nmake") and any(
+            a in ("-f", "--file", "--makefile") and j + 1 < len(arg) and _jalur_stdin(arg[j + 1]) or
+            re.fullmatch(r"(?:-f|--file=|--makefile=)(.+)", a) and _jalur_stdin(re.sub(r"^(-f|--file=|--makefile=)", "", a))
+            for j, a in enumerate(arg)):
+        return _tanya_stdin(c, "`-f -`")
+    if nama in ("uv", "uvx", "poetry", "pipenv", "pdm", "hatch", "rye", "conda", "mamba", "micromamba", "pixi",
+                "pnpm", "npx", "pnpx", "bunx", "yarn", "npm"):
+        # pembungkus `uv run python`, `pnpm exec bash`: interpreter di dalamnya diperiksa dengan aturan yang sama
+        for j, a in enumerate(arg):
+            dalam = a[:-4] if a.endswith(".exe") else a
+            if dalam in _SHELL_DIPERIKSA or dalam in _SHELL_LAIN or dalam == "cmd" or _INTERP_LAIN.match(dalam) or \
+                    re.match(r"^(i?python[0-9.]*(?:-dbg)?|py|pythonw|node|nodejs|deno|bun|perl[0-9.]*|ruby[0-9.]*|"
+                             r"php[0-9.]*)$", dalam):
+                return cek_pembaca_stdin(a, arg[j:])
+        return
+    if nama == "cmd":
+        # cmd tanpa /c membaca baris perintah dari stdin (`| cmd //q`, `cmd < x.bat`; review R8). /c diperiksa
+        # inner_shell; /k tetap membaca stdin sesudahnya.
+        if not any(re.fullmatch(r"(?:/{1,2}[a-z](?::[^/\s]*)?)*?/{1,2}[cr].*", a, re.I | re.S) for a in arg):  # /r = /c
+            _tanya_stdin(c, "tanpa /c")
+        return
+    shell = nama in _SHELL_DIPERIKSA
+    m_int = re.match(r"^(python[0-9.]*(?:-dbg)?|py|pythonw|node|nodejs|deno|bun|perl[0-9.]*|ruby[0-9.]*|php[0-9.]*)$",
+                     nama)
+    if _INTERP_LAIN.match(nama) or re.match(r"^i?python", nama) and not m_int:
+        # interpreter lain: hanya `<nama> <skrip>` tanpa opsi (opsi -e/-c dsb. memuat kode yang tidak diperiksa)
+        if len(tanpa_alih) == 1 and not tanpa_alih[0].startswith("-") and not _jalur_stdin(tanpa_alih[0]):
+            return
+        if tanpa_alih in (["--version"], ["-v"], ["-V"]):
+            return
+        return _tanya_stdin(c, "(interpreter yang tidak diperiksa pagar)")
     if not (shell or m_int):
         return
-    dasar = re.sub(r"[0-9.]+$", "", m_int.group(1)) if m_int else ""
-    jenis = None if shell else ("python" if dasar in ("py", "pythonw", "python") else dasar)
-    kode, bernilai = _OPSI_INTERP.get(jenis, ("", "")) if jenis else ("", "")
-    arg = [a for a in tok[1:]]
-    tanpa_alih = [a for a in arg if not _REDIR_TOK.match(a)]
-    if len(tanpa_alih) == 1 and tanpa_alih[0] in ("--version", "--help", "-V", "-version", "-help", "/?"):
-        return  # SATU-SATUNYA argumen = versi/bantuan
+    dasar = re.sub(r"[0-9.]+(?:-dbg)?$", "", m_int.group(1)) if m_int else ""
+    jenis = None if shell else {"py": "python", "pythonw": "python", "nodejs": "node"}.get(dasar, dasar)
+    if len(tanpa_alih) == 1 and tanpa_alih[0] in (("--version", "--help") if shell else _VERSI_INTERP) and \
+            not (jenis == "python" and tanpa_alih[0] in ("-v", "-VV", "-version", "-help")):
+        return  # SATU-SATUNYA argumen = versi/bantuan (`-v` shell dan python = verbose, bukan versi)
+    if jenis == "python" and dasar == "py" and tanpa_alih and re.fullmatch(r"-0p?|--list(?:-paths)?", tanpa_alih[0]):
+        return  # py launcher: daftar versi
+    if jenis in ("deno", "bun"):
+        posisi = [a for a in tanpa_alih if not a.startswith("-")]
+        if any(_jalur_stdin(a) for a in tanpa_alih) or not posisi or posisi[0] in ("repl", "eval", "-"):
+            return _tanya_stdin(c)
+        if posisi[0] in ("run", "x", "test") and len(posisi) < 2 and posisi[0] != "test":
+            return _tanya_stdin(c)
+        if any(a in ("-e", "--eval", "-p", "--print") for a in tanpa_alih):
+            return _tanya_stdin(c, "dengan kode di argumen yang")
+        return
+    opsi = _OPSI_INTERP.get(jenis, {}) if jenis else {}
     lewati = False
     for i, a in enumerate(arg, 1):
         if lewati:
@@ -3623,49 +3722,90 @@ def cek_pembaca_stdin(c: str, tok: list[str]) -> None:
                 break  # nilai pengalihan/opsi berupa substitusi proses atau stdin
             continue
         if _REDIR_TOK.match(a):
-            lewati = bool(re.fullmatch(r"\d*(?:[<>]{1,2}|&>>?|>&|<&)", a))  # `2> berkas`: nilai di token berikut
-            if re.match(r"\d*<(?!&)\S*\(", a):
-                break  # `<<(..)` / `<(..)` menempel
+            # `2> berkas`, `< x`: nilai di token berikut bila tidak menempel; `<(..)`/`<<<..` menempel = stdin
+            lewati = bool(re.fullmatch(r"\d*(?:<<<|[<>]{1,2}|&>>?|>&|<&)", a))
             continue
-        if a.startswith("--"):
+        if a.startswith("--") and len(a) > 2:
             if shell:
                 if a in ("--norc", "--noprofile", "--login", "--posix", "--noediting", "--restricted"):
                     continue
                 if a in ("--rcfile", "--init-file"):
                     lewati = True
                     continue
-                break  # opsi panjang lain: tidak dikenali pasti
-            if jenis == "node" and (a in ("--eval", "--print") or a.startswith(("--eval=", "--print="))):
-                return
-            if jenis == "node" and a in ("--require", "--import", "--loader", "--experimental-loader"):
+                return _tanya_stdin(c, f"dengan opsi `{a[:20]}`")
+            if jenis == "node":
+                if a in ("--eval", "--print") or a.startswith(("--eval=", "--print=")):
+                    return
+                if a in ("--interactive",) or re.match(r"--(?:import|require|loader|experimental-loader)=(?:data|https?):",
+                                                        a, re.I):
+                    return _tanya_stdin(c, "interaktif")
+                if a == "--test":
+                    return  # pelari tes node membaca berkas tes, bukan stdin
+                if "=" in a or a in _OPSI_PANJANG_TANPA_NILAI or a in ("--watch", "--inspect") or \
+                        re.fullmatch(r"--(?:experimental|no|enable|trace|harmony|inspect|watch|throw|pending)-[\w-]+", a) \
+                        and a not in _LONG_NODE_NILAI:
+                    continue  # bendera V8/node tanpa nilai (`--experimental-vm-modules`, `--no-warnings`)
+                if a in _LONG_NODE_NILAI:
+                    nilai_n = arg[i] if i < len(arg) else ""
+                    if a in ("--import", "--require", "--loader", "--experimental-loader") and \
+                            re.match(r"(?:data|https?):", nilai_n, re.I):
+                        return _tanya_stdin(c, f"dengan `{a} {nilai_n[:12]}..` (kode sebaris)")
+                    lewati = True
+                    continue
+            if jenis == "python" and a == "--check-hash-based-pycs":
                 lewati = True
-            continue
-        if a.startswith(("-", "+")) and a != "-":
+                continue
+            return _tanya_stdin(c, f"dengan opsi `{a[:20]}`")
+        if a.startswith(("-", "+")) and a not in ("-", "--"):
             huruf = a[1:]
             if shell:
                 if a.startswith("-") and "c" in huruf:
+                    # `-c` hanya dikenali sebagai kluster huruf kecil TANPA o/O dan string perintah sesudahnya
+                    # bukan opsi (review R8: `-Ec`, `-oc pipefail`, `-c -x` tidak terbaca inner_shell)
                     isi = arg[i] if i < len(arg) else ""
+                    if not re.fullmatch(r"[a-np-z]*c[a-np-z]*", huruf) or isi.startswith(("-", "+")) or not isi:
+                        return _tanya_stdin(c, f"dengan `{a}` yang")
                     if re.match(r"\s*(?:\{\}|\$|`)", isi) or re.search(r"[;&|]\s*\{\}", isi):
                         _tanya_tampung(f"`{c} -c {isi[:30]}`: perintah baru diketahui saat jalan (xargs -I{{}}, "
                                        "variabel).")
                     return  # `-c <perintah>`: diperiksa inner_shell
-                if "s" in huruf or "i" in huruf:
-                    break
+                if nama == "fish" or not re.fullmatch(r"[eExuvnlaBbfhkmpPtTHCoO]+", huruf):
+                    return _tanya_stdin(c, f"dengan opsi `{a[:20]}`")
                 lewati = bool(set(huruf) & set("oO"))  # `-o pipefail`, `-eo pipefail`, `-xO extglob`
                 continue
             if jenis == "python" and re.fullmatch(r"-[0-9.]+", a):
                 continue  # py -3, py -3.11
+            if (jenis in ("python", "node") and "i" in huruf) or (jenis == "php" and "a" in huruf):
+                return _tanya_stdin(c, "interaktif (-i/-a)")  # `python -i -c pass` membaca stdin sesudahnya
             for k, h in enumerate(huruf):
                 if jenis == "python" and h == "m":
                     modul = huruf[k + 1:] or (arg[i] if i < len(arg) else "")
-                    if not modul or modul.split(".")[0].lower() in _MODUL_REPL or _jalur_stdin(modul):
-                        return _tanya_tampung(f"`{c} -m {modul[:30]}` membaca kode dari stdin (REPL/debugger).")
+                    sisa = arg[i + (0 if huruf[k + 1:] else 1):]
+                    if not modul or modul.lower() in _MODUL_REPL or modul.split(".")[0].lower() in _MODUL_REPL \
+                            or _jalur_stdin(modul) or any(  # argumen modul: hanya stdin/fd/proc nyata (variabel boleh)
+                                s == "-" or s.startswith(("<(", ">(")) or re.search(r"(^|[/\\])(dev|proc)[/\\]", s,
+                                                                                   re.I) or s.lower().startswith("php:")
+                                for s in sisa if not _REDIR_TOK.match(s)):
+                        return _tanya_stdin(c, f"`-m {modul[:30]}`")
+                    posisi_m = [s for s in sisa if not s.startswith("-") and not _REDIR_TOK.match(s)]
+                    if modul.lower() in ("zipfile", "tarfile", "gzip") or \
+                            (modul.lower() == "json.tool" and len(posisi_m) > 1):
+                        # modul yang menulis/mengekstrak berkas (review keamanan R8 SEDANG-3)
+                        return _tanya_tampung(f"`{c} -m {modul}` menulis atau mengekstrak berkas; targetnya tidak "
+                                              "diperiksa pagar.")
                     return  # modul biasa (pytest, json.tool, pip)
-                if h in kode:
+                if h in opsi.get("kode", ""):
                     return  # kode di argumen: diperiksa cek_interpreter
-                if h in bernilai:
-                    lewati = k == len(huruf) - 1  # nilai di token berikut bila tidak menempel
+                if h in opsi.get("nilai", ""):
+                    nilai = huruf[k + 1:] or (arg[i] if i < len(arg) else "")
+                    if jenis == "php" and h == "f":
+                        if _jalur_stdin(nilai):
+                            return _tanya_stdin(c, "`-f` dari stdin")  # regresi 3fd1adc (review R8)
+                        return  # skrip berkas
+                    lewati = not huruf[k + 1:]
                     break
+                if h not in opsi.get("bendera", ""):
+                    return _tanya_stdin(c, f"dengan opsi `-{h}`")
             continue
         if _jalur_stdin(a):
             break
@@ -3673,8 +3813,7 @@ def cek_pembaca_stdin(c: str, tok: list[str]) -> None:
     if m_int and HEREDOC_INTERP["sisa"] > 0:
         HEREDOC_INTERP["sisa"] -= 1  # `python - <<'EOF'` berbentuk baku: isinya sudah diperiksa mode interp
         return
-    _tanya_tampung(f"`{c}` tanpa skrip berkas membaca kode dari stdin (pipa/heredoc/here-string/`<`); isinya tidak bisa "
-                   "diperiksa pasti oleh pagar. Jalankan perintahnya langsung.")
+    _tanya_stdin(c)
 
 
 # sed: hanya skrip sederhana yang diloloskan (cetak/hapus/substitusi tanpa flag e/w); selain itu DITANYA (R6 T10)
@@ -3707,7 +3846,14 @@ def cek_sed_dikenal(tok: list[str]) -> None:
                     skrip.append(a.split("=", 1)[1])
                 elif j + 1 < len(args):
                     skrip.append(args[j + 1]); j += 1
+            elif kunci == "--in-place":
+                if "=" in a and not re.fullmatch(r"[\w.~-]*", a.split("=", 1)[1]):
+                    return _tanya_tampung("Sufiks cadangan `sed --in-place=` dengan `*`/`/` menulis ke jalur lain.")
             elif len(kunci) >= 4 and "--in-place".startswith(kunci):
+                # singkatan `--in`, `--in-pl`: pemeriksa tolak lama hanya mengenal `--in-place` utuh (review R8)
+                return _tanya_tampung(f"Singkatan `sed {kunci}` (menulis di tempat) tidak dikenali pasti; tulis "
+                                      "`-i` atau `--in-place`.")
+            elif a in ("--version", "--help"):
                 pass
             elif not (len(kunci) >= 4 and any(p.startswith(kunci) for p in _PANJANG_AMAN) and "=" not in a):
                 return _tanya_tampung(f"Opsi sed `{a[:30]}` tidak dikenali pasti oleh pagar (mis. `--file`).")
@@ -3715,6 +3861,9 @@ def cek_sed_dikenal(tok: list[str]) -> None:
             m = re.fullmatch(r"-([nErsuz]*)(?:(e)(.*)|(i.*))?", a, re.S)
             if not m:
                 return _tanya_tampung(f"Opsi sed `{a[:30]}` tidak dikenali pasti oleh pagar (mis. `-f`).")
+            if m.group(4) and not re.fullmatch(r"i[\w.~-]*", m.group(4)):
+                # GNU sed: `*` di sufiks diganti nama berkas dan `/` menulis cadangan ke folder lain (review R8)
+                return _tanya_tampung("Sufiks cadangan `sed -i` dengan `*`/`/` menulis ke jalur lain; pastikan targetnya.")
             if m.group(2):
                 ada_e = True
                 if m.group(3):
@@ -3734,8 +3883,69 @@ def cek_sed_dikenal(tok: list[str]) -> None:
 
 _EDITOR_SEMUA = {"vi", "vim", "nvim", "view", "rvim", "ex", "ed", "red", "emacs", "nano"}
 # Semua varian editor (review R7: vimdiff, gvim, rview, vim.tiny, editor, ..); sufiks `.tiny`/`.basic`/`-nox` ikut
-_EDITOR_POLA = re.compile(r"(?:[gre]|rg)?(?:vi|vim|nvim|view|vimdiff|ex|ed|emacs|emacsclient|nano|rnano|nvi|elvis|mg|"
-                          r"jed|joe|micro|kak|hx|helix|editor|sensible-editor|select-editor|pico|vis)(?:[.-]\w+)*")
+_EDITOR_POLA = re.compile(r"(?:[gre]|rg)?(?:vi|vim\w*|nvim\w*|view|vimdiff|ex|ed|emacs\w*|nano|rnano|nvi|elvis|mg|"
+                          r"jed|joe|micro|kak|hx|helix|editor|sensible-editor|select-editor|pico|vis|neovide|"
+                          r"vimr|gnvim|nvim-qt)(?:[.-]\w+)*")  # vimx/vimtutor/neovide (review R8 RENDAH)
+
+
+_FOLDER_PAGAR = (".claude", ".agents", ".git", ".gemini", "tools/git-hooks")
+_NAMA_DASAR_PAGAR = {"settings.json", "settings.local.json", "hooks.json", "config", "HEAD", "index", "packed-refs",
+                     "ORIG_HEAD", "FETCH_HEAD", "description", "info", "hooks", "refs", "objects", "agents", "rules",
+                     "skills", "commands", "run_hook.sh", "guard_bash.py", "guard_files.py", "pagar_proyek.py",
+                     "pre-commit", "pre-push", "commit-msg", "AGENTS.md", "CLAUDE.md", "GEMINI.md", "CLAUDE.local.md"}
+
+
+def _nama_pagar_nyata() -> set[str]:
+    """Nama dasar berkas/folder di dalam folder pagar di folder kerja (dibaca, dibatasi), ditambah daftar tetap."""
+    nama = set(_NAMA_DASAR_PAGAR)
+    for akar in CWD_KANDIDAT or ["."]:
+        for f in _FOLDER_PAGAR:
+            dasar = os.path.join(akar, f)
+            if not os.path.isdir(dasar):
+                continue
+            for i, (d, sub, berkas) in enumerate(os.walk(dasar)):
+                if i > 200 or ("objects" in d.split(os.sep)):
+                    sub[:] = []
+                    continue
+                sub[:] = [s for s in sub if s != "__pycache__"]  # cache .pyc boleh dibersihkan
+                nama.update(sub)
+                nama.update(berkas)
+    return nama
+
+
+def _cek_find_menurun(titik: list[str], tok: list[str]) -> None:
+    """Aksi tulis find yang MENURUN dari folder kerja/leluhurnya juga mengenai isi .claude/.git dst. (review keamanan R8:
+    `find . -name settings.json -delete` mematikan semua hook). Pola yang cocok dengan nama di dalam folder pagar
+    DITOLAK; titik mulai ber-glob dan pola ber-`\\` DITANYA."""
+    import fnmatch
+    for t in titik:
+        if re.search(r"[*?\[]", t):
+            if any(fnmatch.fnmatch(f, k) for f in _FOLDER_PAGAR for k in re.split(r"[/\\]", t) if k):
+                tolak(f"`find {t}` (glob) mengenai folder pagar (HANDOVER_PROTOCOL 4.4).")
+            _tanya_tampung(f"Titik mulai find ber-glob `{t[:30]}` tidak dikenali pasti oleh pagar.")
+    menurun = not titik or any(t in (".", "./", "..", "../", "/", "~") or t.startswith(("..", "/", "~")) or
+                               re.match(r"^[A-Za-z]:", t) or re.search(r"[*?\[]", t) for t in titik)
+    if not menurun:
+        return
+    nama = None
+    for j, a in enumerate(tok[:-1]):
+        if a not in ("-name", "-iname", "-path", "-ipath", "-wholename", "-iwholename"):
+            continue
+        pola = tok[j + 1]
+        if "\\" in pola:
+            _tanya_tampung(f"Pola find `{pola[:30]}` memuat `\\` (escape glob); tidak dibaca pasti oleh pagar.")
+            continue
+        if a in ("-name", "-iname"):
+            nama = nama if nama is not None else _nama_pagar_nyata()
+            bandingan = (lambda n, p: fnmatch.fnmatch(n.lower(), p.lower())) if a == "-iname" else fnmatch.fnmatchcase
+            if any(bandingan(n, pola) for n in nama):
+                tolak(f"`find {a} {pola}` dari folder kerja juga mengenai berkas di dalam folder pagar "
+                      "(.claude/.git/..); persempit titik mulainya (mis. `find src ..`) (HANDOVER_PROTOCOL 4.4).")
+        else:
+            contoh = [f"./{f}/x" for f in _FOLDER_PAGAR] + [f"./{f}/settings.json" for f in _FOLDER_PAGAR] + \
+                     ["./.git/config", "./.git/HEAD", "./AGENTS.md", "./CLAUDE.md"]
+            if any(fnmatch.fnmatchcase(p, pola) or fnmatch.fnmatchcase(p.lower(), pola.lower()) for p in contoh):
+                tolak(f"`find {a} {pola}` mengenai folder/berkas pagar (HANDOVER_PROTOCOL 4.4).")
 
 
 def cek_find_dikenal(tok: list[str]) -> None:
@@ -3772,6 +3982,9 @@ def cek_find_dikenal(tok: list[str]) -> None:
         if a in bernilai:
             i += 2
             continue
+        if a == "-fprintf":  # berkas dan format
+            i += 3
+            continue
         if a in tunggal:
             i += 1
             continue
@@ -3787,7 +4000,15 @@ def cek_find_dikenal(tok: list[str]) -> None:
         exec_baca = os.path.basename(tok[tok.index(aksi[0]) + 1]).lower() in (
             "grep", "egrep", "fgrep", "rg", "ls", "cat", "wc", "head", "tail", "file", "stat", "du", "echo",
             "md5sum", "sha1sum", "sha256sum", "basename", "dirname", "realpath", "readlink")
-    if aksi[0] != "-ls" and not exec_baca and not any(re.sub(r"[*?.\[\]/]", "", p) for p in pola):
+    if not exec_baca and aksi[0] not in ("-fprint", "-fprint0", "-fls", "-fprintf"):
+        _cek_find_menurun(titik, tok)
+    if aksi[0] in ("-fprint", "-fprint0", "-fls", "-fprintf"):
+        sasaran = tok[tok.index(aksi[0]) + 1] if tok.index(aksi[0]) + 1 < len(tok) else ""
+        if not sasaran or sasaran.startswith(("~", "/", "..", "-")) or re.match(r"[A-Za-z]:", sasaran) or \
+                re.search(r"[$`*?\[\]{}]", sasaran):
+            _tanya_tampung(f"`find {aksi[0]} {sasaran[:30]}` menulis ke luar folder kerja atau ke jalur yang baru pasti "
+                           "saat jalan.")
+    if aksi[0] not in ("-ls", "-fprint", "-fprint0", "-fls", "-fprintf") and not exec_baca and not any(re.sub(r"[*?.\[\]/]", "", p) for p in pola):
         _tanya_tampung(f"`find {aksi[0]}` tanpa pola -name/-path nyata bekerja pada SEMUA yang cocok (termasuk berkas "
                        "aturan); pastikan targetnya.")
 
@@ -3833,6 +4054,14 @@ def cek_powershell_dikenal(c: str, tok: list[str]) -> None:
                    "dikenal) tidak dikenali pasti oleh pagar.")
 
 
+def _var_dipakai_tulis(n: str, teks: str) -> bool:
+    """`$n` dipakai sebagai argumen perintah yang mengubah/menghapus berkas atau sebagai target pengalihan."""
+    v = r"\$\{?" + re.escape(n) + r"\b"
+    return bool(re.search(r"(?:^|[\s;&|(])(?:rm|rmdir|mv|cp|unlink|shred|truncate|chmod|chown|ln|install|tee|dd|git|"
+                          r"sed|perl|ruby|touch|xargs|find)\b[^;\n|&]*" + v, teks) or
+                re.search(r">\s*[\"']?" + v, teks))
+
+
 def _pengikat_nilai(teks: str) -> list[tuple[int, str, str]]:
     """Nilai variabel dari `for X in ..`, `set -- ..` ($1, $2, ..), `read X <<< ..` (review keamanan R7 #3).
     Nilai literal dikembalikan sebagai penugasan tambahan (dicoba seperti `X=nilai`); nilai yang tidak bisa dibaca
@@ -3840,20 +4069,48 @@ def _pengikat_nilai(teks: str) -> list[tuple[int, str, str]]:
     hasil: list[tuple[int, str, str]] = []
     tak_pasti: set[str] = set()
     literal = re.compile(r"[^\s;&|()<>$`'\"\\]+")
-    for m in re.finditer(r"(?:^|[\s;&|(])for\s+([A-Za-z_]\w*)\s+in\s+([^;\n]*)", teks):
+    posisi = ["@", "*", *map(str, range(1, 10))]
+    for m in re.finditer(r"(?:^|[\s;&|(])(?:for|select)\s+([A-Za-z_]\w*)\s+in\s+([^;\n]*)", teks):
         nilai = m.group(2).split()
         if all(literal.fullmatch(v.strip("'\"")) for v in nilai):
             hasil += [(m.start(), m.group(1), v.strip("'\"")) for v in nilai]
         else:
             tak_pasti.add(m.group(1))
-    for m in re.finditer(r"(?:^|[\s;&|(])set\s+--\s+([^;&|\n)]*)", teks):
-        nilai = m.group(1).split()
+    # `for x; do`, `for x do` (dan select) mengulang "$@" (review R8)
+    for m in re.finditer(r"(?:^|[\s;&|(])(?:for|select)\s+([A-Za-z_]\w*)\s*(?:;|\n|do\b)", teks):
+        tak_pasti.add(m.group(1))
+    # `set` dengan atau tanpa `--`: kata bukan-opsi pertama memulai parameter posisi (review R8)
+    for m in re.finditer(r"(?:^|[\s;&|(])set\s+([^;&|\n)]*)", teks):
+        kata, j, nilai = m.group(1).split(), 0, None
+        while j < len(kata):
+            k = kata[j]
+            if k == "--":
+                nilai = kata[j + 1:]
+                break
+            if k[:1] in "-+" and len(k) > 1:
+                j += 2 if k[1:] in ("o",) or (k[-1] == "o" and len(k) > 2) else 1
+                continue
+            nilai = kata[j:]
+            break
+        if nilai is None:
+            continue
         if all(literal.fullmatch(v.strip("'\"")) for v in nilai):
             hasil += [(m.start(), str(k), v.strip("'\"")) for k, v in enumerate(nilai, 1)]
             hasil += [(m.start(), "@", " ".join(v.strip("'\"") for v in nilai)),
                       (m.start(), "*", " ".join(v.strip("'\"") for v in nilai))]
+            # `"$@"` mengembang per kata: tiap kata juga dicoba sebagai nilai (review R8)
+            hasil += [(m.start(), n, v.strip("'\"")) for v in nilai for n in ("@", "*")]
         else:
-            tak_pasti.update(["@", "*", *map(str, range(1, 10))])
+            tak_pasti.update(posisi)
+    if re.search(r"(?:^|[\s;&|(])shift\b", teks):  # nilai posisi bergeser
+        tak_pasti.update(posisi)
+    for m in re.finditer(r"(?:^|[\s;&|(])([A-Za-z_]\w*)(?:\+=|=\$'[^']*\\)", teks):  # `x+=..`, `x=$'\x41..'`
+        tak_pasti.add(m.group(1))
+    for m in re.finditer(r"(?:^|[\s;&|(])(?:for|select)\s+([A-Za-z_]\w*)\s+in\s+([^;\n]*)", teks):
+        # nilai glob (`for x in *`) mengembang saat jalan: semua berkas, termasuk berkas aturan (review R8)
+        if any(re.search(r"[*?\[]", v) and not re.match(r"['\"]", v) for v in m.group(2).split()) and \
+                _var_dipakai_tulis(m.group(1), teks):
+            tak_pasti.add(m.group(1))
     for m in re.finditer(r"(?:^|[\s;&|(])read\b([^;&|\n]*)", teks):
         kata = m.group(1).replace("<<<", " <<< ").split()
         nama, isi, j = [], None, 0
@@ -3863,18 +4120,39 @@ def _pengikat_nilai(teks: str) -> list[tuple[int, str, str]]:
                 isi = kata[j + 1].strip("'\"") if j + 1 < len(kata) else ""
                 break
             if k.startswith("-"):
+                if k[-1] == "a" and j + 1 < len(kata):  # -a NAMA: larik
+                    nama.append(kata[j + 1])
                 j += 2 if k[-1] in "adinNpt" else 1  # opsi bernilai: -a NAMA, -d DELIM, -p PROMPT, -t N, -n N
                 continue
             if re.fullmatch(r"[A-Za-z_]\w*", k):
                 nama.append(k)
             j += 1
-        if len(nama) == 1 and isi is not None and literal.fullmatch(isi):
+        if len(nama) == 1 and isi is not None and literal.fullmatch(isi) and "-a" not in kata:
             hasil.append((m.start(), nama[0], isi))
         else:
             tak_pasti.update(nama or ["REPLY"])
-    for m in re.finditer(r"(?:mapfile|readarray|getopts)\b[^;&|\n]*?\s([A-Za-z_]\w*)\s*(?:[;&|\n)]|$)|"
-                         r"printf\s+-v\s+([A-Za-z_]\w*)", teks):
-        tak_pasti.add(m.group(1) or m.group(2))
+    for m in re.finditer(r"(?:^|[\s;&|(])(mapfile|readarray|getopts)\b([^;&|\n)]*)", teks):
+        kata = [k for k in m.group(2).split() if not k.startswith("<")]
+        bukan_opsi, j = [], 0
+        while j < len(kata):
+            if kata[j].startswith("-") and m.group(1) != "getopts":
+                j += 2 if kata[j][-1] in "dnOscu" else 1  # -d DELIM, -n N, -O AWAL, -s N, -C/-c, -u FD
+                continue
+            bukan_opsi.append(kata[j])
+            j += 1
+        if m.group(1) == "getopts":
+            tak_pasti.update(bukan_opsi[1:2] or ["OPTARG"])
+            tak_pasti.add("OPTARG")
+        else:
+            tak_pasti.update([n for n in bukan_opsi[:1] if re.fullmatch(r"[A-Za-z_]\w*", n)] or ["MAPFILE"])
+    for m in re.finditer(r"printf\s+-v\s*([A-Za-z_]\w*)", teks):
+        tak_pasti.add(m.group(1))
+    for m in re.finditer(r"(?:^|[\s;&|(])([A-Za-z_]\w*)=\(([^)]*)\)", teks):  # larik `a=(x y)`
+        nilai = m.group(2).split()
+        if nilai and all(literal.fullmatch(v.strip("'\"")) for v in nilai):
+            hasil += [(m.start(), m.group(1), v.strip("'\"")) for v in nilai]
+        else:
+            tak_pasti.add(m.group(1))
     for n in tak_pasti:
         pola = r"\$(?:\{" + re.escape(n) + r"[}:#%/^,@\[]|" + re.escape(n) + (r"(?!\w))" if n[0].isalpha() or n[0] == "_"
                                                                                else r")")
@@ -3909,13 +4187,21 @@ def periksa_payload(data: dict, cmd: str, cwd: str) -> int:
     if ALAT["nama"] != "PowerShell":
         # Penugasan literal sederhana di perintah yang sama dibaca sebagai nilainya (`t=AGENTS.md; rm $t`,
         # `c=push; git $c origin main`; review keamanan R4 T5). Bacaan tambahan; tolak menang.
-        penugasan = [(m.start(), m.group(1), m.group(2)) for m in re.finditer(
-            r"(?:^|[\s;&|(])([A-Za-z_]\w*)=([^\s;&|()<>$`'\"\\]+)(?=[\s;&|)]|$)", tanpa_heredoc)]
+        # nilai berkutip `x="AGENTS.md"`, `x='--force'` juga dibaca (review keamanan R8 TINGGI-7)
+        penugasan = [(m.start(), m.group(1), next(g for g in m.groups()[1:] if g is not None)) for m in re.finditer(
+            r"(?:^|[\s;&|(])([A-Za-z_]\w*)=(?:([^\s;&|()<>$`'\"\\]+)|\"([^\"$`\\]*)\"|'([^']*)'|\$'([^'\\]*)')"
+            r"(?=[\s;&|)]|$)",
+            tanpa_heredoc)]
         penugasan += _pengikat_nilai(tanpa_heredoc)
         if penugasan:
             nama_var = sorted({n for _, n, _ in penugasan})
             pola_var = r"\$(?:\{(" + "|".join(map(re.escape, nama_var)) + r")\}|(" + \
                 "|".join(map(re.escape, nama_var)) + r")(?!\w))"
+            # bentuk operator `${x:1}`, `${x#..}`, `${x[0]}`, `${!x}` pada variabel bernilai tidak dibaca (review R8)
+            operator = r"\$\{(?:!|#?(?:" + "|".join(map(re.escape, nama_var)) + r")[^}\w])"
+            if re.search(operator, tanpa_heredoc):
+                _tanya_tampung("Variabel bernilai dipakai lewat bentuk operator (`${x:..}`, `${x#..}`, `${x[..]}`, "
+                               "`${!x}`); pagar tidak membaca hasilnya. Tulis nilainya langsung (review R8).")
 
             def _nilai_terakhir(m):
                 # nilai penugasan TERAKHIR sebelum posisi pemakaian (`t=A; rm $t; t=B` = `rm A`; review R5 RENDAH)
@@ -3928,7 +4214,8 @@ def periksa_payload(data: dict, cmd: str, cwd: str) -> int:
             # Setiap nilai literal juga dicoba (review R6: `x=A; x=ok rm $x` mengembang SEBELUM penugasan awalan,
             # `echo x=ok` bukan penugasan). Varian ke-i memakai nilai ke-i tiap nama; tolak menang.
             nilai = {n: [v for _, m, v in penugasan if m == n] for n in nama_var}
-            if max(len(v) for v in nilai.values()) > 6:
+            dipakai = {m.group(1) or m.group(2) for m in re.finditer(pola_var, tanpa_heredoc)}
+            if any(len(nilai[n]) > 6 for n in dipakai):
                 _tanya_tampung("Satu variabel diberi lebih dari 6 nilai di perintah ini; pagar tidak mencoba semuanya "
                                "(review R7).")
             for i in [*range(min(6, max(len(v) for v in nilai.values()))), -1]:  # -1: nilai terakhir tiap nama

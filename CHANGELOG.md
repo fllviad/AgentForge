@@ -246,6 +246,42 @@ substitusi yang kini dibuka; tulis perintahnya langsung).
     <<'EOF'`, `py -3 - <<'EOF'`, `python3 -X utf8 - <<'EOF'`, `sed -ne`.
   - Batas yang diketahui: pagar tetap pemeriksa teks; bentuk penyamaran yang belum terpikirkan mungkin ada
     (19C butir 9). Pengujian independen di Windows (uji cabang Pochi/Databeat) tetap wajib.
+- **Pagar, tahap 4c (review R8: independent-reviewer TIDAK LULUS, specialist-security TIDAK AMAN)**. Klaim tahap 4b
+  "daftar shell ditambah `rbash`, `ash`, `busybox sh`, .." keliru: `-c` shell itu tidak diperiksa sama sekali.
+  Tahap 4b juga memuat regresi `php -f /dev/stdin`. Yang ditutup:
+  - Shell yang `-c`-nya diperiksa hanya `bash`, `sh`, `zsh`, `dash`, `ksh`, `fish`; shell lain (`rbash`, `mksh`, `ash`,
+    `tcsh`, `nu`, `busybox`, ..) selalu DITANYA. `-c` hanya dikenali sebagai kluster huruf kecil tanpa `o`/`O` dengan
+    string perintah sesudahnya (`bash -Ec`, `-oc pipefail`, `-c -x` DITANYA). `cmd` tanpa `/c`/`/r` DITANYA.
+  - Interpreter: opsi pendek memakai daftar putih per interpreter (python, node, perl, ruby, php); huruf lain
+    DITANYA. Interaktif (`python -i`, `node -i`, `php -a`), `-v` python (verbose, bukan versi), `deno repl`,
+    `deno run -`, `bun run -`, `python -m pickle|doctest|timeit`, opsi panjang node tak dikenal, `--import data:..`
+    DITANYA. Kode di kluster (`python -Ic`, `perl -le`, `perl -E`, `node -pe`, `pythonw -c`) kini diperiksa isinya.
+    `python -m zipfile|tarfile|gzip` dan `json.tool` dengan berkas keluaran DITANYA. Interpreter lain (`lua`, `pypy`,
+    `ipython`, `tclsh`, `irb`, `nodejs`, `python3.12-dbg`, ..) hanya lolos sebagai `<nama> <skrip>`. `su`, `at`,
+    `batch`, `script`, `make -f -`, dan pembungkus (`uv run python`, `pnpm exec bash`, ..) yang membaca stdin DITANYA.
+  - Jalur stdin ber-glob/brace/variabel (`/d?v/stdin`, `/de[v]/stdin`, `php://stdin`) DITANYA.
+  - Variabel lingkungan yang membuat interpreter menjalankan kode tambahan (`BASH_ENV`, `PYTHONINSPECT`,
+    `PYTHONSTARTUP`, `NODE_OPTIONS`, `PERL5OPT`, `RUBYOPT`, `LD_PRELOAD`, `PROMPT_COMMAND`, ..) DITANYA.
+  - sed: singkatan `--in`/`--in-pl` DITANYA; sufiks `-i`/`--in-place=` berisi `*`/`/` DITANYA.
+  - find beraksi tulis dari folder kerja: pola `-name`/`-iname` yang cocok dengan nama di dalam folder pagar
+    (`settings.json`, `config`, `HEAD`, `*.json`, `*.py`, `*`) DITOLAK karena find menurun ke `.claude`/`.git`; pola
+    `-path` yang mengenai folder pagar DITOLAK; titik mulai ber-glob (`.cl?ude`) DITOLAK atau DITANYA; pola berisi
+    `\` DITANYA. Cache `__pycache__` dikecualikan. `-fprint`/`-fprintf` ke luar folder kerja DITANYA.
+  - Pengikat nilai variabel: `set` tanpa `--`, `shift`, `for x;`/`for x do`, `select`, `read -a`, `mapfile`/
+    `readarray` (nama atau `MAPFILE`), `printf -vNAMA`, `x+=`, larik `a=(..)`, nilai berkutip `x="AGENTS.md"`/
+    `x='..'`/`x=$'..'`, dan `"$@"` per kata. Variabel bernilai yang dipakai lewat bentuk operator (`${x:1}`,
+    `${x#X}`, `${x[0]}`, `${!x}`) DITANYA. `for x in *` yang nilainya dipakai perintah tulis DITANYA. Batas 6 nilai
+    hanya untuk variabel yang benar-benar dipakai.
+  - Perintah titik sqlite (`.shell`, `.system`, `.output`, ..) DITANYA. Editor: `vimx`, `neovide`, `nvim-qt`, dll.
+  - Positif palsu ditutup: `node -v`, `php -v`, `perl -v`, `ruby -v`, `bun -v`, `python -h`, `sed --version`,
+    `node --test`, `node --experimental-*`, `py -0p`, `py --list`, `find -fprint`/`-fprintf` ke folder kerja,
+    `for` dengan lebih dari 6 nilai yang tidak dipakai, `bash -x -- skrip`.
+  - Batas yang diketahui (di luar tujuh keluarga arah A, menunggu keputusan User; tidak ditambal sepihak): perintah
+    git yang menjalankan perintah lewat konfigurasi atau env (`git -c core.fsmonitor=..`, `core.pager`,
+    `diff.external`, `credential.helper`, `GIT_EDITOR`, `GIT_PAGER`, `EDITOR`, `difftool -x`, `bisect run`);
+    `xargs` yang menerima nama berkas dari pipa (`echo AGENTS.md | xargs rm`); `awk -i inplace`, `yq -i`, `sponge`;
+    tulis-lalu-jalankan (`echo 'rm ..' > s.sh; bash s.sh`, `source /tmp/s`); kode interpreter yang disamarkan
+    (`'AG'+'ENTS.md'`); `git stash push -- AGENTS.md`.
 - **Perbaikan review R1-1.5.0-dok (independent-reviewer: TIDAK LULUS; specialist-security: AMAN DENGAN CATATAN)**:
   - Modul 48 "Uji urutan hook" kini HANYA di folder sandbox sekali pakai (repo baru, remote palsu `file://`, `.env`
     palsu buatan User), menguji juga perintah tersembunyi sesudah awalan aman dan menolak hook yang menulis ulang
