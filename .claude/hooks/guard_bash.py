@@ -3211,7 +3211,9 @@ def _periksa_tok(tok_awal: list[str], cwd: str, kedalaman: int):
     if ALAT["nama"] != "PowerShell" and not VARIAN["dinamis"] and re.match(r"[$`]", tok[0]) \
             and tok[0] != "__CABANG_AKTIF__" \
             and not (len(tok) > 1 and re.fullmatch(r"=|-(eq|ne|gt|ge|lt|le|like|match)", tok[1], re.I)
-                     and not any(terlindung(a) or (DR and DR.adalah_berkas_rahasia(a)) for a in tok[2:])):
+                     and not any(terlindung(a) or (DR and DR.adalah_berkas_rahasia(a)) or a.startswith("-")
+                                 or re.search(r"[*?\[]|\.claude|\.agents|\.git|\.gemini|AGENTS", a, re.I)
+                                 for a in tok[2:])):
         # (sintaks PowerShell yang terkirim ke alat Bash, `$x = 'a'`, `($x -gt 1)`, tidak ditanya; `x=rm; $x = F`
         # tetap terbaca lewat bacaan penugasan literal di periksa_payload)
         # Nama perintah dari variabel/substitusi (`x=rm; $x AGENTS.md`, `"$@"`): perintah sebenarnya baru diketahui
@@ -3256,6 +3258,24 @@ def _periksa_tok(tok_awal: list[str], cwd: str, kedalaman: int):
             arg_sr = [a for a in sisa[1:] if not a.startswith("-")]
             if len(arg_sr) >= 2 and arg_sr[0] == "HEAD":  # menulis HEAD = berpindah cabang tanpa checkout
                 STATUS["cabang"] = nama_ref(arg_sr[1])
+    # Gagal-tertutup bawaan (arah A, 1.5.0): bentuk yang tidak dikenali pasti DITANYA, tolak lama tetap berlaku
+    coba(cek_powershell_dikenal, c, tok)
+    if ALAT["nama"] != "PowerShell":
+        coba(cek_pembaca_stdin, c, tok)
+    if c == "sed":
+        coba(cek_sed_dikenal, tok)
+    if c == "find":
+        coba(cek_find_dikenal, tok)
+    if c in _EDITOR_SEMUA:
+        coba(tanya, f"Editor `{c}` dipanggil dari shell bisa menjalankan perintah (`:!`, `-c`, `call system`); "
+                    "pagar tidak memeriksa isinya. Pakai alat Edit.")
+    if ALAT["nama"] != "PowerShell" and re.search(r"[*?\[]|\{[^}]*(?:,|\.\.)[^}]*\}", tok_awal[0] if tok_awal else ""):
+        coba(tanya, f"Nama perintah `{tok_awal[0][:40]}` memuat glob/brace; perintah sebenarnya baru diketahui saat "
+                    "jalan. Tulis nama perintahnya langsung.")
+    if c == "script" and any(a.startswith("--c") or re.fullmatch(r"-[A-Za-z]*c[A-Za-z]*", a) for a in tok[1:]):
+        coba(tanya, "`script -c` menjalankan perintah di terminal semu; pagar tidak memeriksa isinya.")
+    if c.startswith("git-") and not c.startswith("git-credential-"):
+        coba(tanya, f"Biner git `{c}` dipanggil langsung melewati pemeriksaan subperintah git; pakai `git <sub>`.")
     if c in SHELL or c == "eval":
         try:
             inner = inner_shell(c, tok)
@@ -3422,6 +3442,259 @@ def main() -> int:
 ANAK = {"ya": False, "mulai": 0.0}
 
 
+# ---------------------------------------------------------------------------------------------------------------
+# GAGAL-TERTUTUP BAWAAN (arah A, keputusan User 18 Des 2026 sesudah review R2-R6). Pagar tidak lagi berusaha meniru
+# cara bash membaca setiap bentuk: hanya bentuk yang DIKENALI PASTI yang diputuskan; selain itu DITANYA. Aturan
+# TOLAK yang sudah ada tetap berjalan (tolak menang). Semua keputusan di sini ditampung (tidak dilempar), supaya
+# pemeriksaan lain tetap jalan.
+# ---------------------------------------------------------------------------------------------------------------
+def _tanya_tampung(alasan: str) -> None:
+    KUMPULAN.append(Keputusan("ask", alasan))
+
+
+_KATA_PENUTUP = r"(?P<op><<-?)[ \t]*(?:(?P<q>['\"])(?P<d>[A-Za-z_][A-Za-z0-9_]*)(?P=q)|(?P<qb>\\?)(?P<db>[A-Za-z_][A-Za-z0-9_]*))"
+# Awalan yang boleh di depan bentuk heredoc yang dikenal: `cd x && `, `export A=1; ` (tanpa kutip/ekspansi/operator lain)
+_AWALAN_AMAN = r"(?P<pre>(?:[^'\"`$\\<>|;(){}\n]*?(?:&&|;)[ \t]*)?)[ \t]*"
+_JALUR = r"(?:[^\s<>|;&'\"`$(){}]|\$\{?[A-Za-z_]\w*\}?)+"  # target tetap diperiksa cek_pengalihan
+_TEMPLAT_HEREDOC = [
+    # data ke berkas/layar: `cat <<'EOF' > f`, `cat > f <<EOF`, `cat >> f <<-EOF`, `tee f <<'EOF'`
+    ("data", re.compile(_AWALAN_AMAN + r"(?:cat(?:[ \t]+>>?[ \t]*" + _JALUR + r")?|tee(?:[ \t]+-a)?[ \t]+" + _JALUR + r")"
+                        r"[ \t]*" + _KATA_PENUTUP + r"(?:[ \t]*>>?[ \t]*" + _JALUR + r")?[ \t]*")),
+    # isi sebagai pesan: `git commit -m "$(cat <<'EOF'`, `gh issue create --body "$(cat <<'EOF'`, `MSG=$(cat <<'EOF'`
+    ("subst", re.compile(_AWALAN_AMAN + r"(?:(?:git|gh|glab)\b[^'\"`$\\<>|;(){}\n]*?[ \t](?:-m|--message|-b|--body|"
+                         r"--title|--notes)[ \t]*=?[ \t]*\"|[A-Za-z_]\w*=\"?)\$\(cat[ \t]*" + _KATA_PENUTUP + r"[ \t]*")),
+    # pesan dari stdin: `git commit -F - <<'EOF'`, `gh issue create --body-file - <<EOF`
+    ("data", re.compile(_AWALAN_AMAN + r"(?:git[ \t]+commit\b[^'\"`$\\<>|;(){}\n]*?[ \t]-F|(?:gh|glab)\b"
+                        r"(?:[ \t]+(?:[\w-]+|\"[^\"$`\\]*\"|'[^']*'))*?[ \t](?:--body-file|-F|--notes-file))[ \t]*-[ \t]*"
+                        + _KATA_PENUTUP + r"[ \t]*")),
+    # skrip interpreter dari heredok BERKUTIP: `python - <<'EOF'` (isi diperiksa sebagai kode interpreter)
+    ("interp", re.compile(_AWALAN_AMAN + r"(?:[\w./\\:-]*[/\\])?(?:python[0-9.]*|py|node)(?:\.exe)?(?:[ \t]+-[A-Za-z]+)*"
+                          r"(?:[ \t]+-)?[ \t]*(?P<op><<-?)[ \t]*(?P<q>['\"])(?P<d>[A-Za-z_][A-Za-z0-9_]*)(?P=q)[ \t]*")),
+]
+
+
+def cek_heredoc_dikenal(cmd: str) -> None:
+    """Heredoc hanya diloloskan dalam bentuk templat di atas: tepat SATU `<<` di seluruh teks (kutip pun dihitung),
+    kata penutup sederhana, penutup ditemukan sebagai baris yang sama persis, dan tidak ada baris isi yang diawali
+    kata penutup (`EOF)`, `EOF )`). Selain itu DITANYA (review R4-R6: setiap peniruan bash membuka celah baru)."""
+    # geser bit aritmetika `$((1 << 3))` bukan heredoc (panjang dijaga supaya posisi tetap)
+    tanpa_aritmetika = re.sub(r"\$?\(\([^()\n]*\)\)", lambda m: " " * len(m.group(0)), cmd)
+    pos = [m.start() for m in re.finditer(r"(?<!<)<<(?!<)", tanpa_aritmetika)]
+    if not pos:
+        return
+    if len(pos) > 1:
+        return _tanya_tampung("Lebih dari satu `<<` di perintah ini (heredoc ganda, atau `<<` di dalam teks). Pagar "
+                              "hanya mengenali SATU heredoc berbentuk baku; pecah perintahnya.")
+    baris = cmd.split("\n")
+    idx = cmd.count("\n", 0, pos[0])
+    jenis, m = next(((j, t.fullmatch(baris[idx])) for j, t in _TEMPLAT_HEREDOC if t.fullmatch(baris[idx])),
+                    (None, None))
+    if not m:
+        return _tanya_tampung("Heredoc dalam bentuk yang tidak dikenali pasti oleh pagar. Bentuk yang dikenal: `cat "
+                              "<<'EOF' > berkas`, `git commit -m \"$(cat <<'EOF' ...)\"`, `python - <<'EOF'`.")
+    if m.group("pre") and _samarkan_lanjut(m.group("pre"), [])[1]:
+        return _tanya_tampung("Awalan sebelum heredoc membuka kutip/substitusi; pagar tidak bisa memastikan batasnya.")
+    g = m.groupdict()
+    d, tab, berkutip = g.get("d") or g.get("db"), g["op"] == "<<-", bool(g.get("q") or g.get("qb"))
+    for j in range(idx + 1, len(baris)):
+        b = baris[j].lstrip("\t") if tab else baris[j]
+        if b == d:
+            break
+        if not berkutip and baris[j].endswith("\\"):
+            return _tanya_tampung("Baris isi heredoc tanpa kutip diakhiri `\\` (sambungan baris menggeser letak "
+                                  "penutup). Pakai penutup berkutip (`<<'EOF'`).")
+        if b.startswith(d):
+            return _tanya_tampung(f"Baris isi heredoc diawali kata penutup `{d}` (mis. `{d})`); bash bisa mengakhiri "
+                                  "heredoc di situ. Ganti kata penutupnya.")
+    else:
+        return _tanya_tampung(f"Penutup heredoc `{d}` tidak ditemukan sebagai baris tersendiri.")
+    if jenis == "subst" and not (j + 1 < len(baris) and baris[j + 1].lstrip().startswith(")")):
+        return _tanya_tampung("Sesudah penutup heredoc di dalam `$(cat <<..)` harus langsung `)`.")
+    if jenis == "interp":
+        HEREDOC_INTERP["izin"] = True  # isi diperiksa mode interp; satu pembaca stdin interpreter boleh lolos
+
+
+HEREDOC_INTERP = {"izin": False, "sisa": 0}
+
+
+# Here-string `<<<` hanya ke perintah baca data
+_HERESTRING_DATA = {"grep", "egrep", "fgrep", "rg", "wc", "head", "tail", "jq", "yq", "tr", "cut", "read", "cat",
+                    "sort", "base64", "md5sum", "sha256sum", "sha1sum", "column", "nl", "rev", "tac"}
+
+
+def cek_herestring_dikenal(cmd: str) -> None:
+    for m in re.finditer(r"<<<", cmd):
+        kiri = cmd[:m.start()]
+        awal = max(kiri.rfind(c) for c in ";|&\n({`") + 1
+        kata = kiri[awal:].split()
+        while kata and re.fullmatch(r"[A-Za-z_]\w*=[^\s'\"`$\\]*", kata[0]):
+            kata = kata[1:]  # `IFS=, read -r a b <<< ..`: penugasan awalan
+        if not kata or kata[0] not in _HERESTRING_DATA:
+            return _tanya_tampung("Here-string `<<<` hanya dikenali untuk perintah baca data (grep, jq, read, ..). "
+                                  "Penerima lain (shell, interpreter, editor, pengalihan fd) DITANYA.")
+
+
+def cek_struktur_mentah(cmd: str) -> None:
+    """Konstruksi yang membuat pemindai kutip pagar dan bash bisa berbeda arah (review R6 T9): DITANYA."""
+    if re.search(r"\$\{[^}\n]*(\$\(|`|[\"'])", cmd):
+        _tanya_tampung("`${..}` yang memuat substitusi/kutip bersarang tidak bisa dibaca pasti oleh pagar.")
+    if re.search(r"(?:^|[;&|\n(`])[ \t]*\{[^\s}]*(?:,|\.\.)[^}]*\}", cmd):
+        _tanya_tampung("`{..}` tanpa spasi di posisi perintah adalah ekspansi brace (`{bash,}` = `bash`), bukan grup; "
+                       "nama perintahnya baru diketahui saat jalan.")
+    if re.search(r"\$\([^)]*\bcase\b", cmd) or "`#" in cmd:
+        _tanya_tampung("`case` di dalam `$(..)` atau `#` di awal backtick tidak bisa dibaca pasti oleh pagar.")
+    if re.search(r"(?:^|[;&|\n(])[ \t]*(?:function[ \t]+[\w-]+|[\w-]+[ \t]*\([ \t]*\))[ \t]*[{(]", cmd):
+        _tanya_tampung("Definisi fungsi shell: isinya dijalankan dengan argumen yang baru diketahui saat jalan "
+                       "(19C butir 9). Tulis perintahnya langsung.")
+
+
+_ARG_STDIN = re.compile(r"^(-|/dev/stdin|/dev/fd/\d+|/proc/\S*|<\(.*)$")
+_ARG_VERSI = {"--version", "-V", "-v", "--help", "-h", "-version", "-help"}
+_REDIR_TOK = re.compile(r"^\d*(?:[<>]{1,2}|&>>?|>&|<&)\S*$")
+
+
+def cek_pembaca_stdin(c: str, tok: list[str]) -> None:
+    """Shell/interpreter tanpa skrip berkas dan tanpa kode di argumen membaca KODE dari stdin (pipa, heredoc,
+    here-string, `<`). Apa pun sumbernya: DITANYA (review R6 T5/T14; pengganti regex pipa yang terus kebobolan)."""
+    shell = c in ("bash", "sh", "zsh", "dash", "ksh", "mksh", "fish", "bash.exe", "sh.exe")
+    interp = bool(NAMA_INTERP_HEREDOC.match(c))
+    if not (shell or interp) or any(a in _ARG_VERSI for a in tok[1:]):
+        return
+    lewati = False
+    for i, a in enumerate(tok[1:], 1):
+        if lewati:
+            lewati = False
+            continue
+        if _REDIR_TOK.match(a):
+            lewati = bool(re.fullmatch(r"\d*(?:[<>]{1,2}|&>>?|>&|<&)", a))  # `2> berkas`: nilai di token berikut
+            continue
+        if a.startswith(("-", "+")) and a not in ("-",):
+            huruf = a.lstrip("-+")
+            if shell and ("c" in huruf and not a.startswith("--")):
+                isi = tok[i + 1] if i + 1 < len(tok) else ""
+                if re.match(r"\s*(?:\{\}|\$|`)", isi) or re.search(r"[;&|]\s*\{\}", isi):
+                    _tanya_tampung(f"`{c} -c {isi[:30]}`: perintah baru diketahui saat jalan (xargs -I{{}}, variabel).")
+                return  # `-c <perintah>`: diperiksa inner_shell
+            if shell and "s" in huruf and not a.startswith("--"):
+                return _tanya_tampung(f"`{c} -s` membaca perintah dari stdin; tidak bisa diperiksa pagar.")
+            if interp and not a.startswith("--") and set(huruf) & set("cempr"):
+                return  # kode di argumen: diperiksa cek_interpreter
+            lewati = shell and a in ("-o", "+o", "-O", "+O", "--rcfile", "--init-file")
+            continue
+        if _ARG_STDIN.match(a):
+            break
+        return  # skrip berkas
+    if interp and HEREDOC_INTERP["sisa"] > 0:
+        HEREDOC_INTERP["sisa"] -= 1  # `python - <<'EOF'` berbentuk baku: isinya sudah diperiksa mode interp
+        return
+    _tanya_tampung(f"`{c}` tanpa skrip berkas membaca kode dari stdin (pipa/heredoc/here-string); isinya tidak bisa "
+                   "diperiksa pasti oleh pagar. Jalankan perintahnya langsung.")
+
+
+# sed: hanya skrip sederhana yang diloloskan (cetak/hapus/substitusi tanpa flag e/w); selain itu DITANYA (R6 T10)
+_SED_ALAMAT = r"(?:\d+|\$|/(?:[^/\\\n]|\\.)*/)(?:,(?:\d+|\$|/(?:[^/\\\n]|\\.)*/))?!?"
+_SED_S = "|".join(r"s{d}(?:[^{d}\\\n]|\\.)*{d}(?:[^{d}\\\n]|\\.)*{d}[gpiI0-9]*".format(d=re.escape(d)) for d in "/|#,:@")
+_SED_Y = r"y/(?:[^/\\\n]|\\.)*/(?:[^/\\\n]|\\.)*/"
+_SED_PERINTAH = rf"(?:{_SED_ALAMAT})?[ \t]*(?:[pdqPnN=]|{_SED_S}|{_SED_Y})"
+_SED_AMAN = re.compile(rf"[ \t]*{_SED_PERINTAH}(?:[ \t]*[;\n][ \t]*{_SED_PERINTAH})*[ \t]*;?[ \t]*")
+
+
+def cek_sed_dikenal(tok: list[str]) -> None:
+    args = tok[1:]
+    skrip: list[str] = []
+    ada_e = False
+    j = 0
+    while j < len(args):
+        a = args[j]
+        if a in ("-f", "--file") or a.startswith(("--file=", "-f")) or (re.match(r"-[a-zA-Z]+$", a) and "f" in a):
+            return _tanya_tampung("`sed -f` membaca skrip dari berkas/stdin; tidak bisa diperiksa pagar.")
+        if a.startswith("--") and len(a.split("=", 1)[0]) >= 3 and "--expression".startswith(a.split("=", 1)[0]):
+            ada_e = True
+            if "=" in a:
+                skrip.append(a.split("=", 1)[1])
+            elif j + 1 < len(args):
+                skrip.append(args[j + 1]); j += 1
+        elif a in ("-e",):
+            ada_e = True
+            if j + 1 < len(args):
+                skrip.append(args[j + 1]); j += 1
+        elif re.match(r"-[A-Za-z]", a) and "e" in a and not a.startswith("-i"):
+            return _tanya_tampung("Opsi sed berkluster dengan `e` tidak dikenali pasti; tulis `-e` terpisah.")
+        j += 1
+    if not ada_e:
+        posisi = [a for a in args if not a.startswith("-")]
+        skrip = posisi[:1]
+    for s in skrip:
+        if len(s) > 2000 or not _SED_AMAN.fullmatch(s):
+            return _tanya_tampung("Skrip sed di luar bentuk sederhana (p, d, q, s///[gpi], y///) bisa menulis berkas "
+                                  "atau menjalankan perintah (e, w, r); pastikan isinya.")
+
+
+_EDITOR_SEMUA = {"vi", "vim", "nvim", "view", "rvim", "ex", "ed", "red", "emacs", "nano"}
+
+
+def cek_find_dikenal(tok: list[str]) -> None:
+    """find yang MENGUBAH/MENJALANKAN (-exec/-delete/..) hanya dikenali dengan ekspresi AND sederhana (-name/-iname/
+    -path/-type/-maxdepth/-mindepth/-newer/-mtime/-size) dan SATU klausa aksi. Selain itu DITANYA (R6 T11)."""
+    aksi = [a for a in tok[1:] if a in ("-exec", "-execdir", "-ok", "-okdir", "-delete", "-fprint", "-fprint0",
+                                         "-fprintf", "-fls")]
+    if not aksi:
+        return
+    if len(aksi) > 1:
+        return _tanya_tampung("`find` dengan lebih dari satu aksi (-exec/-delete) tidak dikenali pasti oleh pagar.")
+    if any(a in ("-o", "-or", "-not", "!", "(", ")", "\\(", "\\)", ",", "-prune", "-regex", "-iregex", "-samefile",
+                 "-inum", "-links", "-lname", "-ilname", "-fstype") for a in tok[1:]):
+        return _tanya_tampung("`find` dengan ekspresi selain AND sederhana (-o/-not/-prune/-regex/..) beserta aksi "
+                              "-exec/-delete tidak dikenali pasti oleh pagar.")
+    titik = []
+    for a in tok[1:]:
+        if a.startswith("-") or a in ("!", "("):
+            break
+        titik.append(a)
+    for t in titik:
+        if terlindung(t) or glob_menyasar_pagar(t) or re.search(r"(^|[/\\])(\.git|\.claude|\.agents|\.gemini)([/\\]|$)",
+                                                                t, re.I):
+            tolak(f"`find {t} ... {aksi[0]}` bekerja di dalam berkas/folder pagar (HANDOVER_PROTOCOL 4.4).")
+    pola = [tok[j + 1] for j, a in enumerate(tok[:-1]) if a in ("-name", "-iname", "-path", "-ipath")]
+    if aksi[0] == "-delete" and not any(re.sub(r"[*?.\[\]/]", "", p) for p in pola):
+        _tanya_tampung("`find -delete` tanpa pola -name/-path menghapus semua yang cocok; pastikan targetnya.")
+
+
+def cek_powershell_dikenal(c: str, tok: list[str]) -> None:
+    """powershell/pwsh dipanggil dari shell: hanya dengan -Command/-c (isi diperiksa) atau -File eksplisit. Bentuk
+    posisional, -CommandWithArgs/-cwa, dan opsi tak dikenal DITANYA; -EncodedCommand (semua singkatan) DITOLAK."""
+    if not c.startswith(("pwsh", "powershell")):
+        return
+    lewati = False
+    for a in tok[1:]:
+        al = a.lower()
+        if lewati:
+            lewati = False
+            continue
+        nama = "-" + al.lstrip("-/")
+        if al.startswith("/") and len(al) > 1:
+            break  # opsi gaya `/command` tidak dibaca inner_shell
+        if al.startswith(("-", "/")) and (nama in ("-e", "-ec") or (len(nama) >= 3 and "-encodedcommand".startswith(nama))):
+            tolak("Perintah PowerShell terenkode (-EncodedCommand) dilarang (mengakali pagar).")
+        if nama in ("-c",) or (len(nama) >= 3 and "-command".startswith(nama)) or \
+                (len(nama) >= 2 and "-file".startswith(nama) and nama != "-"):
+            return  # -Command diperiksa inner_shell; -File skrip berkas
+        if not al.startswith(("-", "/")):
+            break  # argumen posisional: diperlakukan PowerShell sebagai -Command tanpa kita tahu batasnya
+        if nama in ("-noprofile", "-nologo", "-noninteractive", "-nop", "-nol", "-noni", "-mta", "-sta", "-noexit"):
+            continue
+        if nama in ("-ep", "-ex", "-w", "-v"):
+            lewati = True
+            continue
+        if any(len(nama) >= 3 and x.startswith(nama) for x in ("-executionpolicy", "-windowstyle", "-inputformat",
+                                                                 "-outputformat", "-workingdirectory", "-version")):
+            lewati = True
+            continue
+        break
+    _tanya_tampung(f"`{c}` tanpa -Command/-File eksplisit (bentuk posisional, -CommandWithArgs, atau opsi tak "
+                   "dikenal) tidak dikenali pasti oleh pagar.")
+
+
 def periksa_payload(data: dict, cmd: str, cwd: str) -> int:
     # Periksa dua bentuk: (1) sambungan baris digabung seperti shell, (2) apa adanya (baris baru = pemisah).
     # Keputusan digabung; tolak menang. Bentuk kedua menangkap backtick-baris-baru yang di bash bukan sambungan.
@@ -3433,6 +3706,11 @@ def periksa_payload(data: dict, cmd: str, cwd: str) -> int:
         KUMPULAN.append(Keputusan("ask", "Pagar membaca kutip/`$(`/`${`/backtick yang tidak tertutup (atau batas heredoc "
                                          "yang tidak dikenal), jadi perintah sesudahnya tidak bisa diperiksa pasti. Rapikan "
                                          "kutipnya atau pecah perintahnya (review keamanan R4)."))
+    HEREDOC_INTERP["izin"] = False
+    if ALAT["nama"] != "PowerShell":
+        cek_heredoc_dikenal(cmd)  # gagal-tertutup bawaan (arah A): hanya bentuk heredoc baku yang tidak ditanya
+        cek_herestring_dikenal(tanpa_heredoc)
+        cek_struktur_mentah(tanpa_heredoc)
     varians =[(gabung_sambungan(tanpa_heredoc), True), (cmd, True), (cmd, False)]
     if re.search(r"\$\{?IFS", cmd):
         # Setiap bentuk IFS juga dibaca sebagai PEMISAH (bacaan kedua; tolak menang): `${IFS@L}`, `${IFS:+$IFS}`
@@ -3456,6 +3734,14 @@ def periksa_payload(data: dict, cmd: str, cwd: str) -> int:
             ganti = re.sub(pola_var, _nilai_terakhir, tanpa_heredoc)
             if ganti != tanpa_heredoc:
                 varians.append((ganti, True))
+            # Setiap nilai literal juga dicoba (review R6: `x=A; x=ok rm $x` mengembang SEBELUM penugasan awalan,
+            # `echo x=ok` bukan penugasan). Varian ke-i memakai nilai ke-i tiap nama; tolak menang.
+            nilai = {n: [v for _, m, v in penugasan if m == n] for n in nama_var}
+            for i in range(min(6, max(len(v) for v in nilai.values()))):
+                g = re.sub(pola_var, lambda m: nilai[m.group(1) or m.group(2)][
+                    min(i, len(nilai[m.group(1) or m.group(2)]) - 1)], tanpa_heredoc)
+                if g != tanpa_heredoc and (g, True) not in varians:
+                    varians.append((g, True))
     if "<#" in cmd:
         tanpa_blok = re.sub(r"<#.*?#>", " ", cmd, flags=re.S)  # komentar blok PowerShell (review 6, B10)
         varians += [(tanpa_blok, True), (tanpa_blok, False)]
@@ -3464,6 +3750,7 @@ def periksa_payload(data: dict, cmd: str, cwd: str) -> int:
         CWD_KANDIDAT[:] = kandidat_cwd(varian, cwd)
         DR.DASAR_NAMA_PENDEK[:] = CWD_KANDIDAT  # nama pendek 8.3 diselesaikan terhadap folder kandidat (1.5.0 A)
         MODE_PECAH["komentar"] = komentar
+        HEREDOC_INTERP["sisa"] = 1 if HEREDOC_INTERP["izin"] else 0
         simpan = dict(STATUS)
         periksa_semua(varian, cwd)
         STATUS.clear(); STATUS.update(simpan)

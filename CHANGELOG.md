@@ -187,6 +187,37 @@ substitusi yang kini dibuka; tulis perintahnya langsung).
   - Waktu: regex `_AWALAN_JALAN` dipersempit (ReDoS; masih tumpang tindih untuk `1=1`, ditutup di tahap 3e).
     Positif palsu awk `-F"|"`, sed `s/e /x/`, backtick di `node -e` ditutup. Nama perintah dinamis dengan `=`/`-gt`
     sesudahnya (sintaks PowerShell di alat Bash) tidak ditanya.
+- **Pagar, tahap 4: gagal-tertutup bawaan (review R6: independent-reviewer TIDAK LULUS, specialist-security TIDAK
+  AMAN; keputusan User 18 Des 2026, arah A)**. Tahap 3c-3e berusaha meniru cara bash membaca heredoc, sed, find,
+  dan PowerShell. Setiap putaran review menemukan celah baru (beberapa adalah regresi tahap sebelumnya, mis.
+  `<<$( x )`, `sed 'sq..qe'`, `pwsh -cwa`). Klaim tahap 3e bahwa heredoc, sed, dan find "dibaca seperti bash"
+  terlalu luas. Sejak tahap ini pagar hanya MELOLOSKAN bentuk yang dikenali pasti; selain itu DITANYA. Aturan tolak
+  lama tetap berjalan (tolak menang):
+  - Heredoc: hanya SATU `<<` per perintah (`$((1 << 3))` tidak dihitung), dalam templat baku: `cat`/`tee` ke berkas
+    atau layar, `-m "$(cat <<'EOF' .. EOF` lalu `)`, `VAR=$(cat <<..`, `git commit -F -`/`gh --body-file -`,
+    `python|py|node [-] <<'EOF'` (kutip wajib). Kata penutup sederhana (`EOF`, `'EOF'`, `"EOF"`, `\EOF`), penutup
+    ditemukan sebagai baris yang sama persis, tidak ada baris isi yang diawali kata penutup (`EOF )`), dan heredoc
+    tanpa kutip tanpa baris berakhiran `\`. Selain itu DITANYA.
+  - Here-string `<<<` hanya ke perintah baca data (grep, jq, read, cat, wc, ..); penerima lain DITANYA.
+  - Shell/interpreter tanpa skrip berkas dan tanpa `-c`/`-e` membaca kode dari stdin (pipa, heredoc, here-string,
+    `0<`, `<(..)`, `-s`, `-`, `/dev/stdin`) dan DITANYA apa pun sumbernya (`| bash 2>/dev/null`, `| bash -O x`,
+    `bash +x <<<`). `bash -c {}`/`bash -c "$X"` DITANYA.
+  - sed: hanya skrip sederhana (`p`, `d`, `q`, `n`, `=`, `s///` dengan flag `gpiI` dan angka, `y///`, alamat angka/
+    `$`/`/regex/`) yang lolos; `e`, `w`, `r`, `{..}`, `-f` DITANYA.
+  - find dengan aksi (`-exec`, `-execdir`, `-ok`, `-delete`, `-fprint`): hanya satu aksi dengan ekspresi AND
+    sederhana; `-o`, `-not`, `!`, `-prune`, `-regex`, `-samefile` DITANYA; titik mulai berkas/folder pagar
+    (`find .claude -delete`) DITOLAK; `-delete` tanpa pola nama nyata (`-name '*'`) DITANYA.
+  - Editor (`vi`, `vim`, `nvim`, `ex`, `ed`, `emacs`, `nano`, ..) dipanggil dari shell DITANYA. Biner `git-*`
+    (`/usr/lib/git-core/git-push`) DITANYA. `script -c` DITANYA.
+  - PowerShell dari shell: hanya `-Command`/`-c`/`-File` eksplisit; bentuk posisional, `-CommandWithArgs`/`-cwa`,
+    opsi `/command`, dan opsi tak dikenal DITANYA; `-e`, `-ec`, `-en..` (semua singkatan `-EncodedCommand`) DITOLAK.
+  - Nama perintah berisi glob atau brace (`/usr/bin/b*h`, `{bash,}`), definisi fungsi shell, `${..}` yang memuat
+    kutip/substitusi, `case` di dalam `$(..)`, dan backtick diawali `#` DITANYA.
+  - Bacaan penugasan literal mencoba SETIAP nilai (`x=AGENTS.md; x=ok rm $x`, `echo x=ok` DITOLAK). Pengecualian
+    sintaks PowerShell `$x = ..` tidak berlaku bila argumennya berawalan `-`, memuat glob, atau menyebut folder pagar.
+  - Bentuk yang sebelumnya lolos dan kini DITANYA (disengaja): heredoc tanpa kutip ke interpreter
+    (`python - <<EOF`; pakai `<<'EOF'`), heredoc di luar templat (`node build.js <<EOF`, `xargs echo <<EOF`), dua
+    heredoc dalam satu perintah, `sed -f`, `function f {..}`, `$(case ..)`.
 - **Perbaikan review R1-1.5.0-dok (independent-reviewer: TIDAK LULUS; specialist-security: AMAN DENGAN CATATAN)**:
   - Modul 48 "Uji urutan hook" kini HANYA di folder sandbox sekali pakai (repo baru, remote palsu `file://`, `.env`
     palsu buatan User), menguji juga perintah tersembunyi sesudah awalan aman dan menolak hook yang menulis ulang
