@@ -191,8 +191,11 @@ substitusi yang kini dibuka; tulis perintahnya langsung).
   AMAN; keputusan User 18 Des 2026, arah A)**. Tahap 3c-3e berusaha meniru cara bash membaca heredoc, sed, find,
   dan PowerShell. Setiap putaran review menemukan celah baru (beberapa adalah regresi tahap sebelumnya, mis.
   `<<$( x )`, `sed 'sq..qe'`, `pwsh -cwa`). Klaim tahap 3e bahwa heredoc, sed, dan find "dibaca seperti bash"
-  terlalu luas. Sejak tahap ini pagar hanya MELOLOSKAN bentuk yang dikenali pasti; selain itu DITANYA. Aturan tolak
-  lama tetap berjalan (tolak menang):
+  terlalu luas. Sejak tahap ini, untuk TUJUH keluarga perintah di bawah (heredoc, here-string, shell/interpreter
+  pembaca stdin, sed, find beraksi, editor, PowerShell dari shell), pagar hanya MELOLOSKAN bentuk yang dikenali
+  pasti; selain itu DITANYA. Perintah lain tetap diperiksa daftar tolak/tanya seperti sebelumnya (bukan daftar
+  putih global). Aturan tolak lama tetap berjalan (tolak menang). Celah yang ditemukan review R7 pada tahap ini
+  ditutup di tahap 4b:
   - Heredoc: hanya SATU `<<` per perintah (`$((1 << 3))` tidak dihitung), dalam templat baku: `cat`/`tee` ke berkas
     atau layar, `-m "$(cat <<'EOF' .. EOF` lalu `)`, `VAR=$(cat <<..`, `git commit -F -`/`gh --body-file -`,
     `python|py|node [-] <<'EOF'` (kutip wajib). Kata penutup sederhana (`EOF`, `'EOF'`, `"EOF"`, `\EOF`), penutup
@@ -218,6 +221,31 @@ substitusi yang kini dibuka; tulis perintahnya langsung).
   - Bentuk yang sebelumnya lolos dan kini DITANYA (disengaja): heredoc tanpa kutip ke interpreter
     (`python - <<EOF`; pakai `<<'EOF'`), heredoc di luar templat (`node build.js <<EOF`, `xargs echo <<EOF`), dua
     heredoc dalam satu perintah, `sed -f`, `function f {..}`, `$(case ..)`.
+- **Pagar, tahap 4b (review R7: independent-reviewer TIDAK LULUS, specialist-security TIDAK AMAN)**. Arah A tahap 4
+  masih menyerahkan keputusan isi ke pemeriksa lama di beberapa jalur. Yang ditutup:
+  - Hitungan `<<`: hanya `$((..))` tanpa kutip yang dikecualikan (`'((' <<A '))'` dulu menyembunyikan heredoc);
+    dihitung juga pada teks yang sambungan barisnya digabung (`<\`+LF+`<A`). `<<` atau sambungan baris di dalam
+    `bash -c`/`eval` DITANYA.
+  - Shell/interpreter pembaca stdin memakai daftar putih: lolos hanya dengan skrip berkas atau kode di argumen
+    (`-c`, `-e`, python `-m <modul>`). `-v`/`-h` bukan lagi pengecualian versi (hanya bila satu-satunya argumen);
+    kluster bernilai (`-eo pipefail`), jalur stdin tidak baku (`/dev/./stdin`, `../dev/stdin`), substitusi proses
+    (`bash -v <(..)`, `< <(..)`), `perl -p`/`-mX`, `ruby -rX`, `python -m code|pdb|asyncio..` DITANYA. Daftar
+    shell ditambah `rbash`, `ash`, `yash`, `csh`, `tcsh`, `busybox sh`, dll.
+  - Kuota heredoc interpreter hanya untuk templat tanpa opsi kode/modul (`python3 -m <<'EOF'` tidak memakai kuota).
+  - sed: opsi memakai daftar putih (`--fi=/dev/stdin`, singkatan `--file`, DITANYA); `-ne`, `-e'..'` dikenali.
+  - find: opsi global sebelum titik mulai dilewati (`find -L .claude ..` DITOLAK); predikat memakai daftar putih
+    (`-iwholename` dll. DITANYA); `-exec <perintah tulis>` tanpa pola nama nyata DITANYA seperti `-delete`.
+  - PowerShell: `--command` dan `-Command -`/`-File -` (perintah dari stdin) DITANYA.
+  - Editor: semua varian (`vimdiff`, `gvim`, `rview`, `vim.tiny`, `editor`, `micro`, ..) DITANYA.
+  - Nilai dari `for X in ..`, `set -- ..`, `read X <<< ..` dibaca seperti penugasan (`for x in AGENTS.md; do rm
+    $x; done` DITOLAK); nilai yang tidak bisa dibaca pasti (`read` dari pipa/berkas, `$(..)`, mapfile, printf -v)
+    lalu dipakai = DITANYA. Akibatnya `while read -r l; do ..$l..; done` kini DITANYA (disengaja).
+  - Penugasan lebih dari 6 nilai DITANYA; nilai terakhir selalu dicoba.
+  - Here-string: batas segmen dibaca sadar kutip/escape (`\;` bukan pemisah).
+  - Positif palsu ditutup: `[ .. ]`/`[[ .. ]]`, `gh .. --title ".." --body "$(cat <<'EOF'`, `export X=$(cat
+    <<'EOF'`, `py -3 - <<'EOF'`, `python3 -X utf8 - <<'EOF'`, `sed -ne`.
+  - Batas yang diketahui: pagar tetap pemeriksa teks; bentuk penyamaran yang belum terpikirkan mungkin ada
+    (19C butir 9). Pengujian independen di Windows (uji cabang Pochi/Databeat) tetap wajib.
 - **Perbaikan review R1-1.5.0-dok (independent-reviewer: TIDAK LULUS; specialist-security: AMAN DENGAN CATATAN)**:
   - Modul 48 "Uji urutan hook" kini HANYA di folder sandbox sekali pakai (repo baru, remote palsu `file://`, `.env`
     palsu buatan User), menguji juga perintah tersembunyi sesudah awalan aman dan menolak hook yang menulis ulang
