@@ -52,8 +52,8 @@ substitusi yang kini dibuka; tulis perintahnya langsung).
   - `time -p`/`time --`, `coproc [NAMA]`, dan `function NAMA` di depan perintah dibuang seperti kata kunci lain di
     kedua jalur (lama dan lapisan kata). Sebelumnya `time -p git push --force origin main`, `time -p rm AGENTS.md`,
     `coproc rm AGENTS.md`, dan `function f { rm $'AGENTS.md'; }; f` LOLOS.
-  - Menyetel `ANTHROPIC_*BASE_URL` (`VAR=..`, `export`, `env`, `setx`, `$env:`, `Set-Item env:`) DITANYA (modul
-    47 C butir 7). Membaca nilainya (`echo $ANTHROPIC_BASE_URL`) tetap lolos. Putusan TANYA ini ditampung, jadi
+  - Menyetel `ANTHROPIC_*BASE_URL` (`VAR=..`, `export`, `env`, `setx`) DITANYA (modul 47 C butir 7); bentuk
+    PowerShell `$env:..=` dan `Set-Item env:..` ditolak pemeriksa lain (lebih ketat). Membaca nilainya (`echo $ANTHROPIC_BASE_URL`) tetap lolos. Putusan TANYA ini ditampung, jadi
     penolakan lain pada perintah yang sama tetap berlaku.
   - Potongan IFS (`cat${IFS:0:1}.env`, `${IFS%??}`) dibaca sebagai pemisah kata seperti `$IFS`.
   - Penutup `$(..)` dicari dengan sadar `$'..'` (escape `\'`), komentar `# ..` sampai akhir baris, dan pola `case`
@@ -63,20 +63,44 @@ substitusi yang kini dibuka; tulis perintahnya langsung).
     dan baris berikutnya, mis. `git push origin main`, dibuang sebagai isi). Isi heredoc kini diperiksa sebagai
     perintah juga untuk `source`/`.` dari stdin, `eval`, shell di belakang `env`/`exec`/`sudo` atau pipa (termasuk
     `pwsh`), interpreter lewat pipa tanpa nama skrip (`| python -`); sebagai argumen untuk `xargs CMD` dan
-    `CMD $(cat <<EOF ..)`. Nilai opsi pesan (`-m`, `-F`, `--body`, `--title`, dst.) dan penugasan variabel tetap
-    dibaca sebagai data, jadi `git commit -m "$(cat <<'EOF' .. EOF)"` tidak berubah.
+    `CMD $(cat <<EOF ..)`. Nilai opsi pesan (`-m`, `--body`, `--title`, dst.; BUKAN `-F`/`--body-file`, yang berupa
+    jalur) tetap dibaca sebagai data, jadi `git commit -m "$(cat <<'EOF' .. EOF)"` tidak berubah.
   - `#` tepat sesudah ekspansi (`$()#`, `${IFS}#`) tidak lagi dibaca sebagai awal komentar (masih di tengah kata).
     Sebelumnya `echo $()#; cat $'\x2eenv'` LOLOS.
   - Nilai bawaan `${X:-kata}` (juga `-`, `:=`, `:+`) dibaca seperti shell (kutip, `$'..'`); target rahasia/pagar
     di dalamnya DITANYA (variabelnya bisa terisi). Sebelumnya `cat ${X:-$'\x2eenv'}` LOLOS.
   - Glob bash `[^x]` dan kelas POSIX `[[:alpha:]]` diterjemahkan sebelum dicocokkan (`tools/daftar_rahasia.py`
     `glob_bash`); sebelumnya `cat .[^x]nv` dan `cat .e[[:alpha:]]v` LOLOS.
-  - Isi `.git/` dilindungi dari tulis/hapus/salin/pindah lewat shell di semua pemeriksa, termasuk sesudah `cd .git`
+  - Isi `.git/` dilindungi dari tulis/hapus/salin/pindah lewat perintah berkas shell (bukan kode interpreter, mis.
+    `python -c "open('.git/config','w')"`; batas yang diketahui), termasuk sesudah `cd .git`
     (`cp x .git/config`, `sed -i .. .git/config`, `mv x .git/HEAD`). Folder kerja nama pendek 8.3 (`cd CLAUDE~1`,
     `cd GIT~1`) diselesaikan ke nama panjang. Membaca isi `.git` tetap boleh. Akibat yang disengaja: menghapus
     `.git/index.lock` lewat shell kini DITOLAK (minta User).
   - test_guards 1463 kasus. Korpus probe lama 771 kasus: 2 putusan berubah, keduanya lebih ketat dan sasaran
     (`cd .git && echo x > config`, `cd .git && find . -fprint config`).
+- **Pagar, tahap 3 (review R2: independent-reviewer TIDAK LULUS, specialist-security TIDAK AMAN)**, bukti merah di
+  pagar aff649a (58 dari 72 kasus baru) lalu hijau 72/72:
+  - Regresi tahap 2 ditutup: `case`/`esac` hanya kata kunci di posisi perintah (`echo $(case b in a) echo esac ;;
+    b) git push --force ..; esac)` LOLOS di aff649a); `#` di `$(..)` hanya komentar pada varian komentar
+    (`echo $(echo $(echo)#b) ..`); kutip ganjil di isi pesan commit heredoc tidak lagi menyembunyikan baris
+    sesudahnya; `python3 - eval <<EOF` kembali DITANYA.
+  - Heredoc: status kutip berlanjut antarbaris (`echo "x`+LF+`<<EOF "` bukan heredoc); penerima ditentukan dari
+    token pipa (`\bash`, `'bash'`, `timeout 5 bash`, `nice -n 5 bash`, `cmd`, `source /dev/fd/3 3<<EOF`, pipa yang
+    berlanjut di baris berikutnya), penerima yang tidak dikenal = isi diperiksa sebagai perintah. Penutup TANPA kutip:
+    `$(..)`/backtick di isi diperiksa apa pun penerimanya (`git commit -F- <<EOF` + `$(cat .env)` DITOLAK). Kepala
+    heredoc bersambung `\`+LF, aritmetika `$[..]`/`$(( (1)<<E ))`, dan heredoc yang tidak pernah ditutup diperiksa
+    gagal-tertutup. `xargs` di tahap pipa mana pun membuat isi menjadi argumen.
+  - Glob `[[=e=]]`/`[[.e.]]` diterjemahkan; kelas `[[:punct:]]` dan kelas tak dikenal tidak lagi diawali `!`
+    (negasi); `cat [a-z]*` tidak lagi DITOLAK (positif palsu), `cat [c]redentials.json` tetap DITOLAK.
+  - Folder `.git` utuh dilindungi seperti folder pagar (`mv .git g`, `ln -s .git g`, `cp x .git`, `tar -C .git`).
+    `curl -o`/`wget -O` ke berkas pagar, `.git`, atau rahasia DITOLAK. `winpty`, `setsid`, `busybox` dibaca sebagai
+    pembungkus.
+  - `claude <opsi> mcp add`/`plugin install` (opsi global di depan), `npm exec <paket>`, `--package=`, `npx.cmd`,
+    `npm init <x>`/`create <x>` DITANYA. `ANTHROPIC_BASE_URL=` di dalam teks pesan commit tidak lagi DITANYA.
+  - IFS: hanya bentuk yang hasilnya spasi dibaca pemisah (`${IFS-}`, `${IFS[0]}`, potongan, `#`/`%`); `${IFS/..}`
+    dan `${IFS:+teks}` tidak.
+  - Batas yang diketahui (dicatat, sasaran 1.5.1): kode interpreter yang menulis `.git/config`, `cd .git.`/`cd .g?t`,
+    tulis `.mcp.json`, `ANTHROPIC_BA''SE_URL`/`+=`/`read`, extglob `+(m)`.
 - **Perbaikan review R1-1.5.0-dok (independent-reviewer: TIDAK LULUS; specialist-security: AMAN DENGAN CATATAN)**:
   - Modul 48 "Uji urutan hook" kini HANYA di folder sandbox sekali pakai (repo baru, remote palsu `file://`, `.env`
     palsu buatan User), menguji juga perintah tersembunyi sesudah awalan aman dan menolak hook yang menulis ulang

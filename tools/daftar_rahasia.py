@@ -295,14 +295,17 @@ def glob_menyasar_rahasia(token: str) -> bool:
 
 
 _KELAS_POSIX = {"alpha": "a-zA-Z", "upper": "a-zA-Z", "lower": "a-zA-Z", "digit": "0-9", "alnum": "a-zA-Z0-9",
-                "xdigit": "0-9a-fA-F", "space": " \t", "blank": " \t", "punct": "!-/:-@^-`{-~", "word": "a-zA-Z0-9_"}
+                "xdigit": "0-9a-fA-F", "space": " \t", "blank": " \t", "punct": ":-@^-`{-~!-/", "word": "a-zA-Z0-9_"}
 
 
 def glob_bash(pola: str) -> str:
     """Terjemahkan glob bash ke bentuk fnmatch: `[^x]` menjadi `[!x]`, kelas POSIX `[[:alpha:]]` menjadi rentang
     (huruf besar/kecil disamakan; kelas tak dikenal = semua karakter tampak). fnmatch tidak mengenal keduanya, jadi
     `cat .[^x]nv` dulu tidak dikenali sebagai glob yang mengenai `.env` (review 1.5.0 putaran 2)."""
-    pola = re.sub(r"\[:(\w+):\]", lambda m: _KELAS_POSIX.get(m.group(1).lower(), "!-~"), pola)
+    # `!` tidak boleh di awal isi kurung (fnmatch membacanya sebagai negasi): punct diurutkan ulang, kelas tak
+    # dikenal = " -~". Kelas ekuivalen `[=e=]` dan simbol kolasi `[.e.]` = karakter itu sendiri (review R2).
+    pola = re.sub(r"\[:(\w+):\]", lambda m: _KELAS_POSIX.get(m.group(1).lower(), " -~"), pola)
+    pola = re.sub(r"\[([=.])([^\]])\1\]", lambda m: m.group(2), pola)
     return re.sub(r"\[\^", "[!", pola)
 
 
@@ -310,7 +313,9 @@ def _glob_menyasar(token: str) -> bool:
     nama = glob_bash(_nama(token))
     if not nama or not any(ch in nama for ch in "*?["):
         return False
-    if not (nama.startswith(".") or "[" in nama or any(p in nama for p in _PETUNJUK_GLOB)):
+    # `[c]redentials.json` disembunyikan kurung; `[a-z]*` (tanpa huruf tetap) bukan sasaran (review R2: positif palsu)
+    harfiah = re.sub(r"[*?]", "", re.sub(r"\[!?\]?[^\]]*\]", "", nama))
+    if not (nama.startswith(".") or any(p in nama for p in _PETUNJUK_GLOB) or ("[" in nama and len(harfiah) >= 4)):
         return False
     return any(fnmatch.fnmatchcase(contoh, nama) for contoh in _CONTOH_NAMA_RAHASIA)
 
