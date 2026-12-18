@@ -294,11 +294,23 @@ def glob_menyasar_rahasia(token: str) -> bool:
     return _CACHE_GLOB[token]
 
 
+_KELAS_POSIX = {"alpha": "a-zA-Z", "upper": "a-zA-Z", "lower": "a-zA-Z", "digit": "0-9", "alnum": "a-zA-Z0-9",
+                "xdigit": "0-9a-fA-F", "space": " \t", "blank": " \t", "punct": "!-/:-@^-`{-~", "word": "a-zA-Z0-9_"}
+
+
+def glob_bash(pola: str) -> str:
+    """Terjemahkan glob bash ke bentuk fnmatch: `[^x]` menjadi `[!x]`, kelas POSIX `[[:alpha:]]` menjadi rentang
+    (huruf besar/kecil disamakan; kelas tak dikenal = semua karakter tampak). fnmatch tidak mengenal keduanya, jadi
+    `cat .[^x]nv` dulu tidak dikenali sebagai glob yang mengenai `.env` (review 1.5.0 putaran 2)."""
+    pola = re.sub(r"\[:(\w+):\]", lambda m: _KELAS_POSIX.get(m.group(1).lower(), "!-~"), pola)
+    return re.sub(r"\[\^", "[!", pola)
+
+
 def _glob_menyasar(token: str) -> bool:
-    nama = _nama(token)
+    nama = glob_bash(_nama(token))
     if not nama or not any(ch in nama for ch in "*?["):
         return False
-    if not (nama.startswith(".") or any(p in nama for p in _PETUNJUK_GLOB)):
+    if not (nama.startswith(".") or "[" in nama or any(p in nama for p in _PETUNJUK_GLOB)):
         return False
     return any(fnmatch.fnmatchcase(contoh, nama) for contoh in _CONTOH_NAMA_RAHASIA)
 

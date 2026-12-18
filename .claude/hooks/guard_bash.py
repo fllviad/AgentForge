@@ -163,6 +163,8 @@ def glob_menyasar_pagar(target: str) -> bool:
     if not any(ch in t for ch in "*?[") or not re.search(r"[A-Za-z0-9]", t):
         return False
     t = re.sub(r"^(\./)+", "", t).lower()
+    if DR is not None:
+        t = DR.glob_bash(t)  # `[^x]`, `[[:alpha:]]` (review putaran 2)
     import fnmatch
     # Glob relatif terhadap folder kerja kandidat di dalam repo (`cd tools && echo x > sinkron*`; review 1.5.0 A)
     akar = posixpath.normpath(ROOT.replace("\\", "/")).lower()
@@ -190,7 +192,10 @@ def _terlindung(mentah: str) -> bool:
     if (os.environ.get("DEVAGENT_CWD_TIDAK_PASTI") == "1" or CWD_STATUS["tidak_pasti"]) \
             and "/" not in mentah and NAMA_PAGAR_POLOS.search(posixpath.basename(mentah)):
         return True  # cwd terminal tidak diketahui (manage_task): nama berkas pagar polos dianggap terlindung
-    return any(TARGET_TERLINDUNG.search(c) or PATH_TERLINDUNG.search(c) for c in calon if c)
+    # Isi folder `.git` (config, HEAD, ref, hook) juga terlindung dari tulis/hapus/salin/pindah lewat shell, termasuk
+    # sesudah `cd .git` (review putaran 2: `cp x .git/config`, `sed -i .. .git/config`, `cd .git && echo x > config`)
+    return any(TARGET_TERLINDUNG.search(c) or PATH_TERLINDUNG.search(c) or re.search(r"(^|/)\.git/.", c, re.I)
+               for c in calon if c)
 
 
 def basis_folder() -> list[str]:
@@ -236,6 +241,8 @@ def kandidat_cwd(cmd: str, cwd: str) -> list[str]:
         d = m.group(2).replace("\\", "/")
         if "$" not in d:
             hasil.append(d if d.startswith("/") else posixpath.normpath(posixpath.join(cwd.replace("\\", "/"), d)))
+    if DR is not None:  # `cd CLAUDE~1 && echo x > settings.json`: folder kerja nama pendek 8.3 (review putaran 2)
+        hasil += [p for h in hasil for p in [DR.nama_panjang(h)] if p]
     return list(dict.fromkeys(hasil))
 
 
@@ -2057,11 +2064,13 @@ def pindai_kata(cmd: str, ps: bool = False) -> tuple[list[dict], list[str]]:
         cur = {"kata": [], "alih": []}
 
     pemisah = ";&|\n\r()" + ("{}" if ps else "")
+    lekat = -1  # indeks tepat sesudah ekspansi/substitusi terakhir
     while i < n:
         ch = cmd[i]
         if ch in " \t":
             akhir_kata(); i += 1; continue
-        if ch == "#" and not bagian and (i == 0 or cmd[i - 1] in " \t\n;&|(){}"):
+        # `#` tepat sesudah ekspansi (`$()#`, `${IFS}#`) masih di tengah kata, bukan komentar (review putaran 2)
+        if ch == "#" and not bagian and i != lekat and (i == 0 or cmd[i - 1] in " \t\n;&|(){}"):
             while i < n and cmd[i] != "\n":
                 i += 1
             continue
@@ -2158,6 +2167,7 @@ def pindai_kata(cmd: str, ps: bool = False) -> tuple[list[dict], list[str]]:
                 akhir_kata()
             elif b2:
                 bagian.append(b2)
+            lekat = i
             continue
         if not ps and ch == "`":
             j = cmd.find("`", i + 1)
@@ -2165,6 +2175,7 @@ def pindai_kata(cmd: str, ps: bool = False) -> tuple[list[dict], list[str]]:
             if not _kosong(isi):
                 subs.append(isi); bagian.append(("d", cmd[i:j + 1 if j >= 0 else n]))
             i = j + 1 if j >= 0 else n
+            lekat = i
             continue
         bagian.append(("u", ch))
         i += 1
@@ -2298,6 +2309,17 @@ def _ekspansi_brace(unit: list) -> tuple[list[list], bool]:
 
 
 # Kata di posisi berkas: putusan varian dinamis diturunkan menjadi TANYA.
+def _nilai_bawaan(ekspresi: str) -> str:
+    """`${X:-kata}`/`${X-kata}`/`${X:=kata}`/`${X:+kata}`: kata nilai bawaan dibaca seperti shell (kutip dibuang,
+    `$'..'` didekode); bagian dinamis di dalamnya dibuang. '' bila bukan bentuk itu (review putaran 2)."""
+    m = re.fullmatch(r"\$\{[A-Za-z_]\w*:?[-=+?](.*)\}", ekspresi, re.DOTALL)
+    if not m or not m.group(1):
+        return ""
+    perintah, _ = pindai_kata(m.group(1))
+    kata = [k for p in perintah for k in p["kata"]]
+    return "".join(t for j, t in kata[-1] if j != "d") if kata else ""
+
+
 def bentuk_kata(bagian: list) -> list[tuple[str, bool]]:
     """Bentuk-bentuk teks sebuah kata: [(teks, dinamis)]. Bagian dinamis diganti '' dan '*', dan (untuk ekspresi
     seperti `${X:-AGENTS.md}` atau `$(echo AGENTS.md)`) kata terakhir di dalamnya."""
@@ -2318,11 +2340,13 @@ def bentuk_kata(bagian: list) -> list[tuple[str, bool]]:
         if not dinamis:
             hasil.append(("".join(ch for ch, _ in u), False))
             continue
-        for ganti in ("", "*", "akhir"):
+        for ganti in ("", "*", "akhir", "bawaan"):
             out = []
             for ch, _ in u:
                 if isinstance(ch, tuple):
-                    if ganti == "akhir":
+                    if ganti == "bawaan":
+                        out.append(_nilai_bawaan(dinamis[ch[1]]))
+                    elif ganti == "akhir":
                         kata = [k for k in re.split(r"[\s$(){}`:'\"=;|&<>+?#-]+", dinamis[ch[1]]) if k]
                         out.append(kata[-1] if kata else "")
                     else:

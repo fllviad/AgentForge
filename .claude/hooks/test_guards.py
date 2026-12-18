@@ -691,7 +691,16 @@ KASUS_BASH = [
     ("git commit -F - <<EOF\nperbaiki rm AGENTS.md dan .env\nEOF", "allow"),
     ("git commit -m \"$(cat <<'EOF'\nfix: rm AGENTS.md, cat .env\nEOF\n)\"", "allow"),
     ("gh pr view 3 --json body; MSG=\"$(cat <<EOF\ngit push --force\nEOF\n)\"; echo ok", "allow"),
-    ("echo \"$(cat <<EOF\nhalo dunia\nEOF\n)\"", "allow"), ("xargs echo <<EOF\na b\nEOF", "allow"), ("echo $(time -p rm AGENTS.md)", "deny"),
+    ("echo \"$(cat <<EOF\nhalo dunia\nEOF\n)\"", "allow"), ("xargs echo <<EOF\na b\nEOF", "allow"),
+    # komentar palsu sesudah ekspansi kosong, nilai bawaan `${X:-..}`, glob `[^..]`/kelas POSIX, isi .git lewat
+    # cp/sed/mv/cd (review putaran 2)
+    ("echo $()#; cat $'\\x2eenv'", "deny"), ("rm $()# $'\\x41GENTS.md'", "deny"),
+    ("echo hai # $(cat .env)", "deny"),  # komentar sungguhan; tetap ditolak jalur lama sejak 1.4.x (ketat, disengaja)
+    ("cat ${X:-$'\\x2eenv'}", "ask"), ("echo x > ${X:-AG''ENTS.md}", "ask"), ("echo ${X:-halo}", "allow"),
+    ("cat .[^x]nv", "deny"), ("cat .e[[:alpha:]]v", "deny"), ("rm AGENTS.[^x]d", "ask"), ("cat src/[^_]*.py", "allow"),
+    ("cp x .git/config", "deny"), ("sed -i 's/a/b/' .git/config", "deny"), ("mv x .git/HEAD", "deny"),
+    ("cd .git && echo x > config", "deny"), ("cd .git && rm config", "deny"), ("cat .git/config", "allow"),
+    ("cd .git && cat HEAD", "allow"), ("echo $(time -p rm AGENTS.md)", "deny"),
     # brace: urutan, bersarang literal (pasangan dengan tumpukan), batas jumlah/panjang
     ("cat .e{n..n}v", "deny"), ("echo x > AGENTS.m{d..d}", "deny"), ("cat {x{y}z,.env}", "deny"),
     ("cat {,x}{" + ",".join([".env"] + [f"a{i}" for i in range(70)]) + "}", "deny"),
@@ -1168,7 +1177,13 @@ def jalankan_semua(rinci: bool, akar_umum: Path) -> int:
                        (BASH, {"tool_name": "Bash", "tool_input": {"command": f"rm -r {s_cl}"}, "cwd": t83}, "deny"),
                        (BASH, {"tool_name": "Bash", "tool_input": {"command": f"tar -xf a.tar -C {s_cl}/hooks"},
                                "cwd": t83}, "deny"),
-                       (BASH, {"tool_name": "Bash", "tool_input": {"command": f"echo x > {s_git}"}, "cwd": t83}, "deny")]
+                       (BASH, {"tool_name": "Bash", "tool_input": {"command": f"echo x > {s_git}"}, "cwd": t83}, "deny"),
+                       # folder kerja nama pendek lewat cd (review putaran 2)
+                       (BASH, {"tool_name": "Bash", "tool_input": {"command": f"cd {s_cl} && echo x > settings.json"},
+                               "cwd": t83}, "deny"),
+                       (BASH, {"tool_name": "Bash", "tool_input": {"command": f"cd {s_git.split('/')[0]} && echo x > config"},
+                               "cwd": t83}, "deny"),
+                       (BASH, {"tool_name": "Bash", "tool_input": {"command": f"cd {s_cl} && ls"}, "cwd": t83}, "allow")]
                 hasil83 = [jalankan(sk, pl, t83) for sk, pl, _ in k83]
                 cek.append((f"nama pendek 8.3 ({s_set}, {s_env}, {s_cl}, {s_git}): Bash/Write/Read dinilai sebagai nama panjang "
                             f"(dapat {hasil83})", hasil83 == [h for _, _, h in k83]))
