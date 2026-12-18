@@ -99,8 +99,10 @@ substitusi yang kini dibuka; tulis perintahnya langsung).
     `npm init <x>`/`create <x>` DITANYA. `ANTHROPIC_BASE_URL=` di dalam teks pesan commit tidak lagi DITANYA.
   - IFS: hanya bentuk yang hasilnya spasi dibaca pemisah (`${IFS-}`, `${IFS[0]}`, potongan, `#`/`%`); `${IFS/..}`
     dan `${IFS:+teks}` tidak.
-  - Batas yang diketahui (dicatat, sasaran 1.5.1): kode interpreter yang menulis `.git/config`, `cd .git.`/`cd .g?t`,
-    tulis `.mcp.json`, `ANTHROPIC_BA''SE_URL`/`+=`/`read`, extglob `+(m)`.
+  - Batas yang semula dicatat kini ditutup: `cd .git.`/`cd .g?t`/`cd .[c]laude` (bentuk Win32 dan glob tujuan cd)
+    DITOLAK untuk tulis; kode `python -c`/`node -e` yang menyebut `.git/` atau `.mcp.json` DITANYA; tulis
+    `.mcp.json`/`.claude.json` lewat shell DITANYA; `ANTHROPIC_BA''SE_URL`, `+=`, `read`/`printf -v` DITANYA;
+    extglob `+(..)`/`@(..)` didekati dengan `*` (`cat .+(e)nv` DITOLAK). Merah 12/16 di aff649a, hijau 16/16.
 - **Perbaikan review R1-1.5.0-dok (independent-reviewer: TIDAK LULUS; specialist-security: AMAN DENGAN CATATAN)**:
   - Modul 48 "Uji urutan hook" kini HANYA di folder sandbox sekali pakai (repo baru, remote palsu `file://`, `.env`
     palsu buatan User), menguji juga perintah tersembunyi sesudah awalan aman dan menolak hook yang menulis ulang

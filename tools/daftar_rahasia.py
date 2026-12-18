@@ -306,6 +306,8 @@ def glob_bash(pola: str) -> str:
     # dikenal = " -~". Kelas ekuivalen `[=e=]` dan simbol kolasi `[.e.]` = karakter itu sendiri (review R2).
     pola = re.sub(r"\[:(\w+):\]", lambda m: _KELAS_POSIX.get(m.group(1).lower(), " -~"), pola)
     pola = re.sub(r"\[([=.])([^\]])\1\]", lambda m: m.group(2), pola)
+    # extglob `+(a|b)`, `@(..)`, `?(..)`, `*(..)`, `!(..)`: didekati dengan `*` (lebih luas = sisi aman; review R2 S6)
+    pola = re.sub(r"[+@?*!]\([^()]*\)", "*", pola)
     return re.sub(r"\[\^", "[!", pola)
 
 

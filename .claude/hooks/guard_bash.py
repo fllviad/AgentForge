@@ -22,6 +22,7 @@ Hanya pustaka standar. Uji: python .claude/hooks/test_guards.py
 """
 from __future__ import annotations
 
+import fnmatch
 import json
 import os
 import posixpath
@@ -162,8 +163,8 @@ def glob_menyasar_pagar(target: str) -> bool:
     """True bila target berupa glob (* ? [) yang bisa cocok berkas pagar. Glob tanpa huruf/angka sama sekali
     (`*`, `*/*`) tidak dihitung (terlalu umum)."""
     t = target.strip("'\"").replace("\\", "/")
-    if not any(ch in t for ch in "*?[") or not re.search(r"[A-Za-z0-9]", t):
-        return False
+    if not (any(ch in t for ch in "*?[") or re.search(r"[+@!]\(", t)) or not re.search(r"[A-Za-z0-9]", t):
+        return False  # extglob `+(m)` ikut (review R2 S6)
     t = re.sub(r"^(\./)+", "", t).lower()
     if DR is not None:
         t = DR.glob_bash(t)  # `[^x]`, `[[:alpha:]]` (review putaran 2)
@@ -236,6 +237,21 @@ def kandidat_cwd(cmd: str, cwd: str) -> list[str]:
             continue
         cur = d if d.startswith("/") or re.match(r"^[A-Za-z]:/", d) else posixpath.join(cur.replace("\\", "/"), d)
         hasil += [posixpath.normpath(cur), posixpath.normpath(posixpath.join(cwd.replace("\\", "/"), d))]
+        # `cd .git.` (Win32 membuang titik akhir) dan `cd .g?t` (glob): tambahkan bentuk yang dibuka sungguhan dan
+        # folder pagar yang cocok dengan glob (review R2 T5)
+        alt = []
+        if DR is not None:
+            alt.append(DR.normalkan_nama_windows(d))
+        if any(ch in d for ch in "*?["):
+            akhir_d = d.rstrip("/").rsplit("/", 1)
+            induk_d, nama_d = (akhir_d[0] + "/", akhir_d[1]) if len(akhir_d) == 2 else ("", akhir_d[0])
+            pola_d = DR.glob_bash(nama_d) if DR is not None else nama_d
+            alt += [induk_d + n for n in (".git", ".claude", ".agents", ".gemini", "hooks", "tools", "git-hooks")
+                    if fnmatch.fnmatchcase(n, pola_d) or fnmatch.fnmatchcase(n.upper(), pola_d.upper())]
+        for a2 in alt:
+            if a2 and a2 != d:
+                hasil.append(posixpath.normpath(a2 if a2.startswith("/") or re.match(r"^[A-Za-z]:/", a2)
+                                                else posixpath.join(cwd.replace("\\", "/"), a2)))
     for m in re.finditer(r"\benv\s+(?:-C|--chdir)[\s=]+(['\"]?)([^\s'\";&|]+)\1", cmd):
         d = m.group(2).replace("\\", "/")
         hasil.append(d if d.startswith("/") else posixpath.normpath(posixpath.join(cwd.replace("\\", "/"), d)))
@@ -1417,7 +1433,10 @@ def cek_teks_mentah(cmd: str):
     # Pesan commit `-m "..."` tanpa `$`/backtick adalah teks, bukan penyetelan (review R2: positif palsu)
     low_a = _POLA_PESAN_COMMIT.sub(lambda m: m.group() if re.search(r"[$`]", m.group(1)) else
                                    m.group()[:m.start(1) - m.start()] + "x" * len(m.group(1)) + '"', low)
-    if re.search(r"anthropic_\w*base_url[\"']?\s*=", low_a) \
+    low_a = re.sub(r"''|\"\"|\\(?=[a-z_])", "", low_a)  # `ANTHROPIC_BA''SE_URL`, `ANTHROPIC_\BASE_URL` (review R2 S4)
+    if re.search(r"anthropic_\w*base_url[\"']?\s*\+?=", low_a) \
+            or re.search(r"\b(read|mapfile|readarray|printf\s+-v|declare|typeset|local|export|getopts)\b[^;&|\n]*?"
+                         r"(?<![$\w{])anthropic_\w*base_url\b", low_a) \
             or re.search(r"\b(setx|set|set-item|si|new-item|ni)\s+[\"']?(env:[\\/]?)?anthropic_\w*base_url", low_a) \
             or re.search(r"setenvironmentvariable\s*\(\s*[\"']anthropic_\w*base_url", low_a):
         # ditampung, bukan dilempar: perintah yang sama tetap diperiksa pemeriksa TOLAK sesudahnya
@@ -1511,6 +1530,10 @@ def periksa_target_tulis(target: str):
                      *(DR.bentuk_panjang(target) if DR else []))):  # `GIT~1/config` (review 1.5.0 A)
         tolak(f"Menulis ke `{target}` (isi folder .git: ref, config, hook) lewat shell dilarang; pakai perintah git "
               "biasa (AGENTS.md 34/36).")
+    if re.search(r"(^|[/\\])\.(mcp|claude)\.json$", DR.normalkan_nama_windows(target) if DR else target, re.I):
+        # Konfigurasi MCP proyek/pengguna: menambah server MCP = ACC (modul 47 C butir 5-6; review R2 S3)
+        KUMPULAN.append(Keputusan("ask", f"Menulis `{target}` mengubah daftar server MCP agent; butuh ACC User "
+                                         "(modul keamanan-agent-dan-konteks 47 C)."))
     if terlindung(target):
         tolak(f"Menulis ke `{target}` lewat shell dilarang: berkas itu aturan/pagar agent. Ubah lewat alat Edit "
               "agar User ditanya (AGENTS.md 11; HANDOVER_PROTOCOL 4.4).")
@@ -1774,8 +1797,10 @@ def cek_interpreter(tok: list[str]):
         return
     if PATH_TERLINDUNG.search(kode) or re.search(r"(AGENTS|CLAUDE|GEMINI)\.md|settings(\.local)?\.json|default-branch|"
                                                  r"git-hooks|guard_\w+\.py|hooks\.json|rules\.json|stop_\w+\.py|"
-                                                 r"perintah-cek|run_hook\.sh", kode):
-        tanya("Skrip satu baris menyebut berkas aturan/pagar; pastikan tidak mengubah atau menghapusnya (butuh ACC).")
+                                                 r"perintah-cek|run_hook\.sh|\.git[/\\]|\.mcp\.json|\.claude\.json",
+                                                 kode):  # `.git/`, konfigurasi MCP (review R2 T5, S3)
+        tanya("Skrip satu baris menyebut berkas aturan/pagar, isi `.git`, atau konfigurasi MCP; pastikan tidak "
+              "mengubah atau menghapusnya (butuh ACC).")
     if re.search(r"dotenv", kode) and re.search(r"print|console\.log|echo|puts|dump", kode) or \
             re.search(r"print\s*\(\s*(dict\()?os\.environ\s*\)?\s*\)|console\.log\(\s*process\.env\s*\)", kode) or \
             (c == "node" and "-p" in args and re.search(r"process\.env\s*$", kode)):
@@ -1994,6 +2019,8 @@ def cek_rahasia_shell(tok: list[str]):
         semua_bagian += re.split(r"[\s;|&<>()=,'\"`]+", _EKSPANSI_KOSONG.sub("", teks))
     if "[=" in teks:  # kelas ekuivalen glob `.[[=e=]]nv` terpotong pada `=` (review R2); bagian TAMBAHAN
         semua_bagian += [b for b in re.split(r"[\s;|&<>(),'\"`]+", teks) if "[=" in b]
+    if re.search(r"[+@?*!]\(", teks):  # extglob `.+(e)nv` terpotong pada `(` (review R2 S6); bagian TAMBAHAN
+        semua_bagian += [b for b in re.split(r"[\s;&<>,'\"`]+", teks) if re.search(r"[+@?*!]\(", b)]
     for bagian in dict.fromkeys(semua_bagian):  # bagian sama diperiksa sekali (waktu; 1.5.0 A)
         if not bagian:
             continue
