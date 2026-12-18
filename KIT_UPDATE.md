@@ -211,8 +211,16 @@ lokasinya dicatat di `docs/PROJECT.md`), `PROMPT_PROYEK_BARU.txt`, `CHANGELOG.md
   5. Modul `ui-desain-dan-visual.md` bagian 22 tidak lagi memuat aturan pill/badge. Proyek yang memakainya (Databeat)
      memindahkan teks aturan itu ke `DESIGN_SYSTEM.md` dan mengganti rujukan "AGENTS.md 22" di sana SEBELUM modul
      ditimpa. Bagian "Larangan visual" baru: cek `DESIGN_SYSTEM.md` proyek; gaya yang sengaja dipilih dicatat alasannya.
-  6. `python tools/cek_kit.py` kini memberi PERINGATAN JALUR/TAUTAN/PENANDA/PULIH dan GAGAL ENV-TERLACAK (CHANGELOG
-     1.5.0). PERINGATAN tidak menghentikan pembaruan; catat di session log dan buat task perbaikan dokumen.
+  6. `python tools/cek_kit.py` kini memberi PERINGATAN JALUR/TAUTAN/PENANDA/PULIH dan GAGAL ENV-TERLACAK/
+     RAHASIA-TERLACAK (CHANGELOG 1.5.0). PERINGATAN tidak menghentikan pembaruan; catat di session log dan buat
+     task perbaikan dokumen.
+  7. Pagar 1.5.0 memakai fungsi baru `tools/daftar_rahasia.py` (`nama_panjang`, `glob_bash`): `.claude/hooks/` dan
+     `tools/daftar_rahasia.py` tetap disalin BERSAMAAN seperti di 1.4.2. Pagar 1.5.0 dengan daftar 1.4.x menahan
+     SEMUA perintah Bash ("PAGAR AgentForge galat (AttributeError)"); bila itu muncul, salin daftar rahasia kit
+     lewat alat Edit/Write (bukan shell), lalu uji ulang.
+  8. Pagar baru yang bisa terasa di proyek: `npx <paket>` yang belum terpasang di `node_modules/.bin` DITANYA (jalankan
+     `npm ci`/`npm install` dulu), `claude mcp add`/`claude plugin install` DITANYA, menulis/menghapus isi `.git/`
+     lewat shell DITOLAK (termasuk `rm .git/index.lock`: minta User).
 
 - **KEAMANAN SEGERA: perintah PowerShell tidak terjaga.** Proyek dari DevAgentCore 1.8 atau lebih lama
   (terbukti di dua proyek pertama) memakai matcher hook `Bash` saja dan/atau `guard_bash.py` yang hanya memeriksa
