@@ -322,13 +322,46 @@ def git_out(args: list[str], cwd: str) -> str:
 SHELL_HEREDOC = re.compile(r"^\s*(?:\S*/)?(bash|sh|zsh|dash|ksh|pwsh|powershell)(\.exe)?\b|\|\s*(?:\S*/)?(bash|sh|zsh|dash|ksh)\b",
                            re.IGNORECASE)
 INTERP_HEREDOC = re.compile(r"^\s*(?:\S*/)?(python[0-9.]*|py|node|ruby|perl|php)(\.exe)?\b", re.IGNORECASE)
+# Konsumen heredoc lain yang menjalankan isinya (review putaran 2, kelas KRITIS): shell di belakang `env`/`exec`/
+# `sudo`/... atau di belakang pipa (termasuk pwsh), `source`/`.` dari stdin, dan `eval`.
+_AWALAN_JALAN = r"(?:(?:env|exec|command|sudo|nohup|nice|time|stdbuf)\b(?:\s+-\S+|\s+\w+=\S*)*\s+)*"
+SHELL_HEREDOC_LAIN = re.compile(
+    r"(?:^|[|;&(]|\$\()\s*" + _AWALAN_JALAN + r"(?:\S*/)?(bash|sh|zsh|dash|ksh|pwsh|powershell)(\.exe)?\b"
+    r"|(?:^|[|;&(])\s*" + _AWALAN_JALAN + r"(source|\.)\s+(/dev/stdin|/dev/fd/0|/proc/self/fd/0|-)(\s|$)"
+    r"|(?:^|[\s;&|(])eval(?=\s|$)", re.IGNORECASE)
+# Interpreter di belakang pipa yang membaca kode dari stdin (tanpa nama skrip): `cat <<EOF | python -`
+INTERP_HEREDOC_PIPA = re.compile(r"\|\s*" + _AWALAN_JALAN + r"(?:\S*/)?(python[0-9.]*|py|node|ruby|perl|php)(\.exe)?"
+                                 r"(?:\s+-)?\s*(?:$|[;&|])", re.IGNORECASE)
+# `xargs CMD <<EOF`: isi heredoc menjadi argumen CMD
+XARGS_HEREDOC = re.compile(r"\bxargs\b(?:\s+-\S+)*\s+([^|;&<>]+?)\s*<<")
+# `CMD $(cat <<EOF ..)`: isi menjadi argumen CMD, kecuali nilai opsi pesan atau penugasan variabel (data)
+SUBST_HEREDOC = re.compile(r"\$\(\s*cat\s*<<")
+SUBST_DATA = re.compile(r"(?:(?:(?:^|\s)-(?:m|F|b|t)|\s--(?:message|body|title|notes|description|subject|file"
+                        r"|body-file|notes-file))(?:=|\s*)|(?:^|[\s;&|(])[A-Za-z_]\w*=)[\"']?\s*$")
 
 
 def _samarkan(b: str) -> str:
     """Ganti isi kutip dan `$((...))` dengan `x` (panjang sama) agar `<<` di dalamnya tidak dianggap heredoc."""
     b2 = re.sub(r"\$?\(\([^)]*\)\)", lambda m: "x" * len(m.group()), b)  # $((..)) dan ((..)) (review 7, RENDAH-1)
-    b2 = re.sub(r"\\<", "xx", b2)  # `\<` bukan operator
-    b2 = re.sub(r"'[^']*'|\"(?:\\.|[^\"\\])*\"", lambda m: "x" * len(m.group()), b2)
+    # Kutip dibaca berurutan seperti shell: `\x` di luar kutip, `$'..'` dengan escape `\'`, `'..'`, `".."`.
+    # Kutip yang tidak ditutup di baris ini disamarkan sampai akhir baris (`<<` di dalamnya bukan heredoc).
+    # Sebelumnya regex `'[^']*'` membaca `$'\' <<EOF '` sebagai `'\'` + heredoc sungguhan, lalu baris berikutnya
+    # dibuang sebagai isi heredoc (review putaran 2, KRITIS).
+    keluar, i, n = [], 0, len(b2)
+    while i < n:
+        ch = b2[i]
+        if ch == "\\":
+            keluar.append("x" * len(b2[i:i + 2])); i += 2; continue
+        if ch in "'\"" or (ch == "$" and b2[i + 1:i + 2] == "'"):
+            ansi = ch == "$"
+            q = "'" if ansi else ch
+            j = i + 2 if ansi else i + 1
+            while j < n and b2[j] != q:
+                j += 2 if b2[j] == "\\" and (ansi or q == '"') else 1
+            j = min(j + 1, n)
+            keluar.append("x" * (j - i)); i = j; continue
+        keluar.append(ch); i += 1
+    b2 = "".join(keluar)
     m = re.search(r"(^|[\s;&|(])#", b2)  # komentar sampai akhir baris
     if m:
         b2 = b2[:m.start() + len(m.group(1))] + "x" * (len(b2) - m.start() - len(m.group(1)))
@@ -359,11 +392,13 @@ def buang_heredoc(cmd: str) -> str:
             if b.strip() == penutup:
                 if mode == "interp" and isi:
                     hasil.append(f"{interp} -c {shlex.quote(chr(10).join(isi))}")
+                if mode == "argumen" and isi:
+                    hasil.append(f"{interp} {' '.join(x.strip() for x in isi)}")
                 penutup, mode, isi = None, None, []
                 hasil.append("")
             elif mode == "shell":
                 hasil.append(b)
-            elif mode == "interp":
+            elif mode in ("interp", "argumen"):
                 isi.append(b)
             continue
         samar = _samarkan(b)
@@ -372,14 +407,24 @@ def buang_heredoc(cmd: str) -> str:
         if m:
             penutup = m.group(2).strip()
             mulai, akhir = m0.start(), m0.start() + m.end()
-            if SHELL_HEREDOC.search(b):
+            m_sub = SUBST_HEREDOC.search(b)
+            m_x = XARGS_HEREDOC.search(b)
+            if SHELL_HEREDOC.search(b) or SHELL_HEREDOC_LAIN.search(b):
                 mode = "shell"
             elif INTERP_HEREDOC.search(b):
                 mode, interp = "interp", INTERP_HEREDOC.search(b).group(1)
+            elif INTERP_HEREDOC_PIPA.search(b[akhir:]):
+                mode, interp = "interp", INTERP_HEREDOC_PIPA.search(b[akhir:]).group(1)
+            elif m_x:
+                mode, interp = "argumen", m_x.group(1).strip()
+            elif m_sub and m_sub.start() < akhir and not SUBST_DATA.search(b[:m_sub.start()]):
+                mode, interp = "argumen", b[:m_sub.start()].rstrip().rstrip("\"'")
             b = b[:mulai] + " " + b[akhir:]
         hasil.append(b)
     if mode == "interp" and isi:
         hasil.append(f"{interp} -c {shlex.quote(chr(10).join(isi))}")
+    if mode == "argumen" and isi:
+        hasil.append(f"{interp} {' '.join(x.strip() for x in isi)}")
     return "\n".join(hasil)
 
 

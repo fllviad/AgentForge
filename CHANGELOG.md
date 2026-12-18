@@ -59,7 +59,13 @@ substitusi yang kini dibuka; tulis perintahnya langsung).
   - Penutup `$(..)` dicari dengan sadar `$'..'` (escape `\'`), komentar `# ..` sampai akhir baris, dan pola `case`
     (`a)`, `(a)`, sesudah `;;`/`;&`). Sebelumnya `echo $(echo $'\'' ')' ; cat $'\x2eenv' )` dan
     `echo $(case a in a) cat $'\x2eenv';; esac)` LOLOS.
-  - test_guards 1428 kasus. Korpus probe lama 771 kasus: 0 putusan berubah.
+  - Heredoc: kutip dibaca berurutan seperti shell saat mencari `<<` (sebelumnya `echo $'\' <<EOF '` dianggap heredoc
+    dan baris berikutnya, mis. `git push origin main`, dibuang sebagai isi). Isi heredoc kini diperiksa sebagai
+    perintah juga untuk `source`/`.` dari stdin, `eval`, shell di belakang `env`/`exec`/`sudo` atau pipa (termasuk
+    `pwsh`), interpreter lewat pipa tanpa nama skrip (`| python -`); sebagai argumen untuk `xargs CMD` dan
+    `CMD $(cat <<EOF ..)`. Nilai opsi pesan (`-m`, `-F`, `--body`, `--title`, dst.) dan penugasan variabel tetap
+    dibaca sebagai data, jadi `git commit -m "$(cat <<'EOF' .. EOF)"` tidak berubah.
+  - test_guards 1446 kasus. Korpus probe lama 771 kasus: 0 putusan berubah.
 - **Kesiapan pulih dan "server down"** (usulan User dari kejadian Databeat 16 Des 2026: produksi 502 dua hari,
   pemantau dan backup di server yang sama; ACC User 17 Des 2026):
   - Templat `OPERATIONS.md`: bagian 6A "Server down" (tabel bentuk galat -> letak masalah, urutan 7 langkah, isian
