@@ -274,8 +274,11 @@ def cek_jalur_konteks(root: Path, h: Hasil) -> None:
         return d.is_dir() and any(c.name.startswith(nama) for c in d.iterdir())  # awalan: `db/migrations/003`
 
     def diabaikan(t: str) -> bool:
-        r = subprocess.run(["git", "-C", str(root), "check-ignore", "-q", "--no-index", t], capture_output=True,
-                           timeout=20)
+        try:  # git tidak terpasang/habis waktu: anggap tidak diabaikan (jalur tetap dilaporkan; review R1 RENDAH)
+            r = subprocess.run(["git", "-C", str(root), "check-ignore", "-q", "--no-index", "--", t],
+                               capture_output=True, timeout=20)
+        except (OSError, subprocess.TimeoutExpired):
+            return False
         return r.returncode == 0
 
     for p in _berkas_konteks(root):
@@ -297,12 +300,16 @@ def cek_jalur_konteks(root: Path, h: Hasil) -> None:
             contoh = ", ".join(f"`{x}`" for x in usang[:5]) + (" ..." if len(usang) > 5 else "")
             h.peringatan.append(f"JALUR {rel}: {len(usang)} jalur tidak ada di repo: {contoh} (perbarui, hapus, atau "
                                 "tandai sebagai rencana/riwayat)")
+        putus: list[str] = []
         for m in re.finditer(r"\]\(([^)\s]+)\)", isi):
             t = m.group(1).split("#", 1)[0]
             if not t or "://" in t or t.startswith(("mailto:", "/", "<")) or any(c in t for c in "*{}$"):
                 continue
-            if not (p.parent / t).exists():
-                h.peringatan.append(f"TAUTAN {rel}: `{t}` tidak ada (jalur relatif terhadap berkas itu)")
+            if not (p.parent / t).exists() and t not in putus:
+                putus.append(t)
+        if putus:  # satu peringatan per berkas (review R1 RENDAH: dulu satu per tautan)
+            contoh = ", ".join(f"`{x}`" for x in putus[:5]) + (" ..." if len(putus) > 5 else "")
+            h.peringatan.append(f"TAUTAN {rel}: {len(putus)} tautan tidak ada: {contoh} (jalur relatif terhadap berkas itu)")
 
 
 PENANDA = re.compile(r"\[(PERLU KLARIFIKASI|ASUMSI|DIKECUALIKAN):")

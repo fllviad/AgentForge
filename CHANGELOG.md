@@ -109,6 +109,8 @@ substitusi yang kini dibuka; tulis perintahnya langsung).
   - `cek_kit` cek berkas rahasia terlacak: pencocok sama dengan pagar (`tools/daftar_rahasia.py` + tambahan
     proyek; templat `.env.example.local` tidak lagi GAGAL, `*.pem`/`*.key` dsb. kini RAHASIA-TERLACAK), nama berkas
     didekode UTF-8 (sebelumnya nama non-ASCII membuat cek_kit crash di Windows), galat git = PERINGATAN.
+  - `cek_kit` TAUTAN: satu peringatan per berkas (dulu satu per tautan); `git check-ignore` memakai `--` dan galat
+    git/habis waktu tidak lagi menghentikan cek (RENDAH).
     OPERATIONS bagian 6A di akhir berkas dikenali; `--uji` tidak crash di proyek (tanpa `templates/`).
   - `cek_pembaruan`: teks dari registri hanya dicetak bila berbentuk versi/sha (19F); pengalihan ke host lain
     ditolak, jawaban dibatasi 2 MB, jalur `..` dilewati; baris "Versi Claude Code" bukan versi alat; bentuk
