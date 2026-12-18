@@ -55,7 +55,11 @@ substitusi yang kini dibuka; tulis perintahnya langsung).
   - Menyetel `ANTHROPIC_*BASE_URL` (`VAR=..`, `export`, `env`, `setx`, `$env:`, `Set-Item env:`) DITANYA (modul
     47 C butir 7). Membaca nilainya (`echo $ANTHROPIC_BASE_URL`) tetap lolos. Putusan TANYA ini ditampung, jadi
     penolakan lain pada perintah yang sama tetap berlaku.
-  - test_guards 1417 kasus.
+  - Potongan IFS (`cat${IFS:0:1}.env`, `${IFS%??}`) dibaca sebagai pemisah kata seperti `$IFS`.
+  - Penutup `$(..)` dicari dengan sadar `$'..'` (escape `\'`), komentar `# ..` sampai akhir baris, dan pola `case`
+    (`a)`, `(a)`, sesudah `;;`/`;&`). Sebelumnya `echo $(echo $'\'' ')' ; cat $'\x2eenv' )` dan
+    `echo $(case a in a) cat $'\x2eenv';; esac)` LOLOS.
+  - test_guards 1428 kasus. Korpus probe lama 771 kasus: 0 putusan berubah.
 - **Kesiapan pulih dan "server down"** (usulan User dari kejadian Databeat 16 Des 2026: produksi 502 dua hari,
   pemantau dan backup di server yang sama; ACC User 17 Des 2026):
   - Templat `OPERATIONS.md`: bagian 6A "Server down" (tabel bentuk galat -> letak masalah, urutan 7 langkah, isian

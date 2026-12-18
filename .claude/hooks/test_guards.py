@@ -668,7 +668,16 @@ KASUS_BASH = [
     ("$env:ANTHROPIC_BASE_URL = 'http://x'", "ask"), ("echo $ANTHROPIC_BASE_URL", "allow"),
     ("setx ANTHROPIC_BASE_URL https://router.contoh.test", "ask"),
     ("ANTHROPIC_BASE_URL=http://x; rm AGENTS.md", "deny"), ("export ANTHROPIC_BASE_URL=x && git push --force", "deny"),
-    ("time -p bash -c 'rm AGENTS.md'", "deny"), ("echo $(time -p rm AGENTS.md)", "deny"),
+    ("time -p bash -c 'rm AGENTS.md'", "deny"),
+    ("cat${IFS:0:1}.env", "deny"), ("cat${IFS%??}.env", "deny"), ("rm${IFS:0:1}AGENTS.md", "deny"),
+    ("echo a${IFS:0:1}b", "allow"),
+    # `)` palsu di dalam `$(..)`: `$'\''`, pola `case`, komentar (review putaran 2)
+    ("echo $(echo $'\\'' ')' ; cat $'\\x2eenv' )", "deny"),
+    ("echo $(echo $'\\'' ')' ; echo x >$'\\x41GENTS.md' )", "deny"),
+    ("echo $(case a in a) cat $'\\x2eenv';; esac)", "deny"),
+    ("echo $(case a in (a) :;; b) cat $'\\x2eenv';; esac)", "deny"),
+    ("echo $( : # it's ')'\necho x >$'\\x41GENTS.md'\n)", "deny"),
+    ("echo $(case a in a) echo ya;; esac)", "allow"), ("x=$(echo a#b); echo $x", "allow"), ("echo $(time -p rm AGENTS.md)", "deny"),
     # brace: urutan, bersarang literal (pasangan dengan tumpukan), batas jumlah/panjang
     ("cat .e{n..n}v", "deny"), ("echo x > AGENTS.m{d..d}", "deny"), ("cat {x{y}z,.env}", "deny"),
     ("cat {,x}{" + ",".join([".env"] + [f"a{i}" for i in range(70)]) + "}", "deny"),

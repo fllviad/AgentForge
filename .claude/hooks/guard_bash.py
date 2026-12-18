@@ -1853,21 +1853,56 @@ _ANSI_C = {"a": "\a", "b": "\b", "e": "\x1b", "E": "\x1b", "f": "\f", "n": "\n",
 
 
 def _cari_tutup(s: str, i: int, buka: str, tutup: str) -> int:
-    """Indeks penutup yang sepadan mulai s[i] (sesudah pembuka); sadar kutip dan escape. -1 bila tidak ada."""
+    """Indeks penutup yang sepadan mulai s[i] (sesudah pembuka); sadar kutip dan escape. -1 bila tidak ada.
+    Untuk `(..)` juga sadar `$'..'` (escape `\\'`), komentar `# ..` sampai akhir baris, dan pola `case` (`a)` bukan
+    penutup) (review 1.5.0 A putaran 2)."""
     tingkat, q = 1, None
+    kurung = buka == "("
+    tunggu_in = 0  # `case` yang belum bertemu `in`
+    kasus = 0  # `case` terbuka (belum `esac`)
+    tunggu_pola = False  # sesudah `in`/`;;`: `)` berikutnya menutup pola, bukan substitusi
     while i < len(s):
         ch = s[i]
         if q:
-            if ch == "\\" and q == '"':
+            if ch == "\\" and q in ('"', "$'"):
                 i += 2
                 continue
-            if ch == q:
+            if ch == q[-1]:
                 q = None
         elif ch == "\\":
             i += 2
             continue
+        elif ch == "$" and s[i + 1:i + 2] == "'":
+            q = "$'"
+            i += 2
+            continue
         elif ch in "'\"":
             q = ch
+        elif kurung and (i == 0 or s[i - 1] in " \t\n;&|()") and (ch == "#" or re.match(
+                r"(case|esac|in)(?=[\s;&|()]|$)", s[i:i + 5])):
+            if ch == "#":
+                j = s.find("\n", i)
+                i = j if j >= 0 else len(s)
+                continue
+            kata = re.match(r"case|esac|in", s[i:i + 4]).group()
+            if kata == "case":
+                tunggu_in += 1
+                kasus += 1
+            elif kata == "in" and tunggu_in:
+                tunggu_in -= 1
+                tunggu_pola = True
+            elif kata == "esac" and kasus:
+                kasus -= 1
+                tunggu_pola = False
+            i += len(kata)
+            continue
+        elif kurung and kasus and ch == ";" and s[i + 1:i + 2] in (";", "&"):
+            tunggu_pola = True
+            i += 3 if s[i + 1:i + 3] == ";&" else 2
+            continue
+        elif kurung and tunggu_pola and ch in "()":
+            if ch == ")":
+                tunggu_pola = False  # penutup pola; `(` pembuka pola opsional juga tidak dihitung
         elif ch == buka:
             tingkat += 1
         elif ch == tutup:
@@ -2072,8 +2107,10 @@ def pindai_kata(cmd: str, ps: bool = False) -> tuple[list[dict], list[str]]:
             continue
         if ch == "$":
             b2, i = _ekspansi(cmd, i, ps, subs)
-            if b2 and not ps and b2[1] in ("$IFS", "${IFS}"):
-                akhir_kata()  # `cat${IFS}.env`: IFS tanpa kutip memisah kata (review 1.5.0 A)
+            if b2 and not ps and (b2[1] in ("$IFS", "${IFS}") or re.fullmatch(r"\$\{IFS[:#%/^,][^}]*\}", b2[1])):
+                # `cat${IFS}.env`: IFS tanpa kutip memisah kata (review 1.5.0 A); juga potongan `${IFS:0:1}`,
+                # `${IFS%??}` (review putaran 2): hasilnya spasi/tab/baris baru atau kosong, dibaca sebagai pemisah
+                akhir_kata()
             elif b2:
                 bagian.append(b2)
             continue
