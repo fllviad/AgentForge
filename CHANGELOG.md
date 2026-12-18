@@ -104,7 +104,9 @@ substitusi yang kini dibuka; tulis perintahnya langsung).
     `.mcp.json`/`.claude.json` lewat shell DITANYA; `ANTHROPIC_BA''SE_URL`, `+=`, `read`/`printf -v` DITANYA;
     extglob `+(..)`/`@(..)` didekati dengan `*` (`cat .+(e)nv` DITOLAK). Merah 12/16 di aff649a, hijau 16/16.
 - **Pagar, tahap 3c (review R3: independent-reviewer TIDAK LULUS, specialist-security TIDAK AMAN)**, 209 kasus
-  baru (merah 102/209 di aff649a, hijau 209/209; tidak ada kasus yang lebih longgar dari aff649a):
+  baru (merah 102/209 di aff649a, hijau 209/209). Klaim awal "tidak ada kasus yang lebih longgar dari aff649a"
+  ternyata keliru: review R4 menemukan regresi (`${x:-"{"}` dan `EOF)` di dalam `$(` sebelum heredoc, `node`
+  dengan opsi tak dikenal) yang ditutup di tahap 3d. Butir yang belum lengkap di bawah juga dilengkapi di tahap 3d:
   - Regresi tahap 3 ditutup: penerima heredoc kini juga memakai pemicu teks pagar aff649a (pada teks tersamar)
     sebagai lapis tambahan; grup/subshell `(bash; cat) <<EOF`, `{ ..; bash; }`, substitusi proses `>(bash)` = isi
     diperiksa sebagai perintah; `tee >(python3)` = kode interpreter. Interpreter dianggap membaca KODE kecuali argumen
@@ -131,6 +133,38 @@ substitusi yang kini dibuka; tulis perintahnya langsung).
     subprocess/system/exec. `ANTHROPIC_BASE_URL=` di pesan commit hanya diabaikan bila kutip gandanya sah menurut shell.
   - Positif palsu yang diterima: `MSG=$(cat <<'EOF' .. .env ..)` DITOLAK (isi menjadi nilai variabel yang
     menyebut berkas rahasia, sama dengan `x=.env`). Waktu: `_samar_aritmetika` berhenti pada pembuka tanpa penutup.
+- **Pagar, tahap 3d (review R4: independent-reviewer TIDAK LULUS, specialist-security TIDAK AMAN)**. Kasus review
+  independen: merah 38/47 di 2b47fdf, hijau 47/47. Kasus review keamanan: 69 kasus yang LOLOS di 2b47fdf kini
+  DITOLAK/DITANYA. Kasus R3 (209) tidak berubah.
+  - Heredoc: kata penutup dibaca menurut aturan kata bash (`<<\EOF`, `<<'E.X'`, `<<E-1`, `<<1`, `<<E\ X`);
+    penutup tanpa kutip menggabung `\`+LF dulu (`EO\`+LF+`F`); di dalam `$(`, baris `EOF)` juga mengakhiri heredoc
+    dan sisanya diperiksa sebagai perintah; `${..}`/`$[..]` lintas baris dilacak, kutip dan `\{` di dalam `${..}`
+    tidak dihitung sebagai kurawal. Here-string `@'..'@` hanya dikenali di alat PowerShell (di bash itu kutip biasa).
+  - Gagal-tertutup baru: bila pemindai kutip pagar berakhir dengan kutip/`$(`/`${`/backtick yang belum ditutup
+    (bash sendiri akan menolak perintah itu), perintah DITANYA. Ini menutup kelas salah-baca batas heredoc
+    (`bash <<'EOF'`+LF+`echo it's`+LF+`EOF`+LF+`rm X`).
+  - Penulis berkas lapis cadangan untuk `sort`, `uniq`, `xxd`, `iconv`, `curl`, `wget`, `ed`, `split`, `csplit`:
+    argumen atau nilai opsi (termasuk kluster `-uo`, `-D`, `--trace`, `--cookie-jar`, `wget -o/-a`) yang berupa
+    berkas pagar atau `.git` DITOLAK; `curl -K` DITANYA; sed `w berkas` ke berkas pagar DITOLAK. Positif palsu yang
+    diterima: `sort AGENTS.md | head` dan `curl -T AGENTS.md` DITOLAK (baca saja, tetapi tidak dibedakan).
+  - Pipa ke shell DITANYA juga untuk `| bash -`, `| bash -x`, `| bash --norc`, `| bash /dev/stdin`, `| sh -s ..`,
+    `| "bash"`, `| (bash)`, `| source /dev/stdin`, `bash <(..)`, `bash < <(..)`, `xargs -0 bash -c`. awk dengan `;`
+    di skrip (`BEGIN{x=1; system(..)}`, `cmd | getline`) dan `flock -c` DITANYA. Unduhan ke shell yang namanya
+    disamarkan (`curl .. | b\ash`, `| ba''sh`, `| "ba"sh`) DITOLAK seperti bentuk polosnya.
+  - `run_hook.sh`: hook `guard_*` yang berhenti tidak wajar (crash, SyntaxError, exit selain 0/2) kini DITAHAN
+    (exit 2); sebelumnya `exec` meneruskan exit 1 yang dibaca Claude Code sebagai galat non-blok (perintah LOLOS).
+    Hook Stop/SessionEnd tidak berubah.
+  - test_guards 1897 kasus; antigravity 117/117; cek_kit --kit LULUS, --uji 69/69. Korpus 771: 23 putusan berubah,
+    semua lebih ketat dan sasaran.
+  - `git credential-<helper> get` DITOLAK, perintah `git credential-<helper>` lain DITANYA. `find -exec` diperiksa
+    penuh (`-exec rm AGENTS.md`, `-exec bash -c ..`). `bash -ce`, `bash -c -- ..`, `powershell -comm` dibaca sebagai
+    perintah. `taskset -c N` dibaca sebagai pembungkus. Penerima heredoc bahasa lain (`sqlite3`, `lua`, `pythonw`,
+    `ssh`, ..) DITANYA. `node` dengan opsi panjang tak dikenal dianggap membaca kode.
+  - Variabel: penugasan literal sederhana di perintah yang sama ikut dibaca sebagai nilainya (`t=AGENTS.md; rm $t`
+    DITOLAK); nama perintah berupa variabel/substitusi (`$x AGENTS.md`, `"$@"`) dan `alias x=..` DITANYA. Fungsi
+    shell (`f(){ rm "$@"; }; f AGENTS.md`) tetap batas yang diketahui (19C butir 9).
+  - Waktu: regex `_AWALAN_JALAN` tanpa alternatif tumpang tindih (ReDoS). Positif palsu awk `-F"|"`, sed `s/e /x/`,
+    backtick di `node -e` ditutup.
 - **Perbaikan review R1-1.5.0-dok (independent-reviewer: TIDAK LULUS; specialist-security: AMAN DENGAN CATATAN)**:
   - Modul 48 "Uji urutan hook" kini HANYA di folder sandbox sekali pakai (repo baru, remote palsu `file://`, `.env`
     palsu buatan User), menguji juga perintah tersembunyi sesudah awalan aman dan menolak hook yang menulis ulang
