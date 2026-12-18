@@ -1434,8 +1434,20 @@ def cek_dependensi(tok: list[str]):
         tanya("`go install` memasang alat global; butuh ACC User (AGENTS.md 14B).")
     elif nama == "gem" and rest and rest[0] == "install":
         tanya("`gem install` memasang ke lingkungan Ruby global; butuh ACC (pakai `bundle add` untuk proyek).")
+    elif nama == "claude" and (rest[:2] in (["mcp", "add"], ["mcp", "add-json"], ["mcp", "add-from-claude-desktop"],
+                                            ["mcp", "remove"], ["plugin", "install"], ["plugin", "uninstall"],
+                                            ["plugin", "marketplace"], ["plugin", "enable"])):
+        # Mengubah konfigurasi MCP/plugin agent = ACC (modul 47 C butir 5-6; review 1.5.0)
+        tanya(f"`claude {rest[0]} {rest[1]}` mengubah MCP/plugin agent; butuh ACC User yang menyebut kemampuan alatnya "
+              "(baca/tulis/shell; modul keamanan-agent-dan-konteks 47 C butir 6). Scope `local` kecuali User menyebut lain.")
     elif nama in ("npx", "bunx", "uvx", "pipx"):
+        # `npx <paket>` yang tidak ada di node_modules/.bin proyek diunduh dari registri dan langsung dijalankan
+        # (tanpa TTY npx menganggap --yes; review 1.5.0): `npx tsc` tanpa TypeScript terpasang = paket npm `tsc` lain.
+        lokal = nama == "npx" and bool(pos) and any(
+            os.path.exists(os.path.join(b, "node_modules", ".bin", pos[0] + ext))
+            for b in (CWD_KANDIDAT or [ROOT]) for ext in ("", ".cmd"))
         if any(a in ("-y", "--yes", "--package", "-p") for a in rest) or any("@" in a for a in pos) \
+                or (nama == "npx" and pos and not lokal) \
                 or nama in ("bunx", "uvx") or (nama == "pipx" and rest and rest[0] in ("run", "install")):
             tanya(f"`{c}` dapat mengunduh dan menjalankan paket pihak ketiga; butuh ACC (AGENTS.md 14B). "
                   "Verifikasi nama paket di registry resmi dulu (Playbook N.3, anti-slopsquatting).")

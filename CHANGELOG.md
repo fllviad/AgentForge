@@ -99,8 +99,11 @@ substitusi yang kini dibuka; tulis perintahnya langsung).
     dilengkapi; proxy mencakup Bedrock/Vertex, `apiKeyHelper`, `HTTPS_PROXY`. Modul 43F butir 8: loop tetap dengan
     pagar aktif. RESOURCES: label [BAHAYA] untuk context-mode, Ralph Loop, Claude Code Router. `/mulai-sesi`:
     langkah 10 menyebut akses jaringan dan berkas `logs/`.
-  - Belum dikerjakan (dicatat untuk User): pagar `ask` untuk `npx` paket non-lokal dan `claude mcp add`/
-    `claude plugin install`, hook matcher `mcp__.*`.
+  - Pagar: `npx <paket>` yang tidak ada di `node_modules/.bin` proyek DITANYA (diunduh dan langsung dijalankan;
+    `npx tsc` tanpa TypeScript terpasang = paket npm `tsc` lain). `claude mcp add|add-json|remove` dan
+    `claude plugin install|uninstall|marketplace|enable` DITANYA. Bukti merah: ketujuh contoh lolos di pagar
+    63ff734. test_guards 1472 kasus; korpus 771: 4 putusan lebih ketat (2 `cd .git`, 2 `npx` tanpa node_modules).
+  - Belum dikerjakan (dicatat untuk User): hook matcher `mcp__.*` (alat MCP tetap di luar pagar).
 - **Kesiapan pulih dan "server down"** (usulan User dari kejadian Databeat 16 Des 2026: produksi 502 dua hari,
   pemantau dan backup di server yang sama; ACC User 17 Des 2026):
   - Templat `OPERATIONS.md`: bagian 6A "Server down" (tabel bentuk galat -> letak masalah, urutan 7 langkah, isian

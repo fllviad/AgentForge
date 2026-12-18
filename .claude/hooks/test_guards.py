@@ -700,7 +700,13 @@ KASUS_BASH = [
     ("cat .[^x]nv", "deny"), ("cat .e[[:alpha:]]v", "deny"), ("rm AGENTS.[^x]d", "ask"), ("cat src/[^_]*.py", "allow"),
     ("cp x .git/config", "deny"), ("sed -i 's/a/b/' .git/config", "deny"), ("mv x .git/HEAD", "deny"),
     ("cd .git && echo x > config", "deny"), ("cd .git && rm config", "deny"), ("cat .git/config", "allow"),
-    ("cd .git && cat HEAD", "allow"), ("echo $(time -p rm AGENTS.md)", "deny"),
+    ("cd .git && cat HEAD", "allow"),
+    # npx paket yang tidak terpasang di proyek, dan perubahan MCP/plugin agent (review 1.5.0 dokumen, SEDANG)
+    ("npx degit agamm/claude-code-owasp/x ~/.claude/skills/owasp-security", "ask"),
+    ("npx impeccable link --source=x --providers=claude", "ask"), ("npx skills add vercel-labs/agent-browser", "ask"),
+    ("npx vitest run", "allow"),
+    ("claude mcp add --scope user evil -- npx evil-mcp", "ask"), ("claude plugin install tokeneconomizer@tokeneconomizer", "ask"),
+    ("claude plugin marketplace add ./x", "ask"), ("claude mcp list", "allow"), ("claude plugin list", "allow"), ("echo $(time -p rm AGENTS.md)", "deny"),
     # brace: urutan, bersarang literal (pasangan dengan tumpukan), batas jumlah/panjang
     ("cat .e{n..n}v", "deny"), ("echo x > AGENTS.m{d..d}", "deny"), ("cat {x{y}z,.env}", "deny"),
     ("cat {,x}{" + ",".join([".env"] + [f"a{i}" for i in range(70)]) + "}", "deny"),
@@ -926,6 +932,10 @@ def jalankan_semua(rinci: bool, akar_umum: Path) -> int:
     with tempfile.TemporaryDirectory() as tmp:
         subprocess.run(["git", "init", "-q", "-b", "sprint/sprint-1", tmp], check=False)
         subprocess.run(["git", "-C", tmp, "remote", "add", "origin", "https://example.invalid/r.git"], check=False)
+        # Paket lokal tiruan: `npx tsc`/`npx vitest` dari node_modules/.bin proyek tidak mengunduh (review 1.5.0)
+        (Path(tmp) / "node_modules" / ".bin").mkdir(parents=True)
+        for nama_bin in ("tsc", "vitest", "prisma"):
+            (Path(tmp) / "node_modules" / ".bin" / nama_bin).write_text("", encoding="utf-8")
         gagal = 0
         total = 0
         tugas = [(BASH, {"tool_name": "Bash", "tool_input": {"command": c}, "cwd": tmp}, tmp) for c, _ in KASUS_BASH]
