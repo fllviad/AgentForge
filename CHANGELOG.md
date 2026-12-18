@@ -141,8 +141,8 @@ substitusi yang kini dibuka; tulis perintahnya langsung).
     dan sisanya diperiksa sebagai perintah; `${..}`/`$[..]` lintas baris dilacak, kutip dan `\{` di dalam `${..}`
     tidak dihitung sebagai kurawal. Here-string `@'..'@` hanya dikenali di alat PowerShell (di bash itu kutip biasa).
   - Gagal-tertutup baru: bila pemindai kutip pagar berakhir dengan kutip/`$(`/`${`/backtick yang belum ditutup
-    (bash sendiri akan menolak perintah itu), perintah DITANYA. Ini menutup kelas salah-baca batas heredoc
-    (`bash <<'EOF'`+LF+`echo it's`+LF+`EOF`+LF+`rm X`).
+    (bash sendiri akan menolak perintah itu), perintah DITANYA. Ini hanya menangkap salah-baca yang menyisakan kutip
+    terbuka (`bash <<'EOF'`+LF+`echo it's`+LF+`EOF`+LF+`rm X`), bukan semua salah-baca batas heredoc (lihat tahap 3e).
   - Penulis berkas lapis cadangan untuk `sort`, `uniq`, `xxd`, `iconv`, `curl`, `wget`, `ed`, `split`, `csplit`:
     argumen atau nilai opsi (termasuk kluster `-uo`, `-D`, `--trace`, `--cookie-jar`, `wget -o/-a`) yang berupa
     berkas pagar atau `.git` DITOLAK; `curl -K` DITANYA; sed `w berkas` ke berkas pagar DITOLAK. Positif palsu yang
@@ -155,7 +155,28 @@ substitusi yang kini dibuka; tulis perintahnya langsung).
     (exit 2); sebelumnya `exec` meneruskan exit 1 yang dibaca Claude Code sebagai galat non-blok (perintah LOLOS).
     Hook Stop/SessionEnd tidak berubah.
   - test_guards 1897 kasus; antigravity 117/117; cek_kit --kit LULUS, --uji 69/69. Korpus 771: 23 putusan berubah,
-    semua lebih ketat dan sasaran.
+    semua lebih ketat dan sasaran. Log mentah di folder kerja pemelihara (di luar repo).
+  - Positif palsu yang diterima (lapis cadangan baca = tulis): `sort`/`uniq`/`xxd`/`iconv` atas berkas pagar
+    (`xxd AGENTS.md | head`) dan `curl -T AGENTS.md` DITOLAK; nama perintah dari variabel (`"$PYTHON" -m pytest`,
+    `$(npm bin)/eslint`) DITANYA.
+- **Pagar, tahap 3e (review R5: independent-reviewer TIDAK LULUS, specialist-security AMAN DENGAN CATATAN)**:
+  - Regresi tahap 3d ditutup: kluster `-..c..` hanya untuk shell POSIX; PowerShell `-noninteractive`,
+    `-executionpolicy` bukan `-Command` (dulu `powershell -noninteractive -command "Remove-Item AGENTS.md"` LOLOS).
+    Semua singkatan `-EncodedCommand` (`-enco`, `-encoded`) DITOLAK.
+  - Heredoc: penutup harus sama persis seperti bash (`EOF ` dengan spasi belakang bukan penutup; `<<-` hanya
+    membuang tab depan); kata penutup `<<$(x)`/`${..}`/backtick dibaca utuh; kutip ganda bersarang di `"${x:-".."}"`
+    dilacak; lebih dari satu heredoc di satu baris (`cat <<A <<B`) DITANYA.
+  - Here-string ke shell/interpreter (`bash <<< '..'`, `command bash <<<`, `python3 <<<`) DITANYA.
+  - sed: skrip dari `-eX` menempel, kluster `-ne`, `--expr=`; `w berkas` dicocokkan tumpang tindih (`/w/w F`,
+    `s/w/x/w F`); flag `s///e` dan perintah `e` diurai per skrip (regex back-reference O(n^2) dibuang;
+    `sed ` x3700 turun dari sekitar 7 s ke 1,8 s).
+  - Biner `git-credential-*` dipanggil langsung: `get` DITOLAK, lainnya DITANYA. Editor `vim`/`ex`/`ed` dengan
+    `-c 'w! F'` ke berkas pagar DITOLAK; heredoc ke `ed`/`ex` DITANYA.
+  - `find -exec`: `{}` diganti nilai `-name`/`-path` (`-name __pycache__ -exec rm -rf {} +` kembali LOLOS,
+    `-name AGENTS.md -exec rm {} \;` DITOLAK); `find -name AGENTS.md -delete` DITOLAK.
+  - Bacaan penugasan memakai nilai TERAKHIR sebelum pemakaian; `$x = <berkas pagar/rahasia>` tetap DITANYA.
+    Isi pesan commit tidak lagi dibaca sebagai pipa (`-m "docs: pakai | bash"` LOLOS). `_AWALAN_JALAN` tanpa
+    tumpang tindih (`1=1`). `run_hook.sh` diuji meneruskan stdin.
   - `git credential-<helper> get` DITOLAK, perintah `git credential-<helper>` lain DITANYA. `find -exec` diperiksa
     penuh (`-exec rm AGENTS.md`, `-exec bash -c ..`). `bash -ce`, `bash -c -- ..`, `powershell -comm` dibaca sebagai
     perintah. `taskset -c N` dibaca sebagai pembungkus. Penerima heredoc bahasa lain (`sqlite3`, `lua`, `pythonw`,
@@ -163,8 +184,9 @@ substitusi yang kini dibuka; tulis perintahnya langsung).
   - Variabel: penugasan literal sederhana di perintah yang sama ikut dibaca sebagai nilainya (`t=AGENTS.md; rm $t`
     DITOLAK); nama perintah berupa variabel/substitusi (`$x AGENTS.md`, `"$@"`) dan `alias x=..` DITANYA. Fungsi
     shell (`f(){ rm "$@"; }; f AGENTS.md`) tetap batas yang diketahui (19C butir 9).
-  - Waktu: regex `_AWALAN_JALAN` tanpa alternatif tumpang tindih (ReDoS). Positif palsu awk `-F"|"`, sed `s/e /x/`,
-    backtick di `node -e` ditutup.
+  - Waktu: regex `_AWALAN_JALAN` dipersempit (ReDoS; masih tumpang tindih untuk `1=1`, ditutup di tahap 3e).
+    Positif palsu awk `-F"|"`, sed `s/e /x/`, backtick di `node -e` ditutup. Nama perintah dinamis dengan `=`/`-gt`
+    sesudahnya (sintaks PowerShell di alat Bash) tidak ditanya.
 - **Perbaikan review R1-1.5.0-dok (independent-reviewer: TIDAK LULUS; specialist-security: AMAN DENGAN CATATAN)**:
   - Modul 48 "Uji urutan hook" kini HANYA di folder sandbox sekali pakai (repo baru, remote palsu `file://`, `.env`
     palsu buatan User), menguji juga perintah tersembunyi sesudah awalan aman dan menolak hook yang menulis ulang

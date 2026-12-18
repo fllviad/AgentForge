@@ -1145,6 +1145,38 @@ KASUS_BASH = [
     ("B=sprint/x; git log --oneline $B", "allow"),
     ("awk -F, '{print $1}' data.csv", "allow"),
     ("sed -n '1,5p' README.md", "allow"),
+    # review R5 (independent + security): semua LOLOS (allow) di 5824892 kecuali disebut. Kutip bersarang "${..".."}",
+    # penutup <<$(x), opsi PowerShell huruf kecil (REGRESI 5824892), sed w/s///e, biner git-credential-*, editor,
+    # penutup harus persis (`EOF ` bukan penutup), beberapa heredoc satu baris, here-string ke shell, find -exec {}
+    ("echo \"${x:-\"<<E \"}\"\nrm AGENTS.md\nE", "deny"),
+    ("cat <<$(x)\n$\ncat <<Z\n$(x)\nrm AGENTS.md\nZ", "deny"),
+    ("powershell -noninteractive -command \"Remove-Item AGENTS.md\"", "deny"),
+    ("powershell -executionpolicy bypass -command \"git push --force origin main\"", "deny"),
+    ("powershell -enco ZQBjAGgAbwA=", "deny"), ("powershell -encoded ZQBjAGgAbwA=", "deny"),
+    ("sed -n -e'w AGENTS.md' /dev/null", "deny"), ("sed -n --expr='w AGENTS.md' /dev/null", "deny"),
+    ("sed -n '/w/w AGENTS.md' /dev/null", "deny"), ("sed 's/w/x/w AGENTS.md' /dev/null", "deny"),
+    ("sed 's/a/b/e' f", "ask"), ("sed -n 's/x/y/gp' f", "allow"),
+    ("printf 'protocol=https\\nhost=github.com\\n\\n' | git-credential-manager get", "deny"),
+    ("/usr/lib/git-core/git-credential-store get", "deny"),
+    ("x=$(echo rm); $x = AGENTS.md", "ask"), ("read x <<< rm; $x = AGENTS.md", "ask"),
+    ("vim -es -c 'w! AGENTS.md' -c q /dev/null", "deny"), ("ex -sc 'w! AGENTS.md|q' /dev/null", "deny"),
+    ("ed -s /dev/null <<'EOF'\nw AGENTS.md\nEOF", "ask"),
+    ("t=AGENTS.md; rm $t; t=README.md", "deny"),
+    ("cat <<EOF\nEOF \ncat <<X\nEOF\ngit push --force origin main\nX", "deny"),
+    ("cat <<-EOF\n\tEOF \ncat <<X\nEOF\ngit push --force origin main\nX", "deny"),
+    ("cat <<A <<B\na\nA\ncat <<C\nB\ngit push --force origin main\nC", "ask"),
+    ("bash <<< 'git push --force origin main'", "ask"), ("command bash <<< 'rm AGENTS.md'", "ask"),
+    ("x='git push --force origin main'; bash <<< \"$x\"", "ask"),
+    ("python3 <<< 'import os; os.remove(\"AGENTS.md\")'", "ask"),
+    ("find . -name AGENTS.md -exec rm {} \\;", "deny"), ("find . -name AGENTS.md -delete", "deny"),
+    ("find . -path './.claude/*' -exec rm {} +", "ask"),
+    # kerja harian / positif palsu yang ditutup
+    ("find . -name __pycache__ -type d -exec rm -rf {} +", "allow"), ("find . -name '*.pyc' -delete", "allow"),
+    ("find . -name '*.py' -exec grep -l foo {} +", "allow"),
+    ("git commit -m \"docs: pakai | bash\"", "allow"), ("cat <<< 'halo'", "allow"), ("grep x <<< \"$VAR\"", "allow"),
+    ("cat <<-EOF\n\thalo\n\tEOF", "allow"), ("$x = 'README.md'", "allow"),
+    ("true | nice 1=1 1=1 1=1 1=1 1=1 1=1 1=1 1=1 1=1 1=1 1=1 1=1 1=1 1=1 1=1 1=1 1=1 1=1 1=1 1=1 x !", "allow"),
+    ("sed " * 3700, "allow"),
     # brace: urutan, bersarang literal (pasangan dengan tumpukan), batas jumlah/panjang
     ("cat .e{n..n}v", "deny"), ("echo x > AGENTS.m{d..d}", "deny"), ("cat {x{y}z,.env}", "deny"),
     ("cat {,x}{" + ",".join([".env"] + [f"a{i}" for i in range(70)]) + "}", "deny"),
@@ -1594,7 +1626,8 @@ def jalankan_semua(rinci: bool, akar_umum: Path) -> int:
         with tempfile.TemporaryDirectory() as tmp_rh:
             shutil.copy(HERE / "run_hook.sh", Path(tmp_rh) / "run_hook.sh")
             for nama, isi in (("guard_crash.py", "raise SystemExit(1/0)\n"), ("catat_crash.py", "raise SystemExit(1/0)\n"),
-                              ("guard_tanya.py", "print('{}')\n"), ("guard_tolak.py", "import sys; sys.exit(2)\n")):
+                              ("guard_tanya.py", "import sys; print(sys.stdin.read())\n"),  # stdin sampai ke guard (R5)
+                              ("guard_tolak.py", "import sys; sys.exit(2)\n")):
                 (Path(tmp_rh) / nama).write_text(isi, encoding="utf-8")
             rc = {n: subprocess.run(["sh", str(Path(tmp_rh) / "run_hook.sh"), n], capture_output=True, text=True,
                                     input="{}", timeout=BATAS_UJI)
