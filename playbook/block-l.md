@@ -53,5 +53,30 @@
 - **Kubernetes**: orkestrasi banyak container di banyak server; jarang perlu di skala awal (AI.4).
 - **Deadlock dan race condition**: dua proses saling menunggu kunci (deadlock) atau hasil bergantung pada urutan waktu yang tidak pasti (race); dicegah dengan urutan penguncian konsisten, transaksi, dan kendala unik di DB (G.3).
 
+## L.4 Katalog stack dan layanan (BARU 1.5.0)
+*Dipindah dari `RESOURCES.md` BLOK D dan E saat pemilahan 1.5.0. Menu untuk proyek baru, bukan kewajiban; proyek berjalan memakai stack yang ada, dan mengganti stack inti butuh ACC (`AGENTS.md` 11). Pilihan dicatat di `ARCHITECTURE.md` sebagai ADR. Harga, kuota gratis, dan lisensi berubah: cek situs resmi. Layanan yang menyimpan data pengguna tunduk UU PDP (V).*
+
+| Kebutuhan | Pilihan awal | Alternatif dan catatan |
+|---|---|---|
+| Bahasa dan runtime | TypeScript (Node/Bun) atau Python (FastAPI) | Laravel |
+| Frontend | Next.js, Vite (React), Astro untuk situs konten | Tailwind CSS + shadcn/ui; Turborepo bila monorepo |
+| Database | PostgreSQL (self-host, Supabase, Neon) | Turso dan Cloudflare D1 (SQLite), Convex, Firebase, MongoDB. Akses dari klien WAJIB RLS (I.7) |
+| Autentikasi | Better Auth, Auth.js, Supabase Auth | Clerk |
+| Background job | Trigger.dev, Inngest | Redis untuk cache dan antrean |
+| Penyimpanan berkas | Cloudflare R2, AWS S3 | Privat secara bawaan (I.7 butir 20a) |
+| Hosting | Vercel, Netlify, Railway, atau VPS + Docker Compose | Vercel Hobby hanya nonkomersial; GitHub Pages bukan untuk SaaS; serverless: pasang batas biaya (J.4). Panel VPS: lihat AI.4 |
+| Pembayaran lokal | Midtrans, Xendit, DOKU, Mayar | Verifikasi webhook dan idempotensi (E.4, I.7) |
+| Pembayaran internasional | Stripe, Polar, PayPal | Ketersediaan Stripe untuk entitas Indonesia: cek situs resmi |
+| Email | Resend (transaksional), Loops (pemasaran), Mailketing (lokal) | Uji pengiriman OTP sebelum rilis |
+| Domain dan DNS | Cloudflare, Namecheap, Spaceship | DNS di luar penyedia server (modul 50 C.2 butir 7) |
+| Analitik | Plausible, PostHog | |
+| Log dan galat | Sentry, GlitchTip (self-host), Axiom | Samarkan data pribadi sebelum dikirim |
+| Uptime dan server | Uptime Kuma (https://github.com/louislam/uptime-kuma, MIT), Beszel | Dijalankan DI LUAR server yang dipantau (S) |
+| Otomasi | n8n (https://github.com/n8n-io/n8n), Windmill | n8n berlisensi fair-code: cek sebelum dijual sebagai jasa |
+| Chatbot dan layanan pelanggan | Flowise (https://github.com/FlowiseAI/Flowise), Chatwoot (https://github.com/chatwoot/chatwoot) | Chatwoot punya bagian berlisensi enterprise |
+| Suara ke teks, model lokal | Whisper (https://github.com/openai/whisper), Ollama (https://ollama.com) | Data tidak keluar dari mesin; butuh RAM/GPU |
+| Riset untuk agen | Exa, Perplexity | Berbayar per panggilan (`AGENTS.md` 17) |
+| Sandbox kode agen | Daytona | |
+
 ---
 

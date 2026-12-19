@@ -581,6 +581,8 @@ dipakai saat serah terima:
   User -> Remediate with Approval. Cabut/rotasi kunci, mematikan layanan,
   backup data, dan menulis ulang riwayat Git WAJIB izin User. Insiden yang
   belum selesai dicatat di `HANDOVER.md` bagian Risiko agar sesi berikutnya tahu.
+- **Langkah pemulihan** (berkas terhapus, salah push atau merge, cabang tertimpa,
+  rahasia bocor): playbook P.5.
 - **Berkas asing / tidak dikenal**: jangan diubah, dipindah, atau dihapus;
   laporkan ke User.
 - **Layanan eksternal**: sebelum mengakses atau mengirim data, jelaskan nama
@@ -688,9 +690,9 @@ lengkap, Git hygiene bersih, User ACC eksplisit). Detail checklist ada di
 
 Hierarki sumber kebenaran lama yang menempatkan `RESOURCES.md` sebagai acuan
 mutlak telah diperbaiki:
-- `RESOURCES.md` adalah **katalog referensi**, berisi kumpulan rekomendasi
-  pustaka, tools, daftar skill, plugin, konfigurasi MCP, layanan, dan sumber
-  eksternal yang dapat dimanfaatkan sesuai kebutuhan proyek.
+- `RESOURCES.md` adalah **katalog referensi** skill, plugin, MCP, rules, dan
+  alat untuk agent. Sejak 1.5.0 pustaka UI, alat keamanan, layanan, dan alat
+  SEO ada di playbook D.8, I.11, L.4, dan R.3.7.
 - Sejak 24 Nov 2026 `RESOURCES.md` murni katalog. Checklist, tips, konsep,
   istilah, dan prompt ada di folder `playbook/` (mulai `playbook/INDEKS.md`)
   (peta pindahan di awal `RESOURCES.md`).
@@ -724,7 +726,8 @@ Jika terjadi perbedaan antara isi `RESOURCES.md` dan kebijakan universal:
 Ketika ditemukan skill, tools, atau referensi baru yang bermanfaat:
 1. Catat usulan penambahan ke dalam `RESOURCES.md` beserta tautan resmi,
    lisensi, dan catatan risikonya. Bila temuannya berupa checklist, tips,
-   konsep, atau prompt, catat di blok playbook yang sesuai, bukan di katalog.
+   konsep, prompt, pustaka, layanan, atau alat keamanan, catat di blok
+   playbook yang sesuai, bukan di katalog.
 2. Jika referensi tersebut menghasilkan pola atau standar universal baru,
    rumuskan usulan penyesuaian untuk `AGENTS.md` atau `HANDOVER_PROTOCOL.md`.
 3. Terapkan perubahan pada file master kebijakan universal HANYA setelah

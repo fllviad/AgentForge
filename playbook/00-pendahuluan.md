@@ -12,7 +12,7 @@
 **Verification date:** 2026-11-23 (tambahan praktik dari katalog dan dua bahan unggahan komunitas: 2026-11-24)  
 **Next mandatory review:** 2027-05-23 (lebih cepat bila PP 33/2026 mulai berlaku 16 Jan 2027 dan Lembaga PDP mengeluarkan peraturan teknis)  
 **Pasangan implementasi:** folder kit AgentForge (versi di `.agentforge-version`; saat ini 1.1). Peta penerapan tiap blok ada di BLOCK AO.  
-**Pembagian dengan `RESOURCES.md` (sejak 2026-11-24):** `RESOURCES.md` hanya katalog (skill, plugin, MCP, rules, alat, layanan, pustaka, situs referensi). Checklist, tips, konsep, istilah, dan prompt ada di playbook ini: D.7, E.4, I.7 sampai I.10, J.4, L.3, M.3, R.3, AD.3, AF.6 sampai AF.10, AI.4, AK.6, AL.4.  
+**Pembagian dengan `RESOURCES.md` (sejak 2026-11-24):** `RESOURCES.md` hanya katalog skill, plugin, MCP, rules, dan alat agen. Checklist, tips, konsep, istilah, dan prompt ada di playbook ini: D.7, E.4, I.7 sampai I.10, J.4, L.3, M.3, R.3, AD.3, AF.6 sampai AF.10, AI.4, AK.6, AL.4. Sejak 1.5.0 katalog pustaka UI (D.8), alat keamanan (I.11), stack dan layanan (L.4), alat SEO (R.3.7), dan panel deploy (AI.4) juga di sini. Nomor sumber "IG #n" dan "B2-#n" merujuk indeks unggahan di arsip pemelihara kit (tidak ikut kit).  
 
 ---
 

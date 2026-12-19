@@ -52,7 +52,7 @@ Kategori resmi OWASP Top 10:2025:
 - **Enkripsi Transit:** tegakkan TLS 1.3 (atau minimal TLS 1.2) dengan forward secrecy (ECDHE); nonaktifkan protokol usang (SSLv3, TLS 1.0, TLS 1.1).
 
 ## I.7 Checklist keamanan sebelum rilis (gabungan, BARU 24 Nov 2026)
-*Dipindah dari `RESOURCES.md` BLOK C (2, 3, 3.1, 3.2, 4, 5, 6, 7) dan digabung dengan unggahan komunitas (IG #6, #14, #21, #28, #50, #80, #128, #129, #141, #149). Butir yang sama dari beberapa daftar digabung jadi satu. Alat pemindainya ada di katalog `RESOURCES.md` BLOK C. Checklist ini melengkapi, tidak menggantikan, OWASP di I.3 dan F.2.*
+*Dipindah dari `RESOURCES.md` BLOK C (2, 3, 3.1, 3.2, 4, 5, 6, 7) dan digabung dengan unggahan komunitas (IG #6, #14, #21, #28, #50, #80, #128, #129, #141, #149). Butir yang sama dari beberapa daftar digabung jadi satu. Alat pemindainya ada di I.11. Checklist ini melengkapi, tidak menggantikan, OWASP di I.3 dan F.2.*
 
 ### I.7.1 Rahasia dan konfigurasi
 1. Kunci API dan secret hanya di server. Tidak ada secret di bundle frontend, termasuk lewat prefiks `NEXT_PUBLIC_` / `VITE_` (uji cepat: buka DevTools, cari `sk_`, `key`, `secret` di sumber halaman).
@@ -141,6 +141,26 @@ Kategori resmi OWASP Top 10:2025:
 
 ## I.10 Istilah keamanan ringkas
 XSS (skrip disusupkan ke browser pengguna lain), SQL injection, CSRF (memanfaatkan sesi login korban), SSRF (memakai server untuk request ke jaringan internal), IDOR (akses objek orang lain dengan mengganti ID), CORS (aturan domain yang boleh mengakses API), CSP (header pembatas sumber skrip). Lapisan pertahanan organisasi (#149): antivirus (mengenali berkas jahat yang sudah dikenal), EDR (mengawasi perilaku di perangkat), SIEM (mengumpulkan log semua alat ke satu tempat), SOAR (otomasi respons: isolasi laptop, blokir IP, reset password), threat intelligence (info serangan baru), simulasi phishing, dan BAS (breach and attack simulation: uji pertahanan secara berkala). Untuk proyek kecil cukup tahu urutannya; yang wajib tetap I.7.
+
+## I.11 Alat keamanan opsional (BARU 1.5.0)
+*Dipindah dari `RESOURCES.md` BLOK C saat pemilahan 1.5.0. Yang WAJIB hanya yang ada di `ESSENTIAL_STACK.md` (SkillSpector, Semgrep, Cloudflare security-audit, claude-code-owasp, dan Strix sebelum deploy, sesuai jenis proyek; cara pasang di sana). Sisanya pilihan: pemasangan mengikuti audit `AGENTS.md` 14B dan ACC User.*
+
+| Alat | URL | Guna | Syarat |
+|---|---|---|---|
+| Trail of Bits Skills | https://github.com/trailofbits/skills | Skill audit kode dan threat modeling | Pilih skill yang perlu |
+| Grim Prompter | https://github.com/jmanico/grim-prompter | Threat modeling baca-saja dengan bukti nomor baris (MIT) | Saat arsitektur berubah (I.2); hasil dicatat di `ARCHITECTURE.md` |
+| CC Safety Net | https://github.com/kenryu42/cc-safety-net | Menahan perintah terminal destruktif | Tumpang tindih pagar kit; hook = ACC + uji urutan hook (modul 48) |
+| Reticle | https://github.com/reticlehq/reticle | Menjalankan aplikasi lokal lalu melaporkan lulus/gagal | Kode belum diaudit |
+| foxguard | `npx foxguard@<versi> .` | Pemindai keamanan Rust, 200+ aturan | Belum diverifikasi; versi dipatok |
+| Codex Security CLI | https://github.com/openai/codex-security | Cari dan perbaiki celah, bisa di CI | Mengirim potongan kode ke OpenAI: layanan eksternal, ACC |
+| Cybersecurity Skills (mukul975) | https://github.com/mukul975/Anthropic-Cybersecurity-Skills | 817 skill komunitas, BUKAN resmi Anthropic | Ambil satu-dua, jangan semua |
+| securityheaders.com, DeploySafe | https://securityheaders.com, https://deploysafe.io | Cek header dan celah umum dari luar | Hanya situs sendiri; tidak menggantikan I.7 |
+| Strix | https://github.com/usestrix/strix | Pentest AI aktif; wajib bersyarat sebelum deploy (`ESSENTIAL_STACK.md`) | [BAHAYA] lihat di bawah |
+| Agentic Bug Hunter, Claude-BugHunter | https://github.com/awarexone/Agentic-Bug-Hunter, https://github.com/elementalsouls/Claude-BugHunter | Bug bounty/red team; pembanding saja | [BAHAYA] mode otomatis dan password spray; klaim `/scope` tidak terbukti; data bisa terkirim ke penyedia AI luar |
+
+**[BAHAYA] Alat serang aktif** (Strix, Agentic Bug Hunter, Claude-BugHunter): hanya di sandbox terisolasi dengan data dummy dan tanpa kredensial asli, hanya untuk aplikasi milik sendiri atau berizin tertulis, jaringan keluar dibatasi, ACC User per run (`AGENTS.md` 19B). Tidak pernah di lingkungan yang terhubung ke produksi. Menguji milik orang lain tanpa izin adalah tindak pidana.
+
+Audit AI tidak menangkap semua celah logika; review manual dan tes negatif (I.9 butir 3) tetap wajib.
 
 ---
 

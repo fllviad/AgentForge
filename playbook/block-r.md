@@ -16,7 +16,7 @@
 - [ ] Rencana rollback telah disiapkan dan dipahami.
 
 ## R.3 Checklist peluncuran situs, SEO, dan GEO (BARU 24 Nov 2026)
-*Dipindah dari `RESOURCES.md` BLOK D (1, 1.1) dan BLOK B 3, digabung dengan unggahan (IG #5, #22, #34, #41, #44, #146, #164). Butir UI ada di D.7.3, butir keamanan di I.7. Alat SEO ada di katalog `RESOURCES.md` BLOK D.*
+*Dipindah dari `RESOURCES.md` BLOK D (1, 1.1) dan BLOK B 3, digabung dengan unggahan (IG #5, #22, #34, #41, #44, #146, #164). Butir UI ada di D.7.3, butir keamanan di I.7. Alat SEO ada di R.3.7.*
 
 ### R.3.1 Terindeks
 1. `robots.txt` benar; `sitemap.xml` (dinamis bila konten berubah) dan dikirim ke Google Search Console; domain terverifikasi di Search Console.
@@ -61,5 +61,10 @@ Jalankan prompt audit lebih dulu. Semua tetap tunduk gerbang ACC dan bukti (`AGE
     pencari AI (OAI-SearchBot, Claude-SearchBot, PerplexityBot), permintaan pengguna (ChatGPT-User, Claude-User).
     Memblokir crawler pencari AI menyembunyikan situs dari jawaban asisten itu (bertentangan dengan GEO R.3.3).
     `Google-Extended` tidak memengaruhi Google Search.
+
+### R.3.7 Alat SEO (BARU 1.5.0, dipindah dari `RESOURCES.md` BLOK D)
+- Resmi Google: Search Console (https://search.google.com/search-console), Rich Results Test untuk JSON-LD (https://search.google.com/test/rich-results), PageSpeed Insights untuk Core Web Vitals (https://pagespeed.web.dev), Business Profile untuk bisnis lokal (https://business.google.com).
+- Opsional, dipasang lewat ACC (`AGENTS.md` 14B): Claude SEO (https://github.com/AgriciDaniel/claude-seo, skill dan subagen audit SEO), OpenSEO (https://github.com/every-app/open-seo, MIT; datanya dari DataForSEO, berbayar per pemakaian).
+
 ---
 

@@ -38,6 +38,20 @@ Selain itu agent memutuskan sendiri dan melapor (termasuk memasang library di fo
 Setiap laporan diawali `UNTUK USER`: ringkasan 3-5 baris, lalu "Butuh ACC: ya/tidak". Bila "tidak", tidak perlu
 membalas. Bila "ya", balas "acc" atau koreksi.
 
+## Bila ada yang rusak
+
+Jangan menjalankan banyak perintah sendiri. Ketik ke agent apa yang terjadi; langkah lengkapnya di playbook P.5.
+
+| Kejadian | Yang kamu lakukan |
+|---|---|
+| Berkas terhapus atau rusak | Ketik "pulihkan <nama berkas>". Yang pernah dikomit bisa diambil lagi dari git |
+| Berkas aturan atau pagar rusak (`AGENTS.md`, `.claude/`) | Jalankan sendiri di terminal: `git restore <berkas>` (perubahan yang belum dikomit di berkas itu hilang) |
+| PR yang salah sudah di-merge | Buka PR itu di GitHub, tekan **Revert**, lalu merge PR baru yang dibuatnya |
+| Cabang terhapus di GitHub | Buka PR-nya, tekan **Restore branch** |
+| Cabang tertimpa force push | Jangan push lagi. Minta agent mencari komit lama dan mengirimnya sebagai cabang baru |
+| Kunci atau sandi bocor | SEGERA cabut atau ganti kunci itu di situs penyedianya, baru lapor ke agent. Menghapus chat atau komit tidak cukup |
+| Server mati | Ikuti `OPERATIONS.md` bagian 6A |
+
 ## Bila ada yang aneh
 
 - Agent minta ACC untuk hal di luar daftar di atas: tegur, minta ia mengikuti `AGENTS.md` bagian 11.

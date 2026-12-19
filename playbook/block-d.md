@@ -39,7 +39,7 @@ Dalam verifikasi visual atau pengambilan screenshot otomatis oleh AI Agent:
 - DILARANG menyimpan secrets, API private keys, atau database credentials di kode frontend atau client storage. Gunakan HttpOnly, Secure, SameSite cookies untuk session token.
 
 ## D.7 Kualitas UI praktis: anti-slop, checklist halaman, detail UX (BARU 24 Nov 2026)
-*Dipindah dari `RESOURCES.md` (BLOK B 1.1, 1.2, 1.3, 3, 3.1) dan digabung dengan unggahan komunitas (IG #5, #13, #26, #33, #49, #60, #93, #101, #139, #157). Semua daftar di sini adalah alat EVALUASI, bukan larangan mutlak: gaya yang dipilih sadar dan dicatat alasannya di `DESIGN_SYSTEM.md` boleh dipakai. Referensi visual proyek tetap sumber kebenaran (`AGENTS.md` 20). Alat dan skill-nya ada di katalog `RESOURCES.md` BLOK B.*
+*Dipindah dari `RESOURCES.md` (BLOK B 1.1, 1.2, 1.3, 3, 3.1) dan digabung dengan unggahan komunitas (IG #5, #13, #26, #33, #49, #60, #93, #101, #139, #157). Semua daftar di sini adalah alat EVALUASI, bukan larangan mutlak: gaya yang dipilih sadar dan dicatat alasannya di `DESIGN_SYSTEM.md` boleh dipakai. Referensi visual proyek tetap sumber kebenaran (`AGENTS.md` 20). Skill-nya ada di katalog `RESOURCES.md` BLOK B, pustaka dan referensinya di D.8.*
 
 ### D.7.1 Tiga pilar anti-slop
 1. **Antarmuka**: tidak ada elemen visual tanpa fungsi (gradasi ungu-biru di semua kartu, kaca buram berlebihan, glow).
@@ -84,6 +84,44 @@ Skeleton sesuai bentuk konten; optimistic update dengan rollback bila server gag
 - **Pola halaman umum**: landing (hero, bukti, fitur, harga, FAQ, CTA), dasbor (navigasi samping, kartu metrik, tabel), daftar-detail, formulir bertahap (wizard), pengaturan (navigasi kiri + panel), halaman kosong pertama kali (onboarding). Pilih pola dari kebutuhan alur di `APP_FLOW.md`.
 - **Memilih font (B2-#105)**: tentukan suasana dulu (serif terasa tradisional/tepercaya, sans-serif bersih/modern), utamakan keterbacaan di layar kecil, pasangkan satu font display untuk judul dengan satu font netral untuk isi, dan uji di berbagai ukuran. Contoh aman berbahasa Indonesia: Plus Jakarta Sans.
 - **Istilah desain**: kerning (jarak sepasang huruf), tracking (jarak huruf satu blok), leading (jarak baris), optical centre (pusat yang terlihat, bukan pusat matematis), tabular numbers (lebar digit sama), layout shift (lompatan tata letak saat memuat), optimistic update, easing, ease-out, touch target, origin-aware animation (animasi berasal dari pemicunya), OKLCH (ruang warna perseptual), widow dan orphan (baris yatim di akhir/awal kolom), safe area, stagger (jeda bertahap antar elemen), line length (45 sampai 75 karakter), affordance (petunjuk cara pakai), combobox, interruptible animation, progressive disclosure (tampilkan detail bertahap), shared element transition, tinted neutral (abu-abu bernuansa warna), skeleton screen, empty state.
+
+## D.8 Katalog pustaka komponen, ikon, dan referensi desain (BARU 1.5.0)
+*Dipindah dari `RESOURCES.md` BLOK B saat pemilahan 1.5.0. Ini menu pilihan, bukan kewajiban; `DESIGN_SYSTEM.md` proyek tetap menang. Kecuali ditandai (V) = situs/proyek resmi yang sudah dicek, entri berasal dari unggahan komunitas dan belum diverifikasi: cek lisensi dan rantai pasok (`AGENTS.md` 46D) sebelum dipasang. Skill desain untuk agen tetap di `RESOURCES.md` BLOK B dan `ESSENTIAL_STACK.md`.*
+
+### D.8.1 Pustaka komponen
+| Nama | URL | Catatan |
+|---|---|---|
+| shadcn/ui (V), shadcn Charts | https://ui.shadcn.com, https://ui.shadcn.com/charts | Komponen disalin ke proyek; sesuaikan gayanya agar tidak generik. Grafiknya mengikuti tema |
+| daisyUI (V) | https://github.com/saadeghi/daisyui | Kelas komponen di atas Tailwind |
+| Storybook (V) | https://storybook.js.org | Mengembangkan dan mendokumentasikan komponen secara terisolasi |
+| Astryx (Meta) | https://github.com/facebook/astryx | MIT, beta, React 19 + StyleX. Ganti design system = keputusan besar (ACC) |
+| Cult UI | https://github.com/nolly-studio/cult-ui | MIT, registry shadcn, 150+ komponen |
+| Bklit UI | https://github.com/bklit/bklit-ui | Grafik React di atas Visx dan Motion; komponen MIT, Studio proprietary |
+| Magic UI, React Bits, Motion Primitives, Aceternity UI | https://magicui.design, https://reactbits.dev, https://motion-primitives.com, https://ui.aceternity.com | Komponen animasi React siap salin; pakai seperlunya (D.7.5) |
+| Watermelon UI, Knowns UI | https://ui.watermelon.sh, https://ui.knowns.dev | Komponen siap salin |
+| 21st.dev, Kokonut UI | https://21st.dev, https://21st.dev/@kokonutd | Marketplace komponen; Kokonut berisi komponen "objek nyata" (struk, tombol tahan) |
+| shadcn-admin | https://github.com/satnaing/shadcn-admin | Templat dasbor admin |
+| solid-glass, OpenUI | https://github.com/deeplethe/solid-glass, https://github.com/thesysdev/openui | Khusus produk AI: kartu tool-call, diff viewer; OpenUI (MIT) untuk UI yang dibuat model |
+| Pico CSS | https://picocss.com | CSS tanpa class untuk halaman sederhana |
+| Rune | https://github.com/anomalyco/rune | UI native Rust (desktop dan web), proyek baru |
+| Penpot, Onlook | https://penpot.app, https://onlook.com | Alternatif Figma open source; penyunting visual kode |
+
+### D.8.2 Animasi, 3D, dan ikon
+| Nama | URL | Catatan |
+|---|---|---|
+| Motion (V) | https://motion.dev | Animasi deklaratif React/Vue; dokumentasinya punya `llms.txt` |
+| GSAP, anime.js, React Spring | https://gsap.com, https://animejs.com, https://react-spring.dev | Cek lisensi GSAP sebelum pemakaian komersial |
+| Threlte, Spline, COBE | https://threlte.xyz, https://spline.design, https://github.com/shuding/cobe | 3D untuk Svelte; desain 3D sematan; globe WebGL sekitar 5 KB |
+| Lucide, Tabler Icons (V) | https://lucide.dev, https://github.com/tabler/tabler-icons | Ikon SVG konsisten; pilih satu set per proyek |
+
+### D.8.3 Inspirasi dan referensi
+- **Galeri situs**: https://godly.website, https://landdding.com, https://recent.design, https://motionsites.ai, https://mobbin.com (layar aplikasi nyata).
+- **Per bagian halaman**: footer.design, navbar.gallery, pricingpages.design, cta.gallery, supahero.io, header.design, unsection.com, designspells.com (micro-interaction).
+- **Nama komponen yang benar**: https://component.gallery.
+- **Warna, latar, font**: https://realtimecolors.com, https://haikei.app, grainient.supply, fontinlogo.com.
+- **Gerak**: https://jitter.video, https://swishy.ai.
+- **Panduan desain dalam Markdown (`DESIGN.md`)**: https://sitepeel.dev (token desain dari situs), https://designmd.app, https://styles.refero.design, https://getdesign.md.
+- Referensi nyata lebih membantu agen daripada "buat bagus", tetapi yang diambil adalah pola; menyalin aset atau tampilan utuh milik orang lain melanggar hak cipta. Layanan pratinjau publik (mis. ht-ml.app) tidak untuk halaman berisi data atau kunci.
 
 ---
 

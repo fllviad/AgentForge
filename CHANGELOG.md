@@ -9,8 +9,8 @@ Berkas ini adalah sumber resmi nomor versi kit. Proyek mencatat versi kit yang d
 Status: **Dalam pengerjaan (belum diuji cabang).** Pagar opsi B (keputusan User 16 Des 2026): kata perintah dibaca
 seperti shell membacanya, bukan ditambal per bentuk penyamaran. Pemeriksaan lama tetap berjalan; lapisan baru hanya
 menambah putusan. Setiap tahap dibuktikan merah di pagar 1.4.2 dan hijau di pagar baru, dan putusan pada korpus probe
-lama (771 kasus) dibandingkan: 17 putusan berubah, semuanya lebih ketat (allow menjadi deny atau ask), tidak ada yang
-melonggar. Satu di luar kelas sasaran: `eval eval eval "echo $(date)"` kini DITOLAK (batas kedalaman eval bertemu
+lama (771 kasus) dibandingkan. Tahap 1: 17 putusan berubah, semuanya lebih ketat (allow menjadi deny atau ask). Keadaan
+akhir, termasuk yang lebih longgar dari 1.4.2, ada di butir "batas yang dipilih". Satu di luar kelas sasaran: `eval eval eval "echo $(date)"` kini DITOLAK (batas kedalaman eval bertemu
 substitusi yang kini dibuka; tulis perintahnya langsung).
 
 - **Pagar, tahap 1 (lapisan kata shell)**:
@@ -324,8 +324,19 @@ substitusi yang kini dibuka; tulis perintahnya langsung).
   Essential Stack, siap pasang 3I, ditahan, tidak dipasang, katalog, belum diriset; mengganti catatan lama bila
   berbeda). BLOK F ditambah 11 baris [BAHAYA] (Skillpedia, REA_Skill, craft-anything-overseer, hook rtk, Obscura,
   my-office, omp, skrip pengubah sistem, tema Antigravity auto-install, OSINT CCTV, pola "tempel tautan lalu
-  install"); baris Craft Anything dan claude-mem diperbarui. Dokploy: advisory Nov 2026 dan 3 syarat. Pemilahan
-  besar RESOURCES ke playbook/arsip (keputusan 16 Des 2026) BELUM dikerjakan.
+  install"); baris Craft Anything dan claude-mem diperbarui. Dokploy: advisory Nov 2026 dan 3 syarat.
+- **RESOURCES.md dipilah (H, bagian kedua; keputusan User 16 Des 2026)**: tinggal katalog skill, plugin, MCP, rules, dan
+  alat agent (BLOK A, B, E, F; 180 KB menjadi 93 KB).
+  - Pindah ke playbook: pustaka UI, ikon, dan inspirasi (D.8), alat keamanan opsional (I.11), stack dan layanan (L.4),
+    alat SEO (R.3.7), 3 syarat panel deploy (AI.4). Peta pindahan di awal `RESOURCES.md`.
+  - BLOK G sampai J dan entri yang tidak dibawa diarsipkan pemelihara di luar repo; isinya tetap ada di riwayat git
+    (tag sebelum 1.5.0).
+  - Data Archify, Diagram Design, dan Anti-Slop diperbarui. BMAD, GSD, dan Task Observer dicatat "Tidak dipakai".
+- **Panduan pemulihan (playbook P.5)**: berkas terhapus atau rusak, salah push atau merge, rahasia bocor. Ringkasannya
+  untuk User di `CARA_PAKAI.md` "Bila ada yang rusak"; `HANDOVER_PROTOCOL.md` 4.5 merujuk ke sana. Aturan ACC tidak
+  berubah. Yang diuji di repo buangan: `git show .. > berkas`, `git fsck --lost-found`, `git reflog`, cabang pulih. Yang
+  belum diuji jalan: `git restore`, `git revert`, push komit lama ke cabang baru. Langkah GitHub dicek ke dokumentasi
+  resminya 20 Des 2026.
 
 ---
 

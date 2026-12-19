@@ -220,7 +220,16 @@ lokasinya dicatat di `docs/PROJECT.md`), `PROMPT_PROYEK_BARU.txt`, `CHANGELOG.md
      lewat alat Edit/Write (bukan shell), lalu uji ulang.
   8. Pagar baru yang bisa terasa di proyek: `npx <paket>` yang belum terpasang di `node_modules/.bin` DITANYA (jalankan
      `npm ci`/`npm install` dulu), `claude mcp add`/`claude plugin install` DITANYA, menulis/menghapus isi `.git/`
-     lewat shell DITOLAK (termasuk `rm .git/index.lock`: minta User).
+     lewat shell DITOLAK (termasuk `rm .git/index.lock`: minta User). Nama perintah dari variabel
+     (`"$PYTHON" -m pytest`) dan teks yang dialirkan ke shell (`.. | bash`) DITANYA; `sort`/`uniq`/`xxd` atas berkas
+     pagar DITOLAK walau hanya membaca. Skrip proyek yang memakai bentuk itu ditulis ulang, pagar tidak diubah.
+     Batas pagar yang diketahui ada di CHANGELOG 1.5.0 "batas yang dipilih".
+  9. `RESOURCES.md` di folder kit kini hanya BLOK A, B, E, F. Cari rujukan lama di dokumen proyek
+     (`git grep -n "RESOURCES.md"`) dan ganti: BLOK C (keamanan) = playbook I.11, BLOK D (stack, layanan) = L.4, panel
+     deploy = AI.4, SEO = R.3.7, pustaka UI/ikon/inspirasi = D.8. BLOK G sampai J tidak lagi ada di kit. Proyek yang
+     memakai Dokploy, Coolify, atau EasyPanel memeriksa 3 syarat panel di AI.4.
+  10. Panduan pemulihan baru: playbook P.5 dan `CARA_PAKAI.md` "Bila ada yang rusak". Tidak ada ACC yang berubah.
+      Memulihkan `AGENTS.md`, `.claude/`, atau `tools/` dari git dijalankan User (`git restore <berkas>`).
 
 - **KEAMANAN SEGERA: perintah PowerShell tidak terjaga.** Proyek dari DevAgentCore 1.8 atau lebih lama
   (terbukti di dua proyek pertama) memakai matcher hook `Bash` saja dan/atau `guard_bash.py` yang hanya memeriksa
