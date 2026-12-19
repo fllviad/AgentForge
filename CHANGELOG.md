@@ -194,7 +194,8 @@ substitusi yang kini dibuka; tulis perintahnya langsung).
   - Ukuran (folder kerja = akar proyek): 40 perintah berbahaya yang wajar (baca `.env`, push ke `main`, force push, hapus
     pekerjaan, tulis berkas pagar) tertahan 40; di 1.4.2 tertahan 38. 54 perintah harian: 2 ditanya, 0 ditolak; di 1.4.2
     1 ditanya (bedanya `npx vitest run`, yang lolos bila paketnya sudah terpasang di proyek).
-  - Lebih longgar dari 1.4.2: 39 dari 2600 kasus probe, 37 di antaranya menjadi lolos. Semua yang lolos adalah heredoc
+  - Lebih longgar dari 1.4.2: 39 dari 2600 kasus probe: 37 menjadi lolos, 2 menjadi ditanya. `sed` dengan flag `e`
+    ke berkas pagar juga turun dari ditolak menjadi ditanya. Semua yang lolos adalah heredoc
     dengan kata penutup yang tidak lazim atau yang dibuka di dalam `$(case ..)`, `${x:-$(..)}`, atau backtick; heredoc biasa tetap ditolak bila isinya atau perintah sesudahnya berbahaya.
   - Temuan review R6-R12 TIDAK ditutup di versi ini. Batas yang perlu diketahui: hapus dari dalam folder pagar
     (`cd .claude` lalu hapus semua), nama berkas lewat pipa (`xargs`), pengaturan `git -c`/variabel lingkungan yang
@@ -318,7 +319,7 @@ substitusi yang kini dibuka; tulis perintahnya langsung).
 - **`tools/cek_pembaruan.py` (BARU, E/D5, ACC User 16 Des 2026)**: membaca `ASAL-PEMASANGAN.txt` proyek dan
   `~/.agentforge/alat/*`, membandingkan versi/commit terpasang dengan rilis terbaru GitHub, PyPI, npm, crates.io, dan
   hanya melapor (tidak memasang). Mingguan lewat `/mulai-sesi` (`--jika-jatuh-tempo`, HANDOVER_PROTOCOL 2.2 langkah
-  10). Uji mandiri 15 kasus, masuk CI. ESSENTIAL_STACK 7: langkah sekali User "Watch > Custom > Releases + Security
+  10). Uji mandiri 17 kasus, masuk CI. ESSENTIAL_STACK 7: langkah sekali User "Watch > Custom > Releases + Security
   alerts" di repo alat inti.
 - **RESOURCES.md (H, bagian pertama; F8)**: tabel "Status alat hasil riset 1.5.0" sebelum BLOK A (27 alat: masuk
   Essential Stack, siap pasang 3I, ditahan, tidak dipasang, katalog, belum diriset; mengganti catatan lama bila

@@ -49,7 +49,7 @@ Jangan menjalankan banyak perintah sendiri. Ketik ke agent apa yang terjadi; lan
 | PR yang salah sudah di-merge | Buka PR itu di GitHub, tekan **Revert**, lalu merge PR baru yang dibuatnya |
 | Cabang terhapus di GitHub | Buka PR-nya, tekan **Restore branch** |
 | Cabang tertimpa force push | Jangan push lagi. Minta agent mencari komit lama dan mengirimnya sebagai cabang baru |
-| Kunci atau sandi bocor | SEGERA cabut atau ganti kunci itu di situs penyedianya, baru lapor ke agent. Menghapus chat atau komit tidak cukup |
+| Kunci atau sandi bocor | SEGERA cabut atau ganti kunci itu di situs penyedianya, baru lapor ke agent: sebut nama kuncinya saja, jangan tempel nilainya. Menghapus chat atau komit tidak cukup |
 | Server mati | Ikuti `OPERATIONS.md` bagian 6A |
 
 ## Bila ada yang aneh

@@ -135,6 +135,14 @@ def jatuh_tempo(penanda: Path, hari_ini: dt.date) -> bool:
     return (hari_ini - lalu).days >= JEDA_HARI
 
 
+def catat_penanda(penanda: Path, hari_ini: dt.date, baris) -> None:
+    """Semua kueri gagal (jaringan mati) = jangan dicatat, supaya pengingat mingguan muncul lagi."""
+    if baris and all(b[3].startswith("TIDAK DIKETAHUI") for b in baris):
+        return
+    penanda.parent.mkdir(exist_ok=True)
+    penanda.write_text(hari_ini.isoformat(), encoding="utf-8")
+
+
 def cetak(baris) -> None:
     if not baris:
         print("Tidak ada alat dengan URL resmi + versi tercatat di catatan ASAL-PEMASANGAN.")
@@ -205,6 +213,12 @@ def uji() -> int:
         kasus.append(("3 hari lalu -> belum jatuh tempo", not jatuh_tempo(p, hari)))
         p.write_text("2026-12-11", encoding="utf-8")
         kasus.append(("7 hari lalu -> jatuh tempo", jatuh_tempo(p, hari)))
+        baru = Path(t) / "penanda_baru"
+        gagal_semua = periksa(alat, lambda u: jawab["tidak ada"])
+        catat_penanda(baru, hari, gagal_semua)
+        kasus.append(("semua kueri gagal -> penanda tidak ditulis", not baru.exists()))
+        catat_penanda(baru, hari, list(hasil.values()))
+        kasus.append(("sebagian berhasil -> penanda ditulis", baru.is_file()))
         r = Path(t) / "proyek"
         (r / "docs" / "standards").mkdir(parents=True)
         (r / "docs" / "standards" / "ASAL-PEMASANGAN.txt").write_text("x", encoding="utf-8")
@@ -239,9 +253,9 @@ def main() -> int:
     for p in catatan:
         print(f"Membaca {p}")
         alat += baca_blok(p.read_text(encoding="utf-8", errors="replace"))
-    cetak(periksa(alat))
-    penanda.parent.mkdir(exist_ok=True)
-    penanda.write_text(hari_ini.isoformat(), encoding="utf-8")
+    baris = periksa(alat)
+    cetak(baris)
+    catat_penanda(penanda, hari_ini, baris)
     return 0
 
 

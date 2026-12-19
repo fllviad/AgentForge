@@ -653,7 +653,7 @@ Catatan risiko awal yang perlu diperhatikan:
 - **Stageshow (benjitaylor)**: https://github.com/benjitaylor/stageshow (sekitar 3,5 ribu bintang). Skill untuk AI coding agent yang menampilkan komponen/halaman dalam "panggung" presentasi interaktif. Sumber: B2-#12.
 - **Hue**: https://hueapp.io. Skill open source untuk Claude Code dan Codex yang mempelajari identitas visual merek dari URL atau screenshot lalu membuat design system lengkap. Sumber: B2-#95.
 - **Taste Skill (situs resmi)**: https://tasteskill.dev, pasang `npx skills add Leonxlnx/taste-skill`; arahan seni dari 247 situs kurasi + cek di browser nyata. Sumber: B2-#95.
-- **Impeccable (URL resmi)**: https://github.com/pbakaus/impeccable (impeccable.style), Apache-2.0, pasang `npx impeccable install`; 24 perintah (mis. `/polish`, `/distill`, `/clarify`) dan 61 aturan detektor yang jalan tanpa API key. Sumber: B2-#89, #95, #101.
+- **Impeccable (URL resmi)**: https://github.com/pbakaus/impeccable (impeccable.style), Apache-2.0, cara pasang: `ESSENTIAL_STACK.md` blok E (skill saja, tanpa hook); 24 perintah (mis. `/polish`, `/distill`, `/clarify`) dan 61 aturan detektor yang jalan tanpa API key. Sumber: B2-#89, #95, #101.
 - **UI UX Pro Max (perintah Antigravity)**: `uipro init --ai antigravity` (uupm.cc). Sumber: B2-#95, #112.
 - **Skillx**: https://skillx.sh. Direktori/skill kecerdasan desain UI untuk Antigravity. Sumber: B2-#112.
 - **Antislop (situs)**: https://antislop.ai.id. Pembuatnya menegaskan antislop dipakai BERSAMA `DESIGN.md` (filter, bukan panduan gaya); tanpa `DESIGN.md` hasil "sesudah" tidak representatif. Ada versi OpenCode. Komentar pengguna lain: menambah konteks dan token. Sumber: B2-#20, #22, #42, #57, #58.
@@ -761,7 +761,7 @@ Catatan risiko awal yang perlu diperhatikan:
 
 #### Web modern dan rekayasa balik
 - **Modern Web Guidance (Google Chrome)** `[STATUS: PARTIALLY VERIFIED]`: https://github.com/GoogleChrome/modern-web-guidance. Apache-2.0, versi 1.0 (10 Nov 2026), kini didukung bersama Firefox dan Edge. Skill + CLI yang mengarahkan agen memakai API web modern (bukan pola lama), mencari panduan secara lokal tanpa API key. Pasang: `npx modern-web-guidance@latest install`, atau Claude Code `claude plugin install modern-web-guidance@claude-plugins-official`, atau Antigravity `agy plugin install https://github.com/GoogleChrome/modern-web-guidance`. Ada `legacy-scan` untuk modernisasi kode lama. Pasangannya Chrome DevTools for agents (sudah di BLOK A 1.2). Sumber: B2-#93.
-- **REA (pembaruan)**: https://github.com/morluto/rea, mulai dengan `npx rea-agents setup`; analisis native bisa butuh Hopper, Ghidra, atau IDA berlisensi. Bintang naik ke 170 sampai 400 ribu menurut beberapa unggahan. Sumber: B2-#61, #86, #94.
+- **REA (pembaruan)**: https://github.com/morluto/rea, cara pasang: `ESSENTIAL_STACK.md` 3H (bukan `setup` langsung); analisis native bisa butuh Hopper, Ghidra, atau IDA berlisensi. Bintang naik ke 170 sampai 400 ribu menurut beberapa unggahan. Sumber: B2-#61, #86, #94.
 - **awesome-reverse-engineered (alexgaoth)** `[STATUS: PARTIALLY VERIFIED]`: https://github.com/alexgaoth/awesome-reverse-engineered. Katalog 12.000+ alat open source hasil rekayasa balik (app, API, perangkat, protokol, format berkas, game) dengan situs pencarian dan skill agen, diperbarui tiap malam. Angka di unggahan (17.697) berbeda. Proyek kecil, belum dipindai. Sumber: B2-#61.
 - **rust-anything (erkamyaman)**: https://github.com/erkamyaman/rust-anything. Menulis ulang aplikasi ke Rust sepotong demi sepotong, tiap potong dicek terhadap rekaman perilaku aslinya (contoh: Prettier versi Rust 18 sampai 19 kali lebih cepat, keluaran identik). Sumber: B2-#94.
 - **Anatomy (pembaruan)**: https://github.com/wheresryan22/anatomy, `npx skills add wheresryan22/anatomy -g -a claude-code`; ilustrasi isometrik SVG/WebGL/3D tanpa API key. Sumber: B2-#86.
@@ -818,4 +818,5 @@ Catatan risiko awal yang perlu diperhatikan:
 | Tema Antigravity "auto-install" | Memasang Scheduled Task Windows | Jangan dipasang | IG ekstraksi 303 |
 | OSINT CCTV publik | Mengakses kamera orang lain | Jangan dipakai | IG ekstraksi 239, 311 |
 | "Tempel tautan ke Claude lalu install skill" | Pola pemasangan tanpa tinjau (14B) | Selalu baca + SkillSpector + ACC | IG ekstraksi 207, 209, 286, 301, 303 |
+| Panel deploy Dokploy, Coolify, EasyPanel | Halaman login yang menguasai server dan Docker; riwayat advisory Critical 2026 | Bersyarat: hanya bila syarat playbook AI.4 terpenuhi dan ACC User | playbook AI.4 |
 | BMAD Method, GSD, Task Observer | Tidak berbahaya, tetapi membuat alur kerja dan sumber status kedua di samping kit; repo asli GSD diarsipkan dan sebagian fork menjual token kripto | Tidak dipakai (keputusan User 16 Des 2026) | Riset 15 Des 2026 |

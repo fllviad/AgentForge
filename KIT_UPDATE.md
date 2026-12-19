@@ -158,7 +158,7 @@ lokasinya dicatat di `docs/PROJECT.md`), `PROMPT_PROYEK_BARU.txt`, `CHANGELOG.md
        KONKRET untuk proyek ini, biaya/risiko, tumpang tindih dengan Essential Stack. Sebelum menulis daftar, cocokkan
        SETIAP calon dengan tabel `ESSENTIAL_STACK.md` bagian 6 dan `RESOURCES.md` BLOK F: alat berstatus
        **Dicoret**, **Dilarang**, **Tidak dipakai**, **Tidak dipasang**, atau **DITAHAN**, dan alat berlabel [BAHAYA],
-       TIDAK PERNAH diusulkan (contoh: Serena dicoret karena tumpang tindih dengan
+       TIDAK PERNAH diusulkan, kecuali baris BLOK F berbunyi "Bersyarat" dan syaratnya terpenuhi (contoh: Serena dicoret karena tumpang tindih dengan
        Graphify). Alat "boleh dengan alasan tercatat" hanya diusulkan beserta alasannya.
     2. Setelah ACC User per alat: pindai SkillSpector, patok versi, catat `ASAL-PEMASANGAN.txt`, lalu catat di
        `docs/PROJECT.md` bagian "Alat tambahan proyek" beserta alasannya. Alat ini bukan bagian Essential Stack

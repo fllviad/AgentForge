@@ -76,12 +76,12 @@ Sebelum memulihkan, agent menjalankan `git status` dan `git diff -- <berkas>`:
 | Komit salah terkirim ke cabang kerja | `git revert <komit>` (komit merge: `git revert -m 1 <komit>`), lalu push biasa setelah User mengetik "push". Riwayat tidak ditulis ulang |
 | PR keliru sudah di-merge | User membuka PR itu dan menekan **Revert**. GitHub membuat PR baru berisi pembatalannya; User me-merge PR itu |
 | Cabang remote terhapus | User membuka PR-nya (sudah ditutup atau di-merge) dan menekan **Restore branch**, atau komitnya dikirim ulang dari laptop |
-| Cabang tertimpa force push | Jangan force push balik. Cari komit lama di `git reflog` laptop yang pernah memuatnya, atau telusuri halaman Activity repo di GitHub. Kirim sebagai cabang BARU: `git push origin <komit>:refs/heads/pulih-<nama>` (ACC User), lalu bandingkan dan gabungkan lewat PR |
+| Cabang tertimpa force push | Jangan force push balik. Cari tahu dulu alasannya: bila force push itu untuk membuang rahasia atau data pribadi, JANGAN kirim ulang komitnya. Cari komit lama di `git reflog` laptop yang pernah memuatnya, atau telusuri halaman Activity repo di GitHub. Kirim sebagai cabang BARU: `git push origin <komit>:refs/heads/pulih-<nama>` (ACC User), lalu bandingkan dan gabungkan lewat PR |
 
 Jangan menjalankan `git gc` atau `git prune` sebelum pemulihan selesai: komit yang tidak lagi ditunjuk cabang bisa ikut terbuang.
 
 ### P.5.3 Rahasia bocor (ter-push, tertempel di chat, atau tercetak di log)
-1. Agent berhenti, tidak menyalin nilainya ke mana pun, dan melapor: nama variabel, lokasi, sejak kapan (`AGENTS.md` 19D).
+1. Agent berhenti, tidak menyalin nilainya ke mana pun, dan melapor: nama variabel, lokasi, sejak kapan (`AGENTS.md` 19D). User yang melapor cukup menyebut nama kuncinya, jangan menempel nilainya ke chat.
 2. User mencabut atau merotasi kunci di penyedianya SEKARANG, sebelum merapikan Git. Anggap kunci sudah dipakai orang lain.
 3. User memeriksa log pemakaian dan tagihan penyedia sejak waktu bocor. Data pribadi ikut terbuka: aturan 3 x 24 jam (UU PDP, blok V).
 4. User memasang kunci baru di tempat yang benar (`.env` server atau secret manager) dan menghapus nilai lama dari berkas, lalu cari pintu masuknya (I.5).
