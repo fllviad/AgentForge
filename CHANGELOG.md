@@ -229,7 +229,7 @@ substitusi yang kini dibuka; tulis perintahnya langsung).
     `claude plugin install|uninstall|marketplace|enable` DITANYA. Bukti merah: ketujuh contoh lolos di pagar
     63ff734. test_guards 1472 kasus; korpus 771: 4 putusan lebih ketat (2 `cd .git`, 2 `npx` tanpa node_modules).
   - Belum dikerjakan (dicatat untuk User): hook matcher `mcp__.*` (alat MCP tetap di luar pagar).
-- **Kesiapan pulih dan "server down"** (usulan User dari kejadian Databeat 16 Des 2026: produksi 502 dua hari,
+- **Kesiapan pulih dan "server down"** (usulan User dari kejadian proyek produksi 16 Des 2026: produksi 502 dua hari,
   pemantau dan backup di server yang sama; ACC User 17 Des 2026):
   - Templat `OPERATIONS.md`: bagian 6A "Server down" (tabel bentuk galat -> letak masalah, urutan 7 langkah, isian
     proyek); bagian 5 memuat target RTO/RPO, volume berkas, kredensial backup terpisah, bahan bangun ulang, gladi.
@@ -319,7 +319,8 @@ substitusi yang kini dibuka; tulis perintahnya langsung).
 - **`tools/cek_pembaruan.py` (BARU, E/D5, ACC User 16 Des 2026)**: membaca `ASAL-PEMASANGAN.txt` proyek dan
   `~/.agentforge/alat/*`, membandingkan versi/commit terpasang dengan rilis terbaru GitHub, PyPI, npm, crates.io, dan
   hanya melapor (tidak memasang). Mingguan lewat `/mulai-sesi` (`--jika-jatuh-tempo`, HANDOVER_PROTOCOL 2.2 langkah
-  10). Uji mandiri 17 kasus, masuk CI. ESSENTIAL_STACK 7: langkah sekali User "Watch > Custom > Releases + Security
+  10). Tanggal cek tidak dicatat bila semua kueri gagal, supaya
+  pengingat muncul lagi. Uji mandiri 17 kasus, masuk CI. ESSENTIAL_STACK 7: langkah sekali User "Watch > Custom > Releases + Security
   alerts" di repo alat inti.
 - **RESOURCES.md (H, bagian pertama; F8)**: tabel "Status alat hasil riset 1.5.0" sebelum BLOK A (27 alat: masuk
   Essential Stack, siap pasang 3I, ditahan, tidak dipasang, katalog, belum diriset; mengganti catatan lama bila
@@ -341,7 +342,9 @@ substitusi yang kini dibuka; tulis perintahnya langsung).
 - **Alat kit (temuan uji akhir 20 Des 2026)**: `buat_pdf.py` gagal mencetak lewat Edge terbaru di Windows, karena Edge
   meluncurkan ulang dirinya dan kembali sebelum PDF selesai ditulis (cek diagram Mermaid ikut membaca DOM kosong).
   Ditutup dengan opsi `--edge-skip-compat-layer-relaunch`. Batas `test_guards` di `banding_kit.py --uji-salin` naik dari
-  600 ke 1500 detik: dengan 1937 kasus, uji itu memakan sekitar 10 menit di Windows.
+  600 ke 1500 detik: dengan 1937 kasus, uji itu memakan 6,5 sampai 10 menit di Windows.
+- **Nama proyek disamarkan** (keputusan User 20 Des 2026): `PITFALLS.md` dan playbook ikut tersalin ke setiap proyek, jadi
+  asal pelajaran ditulis "proyek produksi", bukan nama proyeknya.
 
 ---
 

@@ -158,8 +158,9 @@ lokasinya dicatat di `docs/PROJECT.md`), `PROMPT_PROYEK_BARU.txt`, `CHANGELOG.md
        KONKRET untuk proyek ini, biaya/risiko, tumpang tindih dengan Essential Stack. Sebelum menulis daftar, cocokkan
        SETIAP calon dengan tabel `ESSENTIAL_STACK.md` bagian 6 dan `RESOURCES.md` BLOK F: alat berstatus
        **Dicoret**, **Dilarang**, **Tidak dipakai**, **Tidak dipasang**, atau **DITAHAN**, dan alat berlabel [BAHAYA],
-       TIDAK PERNAH diusulkan, kecuali baris BLOK F berbunyi "Bersyarat" dan syaratnya terpenuhi (contoh: Serena dicoret karena tumpang tindih dengan
-       Graphify). Alat "boleh dengan alasan tercatat" hanya diusulkan beserta alasannya.
+       TIDAK PERNAH diusulkan (contoh: Serena dicoret karena tumpang tindih dengan Graphify), kecuali baris BLOK F
+       berbunyi "Bersyarat" dan syaratnya terpenuhi. Saringan ini untuk alat di luar Essential Stack; alat wajib
+       bersyarat yang juga tercantum di BLOK F (Strix, Agent Reach) mengikuti `ESSENTIAL_STACK.md`. Alat "boleh dengan alasan tercatat" hanya diusulkan beserta alasannya.
     2. Setelah ACC User per alat: pindai SkillSpector, patok versi, catat `ASAL-PEMASANGAN.txt`, lalu catat di
        `docs/PROJECT.md` bagian "Alat tambahan proyek" beserta alasannya. Alat ini bukan bagian Essential Stack
        kecuali User memintanya.
@@ -218,8 +219,8 @@ lokasinya dicatat di `docs/PROJECT.md`), `PROMPT_PROYEK_BARU.txt`, `CHANGELOG.md
   7. Pagar 1.5.0 memakai fungsi baru `tools/daftar_rahasia.py` (`nama_panjang`, `glob_bash`): `.claude/hooks/` dan
      `tools/daftar_rahasia.py` tetap disalin BERSAMAAN seperti di 1.4.2. Pagar 1.5.0 dengan daftar 1.4.x menahan
      SEMUA perintah shell dan SEMUA alat berkas agent ("PAGAR AgentForge galat (AttributeError)"). Bila itu muncul,
-     agent berhenti; USER menyalin `tools/daftar_rahasia.py` dari folder kit lewat PowerShell (langkah 5), lalu
-     agent menguji ulang.
+     agent berhenti; USER menyalin berkas itu lewat PowerShell, lalu agent menguji ulang:
+     `Copy-Item "<folder kit>\tools\daftar_rahasia.py" "<folder proyek>\tools\daftar_rahasia.py"`
   8. Pagar baru yang bisa terasa di proyek: `npx <paket>` yang belum terpasang di `node_modules/.bin` DITANYA (jalankan
      `npm ci`/`npm install` dulu), `claude mcp add`/`claude plugin install` DITANYA, menulis/menghapus isi `.git/`
      lewat shell DITOLAK (termasuk `rm .git/index.lock`: minta User). Nama perintah dari variabel
@@ -230,7 +231,7 @@ lokasinya dicatat di `docs/PROJECT.md`), `PROMPT_PROYEK_BARU.txt`, `CHANGELOG.md
      (`git grep -n "RESOURCES.md"`) dan ganti: BLOK C (keamanan) = playbook I.11, BLOK D (stack, layanan) = L.4, panel
      deploy = AI.4, SEO = R.3.7, pustaka UI/ikon/inspirasi = D.8. BLOK G sampai J tidak lagi ada di kit. Proyek yang
      memakai panel deploy memeriksa syaratnya di AI.4 (ketiga syarat untuk Dokploy; Coolify dan EasyPanel: syarat 1
-     dan 2, lalu patok versi dan ikuti advisory panel itu sendiri).
+     dan 2, lalu patok versi, 2FA, dan ikuti advisory panel itu sendiri).
   10. Panduan pemulihan baru: playbook P.5 dan `CARA_PAKAI.md` "Bila ada yang rusak". Tidak ada ACC yang berubah.
       Memulihkan `AGENTS.md`, `.claude/`, atau `tools/` dari git dijalankan User (`git restore <berkas>`).
 
@@ -315,7 +316,7 @@ lokasinya dicatat di `docs/PROJECT.md`), `PROMPT_PROYEK_BARU.txt`, `CHANGELOG.md
    di-push, `tools/pindai_rahasia.py --diff main` bersih, dan User mengetik "push". Setiap push perbaikan mengulang
    gerbang ini (komit baru = review ulang), dan push tag butuh "push" tersendiri. Khusus repo kit, tautan PR dibuka
    setelah putaran uji lulus, bukan setelah setiap push (pengecualian dari 36B). Jangan memuat contoh perintah
-   pembobol untuk celah yang BELUM ditutup di berkas repo (repo publik); simpan rinciannya di workspace.
+   pembobol untuk celah yang BELUM ditutup di berkas repo (dibaca semua proyek pemakai kit); simpan rinciannya di workspace.
 4. **Syarat lulus putaran uji (ACC User 14 Des 2026, dibakukan di 1.4.1):** semua uji kit lulus di setiap proyek
    penguji, tidak ada hasil yang lebih buruk dibanding versi sebelumnya, dan semua contoh yang sudah dilaporkan
    hasilnya benar. Temuan lama yang tersisa dicatat di `CHANGELOG.md` dengan versi sasaran. Setiap perbaikan pagar

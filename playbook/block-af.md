@@ -77,7 +77,7 @@ AI Agent MUST segera berhenti dan meminta arahan User ketika:
 10. **Batas auto-compact** *(diverifikasi dari dokumentasi resmi Claude Code, 9 Nov 2026)*:
     Variabel `CLAUDE_CODE_AUTO_COMPACT_WINDOW` ADA: nilai sah 100000 sampai 1000000 token; nilai bersufiks seperti `200k` butuh Claude Code v2.1.304 atau lebih baru. Alternatif resmi lain: `/autocompact 500k` atau `/autocompact auto` (disimpan per model), `CLAUDE_AUTOCOMPACT_PCT_OVERRIDE` (1 sampai 100, hanya bisa MENURUNKAN ambang), `CLAUDE_CODE_MAX_CONTEXT_TOKENS`, dan kompaksi saat idle. Bukan aturan wajib; dicoba per pengguna. Sebelum kompaksi/`/clear`, ikuti "Peringatan Bersihkan Konteks" (`AGENTS.md` 43): `HANDOVER.md` dan memori diperbarui dulu.
 11. **Tugas besar dipecah ke tim subagen; tugas panjang lewat skrip loop**:
-    Pecah tugas besar ke subagen agar lebih andal dan hemat konteks (sejalan dengan `AGENTS.md` 43/44 dan batas berkas panas). Untuk tugas panjang, minta agen membuat skrip pengulang agar agen mahal tidak dibangunkan terus untuk mengorkestrasi loop. Skrip sekali-pakai tetap tunduk aturan proyek (mis. Databeat D3: di luar repo atau `logs/`, tidak dikomit, hapus setelah dipakai).
+    Pecah tugas besar ke subagen agar lebih andal dan hemat konteks (sejalan dengan `AGENTS.md` 43/44 dan batas berkas panas). Untuk tugas panjang, minta agen membuat skrip pengulang agar agen mahal tidak dibangunkan terus untuk mengorkestrasi loop. Skrip sekali-pakai tetap tunduk aturan proyek (mis. proyek produksi D3: di luar repo atau `logs/`, tidak dikomit, hapus setelah dipakai).
 12. **JANGAN melewati izin di proyek bernilai nyata** (`--dangerously-skip-permissions`) *(diverifikasi dari dokumentasi resmi, 9 Nov 2026)*:
     Bendera ini sama dengan mode `bypassPermissions`: "menonaktifkan prompt izin dan pemeriksaan keamanan", termasuk menulis ke jalur terlindungi (`.git`, `.claude`). Aturan `permissions.deny` TETAP ditegakkan di semua mode. Hook PreToolUse kemungkinan besar tetap berjalan, tetapi dokumentasi TIDAK menyatakannya eksplisit (uji dengan perintah umpan) dan hook yang timeout tidak memblokir, jadi hook bukan gerbang keras. Dokumentasi menyarankan mode ini hanya untuk container/VM terisolasi. Alternatif lebih aman: auto mode, `acceptEdits`, `dontAsk` + `--allowedTools` yang eksak, aturan allow sempit seperti `Bash(npm test)`, dan `/sandbox`. Persetujuan User (`AGENTS.md` 11) dan perlindungan rahasia (19C) tetap harus dijaga.
 13. **Konteks dan arah desain yang jelas**:
@@ -92,7 +92,7 @@ AI Agent MUST segera berhenti dan meminta arahan User ketika:
     | Aspek | Aturan kit (`AGENTS.md`) | Pola Omega (menurut halaman) | Lebih baik |
     |---|---|---|---|
     | Biaya per token untuk kerja massal | Pekerja tingkat sedang untuk risiko LOW/MEDIUM, tingkat kuat untuk HIGH/CRITICAL | Semua pekerja model termurah (halaman memuat tabel harga; angkanya belum diverifikasi) | Omega, untuk tugas rutin yang spesifikasinya jelas |
-    | Biaya total termasuk kerja ulang dan risiko | Gerbang ACC, bukti, dan peninjau independen mencegah kesalahan mahal (data, biaya API, rahasia). Contoh Databeat: regresi penuh dan tinjauan menangkap masalah nyata, mis. 46 tes merah pada 9 Nov | Tidak menyebut gerbang persetujuan untuk DB, push, atau API berbayar | Kit, untuk proyek bernilai nyata |
+    | Biaya total termasuk kerja ulang dan risiko | Gerbang ACC, bukti, dan peninjau independen mencegah kesalahan mahal (data, biaya API, rahasia). Contoh proyek produksi: regresi penuh dan tinjauan menangkap masalah nyata, mis. 46 tes merah pada 9 Nov | Tidak menyebut gerbang persetujuan untuk DB, push, atau API berbayar | Kit, untuk proyek bernilai nyata |
     | Biaya tetap membaca aturan | Berkas aturan besar (±109 KB, kira-kira puluhan ribu token, perkiraan kasar) dibaca tiap sesi dan tiap subagen yang diwajibkan membacanya | `CLAUDE.md` kecil + tiga dokumen | Omega |
     | Keamanan dan pengendalian | Klasifikasi risiko, persetujuan eksplisit, daftar rahasia, pagar perintah | Hanya "tampilkan berkas sebelum ditulis" dan persetujuan perubahan skill | Kit |
     | Kesinambungan antar-platform | `HANDOVER.md`, session log, adapter tipis | Terikat struktur Claude Code | Kit |
@@ -155,7 +155,7 @@ Kit ini mengadopsi model agen dinamis sesuai arsitektur terbaru:
 - **Independent Reviewer**: Evaluator independen pada sesi terpisah (read-only, memeriksa diff aktual).
 
 **B. Catatan Pembelajaran Lapangan (Empirical Case Studies)**
-*Disarikan dari observasi lapangan proyek Databeat & Atrium (Okt 2026) sebagai bahan pelajaran:*
+*Disarikan dari observasi lapangan dua proyek (Okt 2026) sebagai bahan pelajaran:*
 1. **Pemisahan Pembuat dan Pemeriksa**: Agen yang menulis kode memiliki bias konfirmasi; verifikasi independen oleh Reviewer dari Git aktual menangkap klaim keliru sebelum kode digabung.
 2. **Penyempit Kecepatan Sebenarnya**: Bottleneck utama bukan jumlah sub-agent, melainkan kapasitas verifikasi dan kecepatan pengambilan keputusan manusia.
 3. **Pencegahan Monopoli Kunci Tes**: Sub-agent paralel dilarang menjalankan pengujian regresi penuh sistem yang menahan database tes; sub-agent hanya menjalankan tes file sasaran dan pengunci (*locked tests*). Regresi penuh adalah tugas Main Agent di Sprint Branch sebelum rilis; Independent Reviewer (read-only) memeriksa buktinya.
