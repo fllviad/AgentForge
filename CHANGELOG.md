@@ -335,6 +335,28 @@ substitusi yang kini dibuka; tulis perintahnya langsung).
     LOLOS; `find . -name '*.md' -exec sed -n ..` DITANYA. `uv run pytest -s`/`-m` kembali LOLOS.
   - Batas yang diketahui, tambahan: jalur muat modul (`PYTHONPATH`, `NODE_PATH`, `PERL5LIB`, `PATH`), berkas skrip di
     luar folder kerja (`bash ../../x.sh`), `import` modul lokal di dalam `-c`, `cmd /c "del %x%"`, `reg add`.
+- **Pagar, tahap 5c (review R11: independent-reviewer TIDAK LULUS, specialist-security TIDAK AMAN)**. Beberapa klaim tahap
+  5b lebih luas daripada kodenya: "program tak dikenal dengan nama pagar DITANYA" tidak berlaku untuk
+  `tools/git-hooks` dan berkas `tools/`, dan untuk `gzip`/`zip`/`tar`/`rsync`/`certutil`; "cd dilacak" tidak
+  berlaku untuk `cd ~/..`; `find kit -name '*.json' -exec cp {} .claude/ \;` sempat lolos. Penyebabnya sama: ada beberapa
+  daftar nama pagar yang isinya berbeda. Yang berubah:
+  - SATU sumber nama pagar (`_menyebut_pagar`) untuk program tak dikenal, pembungkus, argumen sesudah kode `-c`/`-e`,
+    `bun run`, dan PowerShell; memahami daftar koma, `-Path:F`, `--opsi=F`, dan folder kerja hasil `cd`.
+  - Target seluruh folder kerja DITANYA: `rm *`, `rm -r .`, `rm -r tools`, `rimraf .`, `rsync a/ ./`, `gci | ri`.
+    Sebelumnya lolos di semua versi. `cd build && rm *` tetap LOLOS.
+  - Pembungkus: opsi yang menggeser nama perintah (`nice --adjustment 5 rm F`, `xargs -i git push ..`),
+    `yarn run rimraf .claude`, `pnpm shx rm ..`, `trap -- '..'`, `MAKEFLAGS=--eval`, `Set-Item env:NODE_OPTIONS`.
+  - Isi `-c`/`-e`: mencetak seluruh environment, hapus/tulis massal (`iterdir`, `cpSync`, `copytree`), dan nama pagar
+    sebagai argumen (`sh -c 'echo x > "$1"' _ AGENTS.md`) DITANYA.
+  - cmd: `rd/s/q`, `if 1==1 del F`, `del x,F`, `mklink F` DITOLAK. `cp kit/AGENTS.md .` dan `cp -r kit/.claude .` DITOLAK.
+    PowerShell: `ri x,AGENTS.md`, `ri @('F')`, `ri -Path:F` DITOLAK.
+  - Kembali LOLOS (tahap 5b menanyakannya tanpa alasan): `php artisan test`, `node server`, `node .`, `pnpm tsx x.ts`,
+    `npx vitest run -c vitest.config.ts`, `uv run pytest -k cp`, `pnpm -C apps/node dev`.
+  - Batas yang diketahui, tambahan: perintah yang menulis lewat isi arsip atau salinan bernama umum (`unzip`, `tar xf`,
+    `cp kit/* .`, `cp -r kit/. .`, `Copy-Item kit\* .`, `cp x.json .claude/`), `docker run -v`, `xargs rm` dengan nama
+    dari pipa, `cmd /c "del x;F"` dan `cmd /c "cd.claude & del F"`, `foreach ($f in gci) { ri $f }` tanpa nama pagar,
+    `Import-Module`/`Invoke-Item`. Perintah dengan lebih dari sekitar 150 folder `cd` berbeda, atau belasan KB spasi,
+    melewati tenggat 10 detik dan DITAHAN.
 - **Perbaikan review R1-1.5.0-dok (independent-reviewer: TIDAK LULUS; specialist-security: AMAN DENGAN CATATAN)**:
   - Modul 48 "Uji urutan hook" kini HANYA di folder sandbox sekali pakai (repo baru, remote palsu `file://`, `.env`
     palsu buatan User), menguji juga perintah tersembunyi sesudah awalan aman dan menolak hook yang menulis ulang

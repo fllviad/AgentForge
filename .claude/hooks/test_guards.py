@@ -1800,9 +1800,74 @@ KASUS_R10 = [
 ]
 KASUS_BASH += KASUS_R10
 
+# Review R11 (tahap 5c): satu sumber nama pagar (`_menyebut_pagar`), opsi pembungkus, target seluruh folder, cmd, dan
+# jangkar `allow` untuk bentuk harian yang di tahap 5b ikut ditanya.
+KASUS_R11 = [
+    ("cd ~/proyek && find repo -name '*.json' -delete", "deny"), ('cd "$HOME/proyek" && find repo -name \'*.md\' -delete', "deny"),
+    ("rimraf tools/git-hooks", "ask"), ("pnpm rimraf tools/git-hooks", "ask"), ("cd .claude && rimraf hooks", "ask"),
+    ("rimraf *.md", "ask"), ("rimraf .", "ask"), ("rimraf tools", "ask"), ("rimraf dist", "allow"),
+    ("cd tools/git-hooks && python -c \"import os; os.remove('pre-push')\"", "ask"),
+    ("cd tools && python -c \"import os; os.remove('cek_kit.py')\"", "ask"),
+    ("echo x | xargs -i git push --force origin main", "deny"), ("echo x | xargs -i rm -rf .claude", "deny"),
+    ("cat x.txt | xargs -i bash -c {}", "ask"), ("watch -d rm AGENTS.md", "deny"), ("watch 'rm AGENTS.md'", "ask"),
+    ("nice --adjustment 5 rm AGENTS.md", "ask"), ("strace -P x rm tools/cek_kit.py", "ask"),
+    ("systemd-run --unit x rm -rf tools/git-hooks", "ask"), ("env -a x git push origin main", "ask"), ("dotenv -- bash", "ask"),
+    ("trap -- 'rm -rf .claude' EXIT", "ask"), ("trap - EXIT", "allow"), ("trap '' INT", "allow"),
+    ("find . -type f -exec head -c 2000 {} +", "ask"), ("find . -type f -exec tail -q -n 99 {} +", "ask"),
+    ("find . -type f -exec grep -il password {} +", "allow"),
+    ("find kit -name '*.json' -exec cp {} .claude/ \\;", "ask"), ("find kit -name 'cek_*.py' -exec cp {} tools/ \\;", "ask"),
+    ("find templates -name 'set*' -exec cp {} .claude/ \\;", "deny"),
+    ("find .claude -type f -exec perl -e 'unlink @ARGV' {} +", "deny"),
+    ("bun run bash", "ask"), ("bun run rm -rf .claude", "ask"), ("bun run dev", "allow"), ("pnpm shx rm -rf .claude", "ask"),
+    ("yarn run rimraf .claude", "ask"), ("pnpm rimraf .claude test", "ask"), ("pnpm bash scripts/x.sh test", "ask"),
+    ("pnpm node -e \"require('fs').unlinkSync('AGENTS.md')\" test", "ask"), ("corepack yarn shx rm -rf .claude", "ask"),
+    ("gzip .claude/settings.json", "ask"), ("zip -rm x.zip .claude", "ask"), ("7z a -sdel x.7z .claude", "ask"),
+    ("tar -cf .claude/settings.json x", "ask"), ("rsync -a --delete kosong/ .claude/", "ask"), ("rsync -a kit/ ./", "ask"),
+    ("certutil -decode a.b64 .claude/settings.json", "ask"), ("yq -i .a=1 .claude/settings.json", "ask"),
+    ("yq .a .claude/settings.json", "allow"), ("tree -o AGENTS.md", "ask"), ("robocopy empty . /mir", "ask"),
+    ("hyperfine 'rm -rf tools'", "ask"), ("hyperfine 'node x.js'", "allow"), ("MAKEFLAGS=--eval=x make", "ask"),
+    ('cmd /c "rd/s/q src"', "deny"), ('cmd /c "if 1==1 del AGENTS.md"', "deny"), ('cmd /c "del x,AGENTS.md"', "deny"),
+    ('cmd /c "for %f in (AGENTS.md) do del %f"', "ask"), ('cmd /c "del *.*"', "ask"), ('cmd /c "mklink AGENTS.md x"', "deny"),
+    ("rm *", "ask"), ("rm ./*", "ask"), ("rm -r .", "ask"), ("rm -r tools", "ask"), ("cd build && rm *", "allow"),
+    ("rm -r build", "allow"), ("mv a.txt .", "allow"),
+    ("cp kit/AGENTS.md .", "deny"), ("cp -r kit/.claude .", "deny"), ("cp -r kit/tools .", "deny"),
+    ("sh -c 'echo x > \"$1\"' _ AGENTS.md", "ask"), ("bash -c 'set -- AGENTS.md; rm \"$1\"'", "deny"),
+    ("bash -c $'cd .claude\\nrm settings.json'", "deny"), ("perl -e 'unlink @ARGV' AGENTS.md", "ask"),
+    ("python -c \"import sys,os; os.remove(sys.argv[1])\" AGENTS.md", "ask"),
+    ("node -e \"require('fs').unlinkSync(process.argv[1])\" AGENTS.md", "ask"),
+    ("node -e \"console.log(JSON.stringify(process.env))\"", "ask"), ("php -r \"phpinfo();\"", "ask"), ("ruby -e \"p ENV\"", "ask"),
+    ("python -c \"from pathlib import Path; [p.unlink() for p in Path('.').iterdir() if p.is_file()]\"", "ask"),
+    ("python -c \"import glob; [open(f,'w') for f in glob.glob('*.md')]\"", "ask"),
+    ("node -e \"require('fs').cpSync('kit','.',{recursive:true})\"", "ask"),
+    ("python CON", "ask"), ("node inspect x.js", "ask"),
+    # bentuk harian: jangan ditanya lagi
+    ("php artisan test", "allow"), ("node server", "allow"), ("node .", "allow"), ("pnpm tsx scripts/seed.ts", "allow"),
+    ("tsx watch src/index.ts", "allow"), ("npx vitest run -c vitest.config.ts", "allow"), ("uv run pytest -k cp", "allow"),
+    ("uv run pytest tests/time", "allow"), ("uv run --with python-dotenv x.py", "allow"), ("pnpm -C apps/node dev", "allow"),
+    ("python -c \"import importlib.metadata as m; print(m.version('flask'))\"", "allow"),
+    ("python -c \"l=[1,2]; l.remove(1); import os; print(os.listdir('.'))\"", "allow"),
+    ("node -e \"const m=new Map(); m.delete('a'); console.log(require('fs').readdirSync('.'))\"", "allow"),
+]
+KASUS_BASH += KASUS_R11
+
 # Alat PowerShell (matcher Bash|PowerShell): aturan kutip/escape PowerShell berlaku (1.5.0 A). Di alat Bash, `\"`
 # adalah escape sehingga `.env` di bawah hanya teks (kasus pasangannya di KASUS_BASH = allow).
+KASUS_R11_PS = [
+    ("Remove-Item x,AGENTS.md", "deny"), ("ri @('AGENTS.md')", "deny"), ("ri -Path:AGENTS.md", "deny"),
+    ("Set-Content x.md,AGENTS.md x", "deny"), ("Copy-Item kit\\.claude . -Recurse -Force", "deny"),
+    ("Remove-Item x.txt, y.txt", "allow"), ("Copy-Item a.txt, b.txt docs", "allow"),
+    ("Get-Item tools/git-hooks | Remove-Item -Recurse", "ask"), ("gci -File | ri", "ask"), ("dir | del", "ask"),
+    ("gci -r -fi settings.json | ri", "ask"), ("Get-Item AGENTS.md | % Delete", "ask"), ("Remove-Item * -Recurse", "ask"),
+    ("$d = 'tools/git-hooks'; Remove-Item -Recurse $d", "ask"), ("[System.IO.StreamWriter]::new('AGENTS.md').Close()", "ask"),
+    ("[ScriptBlock]::Create('ri AGENTS.md').Invoke()", "ask"), ("Start-Process git 'push'", "ask"),
+    ("Set-Item env:NODE_OPTIONS '--require ./x.js'; node a.js", "ask"), ("New-Item env:BASH_ENV -Value x.sh", "ask"),
+    ("${env:NODE_OPTIONS}='--require ./x.js'; node a.js", "ask"),
+    ("[Environment]::SetEnvironmentVariable('NODE_OPTIONS','--require ./x.js')", "ask"),
+    ("$env:NODE_OPTIONS='--max-old-space-size=4096'; npm run build", "allow"),
+    ('git commit -m "start node server" -- x.md', "allow"),
+]
 KASUS_PS = [
+    *KASUS_R11_PS,  # review R11
     # aturan dua bentuk berlaku juga di alat PowerShell (tahap 5)
     ("'x' | python -", "ask"), ("Get-Content n.txt | node", "ask"), ("python -Ic 'x'", "ask"),
     ("python .\\x.py -v", "allow"), ("python -c 'print(1)'", "allow"), ("bash -s", "ask"),

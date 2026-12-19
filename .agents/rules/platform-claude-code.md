@@ -209,6 +209,7 @@ Panduan isi daftar putih baca-saja (celah yang ditemukan di Databeat; jangan dil
   sejak 1.5.0; `curl | python` tanpa itu tetap ditolak (pipe-to-shell).
 - **Interpreter** (1.5.0): yang tidak ditanya hanya `<nama> <berkas skrip>` dan `-c`/`-e <kode>`. Pakai `pytest`, bukan
   `python -m pytest`; tulis skrip ke berkas, bukan `python - <<'EOF'`.
+- **Hapus seluruh folder kerja** (1.5.0): `rm *`, `rm -r .`, `rm -r tools` DITANYA; sebut targetnya, mis. `rm -r build`.
 - **Heredoc dengan kutipan bertumpuk** di Bash dapat gagal ("unexpected EOF"). Jangan memperbaiki kutipan
   berulang-ulang: tulis skrip ke berkas di `logs/` lewat alat Write, lalu jalankan berkas itu.
 - **Teks perintah di dalam data** (heredoc atau string yang memuat kalimat seperti `git stash` atau `rm -rf`, mis.
