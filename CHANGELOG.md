@@ -193,9 +193,9 @@ substitusi yang kini dibuka; tulis perintahnya langsung).
   yang wajar; bentuk yang tidak lazim dicatat, bukan dikejar, dan yang rusak dipulihkan dari git.
   - Ukuran (folder kerja = akar proyek): 40 perintah berbahaya yang wajar (baca `.env`, push ke `main`, force push, hapus
     pekerjaan, tulis berkas pagar) tertahan 40; di 1.4.2 tertahan 38. 54 perintah harian: 2 ditanya, 0 ditolak; di 1.4.2
-    1 ditanya.
+    1 ditanya (bedanya `npx vitest run`, yang lolos bila paketnya sudah terpasang di proyek).
   - Lebih longgar dari 1.4.2: 39 dari 2600 kasus probe, 37 di antaranya menjadi lolos. Semua yang lolos adalah heredoc
-    dengan kata penutup yang tidak lazim; heredoc biasa tetap ditolak bila isinya atau perintah sesudahnya berbahaya.
+    dengan kata penutup yang tidak lazim atau yang dibuka di dalam `$(case ..)`, `${x:-$(..)}`, atau backtick; heredoc biasa tetap ditolak bila isinya atau perintah sesudahnya berbahaya.
   - Temuan review R6-R12 TIDAK ditutup di versi ini. Batas yang perlu diketahui: hapus dari dalam folder pagar
     (`cd .claude` lalu hapus semua), nama berkas lewat pipa (`xargs`), pengaturan `git -c`/variabel lingkungan yang
     menjalankan program, kode interpreter yang merakit nama, dan skrip yang ditulis lalu dijalankan.
@@ -297,7 +297,7 @@ substitusi yang kini dibuka; tulis perintahnya langsung).
   - Playbook R (F9): halaman kebijakan pengembalian dana/pembatalan untuk produk berbayar. Butir F9 lain (kunci di
     riwayat chat agen, source map, password bawaan, tanda tangan webhook, rahasia di riwayat Git, batas biaya,
     404, og:image) sudah ada di playbook I.7/R.3/Z.
-- **`cek_kit.py` mode proyek** (B, F6, I6; uji mandiri 48 -> 66 kasus; diuji baca-saja pada Pochi dan Databeat):
+- **`cek_kit.py` mode proyek** (B, F6, I6; uji mandiri 48 -> 69 kasus; diuji baca-saja pada Pochi dan Databeat):
   - JALUR/TAUTAN (PERINGATAN): jalur di kode sebaris `docs/PROJECT.md`, `ARCHITECTURE.md`, modul `proyek-*` yang tidak
     ada di repo, dan tautan Markdown relatif yang rusak. Satu peringatan per berkas (jumlah + 5 contoh). Dilewati:
     nama cabang/paket (segmen pertama bukan folder repo), glob/placeholder, `berkas.py::simbol`, `berkas.py:12`,
@@ -318,7 +318,7 @@ substitusi yang kini dibuka; tulis perintahnya langsung).
 - **`tools/cek_pembaruan.py` (BARU, E/D5, ACC User 16 Des 2026)**: membaca `ASAL-PEMASANGAN.txt` proyek dan
   `~/.agentforge/alat/*`, membandingkan versi/commit terpasang dengan rilis terbaru GitHub, PyPI, npm, crates.io, dan
   hanya melapor (tidak memasang). Mingguan lewat `/mulai-sesi` (`--jika-jatuh-tempo`, HANDOVER_PROTOCOL 2.2 langkah
-  10). Uji mandiri 12 kasus, masuk CI. ESSENTIAL_STACK 7: langkah sekali User "Watch > Custom > Releases + Security
+  10). Uji mandiri 15 kasus, masuk CI. ESSENTIAL_STACK 7: langkah sekali User "Watch > Custom > Releases + Security
   alerts" di repo alat inti.
 - **RESOURCES.md (H, bagian pertama; F8)**: tabel "Status alat hasil riset 1.5.0" sebelum BLOK A (27 alat: masuk
   Essential Stack, siap pasang 3I, ditahan, tidak dipasang, katalog, belum diriset; mengganti catatan lama bila
@@ -334,9 +334,13 @@ substitusi yang kini dibuka; tulis perintahnya langsung).
   - Data Archify, Diagram Design, dan Anti-Slop diperbarui. BMAD, GSD, dan Task Observer dicatat "Tidak dipakai".
 - **Panduan pemulihan (playbook P.5)**: berkas terhapus atau rusak, salah push atau merge, rahasia bocor. Ringkasannya
   untuk User di `CARA_PAKAI.md` "Bila ada yang rusak"; `HANDOVER_PROTOCOL.md` 4.5 merujuk ke sana. Aturan ACC tidak
-  berubah. Yang diuji di repo buangan: `git show .. > berkas`, `git fsck --lost-found`, `git reflog`, cabang pulih. Yang
-  belum diuji jalan: `git restore`, `git revert`, push komit lama ke cabang baru. Langkah GitHub dicek ke dokumentasi
-  resminya 20 Des 2026.
+  berubah. Yang diuji di repo buangan: `git show .. > berkas`, `git show :berkas`, `git fsck --lost-found`, `git reflog`,
+  cabang pulih. Yang belum diuji jalan: `git restore`, `git revert`, push komit lama ke cabang baru. Langkah GitHub
+  dicek ke dokumentasi resminya 20 Des 2026.
+- **Alat kit (temuan uji akhir 20 Des 2026)**: `buat_pdf.py` gagal mencetak lewat Edge terbaru di Windows, karena Edge
+  meluncurkan ulang dirinya dan kembali sebelum PDF selesai ditulis (cek diagram Mermaid ikut membaca DOM kosong).
+  Ditutup dengan opsi `--edge-skip-compat-layer-relaunch`. Batas `test_guards` di `banding_kit.py --uji-salin` naik dari
+  600 ke 1500 detik: dengan 1937 kasus, uji itu memakan sekitar 10 menit di Windows.
 
 ---
 

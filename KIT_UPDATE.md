@@ -156,8 +156,9 @@ lokasinya dicatat di `docs/PROJECT.md`), `PROMPT_PROYEK_BARU.txt`, `CHANGELOG.md
     proyek, tugas berjalan (`docs/TASKS.md`), dan celah audit langkah 9. Lalu:
     1. Menyajikan daftar terpilih (utamakan sedikit tapi tepat): nama, URL, label status dari katalog, manfaat
        KONKRET untuk proyek ini, biaya/risiko, tumpang tindih dengan Essential Stack. Sebelum menulis daftar, cocokkan
-       SETIAP calon dengan tabel `ESSENTIAL_STACK.md` bagian 6: alat berstatus **Dicoret** atau **Dilarang**, dan
-       alat berlabel [BAHAYA], TIDAK PERNAH diusulkan (contoh: Serena dicoret karena tumpang tindih dengan
+       SETIAP calon dengan tabel `ESSENTIAL_STACK.md` bagian 6 dan `RESOURCES.md` BLOK F: alat berstatus
+       **Dicoret**, **Dilarang**, **Tidak dipakai**, **Tidak dipasang**, atau **DITAHAN**, dan alat berlabel [BAHAYA],
+       TIDAK PERNAH diusulkan (contoh: Serena dicoret karena tumpang tindih dengan
        Graphify). Alat "boleh dengan alasan tercatat" hanya diusulkan beserta alasannya.
     2. Setelah ACC User per alat: pindai SkillSpector, patok versi, catat `ASAL-PEMASANGAN.txt`, lalu catat di
        `docs/PROJECT.md` bagian "Alat tambahan proyek" beserta alasannya. Alat ini bukan bagian Essential Stack
@@ -216,8 +217,9 @@ lokasinya dicatat di `docs/PROJECT.md`), `PROMPT_PROYEK_BARU.txt`, `CHANGELOG.md
      task perbaikan dokumen.
   7. Pagar 1.5.0 memakai fungsi baru `tools/daftar_rahasia.py` (`nama_panjang`, `glob_bash`): `.claude/hooks/` dan
      `tools/daftar_rahasia.py` tetap disalin BERSAMAAN seperti di 1.4.2. Pagar 1.5.0 dengan daftar 1.4.x menahan
-     SEMUA perintah Bash ("PAGAR AgentForge galat (AttributeError)"); bila itu muncul, salin daftar rahasia kit
-     lewat alat Edit/Write (bukan shell), lalu uji ulang.
+     SEMUA perintah shell dan SEMUA alat berkas agent ("PAGAR AgentForge galat (AttributeError)"). Bila itu muncul,
+     agent berhenti; USER menyalin `tools/daftar_rahasia.py` dari folder kit lewat PowerShell (langkah 5), lalu
+     agent menguji ulang.
   8. Pagar baru yang bisa terasa di proyek: `npx <paket>` yang belum terpasang di `node_modules/.bin` DITANYA (jalankan
      `npm ci`/`npm install` dulu), `claude mcp add`/`claude plugin install` DITANYA, menulis/menghapus isi `.git/`
      lewat shell DITOLAK (termasuk `rm .git/index.lock`: minta User). Nama perintah dari variabel
@@ -227,7 +229,8 @@ lokasinya dicatat di `docs/PROJECT.md`), `PROMPT_PROYEK_BARU.txt`, `CHANGELOG.md
   9. `RESOURCES.md` di folder kit kini hanya BLOK A, B, E, F. Cari rujukan lama di dokumen proyek
      (`git grep -n "RESOURCES.md"`) dan ganti: BLOK C (keamanan) = playbook I.11, BLOK D (stack, layanan) = L.4, panel
      deploy = AI.4, SEO = R.3.7, pustaka UI/ikon/inspirasi = D.8. BLOK G sampai J tidak lagi ada di kit. Proyek yang
-     memakai Dokploy, Coolify, atau EasyPanel memeriksa 3 syarat panel di AI.4.
+     memakai panel deploy memeriksa syaratnya di AI.4 (ketiga syarat untuk Dokploy; Coolify dan EasyPanel: syarat 1
+     dan 2, lalu patok versi dan ikuti advisory panel itu sendiri).
   10. Panduan pemulihan baru: playbook P.5 dan `CARA_PAKAI.md` "Bila ada yang rusak". Tidak ada ACC yang berubah.
       Memulihkan `AGENTS.md`, `.claude/`, atau `tools/` dari git dijalankan User (`git restore <berkas>`).
 

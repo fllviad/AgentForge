@@ -51,23 +51,29 @@ DILARANG force push (`--force`, `--force-with-lease`), hard reset (`git reset --
 *Prinsip: berhenti dulu, jangan menumpuk perintah perbaikan. Hampir semua yang pernah dikomit masih bisa diambil. Aturan ACC tidak berubah (`AGENTS.md` 11, 19D, 35): panduan ini tidak mengizinkan force push, `git reset --hard`, atau agent merotasi kunci. Server atau data produksi: `OPERATIONS.md` bagian 5 dan 6A.*
 
 ### P.5.1 Berkas terhapus atau rusak
+Sebelum memulihkan, agent menjalankan `git status` dan `git diff -- <berkas>`:
+- Berkas memang hilang: boleh langsung dipulihkan.
+- Berkas masih ada dan isinya berbeda dari komit terakhir: JANGAN ditimpa. Pulihkan ke nama lain (`<berkas>.pulih`), tunjukkan bedanya, dan minta ACC User. Suntingan yang belum dikomit tidak bisa dikembalikan git (`AGENTS.md` 11 butir 3 dan 35).
+- Tulis hasil ke `<berkas>.pulih` dulu, periksa isinya, baru ganti nama. `>` mengosongkan berkas tujuan walau jalur atau komitnya salah.
+
 | Keadaan | Cara memulihkan |
 |---|---|
-| Pernah dikomit, perlu isi terakhir | `git show HEAD:<berkas> > <berkas>` di Bash |
-| Perlu versi lebih lama | `git log --oneline -- <berkas>`, pilih komit, lalu `git show <komit>:<berkas> > <berkas>` |
-| Terhapus di suatu komit | `git log --diff-filter=D --oneline -- <berkas>`, lalu ambil isi dari komit SEBELUMNYA: `git show <komit>~1:<berkas> > <berkas>` |
-| Sudah di-`git add`, belum dikomit | `git fsck --lost-found`, lalu cari isinya di `.git/lost-found/other/` |
+| Pernah dikomit, perlu isi terakhir | `git show HEAD:<berkas> > <berkas>.pulih` di Bash |
+| Perlu versi lebih lama | `git log --oneline -- <berkas>`, pilih komit, lalu `git show <komit>:<berkas> > <berkas>.pulih` |
+| Terhapus di suatu komit | `git log --diff-filter=D --oneline -- <berkas>`, lalu ambil isi dari komit SEBELUMNYA: `git show <komit>~1:<berkas> > <berkas>.pulih` |
+| Sudah di-`git add`, belum dikomit | `git show :<berkas> > <berkas>.pulih` (titik dua di depan = isi yang di-stage) |
+| Pernah di-`git add`, lalu dikeluarkan dari stage atau ditimpa `git add` lain | `git fsck --lost-found`, lalu cari isinya di `.git/lost-found/other/` |
 | Belum pernah di-`git add` | Git tidak menyimpannya. Coba riwayat lokal editor (VS Code: Timeline) atau `/rewind` Claude Code (hanya suntingan lewat alat Edit/Write, bukan lewat shell) |
 | Komit hilang (amend, rebase, cabang terhapus) | `git reflog`, lalu `git branch pulih-<nama> <komit>` |
-| Berkas aturan/pagar (`AGENTS.md`, `.claude/`, `tools/`) | Dipulihkan User: `git restore <berkas>`. Pagar menolak agent menulisnya lewat shell |
+| Berkas aturan/pagar (`AGENTS.md`, `.claude/`, `tools/`) | Dipulihkan User: `git restore <berkas>`. Bila kerusakannya sudah di-stage atau dikomit: `git restore --source=<komit yang benar> --staged --worktree <berkas>`. Pagar menolak agent menulisnya lewat shell |
 
 - `git show ... > berkas` dijalankan di Bash. Di Windows PowerShell 5, `>` menulis UTF-16 dan merusak berkas; User memakai `git restore`.
-- Keduanya menimpa isi sekarang. Bila isi sekarang masih perlu, salin dulu ke nama lain.
+- `git restore` menimpa isi sekarang. Bila isi sekarang masih perlu, salin dulu ke nama lain.
 
 ### P.5.2 Salah push atau salah merge
 | Keadaan | Cara memulihkan |
 |---|---|
-| Komit salah terkirim ke cabang kerja | `git revert <komit>`, lalu push biasa setelah User mengetik "push". Riwayat tidak ditulis ulang |
+| Komit salah terkirim ke cabang kerja | `git revert <komit>` (komit merge: `git revert -m 1 <komit>`), lalu push biasa setelah User mengetik "push". Riwayat tidak ditulis ulang |
 | PR keliru sudah di-merge | User membuka PR itu dan menekan **Revert**. GitHub membuat PR baru berisi pembatalannya; User me-merge PR itu |
 | Cabang remote terhapus | User membuka PR-nya (sudah ditutup atau di-merge) dan menekan **Restore branch**, atau komitnya dikirim ulang dari laptop |
 | Cabang tertimpa force push | Jangan force push balik. Cari komit lama di `git reflog` laptop yang pernah memuatnya, atau telusuri halaman Activity repo di GitHub. Kirim sebagai cabang BARU: `git push origin <komit>:refs/heads/pulih-<nama>` (ACC User), lalu bandingkan dan gabungkan lewat PR |
@@ -78,7 +84,7 @@ Jangan menjalankan `git gc` atau `git prune` sebelum pemulihan selesai: komit ya
 1. Agent berhenti, tidak menyalin nilainya ke mana pun, dan melapor: nama variabel, lokasi, sejak kapan (`AGENTS.md` 19D).
 2. User mencabut atau merotasi kunci di penyedianya SEKARANG, sebelum merapikan Git. Anggap kunci sudah dipakai orang lain.
 3. User memeriksa log pemakaian dan tagihan penyedia sejak waktu bocor. Data pribadi ikut terbuka: aturan 3 x 24 jam (UU PDP, blok V).
-4. Pasang kunci baru di tempat yang benar (`.env` server atau secret manager), hapus nilai lama dari berkas, lalu cari pintu masuknya (I.5).
+4. User memasang kunci baru di tempat yang benar (`.env` server atau secret manager) dan menghapus nilai lama dari berkas, lalu cari pintu masuknya (I.5).
 5. Menulis ulang riwayat Git biasanya tidak perlu lagi setelah kunci dicabut, dan tidak menggantikan pencabutan: komit lama masih bisa dibuka lewat clone, fork, atau alamat komitnya. Bila yang bocor tidak bisa dicabut (mis. data pribadi), ikuti panduan resmi GitHub "Removing sensitive data from a repository"; itu force push, ACC User khusus.
 
 *Langkah GitHub dicek ke docs.github.com 20 Des 2026.*

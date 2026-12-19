@@ -203,6 +203,9 @@ def _dasar_browser(browser: str, profil: str) -> list[str]:
     cmd = [browser, "--headless=new", "--disable-gpu", f"--user-data-dir={profil}", "--virtual-time-budget=15000"]
     if os.name != "nt":  # --no-sandbox hanya untuk Linux/kontainer (root); Windows memakai sandbox bawaan
         cmd.append("--no-sandbox")
+    elif "msedge" in Path(browser).name.lower():
+        # Edge meluncurkan ulang dirinya lalu langsung kembali; tanpa ini PDF/DOM dibaca sebelum selesai ditulis.
+        cmd.append("--edge-skip-compat-layer-relaunch")
     return cmd
 
 

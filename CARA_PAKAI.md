@@ -45,7 +45,7 @@ Jangan menjalankan banyak perintah sendiri. Ketik ke agent apa yang terjadi; lan
 | Kejadian | Yang kamu lakukan |
 |---|---|
 | Berkas terhapus atau rusak | Ketik "pulihkan <nama berkas>". Yang pernah dikomit bisa diambil lagi dari git |
-| Berkas aturan atau pagar rusak (`AGENTS.md`, `.claude/`) | Jalankan sendiri di terminal: `git restore <berkas>` (perubahan yang belum dikomit di berkas itu hilang) |
+| Berkas aturan atau pagar rusak (`AGENTS.md`, `.claude/`, `tools/`) | Jalankan sendiri di terminal: `git restore <berkas>` (perubahan yang belum dikomit di berkas itu hilang). Masih rusak: minta agent menuliskan perintah untuk mengambil versi lama |
 | PR yang salah sudah di-merge | Buka PR itu di GitHub, tekan **Revert**, lalu merge PR baru yang dibuatnya |
 | Cabang terhapus di GitHub | Buka PR-nya, tekan **Restore branch** |
 | Cabang tertimpa force push | Jangan push lagi. Minta agent mencari komit lama dan mengirimnya sebagai cabang baru |

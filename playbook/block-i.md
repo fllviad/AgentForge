@@ -143,7 +143,7 @@ Kategori resmi OWASP Top 10:2025:
 XSS (skrip disusupkan ke browser pengguna lain), SQL injection, CSRF (memanfaatkan sesi login korban), SSRF (memakai server untuk request ke jaringan internal), IDOR (akses objek orang lain dengan mengganti ID), CORS (aturan domain yang boleh mengakses API), CSP (header pembatas sumber skrip). Lapisan pertahanan organisasi (#149): antivirus (mengenali berkas jahat yang sudah dikenal), EDR (mengawasi perilaku di perangkat), SIEM (mengumpulkan log semua alat ke satu tempat), SOAR (otomasi respons: isolasi laptop, blokir IP, reset password), threat intelligence (info serangan baru), simulasi phishing, dan BAS (breach and attack simulation: uji pertahanan secara berkala). Untuk proyek kecil cukup tahu urutannya; yang wajib tetap I.7.
 
 ## I.11 Alat keamanan opsional (BARU 1.5.0)
-*Dipindah dari `RESOURCES.md` BLOK C saat pemilahan 1.5.0. Yang WAJIB hanya yang ada di `ESSENTIAL_STACK.md` (SkillSpector, Semgrep, Cloudflare security-audit, claude-code-owasp, dan Strix sebelum deploy, sesuai jenis proyek; cara pasang di sana). Sisanya pilihan: pemasangan mengikuti audit `AGENTS.md` 14B dan ACC User.*
+*Dipindah dari `RESOURCES.md` BLOK C saat pemilahan 1.5.0. Yang WAJIB hanya yang ada di `ESSENTIAL_STACK.md` (daftar dan cara pasang di sana, mis. gitleaks untuk semua proyek). Sisanya pilihan: pemasangan mengikuti audit `AGENTS.md` 14B dan ACC User.*
 
 | Alat | URL | Guna | Syarat |
 |---|---|---|---|
