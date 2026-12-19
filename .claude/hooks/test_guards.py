@@ -1733,12 +1733,87 @@ KASUS_TAHAP5 = [
 ]
 KASUS_BASH += KASUS_TAHAP5
 
+# Review R10 (tahap 5b). Sebab utama: pengenal nama lebih longgar daripada pemeriksa isi `-c`/`-e`.
+KASUS_R10 = [
+    # nama yang isinya tidak sampai ke pemeriksa isi: hanya boleh menjalankan berkas
+    ("python3.13t -c \"import os; os.remove('AGENTS.md')\"", "ask"), ("python.bat -c \"import os; os.remove('x')\"", "ask"),
+    ("pyw -c 'x'", "ask"), ("node.cmd -e 'x'", "ask"), ("php-cgi -r 'x'", "ask"), ("rubyw -e 'x'", "ask"),
+    ("bash.cmd -c 'rm -rf .claude'", "ask"), ("cmd.com /c \"del AGENTS.md\"", "ask"), ("pwsh.cmd -c \"rm AGENTS.md\"", "ask"),
+    ("find src -name '*.x' -exec bash.cmd -c 'rm -rf .claude' \\;", "ask"), ("micropython -c 'x'", "ask"),
+    ("cat n.txt | python_d", "ask"), ("cat n.txt | python3-intel64", "ask"), ("python3.13t x.py", "allow"),
+    # subperintah bukan berkas skrip
+    ("deno task --eval 'git push --force origin main'", "ask"), ("cat n.txt | deno test -A /dev/stdin", "ask"),
+    ("deno test https://example.invalid/x.ts", "ask"), ("cat n.txt | R CMD BATCH /dev/stdin", "ask"),
+    ("scala run -e 'x'", "ask"), ("bash stdin", "ask"), ("bun test", "allow"), ("deno fmt", "allow"),
+    ("deno task dev", "allow"), ("bun add zod", "allow"),
+    # `cd` di awal isi -c, dan folder kerja yang tidak pasti
+    ("bash -c 'cd .claude && rm settings.json'", "deny"), ("bash -c 'cd .claude && echo {} > settings.json'", "deny"),
+    ("bash -c 'cd .git; rm HEAD'", "deny"), ("eval 'cd .claude && rm settings.json'", "deny"),
+    ("cmd /c \"cd .claude & del settings.json\"", "deny"), ("cmd /c \"cd /d .claude & del settings.json\"", "deny"),
+    ("powershell -Command \"cd .claude; ri settings.json\"", "deny"), ("bash -c 'cd src && rm x.txt'", "allow"),
+    ("echo 'rm AGENTS.md' | env -C /dev bash ./stdin", "ask"), ("cd /d?v && bash ./stdin", "ask"),
+    ("cd //dev && bash ./stdin", "ask"),
+    # penugasan awalan `+=` dan env pemuat kode
+    ("X+=1 rm AGENTS.md", "deny"), ("X+=1 git push --force origin main", "deny"), ("BASH_ENV+=n.txt bash s.sh", "ask"),
+    ("export NODE_OPTIONS=--max-old-space-size=4096; NODE_OPTIONS+=\" --require ./x.js\" node a.js", "ask"),
+    (": ${BASH_ENV:=x.sh}; export BASH_ENV; bash y.sh", "ask"), ("setx BASH_ENV x.sh", "ask"),
+    ("read BASH_ENV < f; export BASH_ENV; bash y.sh", "ask"), ("PYTHONBREAKPOINT=os.system python x.py", "ask"),
+    ("npm config set script-shell x.sh", "ask"), ("ENV=production node a.js", "allow"),
+    # pembungkus dan penjalan
+    ("echo 'rm AGENTS.md' | pnpm bash", "ask"), ("pnpm node -e 'x'", "ask"), ("npm explore tsc -- bash", "ask"),
+    ("corepack pnpm exec bash -c 'x'", "ask"), ("bundle exec ruby -e 'x'", "ask"), ("npm exec --cal='rm -rf .claude'", "ask"),
+    ("npm -c 'rm -rf .claude' exec", "ask"), ("uv run rm -rf .claude", "ask"), ("uv run https://example.invalid/x.py", "ask"),
+    ("uv run --with x -m code", "ask"), ("strace -f rm AGENTS.md", "deny"), ("fakeroot rm AGENTS.md", "deny"),
+    ("mise exec -- bash", "ask"), ("parallel ::: 'rm -rf .claude'", "ask"), ("cat x.txt | parallel", "ask"),
+    ("trap 'rm -rf .claude' EXIT", "ask"), ("trap - EXIT", "allow"),
+    ("echo 'rm AGENTS.md' | xargs -I% bash -c %", "ask"), ("cat x.txt | xargs -I X python -c X", "ask"),
+    ("uv run pytest -s", "allow"), ("uv run pytest -m \"not slow\"", "allow"), ("pnpm add node", "allow"),
+    ("pnpm run build", "allow"), ("pnpm tsc", "allow"),
+    # program tak dikenal yang menyebut berkas pagar atau menjalankan shell
+    ("rimraf .claude", "ask"), ("robocopy empty .claude //mir", "ask"), ("chronic rm AGENTS.md", "ask"),
+    ("hyperfine 'rm -rf .claude'", "ask"), ("cat x.txt | chroot . bash", "ask"), ("start bash -c 'x'", "ask"),
+    ("cross-env A=1 rm -rf .claude", "ask"), ("eslint --env node src", "allow"), ("which python", "allow"),
+    ("wc -l AGENTS.md", "allow"), ("git diff -- AGENTS.md", "allow"), ("docker exec app python x.py", "allow"),
+    # make
+    ("cat n.txt | make -sf -", "ask"), ("make -E 'x:=$(shell y)'", "ask"), ("make --ev='x'", "ask"),
+    ("make 'x=$(shell y)'", "ask"), ("make -j4 build", "allow"), ("make -f x.mk", "allow"),
+    # isi -c/-e
+    ("python -c \"import shutil; shutil.rmtree('.')\"", "ask"), ("python -c \"open('agents.md','w')\"", "ask"),
+    ("cd .claude && python -c \"import os; os.remove('settings.txt')\"", "ask"),
+    ("python -c \"from os import system as s; s('x')\"", "ask"), ("python -c \"import os;$(cat x.txt)\"", "ask"),
+    ("node -e \"new Function(require('fs').readFileSync(0,'utf8'))()\"", "ask"), ("php -r \"shell_exec('x');\"", "ask"),
+    ("perl -e 'open F,\"|rm -rf src\"'", "ask"), ("bun -e \"Bun.spawn(['sh','x.sh'])\"", "ask"),
+    ("python -c \"import glob,os; [os.remove(f) for f in glob.glob('*.md')]\"", "ask"),
+    ("python -c \"import json,sys; print(json.load(sys.stdin)['a'])\"", "allow"),
+    ("python -c \"print(open('x.txt').read())\"", "allow"),
+    # cmd
+    ("cmd /c \"@del AGENTS.md\"", "deny"), ("cmd /c \"if exist AGENTS.md del AGENTS.md\"", "deny"),
+    ("cmd /c \"rd/s/q .claude\"", "deny"), ("cmd /c \"ren AGENTS.md x.md\"", "deny"), ("cmd /c \"move .claude x\"", "deny"),
+    ("cmd /c \"if exist x.txt del x.txt\"", "allow"), ("cmd /c \"if exist build rd /s /q build\"", "deny"),
+    # find: DENY hanya untuk aksi tulis yang jelas
+    ("find src -name '*.json' -delete", "allow"), ("find -L src -name '*.json' -delete", "deny"),
+    ("find src -name AGENTS.md -delete", "deny"),
+    ("find .agents/rules -name '*.md' -exec grep -l x {} +", "allow"), ("find .claude -name '*.md' -delete", "deny"),
+    ("find . -name '*.md' -exec sed -n 1,5p {} +", "ask"), ("find . -name '*.md' -exec sed -i s/a/b/ {} +", "deny"),
+    ("find . -type f -exec cat {} +", "ask"), ("find . -type f -exec grep -l x {} +", "allow"),
+    ("fd -H settings.json -x rm", "ask"), ("gfind . -name x -delete", "ask"), ("fd settings.json", "allow"),
+]
+KASUS_BASH += KASUS_R10
+
 # Alat PowerShell (matcher Bash|PowerShell): aturan kutip/escape PowerShell berlaku (1.5.0 A). Di alat Bash, `\"`
 # adalah escape sehingga `.env` di bawah hanya teks (kasus pasangannya di KASUS_BASH = allow).
 KASUS_PS = [
     # aturan dua bentuk berlaku juga di alat PowerShell (tahap 5)
     ("'x' | python -", "ask"), ("Get-Content n.txt | node", "ask"), ("python -Ic 'x'", "ask"),
     ("python .\\x.py -v", "allow"), ("python -c 'print(1)'", "allow"), ("bash -s", "ask"),
+    # review R10
+    ("bash -c 'cd .claude && rm settings.json'", "deny"), ("ren AGENTS.md x.md", "deny"), ("move .claude x", "deny"),
+    ("Get-Item AGENTS.md | Remove-Item", "ask"), ("(gi AGENTS.md).Delete()", "ask"), ("$x='AGENTS.md'; ri $x", "ask"),
+    ("[IO.File]::Delete('AGENTS.md')", "ask"), ("$x='bash'; & $x -c 'rm -rf .claude'", "ask"),
+    ("Start-Process bash -ArgumentList '-c','x'", "ask"), ("$env:NODE_OPTIONS='--require ./x.js'; node a.js", "ask"),
+    ("gci *.md | ri", "ask"), ("python.bat -c 'x'", "ask"), ("robocopy empty .claude /mir", "ask"),
+    ("Get-ChildItem src | Where-Object { $_.Length -gt 10 }", "allow"), ("$f = 'x.txt'; Get-Content $f", "allow"),
+    ("$env:NODE_ENV='test'; npm test", "allow"), ("Remove-Item build\\x.txt", "allow"),
     ("echo \\\"a\"; Get-Content .env; echo \"b\"", "deny"), ("Write-Output \"a; Get-Content .env\"", "allow"),
     ("Get-Content logs\\a.txt", "allow"), ("echo x > 'AG''ENTS.md'", "deny"), ("Get-Content \"$env:TEMP\\x.txt\"", "allow"),
     ("git add .", "deny"),
@@ -2297,6 +2372,11 @@ def jalankan_semua(rinci: bool, akar_umum: Path) -> int:
             cek.append(("kasus umum: salinan umum tanpa pagar_proyek.py", not (umum / ".claude" / "hooks" / "pagar_proyek.py").exists()))
             cek.append(("kasus umum: pytest lolos di salinan umum (kontrak kit, bukan pagar proyek)",
                         jalankan(BASH, muatan, tmpu, root=umum) == "allow"))
+            # Review R10: sesudah `cd ..`, titik mulai find bisa folder kerja itu sendiri
+            naik = {"tool_name": "Bash", "cwd": tmpu, "tool_input": {
+                "command": f"cd .. && find {Path(tmpu).name} -name settings.json -delete"}}
+            cek.append(("find: `cd .. && find <folder kerja>` tidak dianggap subfolder biasa",
+                        jalankan(BASH, naik, tmpu, root=umum) == "deny"))
     # Review 6 (B8): tidak boleh ada SyntaxWarning (Python 3.12+ mencetaknya di setiap pemanggilan hook)
     import warnings
     for f in sorted(HERE.glob("*.py")) + sorted((ROOT / "tools").glob("*.py")) + sorted((ROOT / ".agents" / "hooks").glob("*.py")):

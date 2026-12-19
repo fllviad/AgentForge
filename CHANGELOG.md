@@ -313,6 +313,28 @@ substitusi yang kini dibuka; tulis perintahnya langsung).
   - Batas yang diketahui: daftar di akhir tahap 4c tetap berlaku (`xargs rm`, `git -c`/env, `awk -i inplace`,
     tulis-lalu-jalankan, kode yang disamarkan), ditambah nilai variabel yang dirakit (`x=AGEN; x=${x}TS.md`, `y=$x`,
     `declare -n`, `x=AG''ENTS.md`).
+- **Pagar, tahap 5b (review R10: independent-reviewer TIDAK LULUS, specialist-security TIDAK AMAN)**. Klaim tahap 5 bahwa
+  isi `-c`/`-e` selalu diperiksa TIDAK BENAR: pengenal nama program lebih longgar daripada pemeriksa isi, jadi
+  `python3.13t -c`, `python.bat -c`, `pyw -c`, `node.cmd -e`, `php-cgi -r` lolos tanpa diperiksa. Yang ditutup:
+  - Bentuk `-c`/`-e` hanya untuk nama yang isinya sampai ke pemeriksa isi (`python`, `python3`, `python3.12`, `py`,
+    `node`, `bun`, `perl`, `ruby`, `php`, `bash`, `sh`, `dash`, `ksh`). Varian lain hanya boleh menjalankan berkas.
+    "Berkas skrip" wajib memuat `.` atau `/`; `bash stdin`, `R CMD ..`, `deno test <URL>` DITANYA.
+  - `cd` di awal isi `-c` dilacak: `bash -c 'cd .claude && rm settings.json'` DITOLAK, juga lewat `eval`, `cmd /c`,
+    `powershell -Command`, dan alat PowerShell.
+  - Penugasan awalan `X+=1 rm AGENTS.md` dibaca (DITOLAK); env pemuat kode juga lewat `+=`, `$env:`, `setx`, `read`.
+  - Pembungkus: `pnpm bash`, `npm explore`, `bundle exec`, `corepack`, `mise exec`, dan perintah tulis di dalamnya
+    (`uv run rm ..`) DITANYA. `strace`, `fakeroot`, `unshare`, `systemd-run` dibuka dan isinya diperiksa.
+  - Program yang tidak dikenal pagar dan diberi nama berkas/folder pagar atau nama shell DITANYA (`rimraf .claude`,
+    `robocopy x .claude`, `hyperfine 'rm -rf .claude'`, `chroot . bash`).
+  - Isi `-c`/`-e`: tanpa beda huruf besar-kecil; hapus folder, hapus per pola, `$(..)`, `new Function`, `shell_exec`,
+    `Bun.spawn`, dan sejenisnya DITANYA. `xargs -I% bash -c %`, `trap '..'`, `parallel :::`, `make -E` DITANYA.
+  - cmd: `@del`, `rd/s/q`, `ren`, `move`, `if exist F del F` pada berkas pagar DITOLAK. Alat PowerShell: metode .NET,
+    `& $x`, `Start-Process <shell>`, dan nama pagar lewat pipa/variabel DITANYA.
+  - find: `cd .. && find <folder kerja> ..` bukan subfolder biasa; `-type f -exec cat {} +` dari folder kerja DITANYA
+    (ikut mencetak `.env`). Salah tolak ditutup: `find src -name '*.json' -delete` dan `find .agents/rules -exec grep`
+    LOLOS; `find . -name '*.md' -exec sed -n ..` DITANYA. `uv run pytest -s`/`-m` kembali LOLOS.
+  - Batas yang diketahui, tambahan: jalur muat modul (`PYTHONPATH`, `NODE_PATH`, `PERL5LIB`, `PATH`), berkas skrip di
+    luar folder kerja (`bash ../../x.sh`), `import` modul lokal di dalam `-c`, `cmd /c "del %x%"`, `reg add`.
 - **Perbaikan review R1-1.5.0-dok (independent-reviewer: TIDAK LULUS; specialist-security: AMAN DENGAN CATATAN)**:
   - Modul 48 "Uji urutan hook" kini HANYA di folder sandbox sekali pakai (repo baru, remote palsu `file://`, `.env`
     palsu buatan User), menguji juga perintah tersembunyi sesudah awalan aman dan menolak hook yang menulis ulang
