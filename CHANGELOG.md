@@ -282,6 +282,37 @@ substitusi yang kini dibuka; tulis perintahnya langsung).
     `xargs` yang menerima nama berkas dari pipa (`echo AGENTS.md | xargs rm`); `awk -i inplace`, `yq -i`, `sponge`;
     tulis-lalu-jalankan (`echo 'rm ..' > s.sh; bash s.sh`, `source /tmp/s`); kode interpreter yang disamarkan
     (`'AG'+'ENTS.md'`); `git stash push -- AGENTS.md`.
+- **Pagar, tahap 5: daftar putih sempit (review R9: independent-reviewer TIDAK LULUS, specialist-security TIDAK AMAN;
+  keputusan User 19 Des 2026)**. Menggantikan aturan interpreter, pembungkus, cmd, PowerShell, dan find di tahap 4-4c.
+  Membaca opsi interpreter satu per satu gagal tiga kali, jadi pagar tidak lagi membacanya.
+  - Shell dan interpreter hanya lolos dalam dua bentuk, dinilai dari argumen PERTAMA: `<nama> <berkas skrip>` (jalur
+    relatif, atau absolut di dalam folder kerja) dan `-c`/`-e <kode>` (php `-r`) yang isinya diperiksa. Bentuk lain
+    DITANYA: opsi apa pun, `--`, `-`, stdin, `-m`, versi. `zsh`, `fish`, dan shell lain selalu DITANYA.
+  - Yang DULU LOLOS dan kini DITANYA (biaya sehari-hari, disengaja): `python -m pytest`, `python -m json.tool`,
+    `python -m pip ..`, `python - <<'EOF'`, `python -X utf8 x.py`, `python --version`, `node -v`, `node --test`,
+    `node -p`, `perl -ne`, `bash -n`/`-e`/`-x`/`-lc`/`-euo pipefail -c`, `cmd //r`, `cmd /d /c`,
+    `powershell -NoProfile ..`, `find . .. -delete`, `find . .. -exec rm -rf {} +`. Polanya ada di `KINI_DITANYA`,
+    `test_guards.py`. Pengganti yang lolos: `pytest`, `uv run pytest`, skrip di berkas, `python -c`, `jq`,
+    `find src .. -delete`.
+  - Pembungkus (`uv run`, `npx`, `pnpm exec`, `poetry run`, ..) yang menjalankan interpreter, `-c`, `-m`, atau `-`
+    DITANYA. `cmd` hanya `/c` sebagai argumen pertama. `pwsh`/`powershell` hanya `-Command <kode>` atau `-File
+    <berkas>` sebagai argumen pertama. `source`/`.` dengan jalur yang tidak pasti dan `make -f -`/`--eval` DITANYA.
+    Aturan dua bentuk berlaku juga di alat PowerShell.
+  - find: `-delete`/`-exec` selain pembaca yang tidak dimulai dari subfolder biasa (`.`, `.//`, `src/..`, `"$PWD"`)
+    DITANYA. DITOLAK hanya bila aksinya jelas menulis dan pola atau titik mulainya mengenai folder pagar, jadi
+    `find . -name '*.json' -exec jq . {} +` kini bisa di-ACC (tahap 4c menolaknya).
+  - Isi `-c`/`-e`: folder pagar utuh (`shutil.rmtree('.claude')`), `eval`, `runpy`, `pdb`, `/dev/stdin`, `php://`, dan
+    `system`/`exec`/`do`/`require` tanpa kurung di perl/ruby/php DITANYA. `bash -c 'x=AGENTS.md; rm $x'` DITOLAK.
+  - Variabel lingkungan pemuat kode dibaca tanpa kutip dan tanpa beda huruf besar-kecil, ditambah `PS4`.
+    `NODE_OPTIONS=--max-old-space-size=<n>` saja LOLOS.
+  - Klaim tahap 4c yang TIDAK BENAR (terbukti di R9, ditutup di tahap ini): `perl -le` diperiksa isinya; find beraksi
+    tulis dari folder kerja ditolak (`.//`, `src/..`, `"$PWD"` lolos); pembungkus yang membaca stdin ditanya
+    (`uv run .venv/bin/python` lolos); `cmd` tanpa `/c` ditanya (`cmd /k rem /c` lolos); jalur stdin ber-glob ditanya
+    (lolos sesudah `--`). Tahap 4c juga membuat `| python3 --`, `bash -- /d?v/stdin`, `python3 -- -`, dan
+    `node --test --import data:..` lebih longgar dari tahap 4b.
+  - Batas yang diketahui: daftar di akhir tahap 4c tetap berlaku (`xargs rm`, `git -c`/env, `awk -i inplace`,
+    tulis-lalu-jalankan, kode yang disamarkan), ditambah nilai variabel yang dirakit (`x=AGEN; x=${x}TS.md`, `y=$x`,
+    `declare -n`, `x=AG''ENTS.md`).
 - **Perbaikan review R1-1.5.0-dok (independent-reviewer: TIDAK LULUS; specialist-security: AMAN DENGAN CATATAN)**:
   - Modul 48 "Uji urutan hook" kini HANYA di folder sandbox sekali pakai (repo baru, remote palsu `file://`, `.env`
     palsu buatan User), menguji juga perintah tersembunyi sesudah awalan aman dan menolak hook yang menulis ulang

@@ -220,7 +220,10 @@ lokasinya dicatat di `docs/PROJECT.md`), `PROMPT_PROYEK_BARU.txt`, `CHANGELOG.md
      lewat alat Edit/Write (bukan shell), lalu uji ulang.
   8. Pagar baru yang bisa terasa di proyek: `npx <paket>` yang belum terpasang di `node_modules/.bin` DITANYA (jalankan
      `npm ci`/`npm install` dulu), `claude mcp add`/`claude plugin install` DITANYA, menulis/menghapus isi `.git/`
-     lewat shell DITOLAK (termasuk `rm .git/index.lock`: minta User).
+     lewat shell DITOLAK (termasuk `rm .git/index.lock`: minta User). Shell dan interpreter hanya lolos sebagai
+     `<nama> <berkas skrip>` atau `-c`/`-e <kode>`; bentuk lain DITANYA, termasuk `python -m pytest`, `python -
+     <<'EOF'`, `python --version`, `bash -x`, `powershell -NoProfile`, dan `find . .. -delete`. Pakai `pytest`,
+     skrip di berkas, atau `find src .. -delete` supaya tidak ditanya (CHANGELOG 1.5.0, "tahap 5").
 
 - **KEAMANAN SEGERA: perintah PowerShell tidak terjaga.** Proyek dari DevAgentCore 1.8 atau lebih lama
   (terbukti di dua proyek pertama) memakai matcher hook `Bash` saja dan/atau `guard_bash.py` yang hanya memeriksa

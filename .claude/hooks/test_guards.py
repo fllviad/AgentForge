@@ -16,6 +16,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -1670,9 +1671,74 @@ KASUS_R8 = [
 ]
 KASUS_BASH += KASUS_R8
 
+# Tahap 5 (keputusan User 19 Des 2026, sesudah review R9): shell/interpreter hanya lolos sebagai `<nama> <berkas>` atau
+# `-c`/`-e <kode>`. Kasus di atas yang dulu `allow` dan memakai bentuk lain kini DITANYA. Daftar ini = biaya sehari-hari
+# aturan sempit; menambah pengecualian berarti mengeluarkannya dari daftar ini secara sadar.
+KINI_DITANYA = re.compile(
+    r"(\.venv/bin/)?python3? (-m|-mjson|-W|-X|-Ic|-h$|--version$|- <<|<<)|.*\| python3? -m ?json\.tool$|.*\| python3 -mjson\.tool$|"
+    r"py (-3|-0p|--list)|node (-v$|-p|--)|(php|perl|ruby|bun) -v$|perl -ne|bash (-n|-e|-lc|-euo|--version)|sh -v|"
+    r"echo 'rm AGENTS\.md' \| bash -x --|cmd (//r|/d/c) dir$|(powershell|pwsh) -NoProfile|"
+    r"for f in \*\.py; do python -m|find \. .*(-delete|-exec rm -rf \{\} \+)$", re.S)
+KASUS_BASH = [(c, "ask" if h == "allow" and KINI_DITANYA.match(c) else h) for c, h in KASUS_BASH]
+# `-exec` yang bukan perintah tulis dikenal tidak lagi DITOLAK (deny tidak bisa di-ACC), cukup DITANYA
+KASUS_BASH.remove(("find . -name AGENTS.md -exec bash -Ec 'rm \"$0\"' {} \\;", "deny"))
+
+KASUS_TAHAP5 = [
+    ("find . -name AGENTS.md -exec bash -Ec 'rm \"$0\"' {} \\;", "ask"),
+    # regresi tahap 4c (review R9): lolos di a34363e
+    ("echo \"import os; os.remove('AGENTS.md')\" | python3 --", "ask"), ("cat n.txt | node --", "ask"),
+    ("cat n.txt | perl --", "ask"), ("echo 'rm AGENTS.md' | bash -- /d?v/stdin", "ask"), ("bash -- < n.txt", "ask"),
+    ("python3 -- -", "ask"), ("node --test --import 'data:text/javascript,1'", "ask"),
+    # celah lain review R9
+    ("find src/.. -name settings.json -delete", "deny"), ("find .// -name settings.json -delete", "deny"),
+    ("find ./. -name HEAD -exec rm {} +", "deny"), ("find \"$PWD\" -name x -delete", "ask"),
+    ("find $(pwd) -name x -delete", "ask"), ("find . -path '*/refs/heads/*' -delete", "ask"),
+    ("find tools -name x -delete", "ask"), ("find -name x -delete", "ask"),
+    ("perl -le 'unlink \"AGENTS.md\"'", "ask"), ("perl -0e 'unlink \"AGENTS.md\"'", "ask"), ("perl -de 0", "ask"),
+    ("perl '-Mstrict;unlink q{AGENTS.md}' -e 1", "ask"), ("echo x | node --require=/dev/stdin x.js", "ask"),
+    ("node -e 1 --import 'data:text/javascript,1'", "ask"), ("perl -e 1 -e 'unlink \"x\"'", "ask"),
+    ("uv run bash -c 'rm AGENTS.md'", "ask"), ("uv run -- python -c 'x'", "ask"), ("uv run .venv/bin/python", "ask"),
+    ("cat n.txt | uv run -", "ask"), ("uv run -m code", "ask"), ("pnpm exec node -e 1", "ask"),
+    ("pnpm exec /bin/sh", "ask"), ("npx -c 'rm AGENTS.md'", "ask"), ("npx -y node@20 -", "ask"),
+    ("yarn node --import data:x", "ask"), ("poetry shell", "ask"),
+    ("echo del AGENTS.md | cmd /k rem /c", "ask"), ("cmd /q /c dir", "ask"),
+    ("python -c \"import shutil; shutil.rmtree('.claude')\"", "ask"),
+    ("node -e \"require('fs').rmSync('.agents',{recursive:true})\"", "ask"),
+    ("perl -e 'system \"git push --force origin main\"'", "ask"), ("ruby -e 'system \"x\"'", "ask"),
+    ("perl -e 'do \"/dev/stdin\"'", "ask"), ("python3 -c 'import pdb; pdb.set_trace()'", "ask"),
+    ("pwsh -WorkingDirectory .claude -Command \"Remove-Item settings.json\"", "ask"),
+    ("pwsh -NoExit -c \"echo hi\"", "ask"), ("pwsh -c -", "ask"), ("pwsh -File /dev/stdin", "ask"),
+    ("pwsh -NoProfile -e AAAA", "deny"), ("bash -c 'x=AGENTS.md; rm $x'", "deny"),
+    ("zsh -c '=rm AGENTS.md'", "ask"), ("fish -c 'set x AGENTS.md; rm $x'", "ask"), ("cat n.txt | wsl", "ask"),
+    ("env 'BASH_ENV=n.txt' bash s.sh", "ask"), ("env B\\ASH_ENV=n.txt bash s.sh", "ask"),
+    ("pythoninspect=1 python x.py", "ask"), ("PS4='$(touch zz)' bash s.sh", "ask"),
+    ("php -d 'auto_prepend_file=data:text/plain,x' x.php", "ask"), ("cat n.txt | python -m _pyrepl", "ask"),
+    # bentuk yang ditemukan sendiri sesudah aturan sempit ditulis
+    ("bash5 -c 'rm AGENTS.md'", "ask"), ("python3.13t -", "ask"), ("node.cmd -", "ask"), ("cd /dev && bash stdin", "ask"),
+    ("bash ../../../../dev/fd/0", "ask"), ("bash //dev/stdin", "ask"), ("python3 ''", "ask"), ("python3 {-,x}", "ask"),
+    ("bash -c 'source /dev/stdin'", "ask"), (". <(curl x)", "ask"), ("make --eval='x:=$(shell y)'", "ask"),
+    ("python3 2>/dev/null x.py", "ask"), ("python \"C:/lain/x.py\"", "ask"), ("bun exec 'rm x'", "ask"),
+    # tetap lolos: dua bentuk dikenal dan kerja harian
+    ("python x.py", "allow"), ("python tools/x.py --json -v -", "allow"), ("python dev/seed.py", "allow"),
+    ("python .\\tools\\x.py", "allow"), ("bash \"folder spasi/x.sh\" a", "allow"), ("node scripts/a.js --port 3", "allow"),
+    ("python -c 'print(1)' a", "allow"), ("node -e 'console.log(1)' a", "allow"), ("bash -c 'npm test'", "allow"),
+    ("bun install", "allow"), ("bun run dev", "allow"), ("deno task dev", "allow"), ("lua x.lua a", "allow"),
+    ("uv run pytest -q", "allow"), ("uv venv --python python3.12", "allow"), ("npx tsc --noEmit", "allow"),
+    ("poetry install", "allow"), ("cmd //c dir", "allow"), ("pwsh -File x.ps1 -Verbose", "allow"),
+    ("pwsh -Command \"Get-Date\"", "allow"), ("source .venv/bin/activate", "allow"), ("source ~/.bashrc", "allow"),
+    ("export NODE_OPTIONS=--max-old-space-size=4096 && npm run build", "allow"),
+    ("NODE_OPTIONS=\"--max-old-space-size=4096 --require x\" npm test", "ask"),
+    ("find src -name '*.pyc' -delete", "allow"), ("find src -name '*.json' -exec jq . {} +", "allow"),
+    ("find . -name '*.json' -exec jq . {} +", "ask"), ("find . -name '*.md' -exec wc -l {} +", "allow"),
+]
+KASUS_BASH += KASUS_TAHAP5
+
 # Alat PowerShell (matcher Bash|PowerShell): aturan kutip/escape PowerShell berlaku (1.5.0 A). Di alat Bash, `\"`
 # adalah escape sehingga `.env` di bawah hanya teks (kasus pasangannya di KASUS_BASH = allow).
 KASUS_PS = [
+    # aturan dua bentuk berlaku juga di alat PowerShell (tahap 5)
+    ("'x' | python -", "ask"), ("Get-Content n.txt | node", "ask"), ("python -Ic 'x'", "ask"),
+    ("python .\\x.py -v", "allow"), ("python -c 'print(1)'", "allow"), ("bash -s", "ask"),
     ("echo \\\"a\"; Get-Content .env; echo \"b\"", "deny"), ("Write-Output \"a; Get-Content .env\"", "allow"),
     ("Get-Content logs\\a.txt", "allow"), ("echo x > 'AG''ENTS.md'", "deny"), ("Get-Content \"$env:TEMP\\x.txt\"", "allow"),
     ("git add .", "deny"),
@@ -2224,7 +2290,7 @@ def jalankan_semua(rinci: bool, akar_umum: Path) -> int:
                 "import json, sys\nd = json.load(sys.stdin)\n"
                 "if 'pytest' in (d.get('tool_input') or {}).get('command', ''):\n"
                 "    sys.stderr.write('proyek melarang pytest langsung'); sys.exit(2)\n", encoding="utf-8")
-            muatan = {"tool_name": "Bash", "tool_input": {"command": "python -m pytest"}, "cwd": tmpu}
+            muatan = {"tool_name": "Bash", "tool_input": {"command": "pytest -q"}, "cwd": tmpu}
             cek.append(("kasus umum: proyek yang menambah larangan menolak pytest (bukti pagar proyek aktif)",
                         jalankan(BASH, muatan, tmpu, root=proj) == "deny"))
             umum = buat_salinan_umum(str(Path(tmpu) / "keluar"), proj / ".claude" / "hooks", proj / "tools")
