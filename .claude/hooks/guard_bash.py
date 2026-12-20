@@ -3052,7 +3052,8 @@ def mode_pindai(cmd: str) -> list[tuple[str, bool]]:
     if ALAT["nama"] == "PowerShell" or re.search("[`{}" + KUTIP_TIPO_1 + KUTIP_TIPO_2 + "]", cmd):
         mode.append((cmd, True))
     # Tanpa kata `cmd`, nama minimal 2 huruf: format tanggal `%Y-%m-%d` / `%H:%M` bukan variabel (uji cabang 1.5.0)
-    pola_var = r"%[^%\s]+%" if re.search(r"(?i)\bcmd\b", cmd) else r"%[A-Za-z_]\w+(?::[^%\s]*)?%"
+    # (`\%` = pembatas alamat sed yang tidak dikenali pengurai sed: pola lebar tetap dipakai)
+    pola_var = r"%[^%\s]+%" if re.search(r"(?i)\bcmd\b|\\%", cmd) else r"%[A-Za-z_]\w+(?::[^%\s]*)?%"
     if "^" in cmd or re.search(pola_var, cmd):
         t = re.sub(r'("[^"]*")|\^(.?)', lambda m: m.group(1) or m.group(2), cmd) if "^" in cmd else cmd
         mode.append((re.sub(pola_var, "${__V}", t), False))  # cmd: `%VAR%` = bagian dinamis
@@ -3311,8 +3312,14 @@ def _periksa_tok(tok_awal: list[str], cwd: str, kedalaman: int):
     if c == "find" and "-delete" in tok:
         # `find . -name AGENTS.md -delete` (review R5, varian find -exec rm)
         uji_find = ("-name", "-iname", "-path", "-ipath", "-wholename")
-        positif = any(a in uji_find and tok[j - 1] not in ("-not", "!") and tok[j + 1].strip("*?./")
-                      for j, a in enumerate(tok[:-1]))  # `-name '*'` bukan penyaring
+        # positif = tiap sisi `-o` sebelum `-delete` punya penyaring nama (`-name '*'` bukan penyaring)
+        sisi = [False]
+        for j, a in enumerate(tok[:tok.index("-delete")]):
+            if a in ("-o", "-or", ","):
+                sisi.append(False)
+            elif a in uji_find and tok[j - 1] not in ("-not", "!") and tok[j + 1].strip("*?./"):
+                sisi[-1] = True
+        positif = all(sisi) and not any(re.match(r"(\./)?\.(git|claude)(/|$)", a) for a in tok[1:] if "*" not in a)
         for j, a in enumerate(tok[:-1]):
             if positif and tok[j - 1] in ("-not", "!"):
                 continue  # `-name '*.pyc' -not -path './.git/*'` melindungi, bukan menyasar (uji cabang 1.5.0)

@@ -189,13 +189,16 @@ substitusi yang kini dibuka; tulis perintahnya langsung).
     sesudahnya (sintaks PowerShell di alat Bash) tidak ditanya.
 - **Uji cabang (ACC User 20 Des 2026)**:
   - Format tanggal seperti `date "+%Y-%m-%d %H:%M"` tidak lagi dikira variabel cmd (dulu DITANYA), dan
-    `find . -name '*.pyc' -not -path './.git/*' -delete` tidak lagi DITOLAK. Tanpa penyaring lain (`-not -path` saja
-    atau `-name '*'`) tetap ditolak. Dibanding sebelum perbaikan, dua bentuk `sed` langka dengan flag `e` ikut lolos.
+    `find . -name '*.pyc' -not -path './.git/*' -delete` tidak lagi DITOLAK. Penyaring nama harus ada
+    sebelum `-delete` dan di tiap sisi `-o`; bila tidak, `-not -path` ke folder pagar tetap ditolak. Batas: variabel cmd
+    satu huruf (`%X%`) tanpa kata `cmd` tidak lagi dibaca (Bash dan PowerShell tidak mengembangkannya), dan format
+    tanggal masih DITANYA bila perintahnya memuat kata `cmd` (mis. folder `cmd/` di proyek Go).
+  - Batas lama, sama dengan 1.4.2: `find` ber-`-delete` tanpa penyaring nama tidak ditahan pagar.
   - Pada 3125 perintah nyata Databeat, 152 putusan 1.5.0 berbeda dari 1.4.2 sebelum perbaikan. 18 salah tangkap di
     atas sudah hilang; sekitar 14 masih salah tangkap (pola regex di dalam `$(..)` atau heredoc dikira nama berkas
     rahasia; cara menghindarinya di KIT_UPDATE 1.5.0 butir 8); sisanya aturan 1.5.0 yang disengaja.
   - Modul UI 26 dan `ESSENTIAL_STACK.md`: agent boleh menyambung ke WebView aplikasi desktop uji yang ia luncurkan
-    sendiri dengan data terpisah. Nama proyek di modul aturan disamarkan.
+    sendiri dengan data terpisah. Tiga sebutan Databeat di modul aturan disamarkan.
   - PITFALLS P-018 sampai P-022 dan `OPERATIONS.md` 6A: dugaan ditulis sebagai dugaan; tambah kemungkinan VM tertahan
     di host penyedia. Playbook P.5.2 dan `CARA_PAKAI.md`: merge PR Revert bisa berarti deploy, migrasi tidak ikut batal.
   - `cek_kit.py`: pesan JALUR menyebut cara nyata menandai jalur rencana/riwayat (tulis tanpa kutip balik).

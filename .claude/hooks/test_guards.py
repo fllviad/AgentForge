@@ -1199,6 +1199,15 @@ KASUS_BASH = [
     ("find . -name '*.pyc' ! -path './.git/*' -delete", "allow"),
     ("find . -not -path './.git/*' -delete", "deny"), ("find . -path './.git/*' -delete", "deny"),
     ("find . -name '*' -not -path './.git/*' -delete", "deny"),
+    # Penyaring sesudah `-delete` atau di sisi lain `-o` tidak membatasi yang dihapus (review FINAL4)
+    ("find . -delete -name '*.pyc' -not -path './.git/*'", "deny"),
+    ("find . -name '*.tmp' -o -type f -not -path './.git/*' -delete", "deny"),
+    ("find . \\( -name '*.pyc' -o -not -path './.git/*' \\) -delete", "deny"),
+    ("find . \\( -name '*.pyc' -o -name '*.pyo' \\) -not -path './.git/*' -delete", "allow"),
+    ("find . -type f -path '*/__pycache__/*' -not -path './.git/*' -delete -print", "allow"),
+    ("find .git -name '*.lock' -not -path '.git/refs/*' -delete", "deny"),
+    ("sed '\\%x%s/^/rm AGENTS.md;:/e' f", "ask"),
+    ("date +%Y%m%d_%H%M%S", "allow"), ("date +%Y_%m_%d", "allow"), ("git log --format='%H%x09%an%x09%s'", "allow"),
     ("find . -name '*.x' -not -path './a/*' -o -name AGENTS.md -delete", "deny"),
     # NUL memotong kata ANSI-C; substitusi di dalam aritmetika dan ${..}
     ("cat $'.env\\0'", "deny"), ("cat $'.env\\x00x'", "deny"), ("cat $'.env\\c@'", "deny"),

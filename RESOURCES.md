@@ -90,8 +90,8 @@ Entri lama di blok lain tetap sebagai riwayat; bila bertentangan, tabel ini yang
 
 | Alat | Status 1.5.0 | Alasan / syarat ringkas |
 |---|---|---|
-| Playwright CLI (microsoft/playwright-cli, Apache-2.0) | ESSENTIAL_STACK (ber-UI), utama verifikasi UI | Profil di memori bawaan; tanpa `attach`/`--persistent` |
-| agent-browser (vercel-labs, Apache-2.0) | ESSENTIAL_STACK (ber-UI), cadangan | Tanpa `--cdp`/`--auto-connect` |
+| Playwright CLI (microsoft/playwright-cli, Apache-2.0) | ESSENTIAL_STACK (ber-UI), utama verifikasi UI | Profil di memori bawaan; tanpa `attach`/`--persistent` (kecuali WebView aplikasi uji, modul UI 26) |
+| agent-browser (vercel-labs, Apache-2.0) | ESSENTIAL_STACK (ber-UI), cadangan | Tanpa `--cdp`/`--auto-connect` (`--cdp` kecuali WebView aplikasi uji, modul UI 26) |
 | Impeccable (pbakaus, Apache-2.0) | ESSENTIAL_STACK blok E, skill saja | Hook-nya jalan walau perintah model ditolak; telemetri nyala bawaan (matikan), mesin biner di `~/.impeccable/bin` |
 | agamm/claude-code-owasp (MIT) | ESSENTIAL_STACK (web/backend) | Skill instruksi saja; folder `scripts/` hanya uji pengembang |
 | REA (morluto/rea, MIT) | ESSENTIAL_STACK 3H (rekayasa balik aplikasi sendiri/berizin) | `setup` biasa menulis ke `~/.claude.json` untuk semua proyek; pakai `--dry-run` lalu MCP scope `local` |
