@@ -23,7 +23,9 @@ Selain itu agent memutuskan sendiri dan melapor (termasuk memasang library di fo
 ## Yang kamu kerjakan sendiri (agent tidak bisa)
 
 - Klik "Create pull request" lalu "Merge pull request" di GitHub setelah push (proyek dan repo kit).
-- Memasang skill UI di Claude Design (Anti-Slop, ui-ux-pro-max, Emil, Modern Web Guidance, Avoid AI Writing).
+- Memasang skill UI di Claude Design bila desain juga dikerjakan di sana (Anti-Slop, ui-ux-pro-max, Emil, Modern
+  Web Guidance, Impeccable, Avoid AI Writing). Di Claude Code skill UI dipasang agent.
+- Memberi satu ACC per proyek saat agent mengusulkan alat "siap pasang saat dibutuhkan" (`ESSENTIAL_STACK.md` 3I).
 - Login sekali bila diminta (mis. Context7), menyiapkan akun kedua untuk Agent Reach.
 - Memilih model sesi (`/model`): Opus (effort medium, atau high untuk kerja berat/berisiko) sebagai sesi utama.
   Sejak 1.4.0 Opus membagi kerja ke subagen: Haiku (`worker-ringan`) mengerjakan lebih dulu, naik ke Sonnet bila
@@ -35,6 +37,20 @@ Selain itu agent memutuskan sendiri dan melapor (termasuk memasang library di fo
 
 Setiap laporan diawali `UNTUK USER`: ringkasan 3-5 baris, lalu "Butuh ACC: ya/tidak". Bila "tidak", tidak perlu
 membalas. Bila "ya", balas "acc" atau koreksi.
+
+## Bila ada yang rusak
+
+Jangan menjalankan banyak perintah sendiri. Ketik ke agent apa yang terjadi; langkah lengkapnya di playbook P.5.
+
+| Kejadian | Yang kamu lakukan |
+|---|---|
+| Berkas terhapus atau rusak | Ketik "pulihkan <nama berkas>". Yang pernah dikomit bisa diambil lagi dari git |
+| Berkas aturan atau pagar rusak (`AGENTS.md`, `.claude/`, `tools/`) | Jalankan sendiri di terminal: `git restore <berkas>` (perubahan yang belum dikomit di berkas itu hilang). Masih rusak: minta agent menuliskan perintah untuk mengambil versi lama |
+| PR yang salah sudah di-merge | Buka PR itu di GitHub, tekan **Revert**, lalu merge PR baru yang dibuatnya. Bila proyekmu deploy otomatis dari `main`, merge itu juga mengubah aplikasi yang dipakai orang; perubahan database TIDAK ikut batal, jadi tanya agent dulu |
+| Cabang terhapus di GitHub | Buka PR-nya, tekan **Restore branch** |
+| Cabang tertimpa force push | Jangan push lagi. Minta agent mencari komit lama dan mengirimnya sebagai cabang baru |
+| Kunci atau sandi bocor | SEGERA cabut atau ganti kunci itu di situs penyedianya, baru lapor ke agent: sebut nama kuncinya saja, jangan tempel nilainya. Menghapus chat atau komit tidak cukup |
+| Server mati (bila proyek punya server) | Ikuti `OPERATIONS.md` bagian 6A |
 
 ## Bila ada yang aneh
 

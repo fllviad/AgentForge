@@ -27,6 +27,20 @@ for c in python3 python py; do
   if command -v "$c" >/dev/null 2>&1; then
     ada_python="$c"
     if "$c" -c "import sys; sys.exit(0 if sys.version_info >= (3, 8) else 1)" >/dev/null 2>&1; then
+      case "$SKRIP" in
+        guard_*)
+          # Pagar PreToolUse: exit selain 0/2 (mis. SyntaxError, crash) dibaca Claude Code sebagai galat non-blok
+          # sehingga perintah LOLOS. Diubah menjadi 2 (ditahan; review keamanan R4 1.5.0). Hook lain (Stop,
+          # SessionEnd) tetap exec: di sana exit 2 bermakna lain.
+          "$c" "$DIR/$SKRIP"
+          rc=$?
+          if [ "$rc" -ne 0 ] && [ "$rc" -ne 2 ]; then
+            echo "PAGAR AgentForge: hook '$SKRIP' berhenti tidak wajar (exit $rc); perintah ditahan. Lapor ke User." >&2
+            exit 2
+          fi
+          exit "$rc"
+          ;;
+      esac
       exec "$c" "$DIR/$SKRIP"
     fi
   fi

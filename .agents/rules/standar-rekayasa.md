@@ -127,6 +127,13 @@ Aturan tambahan:
    di luar virtualenv proyek, menjalankan paket unduhan (`npx -y`, `dlx`, `uvx`), upgrade MAYOR, mengganti library
    inti. Hasil cek butir di atas yang mencurigakan (nama mirip paket populer, sangat baru, tanpa repo sumber,
    advisory terbuka) = berhenti dan tanyakan User.
+6. **Skill agent dinilai dari hasil, bukan klaim** (sejak AgentForge 1.5.0; melengkapi 14B). Penelitian NVIDIA
+   (arXiv 2608.20614, 947 kasus berpasangan): rata-rata skill menaikkan mutu, tetapi sekitar 9% kasus MEMBURUK, dan
+   skor statis/klaim pembuat hampir tidak berkorelasi dengan hasil nyata. Skill di luar `ESSENTIAL_STACK.md` yang
+   akan dipakai rutin di proyek diuji dulu pada 2-3 task nyata proyek, masing-masing dengan dan tanpa skill
+   (model dan prompt sama); hasilnya (lebih baik / sama / lebih buruk + bukti singkat) dicatat di
+   `docs/PROJECT.md`. Skill yang membuat hasil lebih buruk tidak dipakai. Penilaian diulang saat model utama
+   sesi diganti.
 
 # ============================================================
 # 9. JANGAN OVER-ENGINEERING

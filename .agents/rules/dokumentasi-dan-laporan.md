@@ -122,6 +122,17 @@ WAJIB mendata seluruh fitur yang sudah ada saat kit diterapkan.
 Sesi berstatus `CLOSED` BUKAN berarti task `DONE`, dan task `DONE` BUKAN
 berarti diterima User (lihat bagian 43C).
 
+### C3. Penanda Isi yang Belum Pasti (sejak AgentForge 1.5.0)
+
+Isi dokumen proyek yang belum diketahui atau belum diputuskan TIDAK dikarang; tandai dengan salah satu:
+- `[PERLU KLARIFIKASI: <pertanyaan>]`: butuh jawaban User/klien sebelum dikerjakan.
+- `[ASUMSI: <asumsi>]`: agent melanjutkan dengan asumsi ini; User bisa membatalkannya.
+- `[DIKECUALIKAN: <alasan> - disetujui User <tanggal>]`: aturan/gerbang sengaja tidak diterapkan di titik ini.
+
+Penanda yang masih ada dilaporkan `python tools/cek_kit.py` (mode proyek) sebagai PERINGATAN (bersama placeholder
+templat yang belum diisi). Penanda `[PERLU KLARIFIKASI]` pada fitur yang akan dikerjakan sprint ini = task
+belum READY.
+
 ### D. Larangan Duplikasi
 
 **DILARANG** membuat file status task alternatif yang menduplikasi atau

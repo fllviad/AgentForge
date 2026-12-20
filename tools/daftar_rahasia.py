@@ -201,6 +201,8 @@ def normalkan_nama_windows(path: str) -> str:
     (uji Pochi 16 Des 2026, AgentForge 1.4.2 P1). Huruf `C:` di awal jalur tetap."""
     bagian = str(path).strip().strip("'\"").replace("\\", "/").split("/")
     for i, b in enumerate(bagian):
+        if i == 0 and re.fullmatch(r"[A-Za-z]:.+", b):
+            b = b[2:]  # `C:AGENTS.md` = jalur relatif-drive, bukan aliran NTFS (1.5.0 A)
         if ":" in b and not (i == 0 and re.fullmatch(r"[A-Za-z]:", b)):
             b = b.split(":", 1)[0]
         if b.strip("."):  # `.` dan `..` tetap
@@ -209,10 +211,55 @@ def normalkan_nama_windows(path: str) -> str:
     return "/".join(bagian)
 
 
+# Folder dasar untuk menyelesaikan jalur relatif berisi nama pendek 8.3 (diisi pagar: cwd kandidat). Kosong = cwd proses.
+DASAR_NAMA_PENDEK: list = []
+_POLA_NAMA_PENDEK = re.compile(r"~\d")
+
+
+def nama_panjang(path: str, dasar: str = "") -> str:
+    """Windows: bentuk panjang jalur yang memuat nama pendek 8.3 (`SETTIN~1.JSO`, `CLAUDE~1`), lewat
+    GetLongPathNameW. Bagian akhir yang belum ada disambung apa adanya (`CLAUDE~1/settings.json` untuk berkas baru).
+    '' bila bukan Windows, tidak ada `~<angka>`, atau tidak bisa diselesaikan (1.5.0 A, laporan Databeat 1.4.2)."""
+    import os
+    p = str(path).strip().strip("'\"")
+    if os.name != "nt" or not _POLA_NAMA_PENDEK.search(p):
+        return ""
+    import ctypes
+    p = os.path.normpath(p if os.path.isabs(p) or not dasar else os.path.join(dasar, p))
+    sisa: list = []
+    for _ in range(64):
+        buf = ctypes.create_unicode_buffer(32768)
+        n = ctypes.windll.kernel32.GetLongPathNameW(p, buf, 32768)
+        if 0 < n < 32768:
+            return os.path.join(buf.value, *reversed(sisa)).replace("\\", "/") if sisa else buf.value.replace("\\", "/")
+        induk, nama = os.path.split(p)
+        if not nama or induk == p:
+            return ""
+        sisa.append(nama)
+        p = induk
+    return ""
+
+
+def bentuk_panjang(path: str) -> list:
+    """Semua bentuk panjang jalur 8.3 terhadap DASAR_NAMA_PENDEK (atau cwd proses). Kosong bila tidak relevan."""
+    if not _POLA_NAMA_PENDEK.search(str(path)):
+        return []
+    hasil = [nama_panjang(path, d) for d in (DASAR_NAMA_PENDEK or [""])]
+    return [h for h in dict.fromkeys(hasil) if h]
+
+
+_CACHE_RAHASIA: dict = {}
+
+
 def adalah_berkas_rahasia(path: str) -> bool:
     """True bila NAMA berkas cocok daftar rahasia (atau akhiran JALUR cocok POLA_JALUR_RAHASIA)
-    dan bukan templat pengecualian. Bentuk asli DAN bentuk Win32 (`normalkan_nama_windows`) diperiksa."""
-    return _rahasia_mentah(path) or _rahasia_mentah(normalkan_nama_windows(path))
+    dan bukan templat pengecualian. Bentuk asli, bentuk Win32 (`normalkan_nama_windows`), dan bentuk panjang
+    nama pendek 8.3 (`bentuk_panjang`) diperiksa. Hasil di-cache per proses (kunci: jalur + folder dasar 8.3)."""
+    kunci = (path, tuple(DASAR_NAMA_PENDEK) if _POLA_NAMA_PENDEK.search(str(path)) else ())
+    if kunci not in _CACHE_RAHASIA:
+        _CACHE_RAHASIA[kunci] = _rahasia_mentah(path) or _rahasia_mentah(normalkan_nama_windows(path)) or any(
+            _rahasia_mentah(p) or _rahasia_mentah(normalkan_nama_windows(p)) for p in bentuk_panjang(path))
+    return _CACHE_RAHASIA[kunci]
 
 
 def _rahasia_mentah(path: str) -> bool:
@@ -232,17 +279,56 @@ def _rahasia_mentah(path: str) -> bool:
 _CONTOH_NAMA_RAHASIA = [".env", ".env.local", ".env.production", "id_rsa", "id_ed25519", "server.pem",
                         "server.key", "credentials.json", "service-account.json", ".npmrc", ".pypirc",
                         "app.p12", "app.pfx", "app.jks", "release.keystore", ".netrc", ".git-credentials"]
+_CONTOH_NAMA_BIASA = ["readme.md", "main.py", "index.js", "app.ts", "notes.txt", "package.json", "config.yaml",
+                      "data.csv", "index.html", "style.css", "makefile", "a", "x.md", "app.log", "main.go", "lib.rs",
+                      "ci.yml", "foto.png", "build"]
 _PETUNJUK_GLOB = ("env", "key", "pem", "rsa", "ed25519", "cred", "secret", "netrc", "npmrc", "pypirc",
                   "p12", "pfx", "jks", "keystore", "service-account")
+
+
+_CACHE_GLOB: dict = {}
 
 
 def glob_menyasar_rahasia(token: str) -> bool:
     """True bila token berupa glob (*, ?, [) yang SENGAJA menyasar berkas rahasia, mis. `.env*`, `.en?`,
     `*.key`, `.*`. Glob umum seperti `*` atau `src/*.ts` tidak dihitung (mengurangi false positive)."""
-    nama = _nama(token)
+    if token not in _CACHE_GLOB:
+        _CACHE_GLOB[token] = _glob_menyasar(token)
+    return _CACHE_GLOB[token]
+
+
+_KELAS_POSIX = {"alpha": "a-zA-Z", "upper": "a-zA-Z", "lower": "a-zA-Z", "digit": "0-9", "alnum": "a-zA-Z0-9",
+                "xdigit": "0-9a-fA-F", "space": " \t", "blank": " \t", "punct": ":-@^-`{-~!-/", "word": "a-zA-Z0-9_"}
+
+
+# Nama simbol kolasi POSIX yang dikenal bash; nama lain = karakter tampak apa saja (gagal-tertutup)
+_SIMBOL_KOLASI = {"period": ".", "full-stop": ".", "underscore": "_", "low-line": "_", "hyphen": "-",
+                  "hyphen-minus": "-", "slash": "/", "solidus": "/", "space": " ", "tilde": "~", "plus-sign": "+",
+                  "commercial-at": "@", "dollar-sign": "$", "number-sign": "#", "colon": ":", "comma": ","}
+
+
+def glob_bash(pola: str) -> str:
+    """Terjemahkan glob bash ke bentuk fnmatch: `[^x]` menjadi `[!x]`, kelas POSIX `[[:alpha:]]` menjadi rentang
+    (huruf besar/kecil disamakan; kelas tak dikenal = semua karakter tampak). fnmatch tidak mengenal keduanya, jadi
+    `cat .[^x]nv` dulu tidak dikenali sebagai glob yang mengenai `.env` (review 1.5.0 putaran 2)."""
+    # `!` tidak boleh di awal isi kurung (fnmatch membacanya sebagai negasi): punct diurutkan ulang, kelas tak
+    # dikenal = " -~". Kelas ekuivalen `[=e=]` dan simbol kolasi `[.e.]` = karakter itu sendiri (review R2).
+    pola = re.sub(r"\[:(\w+):\]", lambda m: _KELAS_POSIX.get(m.group(1).lower(), " -~"), pola)
+    pola = re.sub(r"\[([=.])([^\]]+?)\1\]", lambda m: m.group(2) if len(m.group(2)) == 1 else
+                  _SIMBOL_KOLASI.get(m.group(2).lower(), " -~"), pola)  # `[[.period.]]` (review R3 T2)
+    # extglob `+(a|b)`, `@(..)`, `?(..)`, `*(..)`, `!(..)`: didekati dengan `*` (lebih luas = sisi aman; review R2 S6)
+    pola = re.sub(r"[+@?*!]\([^()]*\)", "*", pola)
+    return re.sub(r"\[\^", "[!", pola)
+
+
+def _glob_menyasar(token: str) -> bool:
+    nama = glob_bash(_nama(token))
     if not nama or not any(ch in nama for ch in "*?["):
         return False
-    if not (nama.startswith(".") or any(p in nama for p in _PETUNJUK_GLOB)):
+    # Kurung `[c]redentials.json`, `*.[k]ey` menyembunyikan petunjuk: glob berkurung dihitung, KECUALI glob umum yang
+    # juga cocok dengan nama berkas biasa (`[a-z]*`, `[a-z]*.md`; review R2 positif palsu, R3 regresi panjang harfiah)
+    # `*.pe?`, `i?_rs?` juga (review R3): syarat satu-satunya = tidak cocok nama berkas biasa
+    if any(fnmatch.fnmatchcase(b, nama) for b in _CONTOH_NAMA_BIASA):
         return False
     return any(fnmatch.fnmatchcase(contoh, nama) for contoh in _CONTOH_NAMA_RAHASIA)
 

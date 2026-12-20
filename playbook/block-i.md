@@ -52,7 +52,7 @@ Kategori resmi OWASP Top 10:2025:
 - **Enkripsi Transit:** tegakkan TLS 1.3 (atau minimal TLS 1.2) dengan forward secrecy (ECDHE); nonaktifkan protokol usang (SSLv3, TLS 1.0, TLS 1.1).
 
 ## I.7 Checklist keamanan sebelum rilis (gabungan, BARU 24 Nov 2026)
-*Dipindah dari `RESOURCES.md` BLOK C (2, 3, 3.1, 3.2, 4, 5, 6, 7) dan digabung dengan unggahan komunitas (IG #6, #14, #21, #28, #50, #80, #128, #129, #141, #149). Butir yang sama dari beberapa daftar digabung jadi satu. Alat pemindainya ada di katalog `RESOURCES.md` BLOK C. Checklist ini melengkapi, tidak menggantikan, OWASP di I.3 dan F.2.*
+*Dipindah dari `RESOURCES.md` BLOK C (2, 3, 3.1, 3.2, 4, 5, 6, 7) dan digabung dengan unggahan komunitas (IG #6, #14, #21, #28, #50, #80, #128, #129, #141, #149). Butir yang sama dari beberapa daftar digabung jadi satu. Alat pemindainya ada di I.11. Checklist ini melengkapi, tidak menggantikan, OWASP di I.3 dan F.2.*
 
 ### I.7.1 Rahasia dan konfigurasi
 1. Kunci API dan secret hanya di server. Tidak ada secret di bundle frontend, termasuk lewat prefiks `NEXT_PUBLIC_` / `VITE_` (uji cepat: buka DevTools, cari `sk_`, `key`, `secret` di sumber halaman).
@@ -67,9 +67,11 @@ Kategori resmi OWASP Top 10:2025:
 8. Query berparameter / ORM (anti SQL injection); output di-encode (anti XSS); CSP aktif.
 9. Respons API disaring: tidak mengirim hash password, token internal, atau kolom sensitif.
 10. Cegah SSRF pada pemanggilan URL eksternal dan path traversal pada nama berkas.
+10a. Cegah eksekusi kode dari input (RCE, sejak 1.5.0): tidak ada `eval`/`exec`/`Function()` atau template yang dirakit dari input; perintah shell dipanggil dengan daftar argumen terpisah tanpa shell (`subprocess.run([...])`, `execFile`), bukan string gabungan; deserialisasi data tak tepercaya hanya format data (JSON), bukan `pickle`/`yaml.load` tanpa safe loader/serialisasi objek. Rujuk I.3 A05 dan A08.
+10b. Fitur AI di produk: masukan pengguna dan dokumen tidak tepercaya diperlakukan sebagai data (prompt injection), dan alat/izin model dibatasi minimum dengan konfirmasi manusia untuk aksi berisiko. Aturannya di modul `fitur-ai-dalam-produk.md` 49 B.1-B.3 dan Y.1-Y.2; butir ini hanya pengingat di checklist.
 
 ### I.7.3 Autentikasi dan sesi
-11. Status login diverifikasi di server pada semua rute privat; identitas diambil dari sesi/token server, BUKAN dari `userId` di body.
+11. Status login diverifikasi di server pada semua rute privat; identitas diambil dari sesi/token server, BUKAN dari `userId` di body. Sebaiknya bawaan TERTUTUP: middleware autentikasi berlaku global dan rute publik dikecualikan satu per satu (didata di #27), sehingga rute baru tidak lupa dilindungi.
 12. Password di-hash Argon2id (atau bcrypt); pesan gagal login netral (tidak membedakan email tidak ada vs password salah).
 13. Cookie sesi `HttpOnly`, `Secure`, `SameSite=Lax/Strict`; logout mematikan sesi di server, bukan sekadar menghapus cookie.
 14. Token reset password sekali pakai dan cepat kedaluwarsa.
@@ -81,6 +83,7 @@ Kategori resmi OWASP Top 10:2025:
 18. Uji IDOR: login sebagai A, ganti ID di URL/payload ke milik B; harus 403/404. Jadikan tes otomatis (tes negatif "Pengguna B membaca/mengubah data A").
 19. Row Level Security aktif di SEMUA tabel yang diakses langsung dari klien (Supabase/Firebase), lengkap dengan policy "hanya baca data sendiri".
 20. Database tidak terbuka ke internet; akun DB memakai hak minimum.
+20a. Object storage (bucket S3/R2/GCS/Supabase Storage, sejak 1.5.0) privat secara bawaan: tidak ada izin baca/daftar publik kecuali folder aset publik yang disengaja; berkas pengguna diakses lewat server yang memeriksa otorisasi atau URL bertanda tangan berumur pendek; nama objek tidak bisa ditebak. Periksa dari luar: daftar isi bucket dan URL objek tanpa tanda tangan harus ditolak.
 
 ### I.7.5 Unggah berkas
 21. Batasi MIME dan ukuran; nama berkas diacak ulang oleh server; konten dipindai; batas ukuran request juga di reverse proxy (`client_max_body_size`).
@@ -116,6 +119,8 @@ Kategori resmi OWASP Top 10:2025:
 | 10 | Audit logging | | log transaksi dan aksi admin |
 | 11 | Pemindaian dependensi | | hasil `npm audit` / `pip-audit` |
 | 12 | Kebersihan error | | respons 500 tanpa stack trace |
+| 13 | Object storage privat | | kebijakan bucket, uji akses tanpa tanda tangan ditolak |
+| 14 | Fitur AI: prompt injection dan izin alat | | daftar alat model + konfirmasi manusia (modul 49) |
 
 ## I.8 Tujuh celah khas aplikasi buatan AI
 1. Rahasia di bundle browser. Perbaikan: pindahkan panggilan pihak ketiga ke backend.
@@ -136,6 +141,26 @@ Kategori resmi OWASP Top 10:2025:
 
 ## I.10 Istilah keamanan ringkas
 XSS (skrip disusupkan ke browser pengguna lain), SQL injection, CSRF (memanfaatkan sesi login korban), SSRF (memakai server untuk request ke jaringan internal), IDOR (akses objek orang lain dengan mengganti ID), CORS (aturan domain yang boleh mengakses API), CSP (header pembatas sumber skrip). Lapisan pertahanan organisasi (#149): antivirus (mengenali berkas jahat yang sudah dikenal), EDR (mengawasi perilaku di perangkat), SIEM (mengumpulkan log semua alat ke satu tempat), SOAR (otomasi respons: isolasi laptop, blokir IP, reset password), threat intelligence (info serangan baru), simulasi phishing, dan BAS (breach and attack simulation: uji pertahanan secara berkala). Untuk proyek kecil cukup tahu urutannya; yang wajib tetap I.7.
+
+## I.11 Alat keamanan opsional (BARU 1.5.0)
+*Dipindah dari `RESOURCES.md` BLOK C saat pemilahan 1.5.0. Yang WAJIB hanya yang ada di `ESSENTIAL_STACK.md` (daftar dan cara pasang di sana, mis. gitleaks untuk semua proyek). Sisanya pilihan: pemasangan mengikuti audit `AGENTS.md` 14B dan ACC User.*
+
+| Alat | URL | Guna | Syarat |
+|---|---|---|---|
+| Trail of Bits Skills | https://github.com/trailofbits/skills | Skill audit kode dan threat modeling | Pilih skill yang perlu |
+| Grim Prompter | https://github.com/jmanico/grim-prompter | Threat modeling baca-saja dengan bukti nomor baris (MIT) | Saat arsitektur berubah (I.2); hasil dicatat di `ARCHITECTURE.md` |
+| CC Safety Net | https://github.com/kenryu42/cc-safety-net | Menahan perintah terminal destruktif | Tumpang tindih pagar kit; hook = ACC + uji urutan hook (modul 48) |
+| Reticle | https://github.com/reticlehq/reticle | Menjalankan aplikasi lokal lalu melaporkan lulus/gagal | Kode belum diaudit |
+| foxguard | `npx foxguard@<versi> .` | Pemindai keamanan Rust, 200+ aturan | Belum diverifikasi; versi dipatok |
+| Codex Security CLI | https://github.com/openai/codex-security | Cari dan perbaiki celah, bisa di CI | Mengirim potongan kode ke OpenAI: layanan eksternal, ACC |
+| Cybersecurity Skills (mukul975) | https://github.com/mukul975/Anthropic-Cybersecurity-Skills | 817 skill komunitas, BUKAN resmi Anthropic | Ambil satu-dua, jangan semua |
+| securityheaders.com, DeploySafe | https://securityheaders.com, https://deploysafe.io | Cek header dan celah umum dari luar | Hanya situs sendiri; tidak menggantikan I.7 |
+| Strix | https://github.com/usestrix/strix | Pentest AI aktif; wajib bersyarat sebelum deploy (`ESSENTIAL_STACK.md`) | [BAHAYA] lihat di bawah |
+| Agentic Bug Hunter, Claude-BugHunter | https://github.com/awarexone/Agentic-Bug-Hunter, https://github.com/elementalsouls/Claude-BugHunter | Bug bounty/red team; pembanding saja | [BAHAYA] mode otomatis dan password spray; klaim `/scope` tidak terbukti; data bisa terkirim ke penyedia AI luar |
+
+**[BAHAYA] Alat serang aktif** (Strix, Agentic Bug Hunter, Claude-BugHunter): hanya di sandbox terisolasi dengan data dummy dan tanpa kredensial asli, hanya untuk aplikasi milik sendiri atau berizin tertulis, jaringan keluar dibatasi, ACC User per run (`AGENTS.md` 19B). Tidak pernah di lingkungan yang terhubung ke produksi. Menguji milik orang lain tanpa izin adalah tindak pidana.
+
+Audit AI tidak menangkap semua celah logika; review manual dan tes negatif (I.9 butir 3) tetap wajib.
 
 ---
 

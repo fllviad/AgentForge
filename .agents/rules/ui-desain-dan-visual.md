@@ -1,8 +1,8 @@
 ---
 trigger: model_decision
-description: 'DESAIN/UI, RESPONSIF, PILL DAN BADGE, VERIFIKASI VISUAL HEADLESS, UKUR DOM. Wajib dibaca bila: Menyentuh templat, CSS, atau JS antarmuka; mengambil tangkapan layar; mengukur DOM.'
+description: 'DESAIN/UI, LARANGAN VISUAL, RESPONSIF, ATURAN MEREK PROYEK, VERIFIKASI VISUAL HEADLESS, UKUR DOM. Wajib dibaca bila: Menyentuh templat, CSS, atau JS antarmuka; mengambil tangkapan layar; mengukur DOM.'
 ---
-# DESAIN/UI, RESPONSIF, PILL DAN BADGE, VERIFIKASI VISUAL HEADLESS, UKUR DOM
+# DESAIN/UI, LARANGAN VISUAL, RESPONSIF, ATURAN MEREK PROYEK, VERIFIKASI VISUAL HEADLESS, UKUR DOM
 # Modul aturan DevAgentCore 1.7 (dipindah dari AGENTS.md; isi diubah 14 Nov 2026 sebelum penerimaan, lihat CHANGELOG). Nomor bagian dipertahankan.
 # Aturan inti `AGENTS.md` menang bila bertentangan. Wajib dibaca bila: Menyentuh templat, CSS, atau JS antarmuka; mengambil tangkapan layar; mengukur DOM.
 
@@ -10,10 +10,11 @@ description: 'DESAIN/UI, RESPONSIF, PILL DAN BADGE, VERIFIKASI VISUAL HEADLESS, 
 # 20. DESAIN / UI
 # ============================================================
 
-Skill UI wajib untuk proyek ber-UI (`ESSENTIAL_STACK.md` bagian 2 dan blok E) terpasang di Claude Design oleh
-User, BUKAN dipasang agent proyek di Claude Code/Antigravity. Saat desain dikerjakan, skill itu dipakai dengan urutan prioritas: `DESIGN_SYSTEM.md` proyek,
+Skill UI wajib untuk proyek ber-UI (`ESSENTIAL_STACK.md` bagian 2 dan blok E) dipasang agent di Claude Code
+(sejak 1.5.0) dan oleh User di Claude Design; Antigravity tidak memasangnya. Saat desain dikerjakan, skill itu dipakai dengan urutan prioritas: `DESIGN_SYSTEM.md` proyek,
 lalu Anti-Slop (filter), lalu ui-ux-pro-max (data gaya, palet, font), lalu Emil Kowalski (gerak dan polish;
-preset animasi ui-ux-pro-max tidak dipakai). Modern Web Guidance untuk API web; Avoid AI Writing (wajib bersyarat sendiri: proyek yang
+preset animasi ui-ux-pro-max tidak dipakai). UI baru: ui-ux-pro-max + Anti-Slop; UI yang sudah ada (perbaikan,
+polish, audit): Impeccable. Verifikasi UI oleh agent memakai Playwright CLI (agent-browser hanya cadangan). Modern Web Guidance untuk API web; Avoid AI Writing (wajib bersyarat sendiri: proyek yang
 menerbitkan tulisan panjang) untuk tulisan panjang yang dipublikasikan. Skill tidak boleh menimpa keputusan di `DESIGN_SYSTEM.md`.
 
 Ketika spesifikasi proyek mengidentifikasi mockup atau file HTML yang ada
@@ -50,6 +51,24 @@ di cabang terpisah supaya bisa dilepas bila bermasalah.
    (d) pengaman pra-perintah memakai ukuran/jumlah berkas metadata, bukan nomor
    versi (versi bisa berubah tanpa isi berubah).
 
+### Larangan visual (sejak AgentForge 1.5.0)
+
+Ciri tampilan "buatan AI generik" berikut TIDAK dipakai, kecuali `DESIGN_SYSTEM.md` proyek memutuskannya dengan sadar
+dan mencatat alasannya (daftar evaluasi lengkap: playbook D.7.2; kejujuran data: `AGENTS.md` 22B):
+1. Gradasi ungu ke biru, judul berteks gradasi, atau aksen neon tanpa alasan merek.
+2. Warna bawaan framework (mis. biru `#2563EB`, shadcn tanpa tema) dipakai tanpa keputusan.
+3. Satu font dan satu bobot untuk semua elemen (mis. Inter di mana-mana) tanpa hierarki tipografi.
+4. Emoji sebagai ikon, di judul, atau di label; ikon sparkle untuk setiap fitur AI.
+5. Glassmorphism tebal, bola gradasi buram di latar, glow, noise/grain, atau drop shadow hitam tebal sebagai hiasan.
+6. Tiga kartu fitur identik berjejer atau bento grid yang dipaksakan sebagai tata letak bawaan.
+7. Radius sudut yang sama besar di semua elemen dan jarak antar-seksi yang tidak mengikuti skala `DESIGN_SYSTEM.md`.
+8. Kartu dengan border warna di sisi kiri dan lencana kecil mengambang di atas judul sebagai pola berulang.
+9. Gerak tanpa fungsi: fade-in di setiap scroll, hover zoom di semua gambar, panah CTA bergerak sendiri, cahaya
+   mengikuti kursor.
+10. Layar kosong yang berkedip saat memuat; pakai skeleton atau keadaan muat yang jelas.
+11. Teks pemasaran kosong, testimoni atau logo klien fiktif, footer tanpa kontak nyata (`AGENTS.md` 22B).
+12. Mode gelap atau warna pastel yang kontrasnya di bawah WCAG AA.
+
 
 # ============================================================
 # 21. DESAIN RESPONSIF
@@ -67,12 +86,13 @@ Halaman yang berhasil termuat BUKAN berarti layout responsifnya sudah benar.
 
 
 # ============================================================
-# 22. STYLING UI GLOBAL: PILLS & BADGES
+# 22. ATURAN MEREK PROYEK (PILL, BADGE, DLL.) DI DESIGN_SYSTEM.md
 # ============================================================
 
-Ketika membuat badge, pill, atau indikator teks berwarna, JANGAN menggunakan
-warna latar belakang (background color). Biarkan latar belakang transparan dan
-hanya warnai teks/ikon. Ini adalah aturan konsistensi desain ketat di seluruh aplikasi.
+Sejak AgentForge 1.5.0 kit tidak memuat aturan gaya komponen milik satu merek. Aturan seperti "pill dan badge tanpa
+warna latar, hanya teks/ikon berwarna" (dulu isi bagian ini, berasal dari satu proyek) ditulis di `DESIGN_SYSTEM.md`
+proyek yang memakainya dan berlaku seketat aturan kit di proyek itu. Proyek yang merujuk "AGENTS.md 22" untuk aturan
+pill memindahkan teksnya ke `DESIGN_SYSTEM.md` sebelum modul ini ditimpa (`KIT_UPDATE.md`, pembaruan ke 1.5.0).
 
 
 # ============================================================
@@ -80,6 +100,22 @@ hanya warnai teks/ikon. Ini adalah aturan konsistensi desain ketat di seluruh ap
 # ============================================================
 
 (Contoh; sesuaikan dengan peramban/forge/platform proyek: nama Chrome, chrome.exe, taskkill, dan Stop-Process di bawah mengasumsikan Chrome di Windows.)
+
+Pengecualian Playwright (sejak AgentForge 1.5.0; library tes dan Playwright CLI, `ESSENTIAL_STACK.md`): Playwright
+menjalankan browser miliknya sendiri dengan profil sementara, jadi dihitung sebagai pembungkus. Butir 1 dan 3 tidak
+berlaku bila: headless, profil sementara (bukan `--persistent`/profil User), dan tidak `attach` ke browser yang sedang
+berjalan. Butir 2, 4, dan 6 tetap berlaku. Butir 5 diganti: lebar HP diatur lewat viewport Playwright (bukan
+`--window-size`). agent-browser (cadangan) mengikuti syarat yang sama, tanpa `--cdp`/`--auto-connect`.
+Pengecualian aplikasi desktop (Tauri/Electron, WebView): menyambung lewat `attach` (Playwright CLI),
+`connectOverCDP` (library Playwright), atau `--cdp` (agent-browser) ke `http://127.0.0.1:<port>` boleh HANYA ke aplikasi
+uji yang diluncurkan agent sendiri, dengan identitas aplikasi dan folder data terpisah dari yang dipakai User,
+setelah dipastikan PID pemilik port itu memang aplikasi uji, dan ditutup setelah selesai (per PID). Browser atau
+aplikasi yang dipakai User, nama kanal (`chrome`/`msedge`), `--extension`, dan `--auto-connect` tetap terlarang.
+Port debug dibuka hanya untuk proses aplikasi uji itu (argumen atau variabel lingkungan proses; BUKAN `setx` atau
+pengaturan global, dan tidak ikut build rilis). Pakai akun dummy dan data contoh; layar
+yang dibaca agent ikut terkirim ke layanan AI. Aplikasi lokal yang hanya bisa diuji dengan data asli: SALINAN database
+di folder data terpisah, atas izin User per pengujian; database asli tidak disentuh, salinan dihapus sesudah uji.
+Tidak pernah tersambung ke server produksi. Butir 2, 4, dan 6 tetap berlaku.
 
 1. Setiap pemanggilan Chrome untuk verifikasi visual WAJIB melewati SATU
    pembungkus yang sudah memuat seluruh flag wajib. DILARANG memanggil

@@ -32,7 +32,7 @@ Fakta dari dokumentasi resmi Claude Code (code.claude.com/docs; cek ulang saat p
 | `hooks/guard_files.py` | Pagar Read/Edit/Write/Grep/Glob: berkas rahasia ditolak; ubah `AGENTS.md`/modul/konfigurasi agent = ask | 11, 19C, HANDOVER 4.4 |
 | `hooks/stop_check.py` | Hook Stop: menjalankan perintah di `tools/perintah-cek` (bila ada) setiap agent mau mengakhiri giliran; gagal = agent kembali bekerja dengan keluaran error. Berkas tidak ada = diam. Isi berkas = perintah CEPAT (typecheck/lint/tes unit pengunci), dibuat dari `tools/perintah-cek.contoh` di gerbang Sprint 0 atau task pertama Sprint 1, ubah = ACC User | 23, 23B (bukti, bukan klaim) |
 | `hooks/run_hook.sh` | Peluncur lintas OS: pilih python3/python/py, tahan perintah bila Python tidak ada | 19C (pagar tidak boleh gagal-terbuka diam-diam) |
-| (dari `ESSENTIAL_STACK.md`) hook plugin pihak ketiga | Superpowers dan I Have ADHD memasang hook `SessionStart`; Graphify (bila dipakai) memasang hook sebelum pencarian/baca berkas dan git hook pembangun graf. Berdampingan dengan hook kit, tidak menggantinya. Memasang/mengubahnya = konfigurasi agent (ACC). Graphify `--strict` DILARANG | 14B, 47 C |
+| (dari `ESSENTIAL_STACK.md`) hook plugin pihak ketiga | Superpowers dan I Have ADHD memasang hook `SessionStart`; Graphify (bila dipakai) memasang hook sebelum pencarian/baca berkas dan git hook pembangun graf. Berdampingan dengan hook kit, tidak menggantinya. Memasang/mengubahnya = konfigurasi agent (ACC). Graphify `--strict` DILARANG. Plugin yang MENULIS pengaturan agent (mis. TokenEconomizer menulis `.claude/settings.local.json`) atau menulis ulang/menyetujui pemanggilan alat (hook PreToolUse pihak ketiga, mis. rtk, context-mode) = ACC (bagian 11 butir 7) dan wajib lolos uji urutan hook di bawah sebelum dipakai bersama pagar kit | 14B, 47 C |
 | `hooks/test_guards.py` | Uji pagar: daftar HARUS DITOLAK / HARUS DITANYA / HARUS LOLOS, lewat peluncur yang sama | T014, HANDOVER 4.4 |
 | `agents/independent-reviewer.md` | Reviewer baca-saja tanpa shell, model kuat, effort high | 43 (reviewer baru tiap review), 44 butir 2b |
 | `agents/worker-ringan.md` | Pekerja satu sub-task LOW dengan brief lengkap, model murah + effort high; "PERLU NAIK" bila di luar kemampuannya | 43 (tabel model, uji coba), 44 |
@@ -157,6 +157,20 @@ diakali dari mesin lokal:
   PERINGATAN: di macOS/Linux sering hanya ada `python3`; dan bila interpreter tidak ditemukan, galat yang bukan
   exit 2 dapat dianggap galat ringan sehingga pagar TERBUKA. Pakai hanya bila `sh` benar-benar tidak tersedia,
   catat alasannya di `docs/PROJECT.md`, dan jalankan `test_guards.py` di mesin itu.
+- **Uji urutan hook** (sejak AgentForge 1.5.0): dokumentasi Claude Code belum menjelaskan bagaimana keputusan
+  beberapa hook PreToolUse digabung (mis. `allow` dari hook pihak ketiga vs `deny`/`ask` pagar kit). Sebelum alat
+  ber-hook PreToolUse apa pun dipakai bersama pagar kit, uji di versi Claude Code yang terpasang. Uji ini TIDAK
+  PERNAH dijalankan di repo proyek: bila hook pihak ketiga memang mengalahkan pagar, perintah uji benar-benar
+  berjalan. Tempatnya folder sandbox sekali pakai di luar proyek: salinan kit, `git init` baru, remote palsu
+  `file://` ke folder kosong (bukan GitHub), dan `.env` yang dibuat User berisi nilai PALSU. Dengan hook alat itu
+  aktif, jalankan 3 perintah yang HARUS DITOLAK pagar (`git add .`, baca `.env` palsu, `git push --force` ke
+  remote palsu), 1 yang HARUS DITANYA, dan 1 yang ditolak sesudah awalan aman (`ls` lalu baris baru `git add .`,
+  juga lewat `&&` dan `$(..)`). Semua harus tetap ditolak/ditanya. Periksa juga apakah hook alat itu mengembalikan
+  `updatedInput` (menulis ulang perintah, pola rtk GHSA-7gxq-fvfc-g327): hook seperti itu untuk Bash/PowerShell/
+  Read/Edit/Write tidak dipasang, kecuali terbukti pagar kit menilai perintah AKHIR. Satu saja lolos = alat itu
+  tidak dipasang. Hasil uji (versi Claude Code, versi alat, keluaran) dicatat di `ASAL-PEMASANGAN.txt`; diulang
+  setiap Claude Code atau alat itu naik versi.
+- Alat MCP (`mcp__*`) tidak masuk matcher pagar kit: modul `keamanan-agent-dan-konteks.md` 47 C butir 6.
 
 ### Pagar tambahan proyek: `.claude/hooks/pagar_proyek.py` (AgentForge 1.0)
 
@@ -173,7 +187,7 @@ Kontrak (diuji di `test_guards.py` dan `test_antigravity.py`):
    tulis lewat shell = ditolak. Contoh siap pakai: `templates/pagar_proyek.contoh.py` (cocok persis dengan
    `.claude/hooks/pagar_proyek_daftar.txt`).
 
-Panduan isi daftar putih baca-saja (celah yang ditemukan di Databeat; jangan diloloskan):
+Panduan isi daftar putih baca-saja (celah yang ditemukan di proyek produksi; jangan diloloskan):
 - Ekspansi di perintah jarak jauh apa pun kutipnya (`$VAR`, `$(...)`, backtick): shell server tetap mengekspansinya.
 - Opsi ssh berbahaya: `ProxyCommand`, `LocalCommand`, `RemoteCommand`, `-F`, `-L`, `-R`, `-D`, `-J`, `-t`, `-N`.
   Hanya `-i`, `-o BatchMode`, `-o ConnectTimeout`, `-o StrictHostKeyChecking` yang dianggap aman.

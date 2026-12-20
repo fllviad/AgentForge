@@ -63,19 +63,38 @@ pengambil keputusan, TANPA keharusan menguasai detail teknis mendalam. Karena it
 1. Bawaan disarankan untuk tim kecil: PaaS terkelola, ATAU satu VPS + Docker Compose + reverse proxy
    (Caddy/Nginx) + backup otomatis + uptime alert (AH.4). Kubernetes/multi-region hanya dengan ADR.
 2. Bila VPS: login SSH hanya kunci (password dimatikan), tanpa login root langsung, firewall hanya port
-   yang dipakai (mis. 22 dibatasi, 80/443), pembaruan keamanan otomatis, waktu server UTC, container
-   non-root dengan image versi terpatok (M.2), TLS otomatis + HSTS.
+   yang dipakai (mis. 22 dibatasi, 80/443), fail2ban (tanpanya banjir bot bisa memenuhi antrean SSH,
+   "Exceeded MaxStartups", dan admin terkunci saat insiden), pembaruan keamanan otomatis, waktu server UTC, container
+   non-root dengan image versi terpatok (M.2), TLS otomatis + HSTS. Jalur konsol web/VNC penyedia sudah pernah dicoba.
 3. Database tidak terbuka ke internet. **Peringatan Docker:** port yang di-publish Docker (`ports: "5432:5432"`)
    MELEWATI firewall UFW/iptables host. Jangan publish port database/Redis/admin; bila perlu akses lokal pakai
    `127.0.0.1:5432:5432`; verifikasi dari luar server (mis. `nmap` dari mesin lain, atau `ss -tlnp` di server)
    bahwa hanya 80/443 (dan SSH terbatas) yang terbuka. Akun database runtime aplikasi terpisah dari akun
    migrasi: runtime tanpa hak DDL/superuser, migrasi dijalankan dengan akun migrasi atas ACC (bagian 15,
-   19E butir 1). Backup 3-2-1 dengan satu salinan di luar server dan restore drill terbukti (W.2).
+   19E butir 1). Backup memenuhi daftar Kesiapan pulih (butir 7) dan restore drill terbukti (W.2).
 4. Rahasia produksi di secret manager / variabel lingkungan platform, BUKAN di repositori atau image (I.5).
 5. Monitoring minimum: uptime, error rate, latensi, disk/CPU/memori, sertifikat kedaluwarsa, backup gagal;
    alert ke kanal yang dibaca User.
 6. Semua langkah yang menyentuh server/produksi = CRITICAL (bagian 7, 11): agent menyiapkan perintah dan
    penjelasan; eksekusi atas ACC User per tindakan; konfigurasi dicatat di `OPERATIONS.md` + IaC/skrip bila ada.
+7. **Kesiapan pulih** (syarat Sprint Hardening; dicatat di `OPERATIONS.md` bagian 5 dan 6A; sejak AgentForge 1.5.0,
+   dari kejadian nyata: produksi mati lama, pemantau dan backup ikut di server yang sama; `python tools/cek_kit.py`
+   memberi PERINGATAN PULIH bila bagian 5/6A masih templat atau proyek LIVE tanpa `OPERATIONS.md`):
+   - RTO dan RPO tertulis (awal wajar usaha kecil: RTO 4 jam, RPO 24 jam).
+   - Backup otomatis harian 3-2-1-1-0: 3 salinan, 2 media, 1 di LUAR penyedia server, 1 immutable/offline, 0 galat
+     saat uji pulih. Volume berkas (unggahan, media) ikut dicadangkan. Retensi mis. 7 harian + 4 mingguan.
+   - Kredensial backup terpisah dari produksi: server yang dibobol tidak bisa menghapus backup.
+   - Pemantau uptime di LUAR server yang dipantau, notifikasi ke HP User.
+   - DNS di luar penyedia server, TTL pendek (sekitar 5 menit) agar bisa pindah server cepat.
+   - Bahan bangun ulang di repo: compose, skrip backup/pemantau, crontab; nama variabel `.env` di `OPERATIONS.md`,
+     nilainya di password manager User. Tidak ada skrip operasional yang hanya hidup di server.
+   - Tahan tumbang: restart policy container (`unless-stopped`), batas memori per container, swap, peringatan
+     disk/memori.
+   - Runbook "Server down" terisi (`OPERATIONS.md` 6A) dan gladi bangun ulang di server baru sekali, durasi dicatat
+     sebagai RTO nyata. Server siaga/replika database hanya bila bisnis membutuhkan (biaya hampir 2x, AI.4).
+8. **Akun cloud** (Google Cloud Console dan sejenis): pemilik, IAM, kunci API, service account, OAuth consent screen,
+   budget dan kuota mengikuti Playbook K.3 dan Z.2. Langkah di konsol dikerjakan User lewat blok "UNTUK USER";
+   biaya dan rahasia tetap di bawah `AGENTS.md` 17 dan 19C.
 
 **C.3 Mode Maintenance (setelah README berstatus LIVE)** — melengkapi 43B (Sprint Calendar berakhir di Go Live):
 1. Pekerjaan pasca Go Live diatur dalam **Siklus Maintenance bulanan** di `docs/TASKS.md` bagian
@@ -92,7 +111,8 @@ pengambil keputusan, TANPA keharusan menguasai detail teknis mendalam. Karena it
 5. README status: `LIVE - Maintenance (siklus M-YYYY-MM)`.
 
 **C.4 Insiden & hotfix** — Playbook T, `AGENTS.md` 19D:
-1. Insiden produksi: utamakan pemulihan (rollback/maintenance mode sesuai `OPERATIONS.md`) atas ACC User;
+1. Insiden produksi: utamakan pemulihan (rollback/maintenance mode sesuai `OPERATIONS.md`; server down: urutan
+   `OPERATIONS.md` 6A, data diselamatkan dulu hanya bila backup luar terbaru lebih tua dari RPO) atas ACC User;
    analisis akar masalah sesudah layanan pulih; post-mortem tanpa menyalahkan di `docs/SPRINT_LOG.md`.
 2. Kebocoran data pribadi: User yang memutuskan dan mengirim pemberitahuan (UU PDP Pasal 46: paling lambat
    3 x 24 jam); agent menyiapkan kronologi dan data pendukung tanpa menyalin data pribadi.
@@ -108,8 +128,8 @@ relevan untuk proyek ditandai "Tidak berlaku: <alasan>" sekali di `OPERATIONS.md
 | Frekuensi | Butir perawatan | Bukti minimum | Playbook |
 |---|---|---|---|
 | Mingguan | Periksa alert & log error, uptime, backup terakhir sukses; `/cek-produksi` atas sinyal yang diekspor (D2) | catatan ringkas + tautan dashboard + usulan task | S, W |
-| Bulanan | Audit dependensi & patch (CRITICAL/HIGH paling lambat 7x24 jam sejak patch resmi); cek kedaluwarsa sertifikat TLS, domain, kartu/kuota layanan; review biaya cloud & API; review akun dan hak akses (hapus yang tidak dipakai); bersih-bersih cabang/worktree | keluaran audit, daftar tindakan | U.1, Z, H, 43B G |
-| Triwulanan | Restore drill backup (ukur waktu vs RTO); uji ulang pagar (`test_guards.py`, `test_git_hooks.py`); cek End-of-Life runtime, framework, OS, database; review rahasia yang perlu dirotasi (dirotasi User); cek kinerja query/latensi | log restore + durasi, keluaran uji, daftar EOL | W.2, U.1, Q, I.5 |
+| Bulanan | Audit dependensi & patch (CRITICAL/HIGH paling lambat 7x24 jam sejak patch resmi); cek kedaluwarsa sertifikat TLS, domain, kartu/kuota layanan; review biaya cloud & API; review akun dan hak akses (hapus yang tidak dipakai); web publik: Search Console (halaman terindeks, 404, Core Web Vitals lapangan); bersih-bersih cabang/worktree | keluaran audit, daftar tindakan | U.1, Z, H, R.3, 43B G |
+| Triwulanan | Restore drill backup termasuk volume berkas (ukur waktu vs RTO, 0 galat); uji ulang pagar (`test_guards.py`, `test_git_hooks.py`); cek End-of-Life runtime, framework, OS, database; review rahasia yang perlu dirotasi (dirotasi User); cek kinerja query/latensi | log restore + durasi, keluaran uji, daftar EOL | W.2, U.1, Q, I.5 |
 | Semesteran | Bandingkan versi AI Starter Kit & playbook proyek dengan rilis terbaru (1D) dan usulkan pembaruan selektif; perbarui ancaman (STRIDE ringkas) & DPIA; tinjau `OPERATIONS.md` dan rencana pemulihan bencana | laporan perbandingan + ACC User | 1D, I.2, V, T |
 | Saat kejadian | CVE kritis pada dependensi; insiden; kebocoran data (3x24 jam); penyedia mengumumkan penghentian layanan/model; perubahan regulasi | task P0/P1 di siklus aktif | T, V, Y.4 |
 

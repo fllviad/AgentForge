@@ -24,7 +24,8 @@ Port 22 yang terbuka ke internet langsung dicoba bot setiap hari dengan tebakan 
 4. Baru matikan password di `/etc/ssh/sshd_config.d/00-kunci.conf`: `PasswordAuthentication no`, `KbdInteractiveAuthentication no`, `PermitRootLogin no`.
 5. `sudo sshd -t && sudo systemctl restart ssh` (di RHEL/Rocky nama service-nya `sshd`).
 6. JANGAN menutup sesi SSH yang sedang terbuka sampai login baru terbukti berhasil; sesi lama dipakai untuk memperbaiki bila gagal.
-7. Lanjutan: firewall hanya membuka port yang perlu, fail2ban atau sejenisnya, pembaruan keamanan otomatis, panel admin (Dokploy/Coolify) tidak dibuka publik (lihat AP.4 dan katalog `RESOURCES.md` BLOK D).
+7. Wajib juga (sejak 1.5.0, kejadian satu proyek produksi, 2026): firewall hanya membuka port yang perlu, fail2ban atau sejenisnya (tanpanya banjir bot bisa memenuhi antrean login, SSH menolak dengan "Exceeded MaxStartups" dan admin terkunci saat insiden), pembaruan keamanan otomatis, panel admin (Dokploy/Coolify) tidak dibuka publik (lihat AP.4 dan AI.4).
+8. Coba sekali jalur konsol web/VNC penyedia sebelum Go Live. Saat MaxStartups, jangan mencoba SSH berulang (menambah antrean); masuk lewat konsol.
 
 ---
 

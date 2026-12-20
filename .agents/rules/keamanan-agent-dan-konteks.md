@@ -42,6 +42,22 @@ tepercaya, (3) punya saluran keluar (web fetch, HTTP, email, komentar publik).
 3. Upgrade versi = tinjau ulang (perilaku bisa berubah diam-diam).
 4. Token MCP bercakupan minimum (read-only bila cukup), tidak disimpan di berkas yang di-commit.
 5. Konfigurasi MCP proyek (mis. `.mcp.json`) adalah konfigurasi agent: mengubahnya risiko HIGH, ACC User.
+6. **Alat MCP tidak dijaga pagar kit** (sejak AgentForge 1.5.0). Hook `guard_bash`/`guard_files` hanya memeriksa
+   alat bawaan (Bash, PowerShell, Read, Edit, MultiEdit, Write, NotebookEdit, Grep, Glob; Agent/Task dicatat). Alat `mcp__*` yang bisa membaca
+   berkas, menulis berkas, atau menjalankan shell (contoh: `ctx_execute` context-mode, `headroom_read`, izin
+   auto-allow `mcp__codegraph__*`) melewati pagar itu sepenuhnya, termasuk pagar berkas rahasia. Karena itu:
+   (a) ACC pemasangan MCP (bagian 11 butir 8) wajib menyebut kemampuan baca/tulis/shell tiap alatnya;
+   perintah `claude mcp add`/`claude plugin install` dijalankan agent hanya sesudah ACC itu, scope `local` kecuali
+   User menyebut lain;
+   (b) MCP berkemampuan shell atau baca berkas bebas tidak dipasang di proyek yang menyimpan rahasia di folder
+   proyek; (c) izin auto-allow untuk alat MCP (`mcp__<server>__*` di `permissions.allow`) tidak ditambahkan.
+7. **Proxy atau gateway di jalur API model = ACC** (daftar bagian 11 butir 5 dan 6). Mengubah `ANTHROPIC_BASE_URL`
+   (atau variabel alamat API penyedia lain, termasuk Bedrock/Vertex, `apiKeyHelper`, dan `HTTPS_PROXY`/
+   `HTTP_PROXY` yang menyadap TLS), atau memakai proxy, gateway, atau router model (mis. OmniRoute,
+   9Router, Headroom `wrap`/`proxy`, rtk-proxy, router berbayar), menaruh pihak ketiga di antara agent dan penyedia
+   model: ia memegang kunci API dan melihat seluruh percakapan, termasuk isi berkas yang dibaca agent. Hanya dengan
+   ACC User yang menyebut layanan, pemiliknya, dan data yang lewat. Pagar Bash menanyakan perintah yang menyetel
+   `ANTHROPIC_*BASE_URL`; bentuk lain tetap aturan ini.
 
 ### D. Mode izin & sandbox
 1. Mode tanpa izin (`bypassPermissions`, `--dangerously-skip-permissions`, "YOLO") hanya di

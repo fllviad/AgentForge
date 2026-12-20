@@ -42,7 +42,7 @@ nomor `L-NNN`). PITFALLS.md adalah daftar jebakan bersama semua proyek (nomor `P
 - Status: berlaku
 
 ### P-002: Panggilan hook/subproses di tes habis waktu di Windows saat mesin sibuk
-- Asal: Databeat, AgentForge 1.3.1 dan 1.3.3
+- Asal: proyek produksi, AgentForge 1.3.1 dan 1.3.3
 - Label: `tes`, `alat`
 - Masalah: satu kasus tes gagal tanpa keterangan, lalu lulus saat diulang.
 - Penyebab: `sh run_hook.sh ...` lewat Git Bash bisa melewati 30 detik ketika mesin menjalankan banyak agent/pytest sekaligus.
@@ -50,7 +50,7 @@ nomor `L-NNN`). PITFALLS.md adalah daftar jebakan bersama semua proyek (nomor `P
 - Status: berlaku
 
 ### P-003: Default branch lokal basi membuat pemeriksaan diff memeriksa ratusan berkas
-- Asal: Databeat, AgentForge 1.3.1
+- Asal: proyek produksi, AgentForge 1.3.1
 - Label: `alat`, `proses`
 - Masalah: gerbang push memeriksa 283 berkas padahal cabang hanya mengubah 22, dan memunculkan temuan palsu.
 - Penyebab: pembanding memakai `main` lokal yang tertinggal 168 komit dari `origin/main`.
@@ -66,7 +66,7 @@ nomor `L-NNN`). PITFALLS.md adalah daftar jebakan bersama semua proyek (nomor `P
 - Status: berlaku
 
 ### P-005: Tes buatan pekerja hijau tetapi tidak menangkap kerusakan
-- Asal: Databeat, pilot model cascade 14 Des 2026
+- Asal: proyek produksi, pilot model cascade 14 Des 2026
 - Label: `tes`, `agent`
 - Masalah: 5 dari 6 task menulis tes lulus, tetapi tesnya tetap hijau saat kode sengaja dirusak (mutasi): nilai tepat di batas dan contoh dengan dua syarat sekaligus terlewat.
 - Penyebab: kriteria lulus hanya "tes hijau", tanpa bukti bahwa tes bisa gagal.
@@ -74,7 +74,7 @@ nomor `L-NNN`). PITFALLS.md adalah daftar jebakan bersama semua proyek (nomor `P
 - Status: berlaku
 
 ### P-006: Spesifikasi delegasi tidak menyebut tes pengunci
-- Asal: Databeat, pilot model cascade 14 Des 2026
+- Asal: proyek produksi, pilot model cascade 14 Des 2026
 - Label: `agent`, `tes`
 - Masalah: pekerja mengubah teks/templat lalu gagal di tes yang mengunci teks sumber atau membaca templat mentah.
 - Penyebab: penulis spesifikasi tidak mencari tes pengunci dulu.
@@ -82,7 +82,7 @@ nomor `L-NNN`). PITFALLS.md adalah daftar jebakan bersama semua proyek (nomor `P
 - Status: berlaku
 
 ### P-007: Contoh rahasia sintetis di tes ditolak pemindai rahasia
-- Asal: Databeat, pilot model cascade 14 Des 2026
+- Asal: proyek produksi, pilot model cascade 14 Des 2026
 - Label: `keamanan`, `tes`
 - Masalah: URL bersandi tiruan dan token CSRF halaman uji ditolak pemindai; pekerja menunggu keputusan.
 - Penyebab: pekerja tidak tahu ada pengecualian baris resmi.
@@ -90,7 +90,7 @@ nomor `L-NNN`). PITFALLS.md adalah daftar jebakan bersama semua proyek (nomor `P
 - Status: berlaku
 
 ### P-008: Tes hijau tidak menjamin tampilan UI
-- Asal: Databeat, pilot model cascade 14 Des 2026
+- Asal: proyek produksi, pilot model cascade 14 Des 2026
 - Label: `ui`, `tes`
 - Masalah: tombol menempel pada kotak isian; semua tes lulus dan masalah baru terlihat di tangkapan layar.
 - Penyebab: tes memeriksa perilaku, bukan tata letak.
@@ -98,7 +98,7 @@ nomor `L-NNN`). PITFALLS.md adalah daftar jebakan bersama semua proyek (nomor `P
 - Status: berlaku
 
 ### P-009: Pekerja meninggalkan proses latar sehingga laporan terkirim berulang
-- Asal: Databeat, pilot model cascade 14 Des 2026
+- Asal: proyek produksi, pilot model cascade 14 Des 2026
 - Label: `agent`, `proses`
 - Masalah: laporan akhir pekerja terkirim beberapa kali.
 - Penyebab: pekerja menjalankan loop/proses latar dan tidak menghentikannya sebelum melapor.
@@ -122,7 +122,7 @@ nomor `L-NNN`). PITFALLS.md adalah daftar jebakan bersama semua proyek (nomor `P
 - Status: dinaikkan ke aturan (bagian 43, syarat tes pengaman)
 
 ### P-012: Kesalahan spesifikasi orkestrator menular ke pekerja
-- Asal: Pochi dan Databeat, pilot model cascade 14 Des 2026
+- Asal: Pochi dan proyek produksi, pilot model cascade 14 Des 2026
 - Label: `agent`
 - Masalah: pekerja gagal karena spesifikasi menyuruh langkah yang ditolak pagar, menyatakan sebab-akibat yang belum terbukti, atau memberi contoh gaya yang keliru.
 - Penyebab: spesifikasi ditulis tanpa pemeriksaan; pekerja murah mengikuti spesifikasi apa adanya.
@@ -130,7 +130,7 @@ nomor `L-NNN`). PITFALLS.md adalah daftar jebakan bersama semua proyek (nomor `P
 - Status: dinaikkan ke aturan (templat `.agents/prompts/delegasi-worker.md`)
 
 ### P-013: Tes merah di regresi penuh tetapi lulus bila dijalankan sendirian
-- Asal: Databeat, AgentForge 1.4.2 (L-003 17 Nov 2026, L-017 3 Des 2026)
+- Asal: proyek produksi, AgentForge 1.4.2 (L-003 17 Nov 2026, L-017 3 Des 2026)
 - Label: `tes`, `database`, `waktu`
 - Masalah: regresi penuh merah pada tes yang lulus saat dijalankan sendirian, padahal kodenya tidak berubah.
 - Penyebab: dua pola nyata. (1) Sisa data dari tes lain yang terputus (teardown tidak jalan saat penyiapan gagal atau tes dihentikan) terbaca tes berikutnya. (2) Tes yang memanggil operasi lambat berulang sampai batas laju tercapai bergantung pada jam nyata; di bawah beban regresi paralel, jendela waktunya bergeser sebelum batas tercapai.
@@ -138,7 +138,7 @@ nomor `L-NNN`). PITFALLS.md adalah daftar jebakan bersama semua proyek (nomor `P
 - Status: berlaku
 
 ### P-014: Kunci bersama yang basi diambil alih tanpa bukti pemegangnya mati
-- Asal: Databeat, AgentForge 1.4.2 (L-006, 2-3 Des 2026)
+- Asal: proyek produksi, AgentForge 1.4.2 (L-006, 2-3 Des 2026)
 - Label: `agent`, `konkurensi`, `proses`
 - Masalah: subagen mengambil alih kunci slot database tes milik proses lain; di kejadian lain cabang di-merge dalam satu rantai perintah sebelum tesnya selesai.
 - Penyebab: kunci tidak dilepas saat proses mati mendadak (mis. laptop restart), lalu agent memutuskan sendiri bahwa kunci itu basi dan tidak membaca kode keluar tes sebelum merge.
@@ -146,7 +146,7 @@ nomor `L-NNN`). PITFALLS.md adalah daftar jebakan bersama semua proyek (nomor `P
 - Status: berlaku
 
 ### P-015: Alat migrasi percaya catatan, bukan keadaan database
-- Asal: Databeat, AgentForge 1.4.2 (L-009, 1 Des 2026)
+- Asal: proyek produksi, AgentForge 1.4.2 (L-009, 1 Des 2026)
 - Label: `migrasi`, `database`
 - Masalah: alat migrasi buatan proyek menandai migrasi "sudah dijalankan" tanpa memeriksa objeknya ada, menolak urutan yang sah, dan bisa memproses berkas yang objeknya sudah ada.
 - Penyebab: keputusan alat hanya berdasarkan catatan pelacak, bukan keadaan database sebenarnya.
@@ -154,7 +154,7 @@ nomor `L-NNN`). PITFALLS.md adalah daftar jebakan bersama semua proyek (nomor `P
 - Status: berlaku
 
 ### P-016: Galat mentah dan URL berparameter tercetak ke log
-- Asal: Databeat, AgentForge 1.4.2 (L-012, 30 Nov 2026)
+- Asal: proyek produksi, AgentForge 1.4.2 (L-012, 30 Nov 2026)
 - Label: `galat`, `keamanan`
 - Masalah: log konsol dan kolom galat di database memuat objek galat mentah dan URL lengkap; kredensial di URL atau string koneksi database bisa ikut tercetak.
 - Penyebab: pesan galat dicetak apa adanya di banyak jalur (pipeline, pembayaran, skrip terjadwal), tanpa satu titik penyensor.
@@ -162,9 +162,49 @@ nomor `L-NNN`). PITFALLS.md adalah daftar jebakan bersama semua proyek (nomor `P
 - Status: berlaku
 
 ### P-017: Pemeriksa kuota atau izin lolos saat statusnya tidak terbaca
-- Asal: Databeat, AgentForge 1.4.2 (L-015, 30 Nov 2026)
+- Asal: proyek produksi, AgentForge 1.4.2 (L-015, 30 Nov 2026)
 - Label: `uang`, `galat`, `keamanan`
 - Masalah: saat pembacaan atau reset kuota gagal (database putus, batas waktu, hak akses), gerbang kuota tidak menolak dan galatnya tidak tercatat sebagai galat sistem.
 - Penyebab: galat pembacaan tidak dibedakan dari keadaan kuota; jalur galat jatuh ke "boleh".
 - Aturan pencegah: pemeriksa kuota, izin, dan batas gagal-tertutup (menolak) bila statusnya tidak terbaca, dan mencatat "galat sistem, bukan kuota habis" secara terpisah. Pengecualian fail-open hanya yang tercatat di keputusan arsitektur proyek beserta alasannya. Periksa database utama dengan SELECT sendiri, bukan memanggil fungsi gerbang yang bisa berisi UPDATE (bagian 16 butir 7).
+- Status: berlaku
+
+### P-018: Pemantau dan backup ikut tumbang bersama server yang dipantau
+- Asal: satu proyek produksi, 2026 (AgentForge 1.5.0)
+- Label: `deploy`
+- Masalah: saat server macet, pemantau uptime diam karena berjalan di server yang sama, dan backup harian hanya ada di VM yang sama (salinan luar sudah lama tidak diperbarui). Risiko serupa: DNS yang dikelola di penyedia server ikut tidak bisa diubah saat penyedia bermasalah.
+- Penyebab: semua alat pengaman ditaruh di satu titik gagal yang justru sedang diamankan.
+- Aturan pencegah: pemantau uptime di luar server, backup harian ke luar penyedia server (3-2-1-1-0), DNS di luar penyedia server dengan TTL pendek. Diperiksa sebagai daftar "Kesiapan pulih" sebelum Go Live (modul `siklus-hidup-proyek.md` 50 C.2 butir 7).
+- Status: berlaku
+
+### P-019: Volume berkas (unggahan, media) tidak ikut dicadangkan
+- Asal: satu proyek produksi, 2026 (AgentForge 1.5.0)
+- Label: `deploy`, `database`
+- Masalah: backup hanya mencakup database. Risikonya: bila server hilang, pemulihan menghasilkan data yang menunjuk berkas unggahan yang tidak ada lagi (ditemukan saat audit kesiapan pulih, belum sampai terjadi).
+- Penyebab: "backup" dipahami sebagai backup database saja.
+- Aturan pencegah: daftar data yang dicadangkan di `OPERATIONS.md` bagian 5 memuat SETIAP volume persisten, bukan hanya database; uji pulih memeriksa berkas ikut kembali.
+- Status: berlaku
+
+### P-020: Skrip operasional dan crontab hanya ada di server
+- Asal: satu proyek produksi, 2026 (AgentForge 1.5.0)
+- Label: `deploy`, `proses`
+- Masalah: skrip backup harian, skrip pemantau, dan crontab hanya ada di server; server baru tidak bisa dibangun ulang dari repo, dan runbook bangun ulang tidak pernah diuji.
+- Penyebab: perubahan dibuat langsung di server dan tidak dikembalikan ke repo.
+- Aturan pencegah: setiap skrip dan jadwal yang berjalan di server disimpan di repo dan dipasang dari sana; nama variabel `.env` di `OPERATIONS.md`, nilainya di password manager User. Gladi bangun ulang di server baru sekali dan catat durasinya.
+- Status: berlaku
+
+### P-021: Menyimpulkan penyebab server down tanpa diagnosa
+- Asal: satu proyek produksi, 2026 (AgentForge 1.5.0)
+- Label: `deploy`, `galat`
+- Masalah: produksi menjawab 502 lambat dan langsung dianggap gangguan penyedia. Gejalanya cocok dengan aplikasi macet (memori/CPU/disk) DAN dengan VM yang tertahan di host penyedia (ping hidup, SSH macet, log bolong). Penyebab pastinya belum terbukti.
+- Penyebab: bentuk galat tidak dibaca sebelum menyimpulkan penyebab.
+- Aturan pencegah: ikuti `OPERATIONS.md` 6A langkah 1: timeout = server/jaringan penyedia, 502 instan = aplikasi mati, 502 lambat = aplikasi macet atau VM tertahan di host, 52x Cloudflare = asal tak terjangkau. Aplikasi maupun penyedia baru disalahkan setelah diagnosa; yang belum terbukti ditulis sebagai dugaan.
+- Status: berlaku
+
+### P-022: Admin terkunci dari SSH saat insiden, tanpa jalur masuk cadangan
+- Asal: satu proyek produksi, 2026 (AgentForge 1.5.0)
+- Label: `deploy`, `keamanan`
+- Masalah: SSH menolak login baru ("Exceeded MaxStartups") karena antrean login penuh; admin tidak bisa masuk saat paling dibutuhkan.
+- Penyebab: belum terbukti. Dugaan: banjir bot tanpa fail2ban, atau VM macet sehingga login menumpuk. Yang pasti: jalur konsol web penyedia belum pernah dicoba.
+- Aturan pencegah: VPS memakai SSH kunci saja + fail2ban + firewall (50 C.2 butir 2); jalur konsol web/VNC penyedia dicoba sebelum Go Live. Saat MaxStartups, jangan mencoba SSH berulang; masuk lewat konsol.
 - Status: berlaku

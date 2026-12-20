@@ -4,9 +4,375 @@ Berkas ini adalah sumber resmi nomor versi kit. Proyek mencatat versi kit yang d
 
 ---
 
+## AgentForge 1.5.0 — 20 Desember 2026
+
+Status: **Diterima User (20 Desember 2026).** Uji cabang putaran 2 (b97459a): Pochi dan Databeat lulus; sesudahnya hanya
+dokumen yang berubah. Pagar opsi B (keputusan User 16 Des 2026): kata perintah dibaca
+seperti shell membacanya, bukan ditambal per bentuk penyamaran. Pemeriksaan lama tetap berjalan; lapisan baru hanya
+menambah putusan. Setiap tahap dibuktikan merah di pagar 1.4.2 dan hijau di pagar baru, dan putusan pada korpus probe
+lama (771 kasus) dibandingkan. Tahap 1: 17 putusan berubah, semuanya lebih ketat (allow menjadi deny atau ask). Keadaan
+akhir, termasuk yang lebih longgar dari 1.4.2, ada di butir "batas yang dipilih". Satu di luar kelas sasaran: `eval eval eval "echo $(date)"` kini DITOLAK (batas kedalaman eval bertemu
+substitusi yang kini dibuka; tulis perintahnya langsung).
+
+- **Pagar, tahap 1 (lapisan kata shell)**:
+  - Kata di posisi berkas dibaca seperti shell: kutip dibuang (termasuk kutip di tengah kata), escape dan `$'..'`
+    (ANSI-C, `\x..`, oktal; kata terpotong di NUL seperti bash) didekode, ekspansi yang pasti kosong dibuang, `$IFS`
+    tanpa kutip memisah kata. Hasilnya diperiksa seperti nama literal (DITOLAK bila rahasia atau berkas pagar).
+    Berlaku untuk argumen perintah dan target pengalihan `>`, `>>`, `<`, `&>`, juga sesudah kata kunci shell
+    (`if`, `then`, `do`, `else`, `while`, `until`, `!`, `time`, `{`).
+  - Brace diekspansi seperti bash: koma `{a,b}`, urutan `{a..e}`/`{1..9..2}`, dan pasangan bersarang (`{x{y}z,.env}`).
+    Hasil dibatasi 256 kata dan 16 KB per kata; di atas batas itu setiap alternatif tetap diperiksa sekali dan
+    perintahnya DITANYA (tidak semua kombinasi bisa diperiksa).
+  - Aturan kutip PowerShell (backtick sebagai escape termasuk `` `n `` dan `` `u{2e} ``, kutip tipografis, `''` di
+    dalam kutip tunggal, blok skrip `{..}`), caret `cmd` (`^`), dan `%VAR%` cmd (dibaca sebagai bagian dinamis)
+    ikut dibaca. Di alat PowerShell, `\"` bukan escape.
+  - Kata yang baru diketahui saat jalan (variabel, substitusi `$(..)`, `${X:-..}`) dan mungkin menyasar berkas
+    rahasia/pagar kini DITANYA (sebelumnya lolos). Kata yang seluruhnya variabel (`> "$OUT"`) tetap lolos: batas
+    19C butir 9.
+  - Glob di posisi tulis yang bisa mengenai berkas pagar (`>AGENTS.m?`, `.gi?/config`, `sed -i .. *.md`,
+    `cd tools && echo x > sinkron*`) DITANYA; pemeriksaan target berikutnya tetap berjalan (`tee '*.md' AGENTS.md`
+    tetap DITOLAK). Teks pengganti variabel (`"$OUT.md"` menjadi `*.md`) tidak dinilai sebagai glob.
+  - `tee` di dalam rangkaian perintah: semua argumen diperiksa sebagai tujuan tulis lewat pemeriksa berkas pagar
+    (sebelumnya hanya pola pengalihan teks).
+  - Isi substitusi dibaca utuh termasuk yang bersarang dan berkurung (`$( (..) )`, `<(..)`, `>(..)`), juga di dalam
+    aritmetika `$((..))` dan `${X:-$(..)}`.
+  - Windows: nama pendek 8.3 (`SETTIN~1.JSO`, `CLAUDE~1`, `GIT~1`) diselesaikan ke nama panjang di `guard_bash`
+    (berkas, folder pagar utuh, isi `.git`, tujuan ekstrak arsip) dan `guard_files`; jalur relatif-drive `C:nama`
+    (juga `C:.git/config`) dibaca sebagai `nama`. Laporan penerapan 1.4.2 (Databeat).
+  - Batas waktu: pemeriksaan berjalan di proses anak yang dihentikan setelah 10 detik (DITOLAK), jadi tenggat tidak
+    lagi bergantung pada regex yang memegang GIL. Masukan brace x eval yang dulu melewati batas waktu hook 30 detik
+    (dan diloloskan platform) kini selesai 2-5 detik.
+  - Kinerja: hasil pemeriksaan nama rahasia dan `git` di-cache per pemanggilan; potongan kata yang sama diperiksa
+    sekali.
+- test_guards: kasus PowerShell (`KASUS_PS`) dikirim sebagai alat PowerShell; cek nama pendek 8.3 memakai berkas
+  tiruan di folder sementara (dilewati dengan PERINGATAN bila 8.3 mati di volume uji); uji waktu brace x eval.
+  Cek kelas pengalihan lambat kini menerima putusan sebenarnya bila selesai sebelum tenggat 10 detik (sebelumnya
+  harus DITOLAK karena selalu kena tenggat); yang dicegah tetap: tidak pernah berakhir di batas waktu hook.
+  1391 kasus.
+- **Pagar, tahap 2 (temuan review putaran 2, 18 Des 2026)**, bukti merah di pagar e097a75 lalu hijau:
+  - `time -p`/`time --`, `coproc [NAMA]`, dan `function NAMA` di depan perintah dibuang seperti kata kunci lain di
+    kedua jalur (lama dan lapisan kata). Sebelumnya `time -p git push --force origin main`, `time -p rm AGENTS.md`,
+    `coproc rm AGENTS.md`, dan `function f { rm $'AGENTS.md'; }; f` LOLOS.
+  - Menyetel `ANTHROPIC_*BASE_URL` (`VAR=..`, `export`, `env`, `setx`) DITANYA (modul 47 C butir 7); bentuk
+    PowerShell `$env:..=` dan `Set-Item env:..` ditolak pemeriksa lain (lebih ketat). Membaca nilainya (`echo $ANTHROPIC_BASE_URL`) tetap lolos. Putusan TANYA ini ditampung, jadi
+    penolakan lain pada perintah yang sama tetap berlaku.
+  - Potongan IFS (`cat${IFS:0:1}.env`, `${IFS%??}`) dibaca sebagai pemisah kata seperti `$IFS`.
+  - Penutup `$(..)` dicari dengan sadar `$'..'` (escape `\'`), komentar `# ..` sampai akhir baris, dan pola `case`
+    (`a)`, `(a)`, sesudah `;;`/`;&`). Sebelumnya `echo $(echo $'\'' ')' ; cat $'\x2eenv' )` dan
+    `echo $(case a in a) cat $'\x2eenv';; esac)` LOLOS.
+  - Heredoc: kutip dibaca berurutan seperti shell saat mencari `<<` (sebelumnya `echo $'\' <<EOF '` dianggap heredoc
+    dan baris berikutnya, mis. `git push origin main`, dibuang sebagai isi). Isi heredoc kini diperiksa sebagai
+    perintah juga untuk `source`/`.` dari stdin, `eval`, shell di belakang `env`/`exec`/`sudo` atau pipa (termasuk
+    `pwsh`), interpreter lewat pipa tanpa nama skrip (`| python -`); sebagai argumen untuk `xargs CMD` dan
+    `CMD $(cat <<EOF ..)`. Nilai opsi pesan (`-m`, `--body`, `--title`, dst.; BUKAN `-F`/`--body-file`, yang berupa
+    jalur) tetap dibaca sebagai data, jadi `git commit -m "$(cat <<'EOF' .. EOF)"` tidak berubah.
+  - `#` tepat sesudah ekspansi (`$()#`, `${IFS}#`) tidak lagi dibaca sebagai awal komentar (masih di tengah kata).
+    Sebelumnya `echo $()#; cat $'\x2eenv'` LOLOS.
+  - Nilai bawaan `${X:-kata}` (juga `-`, `:=`, `:+`) dibaca seperti shell (kutip, `$'..'`); target rahasia/pagar
+    di dalamnya DITANYA (variabelnya bisa terisi). Sebelumnya `cat ${X:-$'\x2eenv'}` LOLOS.
+  - Glob bash `[^x]` dan kelas POSIX `[[:alpha:]]` diterjemahkan sebelum dicocokkan (`tools/daftar_rahasia.py`
+    `glob_bash`); sebelumnya `cat .[^x]nv` dan `cat .e[[:alpha:]]v` LOLOS.
+  - Isi `.git/` dilindungi dari tulis/hapus/salin/pindah lewat perintah berkas shell (bukan kode interpreter, mis.
+    `python -c "open('.git/config','w')"`; batas yang diketahui), termasuk sesudah `cd .git`
+    (`cp x .git/config`, `sed -i .. .git/config`, `mv x .git/HEAD`). Folder kerja nama pendek 8.3 (`cd CLAUDE~1`,
+    `cd GIT~1`) diselesaikan ke nama panjang. Membaca isi `.git` tetap boleh. Akibat yang disengaja: menghapus
+    `.git/index.lock` lewat shell kini DITOLAK (minta User).
+  - test_guards 1463 kasus. Korpus probe lama 771 kasus: 2 putusan berubah, keduanya lebih ketat dan sasaran
+    (`cd .git && echo x > config`, `cd .git && find . -fprint config`).
+- **Pagar, tahap 3 (review R2: independent-reviewer TIDAK LULUS, specialist-security TIDAK AMAN)**, bukti merah di
+  pagar aff649a (58 dari 72 kasus baru) lalu hijau 72/72:
+  - Regresi tahap 2 ditutup: `case`/`esac` hanya kata kunci di posisi perintah (`echo $(case b in a) echo esac ;;
+    b) git push --force ..; esac)` LOLOS di aff649a); `#` di `$(..)` hanya komentar pada varian komentar
+    (`echo $(echo $(echo)#b) ..`); kutip ganjil di isi pesan commit heredoc tidak lagi menyembunyikan baris
+    sesudahnya; `python3 - eval <<EOF` kembali DITANYA.
+  - Heredoc: status kutip berlanjut antarbaris (`echo "x`+LF+`<<EOF "` bukan heredoc); penerima ditentukan dari
+    token pipa (`\bash`, `'bash'`, `timeout 5 bash`, `nice -n 5 bash`, `cmd`, `source /dev/fd/3 3<<EOF`, pipa yang
+    berlanjut di baris berikutnya), penerima yang tidak dikenal = isi diperiksa sebagai perintah. Penutup TANPA kutip:
+    `$(..)`/backtick di isi diperiksa apa pun penerimanya (`git commit -F- <<EOF` + `$(cat .env)` DITOLAK). Kepala
+    heredoc bersambung `\`+LF, aritmetika `$[..]`/`$(( (1)<<E ))`, dan heredoc yang tidak pernah ditutup diperiksa
+    gagal-tertutup. `xargs` di tahap pipa mana pun membuat isi menjadi argumen.
+  - Glob `[[=e=]]`/`[[.e.]]` diterjemahkan; kelas `[[:punct:]]` dan kelas tak dikenal tidak lagi diawali `!`
+    (negasi); `cat [a-z]*` tidak lagi DITOLAK (positif palsu), `cat [c]redentials.json` tetap DITOLAK.
+  - Folder `.git` utuh dilindungi seperti folder pagar (`mv .git g`, `ln -s .git g`, `cp x .git`, `tar -C .git`).
+    `curl -o`/`wget -O` ke berkas pagar, `.git`, atau rahasia DITOLAK. `winpty`, `setsid`, `busybox` dibaca sebagai
+    pembungkus.
+  - `claude <opsi> mcp add`/`plugin install` (opsi global di depan), `npm exec <paket>`, `--package=`, `npx.cmd`,
+    `npm init <x>`/`create <x>` DITANYA. `ANTHROPIC_BASE_URL=` di dalam teks pesan commit tidak lagi DITANYA.
+  - IFS: bentuk yang hasilnya spasi dibaca pemisah (`${IFS}`, `${IFS-}`, `${IFS[0]}`, potongan, `#`/`%`); selain
+    itu setiap bentuk `${IFS..}` juga diperiksa dalam bacaan kedua sebagai pemisah (tahap 3c).
+  - Batas yang semula dicatat kini ditutup: `cd .git.`/`cd .g?t`/`cd .[c]laude` (bentuk Win32 dan glob tujuan cd)
+    DITOLAK untuk tulis; kode `python -c`/`node -e` yang menyebut `.git/` atau `.mcp.json` DITANYA; tulis
+    `.mcp.json`/`.claude.json` lewat shell DITANYA; `ANTHROPIC_BA''SE_URL`, `+=`, `read`/`printf -v` DITANYA;
+    extglob `+(..)`/`@(..)` didekati dengan `*` (`cat .+(e)nv` DITOLAK). Merah 12/16 di aff649a, hijau 16/16.
+- **Pagar, tahap 3c (review R3: independent-reviewer TIDAK LULUS, specialist-security TIDAK AMAN)**, 209 kasus
+  baru (merah 102/209 di aff649a, hijau 209/209). Klaim awal "tidak ada kasus yang lebih longgar dari aff649a"
+  ternyata keliru: review R4 menemukan regresi (`${x:-"{"}` dan `EOF)` di dalam `$(` sebelum heredoc, `node`
+  dengan opsi tak dikenal) yang ditutup di tahap 3d. Butir yang belum lengkap di bawah juga dilengkapi di tahap 3d:
+  - Regresi tahap 3 ditutup: penerima heredoc kini juga memakai pemicu teks pagar aff649a (pada teks tersamar)
+    sebagai lapis tambahan; grup/subshell `(bash; cat) <<EOF`, `{ ..; bash; }`, substitusi proses `>(bash)` = isi
+    diperiksa sebagai perintah; `tee >(python3)` = kode interpreter. Interpreter dianggap membaca KODE kecuali argumen
+    pertamanya berkas skrip berakhiran (`.py`, `.js`, ..); opsi bernilai (`-X utf8`, `-W ignore`) dilewati; `-m`/
+    `-c`/`-e`/`-i` = kode. Glob rahasia dihitung bila tidak cocok nama berkas biasa (`*.[k]ey`, `*.pe?`,
+    `i?_rs?`, `[[.period.]]` DITOLAK; `[a-z]*`, `*.md` tetap lolos).
+  - Kepala heredoc berlanjut ke baris berikut bila kutip/`$(`/backtick yang dibuka sesudah `<<` belum ditutup
+    (`cat <<EOF; echo "`+LF+`"; git push ..`), dan penerima di baris sambungan dihitung ulang (`\`+LF+`| xargs rm`).
+    Isi heredoc tanpa kutip diperiksa SEKALI sebagai satu teks (substitusi lintas baris, `\`+LF). `#` sesudah
+    `( .. )`/`(( .. ))` = komentar; isi `${..}` tidak dibaca sebagai `<<`. Here-string PowerShell hanya dikenali
+    bila `@'` di awal kata dan di luar kutip/komentar.
+  - xargs/parallel dikenali dari token (`x\args`, `"xa"rgs`) dan di pipa `$(cat <<'EOF' | xargs rm ..)`. Pesan
+    `-m "$(cat <<..)"` hanya data untuk git commit/tag/merge/notes/stash dan gh/glab, bukan `git branch -m` atau
+    `-t` (templat = jalur).
+  - curl/wget: kluster opsi (`-sSLo X`, `-qO X`, `-o.claude/x`), `-O`/`--remote-name`/wget tanpa `-O` (nama dari
+    URL), `--output-dir`/`-P`; isi permintaan dari berkas rahasia (`-d @.env`, `-F f=@.env`, `--data-binary @x`)
+    DITOLAK.
+  - Penulis berkas baru dikenali: `sort -o`, `iconv -o`, `uniq IN OUT`, `ed`/`ex`, `xxd -r IN OUT`. Pembungkus
+    `taskset`, `flock`, `unbuffer`. `git branch -m main ..` DITOLAK, `git credential fill` DITOLAK,
+    `git fast-import` dan `git credential approve/reject` DITANYA. `claude --mcp-config`, `plugin i/update/disable`
+    DITANYA.
+  - DITANYA (perilaku baru): teks dialirkan ke shell tanpa skrip (`echo 'rm X' | bash`, `rev <<EOF | sh`), awk
+    `system()`/pipa perintah, sed perintah `e`/skrip dari stdin, dan skrip satu baris interpreter yang memanggil
+    subprocess/system/exec. `ANTHROPIC_BASE_URL=` di pesan commit hanya diabaikan bila kutip gandanya sah menurut shell.
+  - Positif palsu yang diterima: `MSG=$(cat <<'EOF' .. .env ..)` DITOLAK (isi menjadi nilai variabel yang
+    menyebut berkas rahasia, sama dengan `x=.env`). Waktu: `_samar_aritmetika` berhenti pada pembuka tanpa penutup.
+- **Pagar, tahap 3d (review R4: independent-reviewer TIDAK LULUS, specialist-security TIDAK AMAN)**. Kasus review
+  independen: merah 38/47 di 2b47fdf, hijau 47/47. Kasus review keamanan: 69 kasus yang LOLOS di 2b47fdf kini
+  DITOLAK/DITANYA. Kasus R3 (209) tidak berubah.
+  - Heredoc: kata penutup dibaca menurut aturan kata bash (`<<\EOF`, `<<'E.X'`, `<<E-1`, `<<1`, `<<E\ X`);
+    penutup tanpa kutip menggabung `\`+LF dulu (`EO\`+LF+`F`); di dalam `$(`, baris `EOF)` juga mengakhiri heredoc
+    dan sisanya diperiksa sebagai perintah; `${..}`/`$[..]` lintas baris dilacak, kutip dan `\{` di dalam `${..}`
+    tidak dihitung sebagai kurawal. Here-string `@'..'@` hanya dikenali di alat PowerShell (di bash itu kutip biasa).
+  - Gagal-tertutup baru: bila pemindai kutip pagar berakhir dengan kutip/`$(`/`${`/backtick yang belum ditutup
+    (bash sendiri akan menolak perintah itu), perintah DITANYA. Ini hanya menangkap salah-baca yang menyisakan kutip
+    terbuka (`bash <<'EOF'`+LF+`echo it's`+LF+`EOF`+LF+`rm X`), bukan semua salah-baca batas heredoc (lihat tahap 3e).
+  - Penulis berkas lapis cadangan untuk `sort`, `uniq`, `xxd`, `iconv`, `curl`, `wget`, `ed`, `split`, `csplit`:
+    argumen atau nilai opsi (termasuk kluster `-uo`, `-D`, `--trace`, `--cookie-jar`, `wget -o/-a`) yang berupa
+    berkas pagar atau `.git` DITOLAK; `curl -K` DITANYA; sed `w berkas` ke berkas pagar DITOLAK. Positif palsu yang
+    diterima: `sort AGENTS.md | head` dan `curl -T AGENTS.md` DITOLAK (baca saja, tetapi tidak dibedakan).
+  - Pipa ke shell DITANYA juga untuk `| bash -`, `| bash -x`, `| bash --norc`, `| bash /dev/stdin`, `| sh -s ..`,
+    `| "bash"`, `| (bash)`, `| source /dev/stdin`, `bash <(..)`, `bash < <(..)`, `xargs -0 bash -c`. awk dengan `;`
+    di skrip (`BEGIN{x=1; system(..)}`, `cmd | getline`) dan `flock -c` DITANYA. Unduhan ke shell yang namanya
+    disamarkan (`curl .. | b\ash`, `| ba''sh`, `| "ba"sh`) DITOLAK seperti bentuk polosnya.
+  - `run_hook.sh`: hook `guard_*` yang berhenti tidak wajar (crash, SyntaxError, exit selain 0/2) kini DITAHAN
+    (exit 2); sebelumnya `exec` meneruskan exit 1 yang dibaca Claude Code sebagai galat non-blok (perintah LOLOS).
+    Hook Stop/SessionEnd tidak berubah.
+  - test_guards 1897 kasus; antigravity 117/117; cek_kit --kit LULUS, --uji 69/69. Korpus 771: 23 putusan berubah,
+    semua lebih ketat dan sasaran. Log mentah di folder kerja pemelihara (di luar repo).
+  - Positif palsu yang diterima (lapis cadangan baca = tulis): `sort`/`uniq`/`xxd`/`iconv` atas berkas pagar
+    (`xxd AGENTS.md | head`) dan `curl -T AGENTS.md` DITOLAK; nama perintah dari variabel (`"$PYTHON" -m pytest`,
+    `$(npm bin)/eslint`) DITANYA.
+- **Pagar, tahap 3e (review R5: independent-reviewer TIDAK LULUS, specialist-security AMAN DENGAN CATATAN)**:
+  - Regresi tahap 3d ditutup: kluster `-..c..` hanya untuk shell POSIX; PowerShell `-noninteractive`,
+    `-executionpolicy` bukan `-Command` (dulu `powershell -noninteractive -command "Remove-Item AGENTS.md"` LOLOS).
+    Semua singkatan `-EncodedCommand` (`-enco`, `-encoded`) DITOLAK.
+  - Heredoc: penutup harus sama persis seperti bash (`EOF ` dengan spasi belakang bukan penutup; `<<-` hanya
+    membuang tab depan); kata penutup `<<$(x)`/`${..}`/backtick dibaca utuh; kutip ganda bersarang di `"${x:-".."}"`
+    dilacak; lebih dari satu heredoc di satu baris (`cat <<A <<B`) DITANYA.
+  - Here-string ke shell/interpreter (`bash <<< '..'`, `command bash <<<`, `python3 <<<`) DITANYA.
+  - sed: skrip dari `-eX` menempel, kluster `-ne`, `--expr=`; `w berkas` dicocokkan tumpang tindih (`/w/w F`,
+    `s/w/x/w F`); flag `s///e` dan perintah `e` diurai per skrip (regex back-reference O(n^2) dibuang;
+    `sed ` x3700 turun dari sekitar 7 s ke 1,8 s).
+  - Biner `git-credential-*` dipanggil langsung: `get` DITOLAK, lainnya DITANYA. Editor `vim`/`ex`/`ed` dengan
+    `-c 'w! F'` ke berkas pagar DITOLAK; heredoc ke `ed`/`ex` DITANYA.
+  - `find -exec`: `{}` diganti nilai `-name`/`-path` (`-name __pycache__ -exec rm -rf {} +` kembali LOLOS,
+    `-name AGENTS.md -exec rm {} \;` DITOLAK); `find -name AGENTS.md -delete` DITOLAK.
+  - Bacaan penugasan memakai nilai TERAKHIR sebelum pemakaian; `$x = <berkas pagar/rahasia>` tetap DITANYA.
+    Isi pesan commit tidak lagi dibaca sebagai pipa (`-m "docs: pakai | bash"` LOLOS). `_AWALAN_JALAN` tanpa
+    tumpang tindih (`1=1`). `run_hook.sh` diuji meneruskan stdin.
+  - `git credential-<helper> get` DITOLAK, perintah `git credential-<helper>` lain DITANYA. `find -exec` diperiksa
+    penuh (`-exec rm AGENTS.md`, `-exec bash -c ..`). `bash -ce`, `bash -c -- ..`, `powershell -comm` dibaca sebagai
+    perintah. `taskset -c N` dibaca sebagai pembungkus. Penerima heredoc bahasa lain (`sqlite3`, `lua`, `pythonw`,
+    `ssh`, ..) DITANYA. `node` dengan opsi panjang tak dikenal dianggap membaca kode.
+  - Variabel: penugasan literal sederhana di perintah yang sama ikut dibaca sebagai nilainya (`t=AGENTS.md; rm $t`
+    DITOLAK); nama perintah berupa variabel/substitusi (`$x AGENTS.md`, `"$@"`) dan `alias x=..` DITANYA. Fungsi
+    shell (`f(){ rm "$@"; }; f AGENTS.md`) tetap batas yang diketahui (19C butir 9).
+  - Waktu: regex `_AWALAN_JALAN` dipersempit (ReDoS; masih tumpang tindih untuk `1=1`, ditutup di tahap 3e).
+    Positif palsu awk `-F"|"`, sed `s/e /x/`, backtick di `node -e` ditutup. Nama perintah dinamis dengan `=`/`-gt`
+    sesudahnya (sintaks PowerShell di alat Bash) tidak ditanya.
+- **Uji cabang (ACC User 20 Des 2026)**:
+  - Putaran 1 (af48add): Pochi lulus, Databeat tidak lulus karena salah tangkap harian. Putaran 2 (b97459a): keduanya
+    lulus. test_guards 1961/1961, antigravity 117/117, cek_kit 69/69. Pada korpus Databeat berubah 18 putusan, semuanya
+    kembali sama dengan 1.4.2; pada 84 perintah Pochi tidak ada yang berubah.
+  - Format tanggal seperti `date "+%Y-%m-%d %H:%M"` tidak lagi dikira variabel cmd (dulu DITANYA), dan
+    `find . -name '*.pyc' -not -path './.git/*' -delete` tidak lagi DITOLAK. Hanya bentuk sederhana yang
+    lolos: penyaring `-name`/`-path` ada sebelum `-delete` dan di tiap sisi `-o`, satu `-delete`, tanpa negasi
+    berkurung, folder awal bukan folder pagar. Selain itu `-not -path` ke folder pagar tetap ditolak. Batas: variabel cmd
+    satu huruf (`%X%`) tanpa kata `cmd` tidak lagi dibaca (Bash dan PowerShell tidak mengembangkannya), dan format
+    tanggal masih DITANYA bila perintahnya memuat kata `cmd` (mis. folder `cmd/` di proyek Go).
+  - Batas lama, sama dengan 1.4.2: `find` ber-`-delete` yang tidak menyebut berkas atau folder pagar tidak ditahan,
+    walau tanpa penyaring.
+  - Pada 3125 perintah nyata Databeat, 152 putusan 1.5.0 berbeda dari 1.4.2 sebelum perbaikan. 18 salah tangkap di
+    atas sudah hilang; sekitar 14 masih salah tangkap (pola regex di dalam `$(..)` atau heredoc dikira nama berkas
+    rahasia; cara menghindarinya di KIT_UPDATE 1.5.0 butir 8); sisanya aturan 1.5.0 yang disengaja.
+  - Modul UI 26 dan `ESSENTIAL_STACK.md`: agent boleh menyambung ke WebView aplikasi desktop uji yang ia luncurkan
+    sendiri dengan data contoh (salinan database asli hanya atas izin User). Tiga sebutan nama proyek di modul aturan disamarkan.
+  - PITFALLS P-018 sampai P-022 dan `OPERATIONS.md` 6A: dugaan ditulis sebagai dugaan; tambah kemungkinan VM tertahan
+    di host penyedia. Playbook P.5.2 dan `CARA_PAKAI.md`: merge PR Revert bisa berarti deploy, migrasi tidak ikut batal.
+  - `cek_kit.py`: pesan JALUR menyebut cara nyata menandai jalur rencana/riwayat (tulis tanpa kutip balik).
+- **Pagar, batas yang dipilih (keputusan User 19 Des 2026)**: pagar 1.5.0 berhenti di tahap 3e. Tahap 4 sampai 5c
+  ("yang tidak dikenal ditanya" dan daftar putih sempit; review R7-R12 tidak lulus) DIBATALKAN karena tiap tambalan
+  membuka bentuk lain dan membuat perintah harian terlalu sering ditanya. Prinsipnya: pagar menahan bahaya dalam bentuk
+  yang wajar; bentuk yang tidak lazim dicatat, bukan dikejar, dan yang rusak dipulihkan dari git.
+  - Ukuran (folder kerja = akar proyek): 40 perintah berbahaya yang wajar (baca `.env`, push ke `main`, force push, hapus
+    pekerjaan, tulis berkas pagar) tertahan 40; di 1.4.2 tertahan 38. 54 perintah harian buatan: 2 ditanya, 0 ditolak; di 1.4.2
+    1 ditanya (bedanya `npx vitest run`, yang lolos bila paketnya sudah terpasang di proyek).
+  - Lebih longgar dari 1.4.2: 39 dari 2600 kasus probe: 37 menjadi lolos, 2 menjadi ditanya. `sed` dengan flag `e`
+    ke berkas pagar juga turun dari ditolak menjadi ditanya. Semua yang lolos adalah heredoc
+    dengan kata penutup yang tidak lazim atau yang dibuka di dalam `$(case ..)`, `${x:-$(..)}`, atau backtick; heredoc biasa tetap ditolak bila isinya atau perintah sesudahnya berbahaya.
+  - Temuan review R6-R12 TIDAK ditutup di versi ini. Batas yang perlu diketahui: hapus dari dalam folder pagar
+    (`cd .claude` lalu hapus semua), nama berkas lewat pipa (`xargs`), pengaturan `git -c`/variabel lingkungan yang
+    menjalankan program, kode interpreter yang merakit nama, dan skrip yang ditulis lalu dijalankan.
+- **Perbaikan review R1-1.5.0-dok (independent-reviewer: TIDAK LULUS; specialist-security: AMAN DENGAN CATATAN)**:
+  - Modul 48 "Uji urutan hook" kini HANYA di folder sandbox sekali pakai (repo baru, remote palsu `file://`, `.env`
+    palsu buatan User), menguji juga perintah tersembunyi sesudah awalan aman dan menolak hook yang menulis ulang
+    input (`updatedInput`). Sebelumnya uji itu menyuruh menjalankan `git add .`, membaca `.env`, dan force push di
+    repo proyek (TINGGI).
+  - `cek_kit` cek berkas rahasia terlacak: pencocok sama dengan pagar (`tools/daftar_rahasia.py` + tambahan
+    proyek; templat `.env.example.local` tidak lagi GAGAL, `*.pem`/`*.key` dsb. kini RAHASIA-TERLACAK), nama berkas
+    didekode UTF-8 (sebelumnya nama non-ASCII membuat cek_kit crash di Windows), galat git = PERINGATAN.
+  - `cek_kit` TAUTAN: satu peringatan per berkas (dulu satu per tautan); `git check-ignore` memakai `--` dan galat
+    git/habis waktu tidak lagi menghentikan cek (RENDAH).
+    OPERATIONS bagian 6A di akhir berkas dikenali; `--uji` tidak crash di proyek (tanpa `templates/`).
+  - `cek_pembaruan`: teks dari registri hanya dicetak bila berbentuk versi/sha (19F); pengalihan ke host lain
+    ditolak, jawaban dibatasi 2 MB, jalur `..` dilewati; baris "Versi Claude Code" bukan versi alat; bentuk
+    `git+...git@<commit>` dikenali; tag berawalan (`skill-v4.13.19`) dibandingkan nomornya saja.
+  - Playbook D.3 (pill/badge) disamakan dengan modul UI 22: aturan merek proyek di `DESIGN_SYSTEM.md`.
+  - ESSENTIAL_STACK: REA dipindah ke pola usul + ACC; `npx` selalu berversi; owasp dan Impeccable lewat `git clone`
+    + checkout commit; codegraph TIDAK dipasang sampai #3731 jelas; URL resmi codegraph/Headroom; larangan sambung
+    ke Chrome User untuk Chrome DevTools MCP dan agent-browser; lokasi setelan telemetri; daftar global dilengkapi;
+    `.graphifyignore` disalin dari `tools/daftar_rahasia.py`; TokenEconomizer `microskills=off` dan catatan
+    penyimpanan ringkasan.
+  - Modul 47 C: `claude mcp add`/`claude plugin install` hanya sesudah ACC; daftar alat yang dijaga pagar
+    dilengkapi; proxy mencakup Bedrock/Vertex, `apiKeyHelper`, `HTTPS_PROXY`. Modul 43F butir 8: loop tetap dengan
+    pagar aktif. RESOURCES: label [BAHAYA] untuk context-mode, Ralph Loop, Claude Code Router. `/mulai-sesi`:
+    langkah 10 menyebut akses jaringan dan berkas `logs/`.
+  - Pagar: `npx <paket>` yang tidak ada di `node_modules/.bin` proyek DITANYA (diunduh dan langsung dijalankan;
+    `npx tsc` tanpa TypeScript terpasang = paket npm `tsc` lain). `claude mcp add|add-json|remove` dan
+    `claude plugin install|uninstall|marketplace|enable` DITANYA. Bukti merah: ketujuh contoh lolos di pagar
+    63ff734. test_guards 1472 kasus; korpus 771: 4 putusan lebih ketat (2 `cd .git`, 2 `npx` tanpa node_modules).
+  - Belum dikerjakan (dicatat untuk User): hook matcher `mcp__.*` (alat MCP tetap di luar pagar).
+- **Kesiapan pulih dan "server down"** (usulan User dari kejadian satu proyek produksi, 2026: produksi mati lama,
+  pemantau dan backup di server yang sama; ACC User 17 Des 2026):
+  - Templat `OPERATIONS.md`: bagian 6A "Server down" (tabel bentuk galat -> letak masalah, urutan 7 langkah, isian
+    proyek); bagian 5 memuat target RTO/RPO, volume berkas, kredensial backup terpisah, bahan bangun ulang, gladi.
+    Data diselamatkan dulu HANYA bila backup luar terbaru lebih tua dari RPO; selain itu pemulihan layanan dulu
+    (menyatukan usulan dengan 50 C.4).
+  - Modul `siklus-hidup-proyek.md` 50 C.2: butir 7 "Kesiapan pulih" (RTO/RPO tertulis, backup 3-2-1-1-0 termasuk
+    volume berkas, pemantau dan DNS di luar penyedia server, skrip operasional di repo, tahan tumbang, gladi bangun
+    ulang) jadi syarat Sprint Hardening; fail2ban dan uji jalur konsol penyedia naik jadi wajib (butir 2).
+  - `PITFALLS.md` P-018 sampai P-022. Playbook M.3 (fail2ban wajib, MaxStartups) dan W.2 (3-2-1-1-0, volume berkas,
+    retensi, kredensial terpisah, gladi bangun ulang).
+- **SEO dan akun cloud** (permintaan User 16 Des 2026; ACC 17 Des 2026; fakta dicek ke dokumentasi resmi Google
+  17 Des 2026):
+  - Hardening E: web publik tidak Go Live sebelum checklist SEO R.3 selesai dan Search Console terverifikasi atas
+    nama akun bisnis. Hardening C: akun cloud aman (50 C.2 butir 8).
+  - Playbook R.3.6 baru (gerbang, pemilik Search Console, halaman terbaca tanpa JavaScript, pindah domain 301/308 +
+    Change of Address, hreflang, keputusan crawler AI di `robots.txt`); batas karakter judul/deskripsi ditandai
+    heuristik (Google tidak menetapkan batas resmi); Core Web Vitals lapangan.
+  - Playbook K.3 baru (tata kelola akun cloud: pemilik bisnis lebih dari satu, MFA, peran minimum, service account
+    tanpa kunci JSON, pembatasan kunci API, OAuth consent screen) dan Z.2 baru (budget, alert TIDAK menghentikan
+    biaya, kuota API berbayar). Kalender perawatan bulanan: Search Console dan tagihan cloud.
+  - Daftar rahasia tidak ditambah pola nama kunci service account (nama bawaan tidak berpola tetap); pemindai isi
+    rahasia sudah menangkap blok private key di dalamnya dan kunci API Google.
+- **Checklist keamanan pra-rilis** (bahan User 17 Des 2026: "18 celah aplikasi vibe-coded"; 14 sudah wajib di kit;
+  ACC 17 Des 2026):
+  - Playbook I.7 ditambah: 10a cegah RCE (tanpa eval/exec pada input, shell dengan argumen terpisah, deserialisasi
+    aman), 10b pengingat prompt injection dan izin alat AI (aturannya tetap di modul 49), 11 autentikasi bawaan
+    tertutup (rute publik dikecualikan satu per satu), 20a object storage privat secara bawaan; tabel I.7.8 baris 13-14.
+  - I.7 kini dirujuk dari Hardening C (modul sprint + TASKS), specialist-security (review rilis), dan checklist code
+    review AR.9 butir 4 (mass assignment, RCE, storage publik). Sebelumnya I.7 tidak dirujuk dari mana pun.
+- **Essential Stack: skill UI di Claude Code, alat baru, telemetri mati** (D1 16 Des 2026; keputusan User 18 Des 2026
+  setelah riset lanjut; fakta versi dicek ke README/rilis resmi 18 Des 2026):
+  - Skill UI blok E (Anti-Slop, ui-ux-pro-max, Emil, Modern Web Guidance) kini DIPASANG agent di Claude Code untuk
+    proyek ber-UI; Avoid AI Writing dan skill di Claude Design tetap dipasang User. Modul UI 20, `/mulai-sesi`,
+    `KIT_UPDATE.md` langkah 8, `CARA_PAKAI.md`, dan playbook AF.6 butir 31 disesuaikan.
+  - Wajib bersyarat baru: Playwright CLI (verifikasi UI oleh agent, utama; profil di memori, tanpa `attach`/
+    `--persistent`), agent-browser (cadangan; tanpa `--cdp`/`--auto-connect`; pengecualian keduanya: lihat "Uji cabang"), Impeccable (skill saja, tanpa hook,
+    offline, telemetri mati), claude-code-owasp (panduan saat menulis kode). REA (bagian 3H: `--dry-run` dulu,
+    salinan terpatok di `~/.agentforge/alat/rea`, registrasi MCP scope `local` per proyek) diusulkan agent dan
+    dipasang sesudah ACC User per proyek (MCP pembaca berkas, tidak dijaga pagar; review 1.5.0). Semua `npx`
+    dijalankan dengan versi (`npx <paket>@<versi>`); folder skill dari repo diambil dengan `git clone` + checkout
+    commit, bukan `npx degit`. Playwright MCP tidak lagi "boleh dengan alasan".
+  - Bagian 3I "siap pasang saat dibutuhkan" (satu ACC per proyek, konfigurasi aman tertulis): TokenEconomizer,
+    codegraph, Chrome DevTools MCP, Headroom (library saja). Tidak dipasang: rtk, claude-mem, Craft Anything;
+    context-mode ditahan sampai pagar mencakup alat MCP.
+  - Aturan pilih di bagian 4: Playwright CLI vs agent-browser vs library; UI baru vs UI lama; owasp vs Cloudflare vs
+    Semgrep; Graphify vs codegraph.
+  - Bagian 0B butir 5: telemetri dan cek pembaruan otomatis dimatikan untuk semua alat.
+  - SkillSpector (F1): perintah kit `skillspector scan <path> --no-llm` (tanpa itu isi skill dikirim ke penyedia
+    model), pasang terpatok dengan `--python 3.13`, catatan OSV.dev. Playbook AK diperbarui lewat master.
+  - Graphify (K-B): versi dipatok minimal 0.9.70 (GHSA-pcc4-rvhr-2pr8), `.graphifyignore` berisi Daftar Rahasia
+    sebelum graf pertama, log kueri dimatikan, jangan mengindeks repo tak tepercaya di Windows.
+- **Aturan agent dari riset alat** (F2-F7, F9, K-A, K-C; ACC User 17-18 Des 2026):
+  - Modul 47 C butir 6 (K-A): alat MCP (`mcp__*`) tidak dijaga pagar kit; ACC pemasangan MCP wajib menyebut
+    kemampuan baca/tulis/shell, MCP berkemampuan shell tidak dipasang di proyek yang menyimpan rahasia di folder
+    proyek, tanpa auto-allow `mcp__*`.
+  - Modul 47 C butir 7 (F3): proxy/gateway di jalur API model (`ANTHROPIC_BASE_URL`, OmniRoute, Headroom proxy,
+    rtk-proxy, router berbayar) = ACC.
+  - Modul 43F butir 8 (F4): loop agen otomatis wajib batas iterasi, waktu, biaya; berhenti setelah 3 gagal; tanpa push.
+  - Modul 48 (F5, K-C): plugin yang menulis pengaturan agent atau menyetujui pemanggilan alat = ACC; uji urutan hook
+    (3 perintah harus tetap DITOLAK, 1 DITANYA) sebelum alat ber-hook PreToolUse dipakai bersama pagar kit.
+  - Modul 46D butir 6 (F2): skill di luar Essential Stack yang dipakai rutin dinilai dengan/tanpa skill pada 2-3 task
+    nyata; dinilai ulang saat model utama diganti.
+  - Modul 29 C3 (F6): penanda `[PERLU KLARIFIKASI: ..]`, `[ASUMSI: ..]`, `[DIKECUALIKAN: .. - disetujui User ..]`.
+  - `PROMPT_PROYEK_BARU.txt` butir 7 (F7): `docs/PROJECT.md` memuat KONTRAK SCOPE (jalur boleh diubah, area
+    baca-saja, tindakan terlarang khusus proyek). `KIT_UPDATE.md` bagian 3: "Pembaruan ke 1.5.0".
+  - Playbook R (F9): halaman kebijakan pengembalian dana/pembatalan untuk produk berbayar. Butir F9 lain (kunci di
+    riwayat chat agen, source map, password bawaan, tanda tangan webhook, rahasia di riwayat Git, batas biaya,
+    404, og:image) sudah ada di playbook I.7/R.3/Z.
+- **`cek_kit.py` mode proyek** (B, F6, I6; uji mandiri 48 -> 69 kasus; diuji baca-saja pada Pochi dan Databeat):
+  - JALUR/TAUTAN (PERINGATAN): jalur di kode sebaris `docs/PROJECT.md`, `ARCHITECTURE.md`, modul `proyek-*` yang tidak
+    ada di repo, dan tautan Markdown relatif yang rusak. Satu peringatan per berkas (jumlah + 5 contoh). Dilewati:
+    nama cabang/paket (segmen pertama bukan folder repo), glob/placeholder, `berkas.py::simbol`, `berkas.py:12`,
+    `modul.fungsi`, awalan nama (`db/migrations/003`), jalur yang diabaikan git, berkas opsional kit.
+  - PENANDA (PERINGATAN): `[PERLU KLARIFIKASI:`, `[ASUMSI:`, `[DIKECUALIKAN:` di `docs/*.md` dan dokumen spesifikasi
+    root (di luar kode).
+  - ENV-TERLACAK (GAGAL): `.env`/`.env.*` selain templat terlacak git (19C butir 7; hanya nama, isi tidak dibaca).
+  - PULIH (PERINGATAN): `OPERATIONS.md` bagian 5/6A masih isian templat atau belum ada, dan README berfase LIVE
+    tanpa `OPERATIONS.md`. Fase dikenali dari baris tabel maupun butir `- **Fase**:`.
+- **Modul UI** (D2-D4, ACC User 16 Des 2026):
+  - "Larangan visual" (12 butir disaring dari playbook D.7.2) di bagian 20; boleh dilanggar hanya bila
+    `DESIGN_SYSTEM.md` proyek memutuskannya sadar dengan alasan.
+  - Bagian 22 (pill/badge tanpa warna latar) adalah aturan merek satu proyek (Databeat): kini dipindah ke
+    `DESIGN_SYSTEM.md` proyek pemiliknya; bagian 22 kit hanya menjelaskan pemindahannya. `KIT_UPDATE.md` 1.5.0
+    butir 5 untuk Databeat.
+  - Bagian 26: Playwright (library dan CLI) dihitung sebagai pembungkus bila headless, profil sementara, tanpa
+    `attach` (pengecualian WebView aplikasi uji: lihat "Uji cabang"); butir 2, 4, 6 tetap berlaku, lebar HP lewat
+    viewport Playwright.
+- **`tools/cek_pembaruan.py` (BARU, E/D5, ACC User 16 Des 2026)**: membaca `ASAL-PEMASANGAN.txt` proyek dan
+  `~/.agentforge/alat/*`, membandingkan versi/commit terpasang dengan rilis terbaru GitHub, PyPI, npm, crates.io, dan
+  hanya melapor (tidak memasang). Mingguan lewat `/mulai-sesi` (`--jika-jatuh-tempo`, HANDOVER_PROTOCOL 2.2 langkah
+  10). Tanggal cek tidak dicatat bila semua kueri gagal, supaya
+  pengingat muncul lagi. Uji mandiri 17 kasus, masuk CI. ESSENTIAL_STACK 7: langkah sekali User "Watch > Custom > Releases + Security
+  alerts" di repo alat inti.
+- **RESOURCES.md (H, bagian pertama; F8)**: tabel "Status alat hasil riset 1.5.0" sebelum BLOK A (27 alat: masuk
+  Essential Stack, siap pasang 3I, ditahan, tidak dipasang, katalog, belum diriset; mengganti catatan lama bila
+  berbeda). BLOK F ditambah 11 baris [BAHAYA] (Skillpedia, REA_Skill, craft-anything-overseer, hook rtk, Obscura,
+  my-office, omp, skrip pengubah sistem, tema Antigravity auto-install, OSINT CCTV, pola "tempel tautan lalu
+  install"); baris Craft Anything dan claude-mem diperbarui. Dokploy: advisory Nov 2026 dan 3 syarat.
+- **RESOURCES.md dipilah (H, bagian kedua; keputusan User 16 Des 2026)**: tinggal katalog skill, plugin, MCP, rules, dan
+  alat agent (BLOK A, B, E, F; 180 KB menjadi 93 KB).
+  - Pindah ke playbook: pustaka UI, ikon, dan inspirasi (D.8), alat keamanan opsional (I.11), stack dan layanan (L.4),
+    alat SEO (R.3.7), 3 syarat panel deploy (AI.4). Peta pindahan di awal `RESOURCES.md`.
+  - BLOK G sampai J dan entri yang tidak dibawa diarsipkan pemelihara di luar repo; isinya tetap ada di riwayat git
+    (tag sebelum 1.5.0).
+  - Data Archify, Diagram Design, dan Anti-Slop diperbarui. BMAD, GSD, dan Task Observer dicatat "Tidak dipakai".
+- **Panduan pemulihan (playbook P.5)**: berkas terhapus atau rusak, salah push atau merge, rahasia bocor. Ringkasannya
+  untuk User di `CARA_PAKAI.md` "Bila ada yang rusak"; `HANDOVER_PROTOCOL.md` 4.5 merujuk ke sana. Aturan ACC tidak
+  berubah. Yang diuji di repo buangan: `git show .. > berkas`, `git show :berkas`, `git fsck --lost-found`, `git reflog`,
+  cabang pulih. Yang belum diuji jalan: `git restore`, `git revert`, push komit lama ke cabang baru. Langkah GitHub
+  dicek ke dokumentasi resminya 20 Des 2026.
+- **Alat kit (temuan uji akhir 20 Des 2026)**: `buat_pdf.py` gagal mencetak lewat Edge terbaru di Windows, karena Edge
+  meluncurkan ulang dirinya dan kembali sebelum PDF selesai ditulis (cek diagram Mermaid ikut membaca DOM kosong).
+  Ditutup dengan opsi `--edge-skip-compat-layer-relaunch`. Batas `test_guards` di `banding_kit.py --uji-salin` naik dari
+  600 ke 1500 detik: dengan 1937 kasus, uji itu memakan 6,5 sampai 10 menit di Windows.
+- **Nama proyek disamarkan** (keputusan User 20 Des 2026): `PITFALLS.md` dan playbook ikut tersalin ke setiap proyek, jadi
+  asal pelajaran ditulis "proyek produksi", bukan nama proyeknya.
+
+---
+
 ## AgentForge 1.4.2 — 16 Desember 2026
 
-Status: **Dalam uji cabang (belum diterima User).** Rilis cepat: celah TINGGI hasil uji Windows (Pochi) dan laporan
+Status: **Diterima User (16 Desember 2026).** Rilis cepat: celah TINGGI hasil uji Windows (Pochi) dan laporan
 penerapan 1.4.1 (Databeat), ditambah perbaikan kecil alat dan dokumen. Pagar berubah: setiap perubahan dibuktikan
 merah di pagar lama dan hijau di pagar baru, lalu direview independent-reviewer dan specialist-security baru tiap
 putaran (pelonggaran `find` yang sempat ditambahkan dicabut karena menjadi regresi). test_guards: 1253 kasus.

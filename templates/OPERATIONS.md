@@ -29,9 +29,15 @@
 - Migrasi database: [prosedur expand/contract; backup terverifikasi sebelum migrasi]
 
 ## 5. Backup & Pemulihan
-| Data | Frekuensi | Lokasi (3-2-1) | Retensi | Restore drill terakhir | RTO/RPO aktual |
+Target: RTO (lama maksimal mati) [mis. 4 jam] / RPO (data maksimal hilang) [mis. 24 jam]. Daftar "Kesiapan pulih":
+modul siklus-hidup-proyek.md bagian 50 C.2.
+| Data | Frekuensi | Lokasi (3-2-1-1-0) | Retensi | Restore drill terakhir | RTO/RPO aktual |
 |---|---|---|---|---|---|
-| [database utama] | [harian] | [...] | [...] | [YYYY-MM-DD] | [...] |
+| [database utama] | [harian] | [di server + di luar penyedia server + salinan immutable] | [7 harian + 4 mingguan] | [YYYY-MM-DD] | [...] |
+| [volume berkas: unggahan, media] | [harian] | [...] | [...] | [YYYY-MM-DD] | [...] |
+- Kredensial backup: [akun/kunci terpisah dari server produksi; server tidak bisa menghapus backup]
+- Bahan bangun ulang di repo: [compose, skrip backup, skrip pemantau, crontab: jalur di repo]
+- Gladi bangun ulang di server baru terakhir: [YYYY-MM-DD, durasi = RTO nyata]
 
 ## 6. Insiden
 - Tingkat: SEV-1 (layanan mati / data bocor), SEV-2 (fungsi utama terganggu), SEV-3 (gangguan kecil).
@@ -39,11 +45,34 @@
   (UU PDP Pasal 46). Siapa yang memutuskan dan mengirim: [nama].
 - Post-mortem tanpa menyalahkan: dicatat di `docs/SPRINT_LOG.md` + task perbaikan di `docs/TASKS.md`.
 
+## 6A. Server down
+Perintah di bawah dijalankan User (atau agent atas ACC per tindakan, modul 50 C.2 butir 6); agent membaca keluaran
+yang ditempel. Jangan berasumsi penyedia yang salah sebelum langkah 1.
+1. Pastikan apa yang mati (5-10 menit). Bentuk galat menunjuk letak masalah:
+   | Gejala | Artinya | Cek berikutnya |
+   |---|---|---|
+   | Timeout / tidak tersambung | server atau jaringan penyedia | halaman status penyedia: [url]; ping/traceroute |
+   | 502/504 instan dari reverse proxy | server hidup, aplikasi mati | status container/layanan, log aplikasi |
+   | 502/504 lambat (puluhan detik) | aplikasi macet (memori/CPU/disk) | memori, CPU, disk, jumlah proses |
+   | 502/504 lambat, ping hidup, SSH macet, log bolong | bisa juga VM tertahan di host penyedia | konsol web dan halaman status penyedia; tanyakan ke dukungan penyedia |
+   | Galat 52x Cloudflare | Cloudflare tidak bisa menjangkau server asal | sama dengan baris timeout/502 di atas |
+   Perintah diagnosa baca-saja proyek ini: [mis. `curl -sS -o /dev/null -w "%{http_code} %{time_total}" <url>`,
+   `docker ps`, `free -m`, `df -h`, `docker logs --tail 200 <layanan>`]
+2. Kabari pengguna: [kanal / halaman status / templat pesan singkat].
+3. Masuk: SSH [host]. Bila ditolak (mis. "Exceeded MaxStartups"), JANGAN mencoba SSH berulang (menambah antrean);
+   pakai konsol web/VNC penyedia: [cara masuk, sudah dicoba YYYY-MM-DD].
+4. Data: bila backup di luar server terbaru LEBIH TUA dari RPO, salin backup terbaru ke luar server DULU sebelum
+   memperbaiki apa pun. Bila masih dalam RPO, langsung ke langkah 5. Lokasi backup luar: [...].
+5. Pulihkan cara tercepat: restart layanan, kosongkan disk, bebaskan memori, rollback (bagian 4).
+6. Batas waktu: [mis. 2-4 jam, sesuai RTO]. Lewat batas: bangun ulang di penyedia lain dari backup (bagian 5), lalu
+   pindahkan DNS (TTL pendek). Langkah ini CRITICAL: ACC User.
+7. Setelah pulih: post-mortem singkat (penyebab, durasi, data hilang, pencegahan) seperti bagian 6.
+
 ## 7. Kalender Perawatan (modul siklus-hidup-proyek.md bagian 50 D)
 | Frekuensi | Butir | Berlaku? (bila tidak: alasan) | Terakhir dilakukan | Bukti |
 |---|---|---|---|---|
 | Mingguan | Alert, log error, uptime, backup sukses | [ya] | [YYYY-MM-DD] | [tautan] |
-| Bulanan | Audit dependensi & patch; sertifikat/domain/kuota; biaya; akses akun | [ya] | [YYYY-MM-DD] | [...] |
+| Bulanan | Audit dependensi & patch; sertifikat/domain/kuota; biaya & tagihan cloud; akses akun; Search Console (indeks, 404, Core Web Vitals) bila web publik | [ya] | [YYYY-MM-DD] | [...] |
 | Triwulanan | Restore drill; uji pagar; EOL runtime/DB; rotasi rahasia (oleh User); kinerja | [ya] | [YYYY-MM-DD] | [...] |
 | Semesteran | Bandingkan kit & playbook terbaru; ancaman & DPIA; runbook & DR | [ya] | [YYYY-MM-DD] | [...] |
 

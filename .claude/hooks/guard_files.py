@@ -100,6 +100,7 @@ def main() -> int:
         return keluar_tolak(f"PAGAR GAGAL DIMUAT: {GALAT_DR}; pagar berkas tidak bisa memeriksa. "
                             "Perbaiki pagar dulu (lapor ke User).")
 
+    DR.DASAR_NAMA_PENDEK[:] = [data.get("cwd") or os.getcwd()]  # nama pendek 8.3 (1.5.0 A)
     for p in kumpulkan_jalur(tool, inp):
         norm = p.replace("\\", "/")
         if norm and (tool not in ("Glob", "Grep") or not any(ch in norm for ch in "*?[{")):
@@ -123,6 +124,8 @@ def main() -> int:
         if tool in TULIS:
             # Bentuk Win32 juga diperiksa: `AGENTS.md.`, `.git./config`, `settings.json::$DATA` (1.4.2 P1)
             varian = [norm, posixpath.normpath(DR.normalkan_nama_windows(norm) or ".")]
+            # Nama pendek 8.3 (`.claude/SETTIN~1.JSO`, `CLAUDE~1/hooks`) diselesaikan ke nama panjang (1.5.0 A)
+            varian += [v for b in DR.bentuk_panjang(norm) for v in (b, posixpath.normpath(DR.normalkan_nama_windows(b) or "."))]
             if any(re.search(r"(^|/)\.git/", v, re.IGNORECASE) for v in varian):  # `.GIT/` (review 1.4.2)
                 return keluar_tolak("Menulis langsung ke folder `.git/` dilarang; gunakan perintah Git yang sah.")
             for pola in POLA_KONFIG_AGENT:

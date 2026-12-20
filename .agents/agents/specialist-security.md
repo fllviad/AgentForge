@@ -35,7 +35,9 @@ Fokus pemeriksaan (sesuaikan dengan lingkup task):
 - CSRF, CORS, header keamanan (F.3);
 - dependensi: advisory, paket mencurigakan/baru (anti-slopsquatting N.3), lockfile;
 - data pribadi: klasifikasi, data spesifik, log tanpa PII, transfer ke luar negeri termasuk API LLM (V);
-- konfigurasi agent: MCP/plugin/skill/hook yang diusulkan (AK.4).
+- konfigurasi agent: MCP/plugin/skill/hook yang diusulkan (AK.4);
+- untuk review rilis/Hardening: checklist keamanan pra-rilis Playbook I.7 (termasuk mass assignment, RCE,
+  object storage privat) dan tabel I.7.8, tiap butir dengan status dan bukti.
 
 Format: SATU blok kode, baris pertama `UNTUK MAIN AGENT`, lalu temuan berperingkat
 [KRITIS|TINGGI|SEDANG|RENDAH] dengan berkas:baris, risiko, bukti (perintah + ringkasan keluaran),

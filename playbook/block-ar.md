@@ -50,7 +50,7 @@ Dipakai reviewer independen (modul delegasi-dan-subagen) dan sebelum merge. Urut
 1. Kebenaran dan kasus tepi: kosong, null, batas atas/bawah, zona waktu, periode terlewat atau sebagian.
 2. Integritas data: invarian proyek, operasi multi-langkah dalam satu transaksi, penghapusan dan catatan otomatis (AQ.4-AQ.6).
 3. Galat: ditelan, diubah jadi nilai kosong, atau membocorkan rahasia (AR.3).
-4. Keamanan: baseline per task (standar-rekayasa 46B), otorisasi dan batas hak lewat satu sumber (AQ.8), injeksi.
+4. Keamanan: baseline per task (standar-rekayasa 46B), otorisasi dan batas hak lewat satu sumber (AQ.8), injeksi, mass assignment, RCE, storage publik: butir checklist I.7 yang relevan dengan perubahan.
 5. Duplikasi dan pola menyimpang dari modul tetangga (AR.1).
 6. Tes membuktikan perilaku: merah sebelum perbaikan, mengimpor kode asli, tiruan sesuai aturan (AR.7).
 7. Migrasi aman (AQ.9) bila skema berubah.

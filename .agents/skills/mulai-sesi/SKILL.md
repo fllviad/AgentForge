@@ -9,6 +9,8 @@ Catatan Antigravity: subagen dipanggil lewat `invoke_subagent` dengan nama di `.
 
 Baca `.agents/HANDOVER_PROTOCOL.md` bagian 2.2 (di kit: `HANDOVER_PROTOCOL.md` di root) UTUH, lalu jalankan
 ke-12 langkahnya berurutan. Langkah 1-10 hanya membaca; jangan mengubah berkas apa pun sebelum langkah 11.
+Pengecualian di langkah 10: pemasangan alat Essential Stack dan `tools/cek_pembaruan.py` (mengakses jaringan
+registri publik, ACC User 16 Des 2026, dan menulis `logs/cek_pembaruan_terakhir.txt`).
 
 1. Baca `README.md` (status, fase, Sprint Calendar, peta dokumen). Pastikan `AGENTS.md` dan dua berkas
    inti `.agents/rules/inti-*.md` sudah termuat utuh (Claude Code: lewat import `CLAUDE.md`; platform lain: baca).
@@ -26,9 +28,11 @@ ke-12 langkahnya berurutan. Langkah 1-10 hanya membaca; jangan mengubah berkas a
     jadwal perawatan yang jatuh tempo (bagian 50 D). Bila fase Sprint 1 ke atas dan `tools/perintah-cek` belum
     ada: sebut di langkah 12 sebagai butir yang belum dilakukan dan usulkan isinya dari `tools/perintah-cek.contoh`.
     Cek juga `ESSENTIAL_STACK.md` bagian 1-2 (wajib inti + bersyarat sesuai jenis proyek, HANYA untuk platform
-    tempatmu berjalan: Claude Code 3A-3F, Antigravity 3G; skill blok E TIDAK dipasang agent karena ada di
-    Claude Design, cukup ingatkan User): alat yang belum terpasang langsung dipasang tanpa menunggu ACC (daftar
-    sudah di-ACC User), diverifikasi, dicatat versinya di session log, dan dilaporkan di langkah 12.
+    tempatmu berjalan: Claude Code 3A-3F, Antigravity 3G; skill UI blok E dipasang agent HANYA di
+    Claude Code, Avoid AI Writing dan skill di Claude Design dipasang User; alat 3H dan 3I hanya diusulkan): alat yang
+    belum terpasang langsung dipasang tanpa menunggu ACC (daftar sudah di-ACC User), diverifikasi, dicatat
+    versinya di session log, dan dilaporkan di langkah 12. Jalankan juga `python tools/cek_pembaruan.py
+    --jika-jatuh-tempo` (mingguan, baca-saja): alat yang punya versi baru dilaporkan di langkah 12, TIDAK dipasang.
     Jalankan `python tools/cek_kit.py` (identitas proyek, git hook, perintah-cek, status pengaturan, ukuran berkas
     aturan). Setiap GAGAL = butir `KIT_UPDATE.md` langkah 8B (di proyek: `docs/standards/KIT_UPDATE.md`) yang
     dikerjakan sekarang (yang butuh User: beri tautannya); PERINGATAN ukuran = usulkan pecah modul. Laporkan di

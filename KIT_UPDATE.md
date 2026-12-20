@@ -104,9 +104,10 @@ lokasinya dicatat di `docs/PROJECT.md`), `PROMPT_PROYEK_BARU.txt`, `CHANGELOG.md
    jalan bila berkasnya ada, dan setiap sesi/agen/perangkat harus membaca aturan yang sama. Yang tidak masuk
    repo: `.claude/settings.local.json`, `logs/`, `.env` dan berkas rahasia lain.
 8. **Pasang Essential Stack.** Jalankan `/mulai-sesi`: agen menyajikan alat wajib inti + bersyarat sesuai jenis
-   proyek (`ESSENTIAL_STACK.md` bagian 1-2; skill UI blok E TIDAK dipasang agent karena terpasang di Claude
-   Design oleh User, cukup diingatkan), memasang langsung tanpa ACC per alat (daftar sudah di-ACC), mematok
-   versi, mencatat `ASAL-PEMASANGAN.txt`, lalu melaporkan.
+   proyek (`ESSENTIAL_STACK.md` bagian 1-2; sejak 1.5.0 skill UI blok E dipasang agent di Claude Code, Avoid AI
+   Writing dan skill di Claude Design tetap dipasang User; alat 3I hanya diusulkan, satu ACC per proyek),
+   memasang langsung tanpa ACC per alat (daftar sudah di-ACC), mematok versi, mematikan telemetri dan cek
+   pembaruan otomatis (bagian 0B butir 5), mencatat `ASAL-PEMASANGAN.txt`, lalu melaporkan.
 8B. **Pengaturan per proyek (sekali per proyek, diulang bila belum lengkap; keputusan User 26 Nov 2026).**
     Dulu tugas User; kini agent yang menjalankan, User hanya mengerjakan yang butuh akun/peramban. Hasil dicatat di
     `docs/PROJECT.md` bagian "Status pengaturan kit" (tanggal + hasil per butir). `/mulai-sesi` memeriksa bagian
@@ -155,9 +156,11 @@ lokasinya dicatat di `docs/PROJECT.md`), `PROMPT_PROYEK_BARU.txt`, `CHANGELOG.md
     proyek, tugas berjalan (`docs/TASKS.md`), dan celah audit langkah 9. Lalu:
     1. Menyajikan daftar terpilih (utamakan sedikit tapi tepat): nama, URL, label status dari katalog, manfaat
        KONKRET untuk proyek ini, biaya/risiko, tumpang tindih dengan Essential Stack. Sebelum menulis daftar, cocokkan
-       SETIAP calon dengan tabel `ESSENTIAL_STACK.md` bagian 6: alat berstatus **Dicoret** atau **Dilarang**, dan
-       alat berlabel [BAHAYA], TIDAK PERNAH diusulkan (contoh: Serena dicoret karena tumpang tindih dengan
-       Graphify). Alat "boleh dengan alasan tercatat" hanya diusulkan beserta alasannya.
+       SETIAP calon dengan tabel `ESSENTIAL_STACK.md` bagian 6 dan `RESOURCES.md` BLOK F: alat berstatus
+       **Dicoret**, **Dilarang**, **Tidak dipakai**, **Tidak dipasang**, atau **DITAHAN**, dan alat berlabel [BAHAYA],
+       TIDAK PERNAH diusulkan (contoh: Serena dicoret karena tumpang tindih dengan Graphify), kecuali baris BLOK F
+       berbunyi "Bersyarat" dan syaratnya terpenuhi. Saringan ini untuk alat di luar Essential Stack; alat wajib
+       bersyarat yang juga tercantum di BLOK F (Strix, Agent Reach) mengikuti `ESSENTIAL_STACK.md`. Alat "boleh dengan alasan tercatat" hanya diusulkan beserta alasannya.
     2. Setelah ACC User per alat: pindai SkillSpector, patok versi, catat `ASAL-PEMASANGAN.txt`, lalu catat di
        `docs/PROJECT.md` bagian "Alat tambahan proyek" beserta alasannya. Alat ini bukan bagian Essential Stack
        kecuali User memintanya.
@@ -195,6 +198,51 @@ lokasinya dicatat di `docs/PROJECT.md`), `PROMPT_PROYEK_BARU.txt`, `CHANGELOG.md
   2. Seluruh `.claude/hooks/` kit (termasuk `guard_bash.py` dan `guard_files.py`) dan `tools/daftar_rahasia.py`
      disalin BERSAMAAN: pagar 1.4.2 dengan daftar 1.4.1 menolak perintah dan penulisan berkas yang menyentuh target
      berkas (galat, fail-closed).
+
+- **Pembaruan ke 1.5.0 (sekali jalan).** Selain prosedur biasa:
+  1. Essential Stack: alat baru sesuai jenis proyek (`ESSENTIAL_STACK.md` bagian 2: Playwright CLI, agent-browser,
+     Impeccable, claude-code-owasp; skill UI blok E kini dipasang agent di Claude Code). Matikan telemetri dan
+     cek pembaruan otomatis tiap alat (bagian 0B butir 5). Alat bagian 3H (REA) dan 3I TIDAK dipasang otomatis;
+     hanya diusulkan bila perlu (ACC User per proyek). Keputusan User atau aturan proyek yang lebih ketat di
+     `docs/PROJECT.md` (mis. alat yang ditolak) MENANG atas daftar ini; bila tidak jelas, tanya User sekali.
+  2. Alat yang sudah terpasang: perintah SkillSpector kini `scan <path> --no-llm`; Graphify dipatok minimal
+     0.9.70 dan `.graphifyignore` berisi Daftar Rahasia dibuat (bila belum ada; bila ada, dilengkapi) sebelum graf
+     dibangun ulang.
+  3. `docs/PROJECT.md`: tambah bagian KONTRAK SCOPE (jalur yang boleh diubah agent, area baca-saja, tindakan
+     terlarang khusus proyek; contohnya di `PROMPT_PROYEK_BARU.txt` butir 7, di folder kit acuan, tidak disalin
+     ke proyek). Isi yang belum diketahui = `[PERLU KLARIFIKASI: ..]`.
+  4. Skill di luar Essential Stack yang dipakai rutin: nilai dengan/tanpa skill (modul `standar-rekayasa.md` 46D
+     butir 6), catat di `docs/PROJECT.md`.
+  5. Modul `ui-desain-dan-visual.md` bagian 22 tidak lagi memuat aturan pill/badge. Proyek yang memakainya (Databeat)
+     memindahkan teks aturan itu ke `DESIGN_SYSTEM.md` dan mengganti rujukan "AGENTS.md 22" di sana SEBELUM modul
+     ditimpa. Cari juga ejaan "AGENTS 22" (mis. komentar CSS); "22B" adalah bagian lain, jangan ikut diganti.
+     Bila ada tes yang mengunci isi CSS, jalankan setelahnya.
+     Bagian "Larangan visual" baru: cek `DESIGN_SYSTEM.md` proyek; gaya yang sengaja dipilih dicatat alasannya.
+  6. `python tools/cek_kit.py` kini memberi PERINGATAN JALUR/TAUTAN/PENANDA/PULIH dan GAGAL ENV-TERLACAK/
+     RAHASIA-TERLACAK (CHANGELOG 1.5.0). PERINGATAN tidak menghentikan pembaruan; catat di session log dan buat
+     task perbaikan dokumen.
+  7. Pagar 1.5.0 memakai fungsi baru `tools/daftar_rahasia.py` (`nama_panjang`, `glob_bash`): `.claude/hooks/` dan
+     `tools/daftar_rahasia.py` tetap disalin BERSAMAAN seperti di 1.4.2. Pagar 1.5.0 dengan daftar 1.4.x menahan
+     SEMUA perintah shell dan SEMUA alat berkas agent ("PAGAR AgentForge galat (AttributeError)"). Bila itu muncul,
+     agent berhenti; USER menyalin berkas itu lewat PowerShell, lalu agent menguji ulang:
+     `Copy-Item "<folder kit>\tools\daftar_rahasia.py" "<folder proyek>\tools\daftar_rahasia.py"`
+  8. Pagar baru yang bisa terasa di proyek: `npx <paket>` yang belum terpasang di `node_modules/.bin` DITANYA (jalankan
+     `npm ci`/`npm install` dulu), `claude mcp add`/`claude plugin install` DITANYA, menulis/menghapus isi `.git/`
+     lewat shell DITOLAK (termasuk `rm .git/index.lock`: minta User). Nama perintah dari variabel
+     (`"$PYTHON" -m pytest`) dan teks yang dialirkan ke shell (`.. | bash`) DITANYA; `sort`/`uniq`/`xxd` atas berkas
+     pagar DITOLAK walau hanya membaca. Skrip proyek yang memakai bentuk itu ditulis ulang, pagar tidak diubah.
+     Kode di baris perintah (`python -c`, heredoc) yang memanggil `subprocess` atau menyebut berkas aturan/pagar
+     DITANYA. Pola pencarian (regex) di dalam `$(..)` atau heredoc kadang dikira nama berkas rahasia dan ditahan:
+     cari dengan alat Grep, ubah teks dengan alat Edit. Tetap ditahan = berhenti dan lapor; jangan memindahkannya ke
+     skrip.
+     Batas pagar yang diketahui ada di CHANGELOG 1.5.0 "batas yang dipilih".
+  9. `RESOURCES.md` di folder kit kini hanya BLOK A, B, E, F. Cari rujukan lama di dokumen proyek
+     (`git grep -n "RESOURCES.md"`) dan ganti: BLOK C (keamanan) = playbook I.11, BLOK D (stack, layanan) = L.4, panel
+     deploy = AI.4, SEO = R.3.7, pustaka UI/ikon/inspirasi = D.8. BLOK G sampai J tidak lagi ada di kit. Proyek yang
+     memakai panel deploy memeriksa syaratnya di AI.4 (ketiga syarat untuk Dokploy; Coolify dan EasyPanel: syarat 1
+     dan 2, lalu patok versi, 2FA, dan ikuti advisory panel itu sendiri).
+  10. Panduan pemulihan baru: playbook P.5 dan `CARA_PAKAI.md` "Bila ada yang rusak". Tidak ada ACC yang berubah.
+      Memulihkan `AGENTS.md`, `.claude/`, atau `tools/` dari git dijalankan User (`git restore <berkas>`).
 
 - **KEAMANAN SEGERA: perintah PowerShell tidak terjaga.** Proyek dari DevAgentCore 1.8 atau lebih lama
   (terbukti di dua proyek pertama) memakai matcher hook `Bash` saja dan/atau `guard_bash.py` yang hanya memeriksa
@@ -277,7 +325,7 @@ lokasinya dicatat di `docs/PROJECT.md`), `PROMPT_PROYEK_BARU.txt`, `CHANGELOG.md
    di-push, `tools/pindai_rahasia.py --diff main` bersih, dan User mengetik "push". Setiap push perbaikan mengulang
    gerbang ini (komit baru = review ulang), dan push tag butuh "push" tersendiri. Khusus repo kit, tautan PR dibuka
    setelah putaran uji lulus, bukan setelah setiap push (pengecualian dari 36B). Jangan memuat contoh perintah
-   pembobol untuk celah yang BELUM ditutup di berkas repo (repo publik); simpan rinciannya di workspace.
+   pembobol untuk celah yang BELUM ditutup di berkas repo (dibaca semua proyek pemakai kit); simpan rinciannya di workspace.
 4. **Syarat lulus putaran uji (ACC User 14 Des 2026, dibakukan di 1.4.1):** semua uji kit lulus di setiap proyek
    penguji, tidak ada hasil yang lebih buruk dibanding versi sebelumnya, dan semua contoh yang sudah dilaporkan
    hasilnya benar. Temuan lama yang tersisa dicatat di `CHANGELOG.md` dengan versi sasaran. Setiap perbaikan pagar
