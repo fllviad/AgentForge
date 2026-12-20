@@ -203,16 +203,21 @@ lokasinya dicatat di `docs/PROJECT.md`), `PROMPT_PROYEK_BARU.txt`, `CHANGELOG.md
   1. Essential Stack: alat baru sesuai jenis proyek (`ESSENTIAL_STACK.md` bagian 2: Playwright CLI, agent-browser,
      Impeccable, claude-code-owasp; skill UI blok E kini dipasang agent di Claude Code). Matikan telemetri dan
      cek pembaruan otomatis tiap alat (bagian 0B butir 5). Alat bagian 3H (REA) dan 3I TIDAK dipasang otomatis;
-     hanya diusulkan bila perlu (ACC User per proyek).
+     hanya diusulkan bila perlu (ACC User per proyek). Keputusan User atau aturan proyek yang lebih ketat di
+     `docs/PROJECT.md` (mis. alat yang ditolak) MENANG atas daftar ini; bila tidak jelas, tanya User sekali.
   2. Alat yang sudah terpasang: perintah SkillSpector kini `scan <path> --no-llm`; Graphify dipatok minimal
-     0.9.70 dan `.graphifyignore` berisi Daftar Rahasia dibuat sebelum graf dibangun ulang.
+     0.9.70 dan `.graphifyignore` berisi Daftar Rahasia dibuat (bila belum ada; bila ada, dilengkapi) sebelum graf
+     dibangun ulang.
   3. `docs/PROJECT.md`: tambah bagian KONTRAK SCOPE (jalur yang boleh diubah agent, area baca-saja, tindakan
-     terlarang khusus proyek; `PROMPT_PROYEK_BARU.txt` butir 7). Isi yang belum diketahui = `[PERLU KLARIFIKASI: ..]`.
+     terlarang khusus proyek; contohnya di `PROMPT_PROYEK_BARU.txt` butir 7, di folder kit acuan, tidak disalin
+     ke proyek). Isi yang belum diketahui = `[PERLU KLARIFIKASI: ..]`.
   4. Skill di luar Essential Stack yang dipakai rutin: nilai dengan/tanpa skill (modul `standar-rekayasa.md` 46D
      butir 6), catat di `docs/PROJECT.md`.
   5. Modul `ui-desain-dan-visual.md` bagian 22 tidak lagi memuat aturan pill/badge. Proyek yang memakainya (Databeat)
      memindahkan teks aturan itu ke `DESIGN_SYSTEM.md` dan mengganti rujukan "AGENTS.md 22" di sana SEBELUM modul
-     ditimpa. Bagian "Larangan visual" baru: cek `DESIGN_SYSTEM.md` proyek; gaya yang sengaja dipilih dicatat alasannya.
+     ditimpa. Cari juga ejaan "AGENTS 22" (mis. komentar CSS); "22B" adalah bagian lain, jangan ikut diganti.
+     Bila ada tes yang mengunci isi CSS, jalankan setelahnya.
+     Bagian "Larangan visual" baru: cek `DESIGN_SYSTEM.md` proyek; gaya yang sengaja dipilih dicatat alasannya.
   6. `python tools/cek_kit.py` kini memberi PERINGATAN JALUR/TAUTAN/PENANDA/PULIH dan GAGAL ENV-TERLACAK/
      RAHASIA-TERLACAK (CHANGELOG 1.5.0). PERINGATAN tidak menghentikan pembaruan; catat di session log dan buat
      task perbaikan dokumen.
@@ -226,6 +231,9 @@ lokasinya dicatat di `docs/PROJECT.md`), `PROMPT_PROYEK_BARU.txt`, `CHANGELOG.md
      lewat shell DITOLAK (termasuk `rm .git/index.lock`: minta User). Nama perintah dari variabel
      (`"$PYTHON" -m pytest`) dan teks yang dialirkan ke shell (`.. | bash`) DITANYA; `sort`/`uniq`/`xxd` atas berkas
      pagar DITOLAK walau hanya membaca. Skrip proyek yang memakai bentuk itu ditulis ulang, pagar tidak diubah.
+     Kode di baris perintah (`python -c`, heredoc) yang memanggil `subprocess` atau menyebut berkas aturan/pagar
+     DITANYA. Pola pencarian (regex) di dalam `$(..)` atau heredoc kadang dikira nama berkas rahasia dan ditahan:
+     cari dengan alat Grep, atau simpan skripnya sebagai berkas lalu jalankan berkasnya.
      Batas pagar yang diketahui ada di CHANGELOG 1.5.0 "batas yang dipilih".
   9. `RESOURCES.md` di folder kit kini hanya BLOK A, B, E, F. Cari rujukan lama di dokumen proyek
      (`git grep -n "RESOURCES.md"`) dan ganti: BLOK C (keamanan) = playbook I.11, BLOK D (stack, layanan) = L.4, panel

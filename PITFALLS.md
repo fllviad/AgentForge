@@ -170,41 +170,41 @@ nomor `L-NNN`). PITFALLS.md adalah daftar jebakan bersama semua proyek (nomor `P
 - Status: berlaku
 
 ### P-018: Pemantau, backup, dan DNS ikut tumbang bersama server yang dipantau
-- Asal: proyek produksi, AgentForge 1.5.0 (kejadian produksi 502 dua hari, 16 Des 2026)
+- Asal: satu proyek produksi, 2026 (AgentForge 1.5.0)
 - Label: `deploy`
-- Masalah: saat server macet, pemantau uptime diam karena berjalan di server yang sama, backup harian hanya ada di VM yang sama (salinan luar terakhir berumur sekitar 20 hari), dan DNS dikelola di penyedia yang sama sehingga pindah server tidak bisa cepat.
+- Masalah: saat server macet, pemantau uptime diam karena berjalan di server yang sama, dan backup harian hanya ada di VM yang sama (salinan luar sudah lama tidak diperbarui). Risiko serupa: DNS yang dikelola di penyedia server ikut tidak bisa diubah saat penyedia bermasalah.
 - Penyebab: semua alat pengaman ditaruh di satu titik gagal yang justru sedang diamankan.
 - Aturan pencegah: pemantau uptime di luar server, backup harian ke luar penyedia server (3-2-1-1-0), DNS di luar penyedia server dengan TTL pendek. Diperiksa sebagai daftar "Kesiapan pulih" sebelum Go Live (modul `siklus-hidup-proyek.md` 50 C.2 butir 7).
 - Status: berlaku
 
 ### P-019: Volume berkas (unggahan, media) tidak ikut dicadangkan
-- Asal: proyek produksi, AgentForge 1.5.0 (16 Des 2026)
+- Asal: satu proyek produksi, 2026 (AgentForge 1.5.0)
 - Label: `deploy`, `database`
-- Masalah: backup hanya mencakup database; berkas unggahan pengguna di volume container tidak pernah dicadangkan, sehingga pemulihan dari backup menghasilkan data yang menunjuk berkas yang tidak ada.
+- Masalah: backup hanya mencakup database. Risikonya: bila server hilang, pemulihan menghasilkan data yang menunjuk berkas unggahan yang tidak ada lagi (ditemukan saat audit kesiapan pulih, belum sampai terjadi).
 - Penyebab: "backup" dipahami sebagai backup database saja.
 - Aturan pencegah: daftar data yang dicadangkan di `OPERATIONS.md` bagian 5 memuat SETIAP volume persisten, bukan hanya database; uji pulih memeriksa berkas ikut kembali.
 - Status: berlaku
 
 ### P-020: Skrip operasional dan crontab hanya ada di server
-- Asal: proyek produksi, AgentForge 1.5.0 (16 Des 2026)
+- Asal: satu proyek produksi, 2026 (AgentForge 1.5.0)
 - Label: `deploy`, `proses`
 - Masalah: skrip backup harian, skrip pemantau, dan crontab hanya ada di server; server baru tidak bisa dibangun ulang dari repo, dan runbook bangun ulang tidak pernah diuji.
 - Penyebab: perubahan dibuat langsung di server dan tidak dikembalikan ke repo.
 - Aturan pencegah: setiap skrip dan jadwal yang berjalan di server disimpan di repo dan dipasang dari sana; nama variabel `.env` di `OPERATIONS.md`, nilainya di password manager User. Gladi bangun ulang di server baru sekali dan catat durasinya.
 - Status: berlaku
 
-### P-021: Mengira penyedia down tanpa diagnosa
-- Asal: proyek produksi, AgentForge 1.5.0 (16 Des 2026)
+### P-021: Menyimpulkan penyebab server down tanpa diagnosa
+- Asal: satu proyek produksi, 2026 (AgentForge 1.5.0)
 - Label: `deploy`, `galat`
-- Masalah: produksi 502 dua hari dianggap gangguan penyedia; ternyata server hidup dan reverse proxy menjawab 502 setelah sekitar 37 detik, artinya aplikasi macet (memori/CPU).
+- Masalah: produksi menjawab 502 lambat dan langsung dianggap gangguan penyedia. Gejalanya cocok dengan aplikasi macet (memori/CPU/disk) DAN dengan VM yang tertahan di host penyedia (ping hidup, SSH macet, log bolong). Penyebab pastinya belum terbukti.
 - Penyebab: bentuk galat tidak dibaca sebelum menyimpulkan penyebab.
-- Aturan pencegah: ikuti `OPERATIONS.md` 6A langkah 1: timeout = server/jaringan penyedia, 502 instan = aplikasi mati, 502 lambat = aplikasi macet, 52x Cloudflare = asal tak terjangkau. Penyedia baru disalahkan setelah diagnosa.
+- Aturan pencegah: ikuti `OPERATIONS.md` 6A langkah 1: timeout = server/jaringan penyedia, 502 instan = aplikasi mati, 502 lambat = aplikasi macet atau VM tertahan di host, 52x Cloudflare = asal tak terjangkau. Aplikasi maupun penyedia baru disalahkan setelah diagnosa; yang belum terbukti ditulis sebagai dugaan.
 - Status: berlaku
 
-### P-022: SSH tanpa fail2ban membuat admin terkunci saat insiden
-- Asal: proyek produksi, AgentForge 1.5.0 (16 Des 2026)
+### P-022: Admin terkunci dari SSH saat insiden, tanpa jalur masuk cadangan
+- Asal: satu proyek produksi, 2026 (AgentForge 1.5.0)
 - Label: `deploy`, `keamanan`
-- Masalah: SSH menolak login baru ("Exceeded MaxStartups") karena antrean login penuh, dugaan banjir bot; admin tidak bisa masuk saat paling dibutuhkan.
-- Penyebab: fail2ban dan firewall belum dipasang; jalur konsol web penyedia belum pernah dicoba.
+- Masalah: SSH menolak login baru ("Exceeded MaxStartups") karena antrean login penuh; admin tidak bisa masuk saat paling dibutuhkan.
+- Penyebab: belum terbukti. Dugaan: banjir bot tanpa fail2ban, atau VM macet sehingga login menumpuk. Yang pasti: jalur konsol web penyedia belum pernah dicoba.
 - Aturan pencegah: VPS memakai SSH kunci saja + fail2ban + firewall (50 C.2 butir 2); jalur konsol web/VNC penyedia dicoba sebelum Go Live. Saat MaxStartups, jangan mencoba SSH berulang; masuk lewat konsol.
 - Status: berlaku

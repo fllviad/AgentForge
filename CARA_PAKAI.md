@@ -46,11 +46,11 @@ Jangan menjalankan banyak perintah sendiri. Ketik ke agent apa yang terjadi; lan
 |---|---|
 | Berkas terhapus atau rusak | Ketik "pulihkan <nama berkas>". Yang pernah dikomit bisa diambil lagi dari git |
 | Berkas aturan atau pagar rusak (`AGENTS.md`, `.claude/`, `tools/`) | Jalankan sendiri di terminal: `git restore <berkas>` (perubahan yang belum dikomit di berkas itu hilang). Masih rusak: minta agent menuliskan perintah untuk mengambil versi lama |
-| PR yang salah sudah di-merge | Buka PR itu di GitHub, tekan **Revert**, lalu merge PR baru yang dibuatnya |
+| PR yang salah sudah di-merge | Buka PR itu di GitHub, tekan **Revert**, lalu merge PR baru yang dibuatnya. Bila proyekmu deploy otomatis dari `main`, merge itu juga mengubah aplikasi yang dipakai orang; perubahan database TIDAK ikut batal, jadi tanya agent dulu |
 | Cabang terhapus di GitHub | Buka PR-nya, tekan **Restore branch** |
 | Cabang tertimpa force push | Jangan push lagi. Minta agent mencari komit lama dan mengirimnya sebagai cabang baru |
 | Kunci atau sandi bocor | SEGERA cabut atau ganti kunci itu di situs penyedianya, baru lapor ke agent: sebut nama kuncinya saja, jangan tempel nilainya. Menghapus chat atau komit tidak cukup |
-| Server mati | Ikuti `OPERATIONS.md` bagian 6A |
+| Server mati (bila proyek punya server) | Ikuti `OPERATIONS.md` bagian 6A |
 
 ## Bila ada yang aneh
 

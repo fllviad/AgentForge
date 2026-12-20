@@ -187,7 +187,7 @@ Kontrak (diuji di `test_guards.py` dan `test_antigravity.py`):
    tulis lewat shell = ditolak. Contoh siap pakai: `templates/pagar_proyek.contoh.py` (cocok persis dengan
    `.claude/hooks/pagar_proyek_daftar.txt`).
 
-Panduan isi daftar putih baca-saja (celah yang ditemukan di Databeat; jangan diloloskan):
+Panduan isi daftar putih baca-saja (celah yang ditemukan di proyek produksi; jangan diloloskan):
 - Ekspansi di perintah jarak jauh apa pun kutipnya (`$VAR`, `$(...)`, backtick): shell server tetap mengekspansinya.
 - Opsi ssh berbahaya: `ProxyCommand`, `LocalCommand`, `RemoteCommand`, `-F`, `-L`, `-R`, `-D`, `-J`, `-t`, `-N`.
   Hanya `-i`, `-o BatchMode`, `-o ConnectTimeout`, `-o StrictHostKeyChecking` yang dianggap aman.

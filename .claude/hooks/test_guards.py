@@ -1191,6 +1191,15 @@ KASUS_BASH = [
     # PowerShell `u{..}; cmd %VAR%; IFS sebagai pemisah kata
     ("Get-Content \"`u{2e}env\"", "deny"), ("cmd /c type .e%PATH:~0,0%nv", "ask"), ("cmd /c echo %CD%", "allow"),
     ("cat${IFS}.env", "deny"), ("cat$IFS.env", "deny"), ("echo a${IFS}b", "allow"),
+    # Uji cabang 1.5.0: format tanggal `%Y-%m-%d` bukan variabel cmd; `%VAR%` sungguhan tetap dibaca
+    ("date \"+%Y-%m-%d %H:%M\"", "allow"), ("git log -1 --date=format:\"%H:%M\"", "allow"),
+    ("cmd /c type .%X%env", "ask"), ("type .e%XY%nv", "ask"), ("cmd /c type %A%.env", "deny"),
+    # Uji cabang 1.5.0: `-not -path ./.git/*` melindungi bila ada penyaring lain; sendirian tetap ditolak
+    ("find . -name '*.pyc' -not -path './.git/*' -delete", "allow"),
+    ("find . -name '*.pyc' ! -path './.git/*' -delete", "allow"),
+    ("find . -not -path './.git/*' -delete", "deny"), ("find . -path './.git/*' -delete", "deny"),
+    ("find . -name '*' -not -path './.git/*' -delete", "deny"),
+    ("find . -name '*.x' -not -path './a/*' -o -name AGENTS.md -delete", "deny"),
     # NUL memotong kata ANSI-C; substitusi di dalam aritmetika dan ${..}
     ("cat $'.env\\0'", "deny"), ("cat $'.env\\x00x'", "deny"), ("cat $'.env\\c@'", "deny"),
     ("echo x > $'AGENTS.md\\0'", "deny"), ("echo x | tee $'CLAUDE.md\\x00'", "deny"), ("cp x $'AGENTS.md\\0zz'", "deny"),

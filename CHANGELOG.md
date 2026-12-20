@@ -6,7 +6,7 @@ Berkas ini adalah sumber resmi nomor versi kit. Proyek mencatat versi kit yang d
 
 ## AgentForge 1.5.0 — dalam pengerjaan
 
-Status: **Dalam pengerjaan (belum diuji cabang).** Pagar opsi B (keputusan User 16 Des 2026): kata perintah dibaca
+Status: **Dalam pengerjaan (uji cabang putaran 1 pada af48add: Pochi lulus, Databeat tidak lulus karena salah tangkap harian; diperbaiki, lihat "Uji cabang").** Pagar opsi B (keputusan User 16 Des 2026): kata perintah dibaca
 seperti shell membacanya, bukan ditambal per bentuk penyamaran. Pemeriksaan lama tetap berjalan; lapisan baru hanya
 menambah putusan. Setiap tahap dibuktikan merah di pagar 1.4.2 dan hijau di pagar baru, dan putusan pada korpus probe
 lama (771 kasus) dibandingkan. Tahap 1: 17 putusan berubah, semuanya lebih ketat (allow menjadi deny atau ask). Keadaan
@@ -187,12 +187,24 @@ substitusi yang kini dibuka; tulis perintahnya langsung).
   - Waktu: regex `_AWALAN_JALAN` dipersempit (ReDoS; masih tumpang tindih untuk `1=1`, ditutup di tahap 3e).
     Positif palsu awk `-F"|"`, sed `s/e /x/`, backtick di `node -e` ditutup. Nama perintah dinamis dengan `=`/`-gt`
     sesudahnya (sintaks PowerShell di alat Bash) tidak ditanya.
+- **Uji cabang (ACC User 20 Des 2026)**:
+  - Format tanggal seperti `date "+%Y-%m-%d %H:%M"` tidak lagi dikira variabel cmd (dulu DITANYA), dan
+    `find . -name '*.pyc' -not -path './.git/*' -delete` tidak lagi DITOLAK. Tanpa penyaring lain (`-not -path` saja
+    atau `-name '*'`) tetap ditolak. Dibanding sebelum perbaikan, dua bentuk `sed` langka dengan flag `e` ikut lolos.
+  - Pada 3125 perintah nyata Databeat, 152 putusan 1.5.0 berbeda dari 1.4.2 sebelum perbaikan. 18 salah tangkap di
+    atas sudah hilang; sekitar 14 masih salah tangkap (pola regex di dalam `$(..)` atau heredoc dikira nama berkas
+    rahasia; cara menghindarinya di KIT_UPDATE 1.5.0 butir 8); sisanya aturan 1.5.0 yang disengaja.
+  - Modul UI 26 dan `ESSENTIAL_STACK.md`: agent boleh menyambung ke WebView aplikasi desktop uji yang ia luncurkan
+    sendiri dengan data terpisah. Nama proyek di modul aturan disamarkan.
+  - PITFALLS P-018 sampai P-022 dan `OPERATIONS.md` 6A: dugaan ditulis sebagai dugaan; tambah kemungkinan VM tertahan
+    di host penyedia. Playbook P.5.2 dan `CARA_PAKAI.md`: merge PR Revert bisa berarti deploy, migrasi tidak ikut batal.
+  - `cek_kit.py`: pesan JALUR menyebut cara nyata menandai jalur rencana/riwayat (tulis tanpa kutip balik).
 - **Pagar, batas yang dipilih (keputusan User 19 Des 2026)**: pagar 1.5.0 berhenti di tahap 3e. Tahap 4 sampai 5c
   ("yang tidak dikenal ditanya" dan daftar putih sempit; review R7-R12 tidak lulus) DIBATALKAN karena tiap tambalan
   membuka bentuk lain dan membuat perintah harian terlalu sering ditanya. Prinsipnya: pagar menahan bahaya dalam bentuk
   yang wajar; bentuk yang tidak lazim dicatat, bukan dikejar, dan yang rusak dipulihkan dari git.
   - Ukuran (folder kerja = akar proyek): 40 perintah berbahaya yang wajar (baca `.env`, push ke `main`, force push, hapus
-    pekerjaan, tulis berkas pagar) tertahan 40; di 1.4.2 tertahan 38. 54 perintah harian: 2 ditanya, 0 ditolak; di 1.4.2
+    pekerjaan, tulis berkas pagar) tertahan 40; di 1.4.2 tertahan 38. 54 perintah harian buatan: 2 ditanya, 0 ditolak; di 1.4.2
     1 ditanya (bedanya `npx vitest run`, yang lolos bila paketnya sudah terpasang di proyek).
   - Lebih longgar dari 1.4.2: 39 dari 2600 kasus probe: 37 menjadi lolos, 2 menjadi ditanya. `sed` dengan flag `e`
     ke berkas pagar juga turun dari ditolak menjadi ditanya. Semua yang lolos adalah heredoc
@@ -229,7 +241,7 @@ substitusi yang kini dibuka; tulis perintahnya langsung).
     `claude plugin install|uninstall|marketplace|enable` DITANYA. Bukti merah: ketujuh contoh lolos di pagar
     63ff734. test_guards 1472 kasus; korpus 771: 4 putusan lebih ketat (2 `cd .git`, 2 `npx` tanpa node_modules).
   - Belum dikerjakan (dicatat untuk User): hook matcher `mcp__.*` (alat MCP tetap di luar pagar).
-- **Kesiapan pulih dan "server down"** (usulan User dari kejadian proyek produksi 16 Des 2026: produksi 502 dua hari,
+- **Kesiapan pulih dan "server down"** (usulan User dari kejadian satu proyek produksi, 2026: produksi mati lama,
   pemantau dan backup di server yang sama; ACC User 17 Des 2026):
   - Templat `OPERATIONS.md`: bagian 6A "Server down" (tabel bentuk galat -> letak masalah, urutan 7 langkah, isian
     proyek); bagian 5 memuat target RTO/RPO, volume berkas, kredensial backup terpisah, bahan bangun ulang, gladi.

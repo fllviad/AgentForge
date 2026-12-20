@@ -298,8 +298,8 @@ def cek_jalur_konteks(root: Path, h: Hasil) -> None:
                 usang.append(t)
         if usang:
             contoh = ", ".join(f"`{x}`" for x in usang[:5]) + (" ..." if len(usang) > 5 else "")
-            h.peringatan.append(f"JALUR {rel}: {len(usang)} jalur tidak ada di repo: {contoh} (perbarui, hapus, atau "
-                                "tandai sebagai rencana/riwayat)")
+            h.peringatan.append(f"JALUR {rel}: {len(usang)} jalur tidak ada di repo: {contoh} (perbarui atau "
+                                "hapus; jalur rencana/riwayat ditulis tanpa kutip balik)")
         putus: list[str] = []
         for m in re.finditer(r"\]\(([^)\s]+)\)", isi):
             t = m.group(1).split("#", 1)[0]

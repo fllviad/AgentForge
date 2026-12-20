@@ -53,7 +53,8 @@ yang ditempel. Jangan berasumsi penyedia yang salah sebelum langkah 1.
    |---|---|---|
    | Timeout / tidak tersambung | server atau jaringan penyedia | halaman status penyedia: [url]; ping/traceroute |
    | 502/504 instan dari reverse proxy | server hidup, aplikasi mati | status container/layanan, log aplikasi |
-   | 502/504 lambat (puluhan detik) | server hidup, aplikasi macet (memori/CPU/disk) | memori, CPU, disk, jumlah proses |
+   | 502/504 lambat (puluhan detik) | aplikasi macet (memori/CPU/disk) | memori, CPU, disk, jumlah proses |
+   | 502/504 lambat, ping hidup, SSH macet, log bolong | bisa juga VM tertahan di host penyedia | konsol web dan halaman status penyedia; tanyakan ke dukungan penyedia |
    | Galat 52x Cloudflare | Cloudflare tidak bisa menjangkau server asal | sama dengan baris timeout/502 di atas |
    Perintah diagnosa baca-saja proyek ini: [mis. `curl -sS -o /dev/null -w "%{http_code} %{time_total}" <url>`,
    `docker ps`, `free -m`, `df -h`, `docker logs --tail 200 <layanan>`]

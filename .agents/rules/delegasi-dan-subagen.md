@@ -113,10 +113,10 @@ Keputusan User 25 Nov 2026: tingkat KUAT (Opus) HANYA untuk setup dan keamanan.
   terpanjang pada lebar jendela terkecil yang didukung, dan tangkapan layar yang DILIHAT reviewer sebelum diterima.
   Di pilot Pochi, semua penolakan terjadi pada task bertampilan walau tesnya hijau.
 - Tes yang menjaga pengaman (validasi, kunci klik ganda, batas nilai, izin) dibuktikan dengan mutasi: pengamannya
-  dirusak sementara, tes harus merah, lalu dikembalikan. Daftar mutasi ditulis di brief. Di pilot Databeat, 9 dari 17
+  dirusak sementara, tes harus merah, lalu dikembalikan. Daftar mutasi ditulis di brief. Di pilot satu proyek produksi, 9 dari 17
   task gagal di percobaan pertama, 5 di antaranya task tes (tanpa tampilan).
 - Setelah sekelompok sub-task `worker-ringan` digabung, Main Agent menjalankan SATU regresi penuh (seluruh tes
-  proyek, bukan hanya cek per sub-task) sebelum melanjutkan. Di pilot Databeat, 2 dari 16 hasil Haiku yang sudah diterima
+  proyek, bukan hanya cek per sub-task) sebelum melanjutkan. Di pilot yang sama, 2 dari 16 hasil Haiku yang sudah diterima
   baru ketahuan perlu koreksi tes pada regresi penuh.
 - Tingkat naik: Gagal 2x pada cek yang sama, atau laporan "PERLU NAIK" -> sub-task diulang oleh
   `worker` dengan catatan kegagalannya; `worker` gagal 2x -> Main Agent. Debugging tanpa petunjuk penyebab, database,

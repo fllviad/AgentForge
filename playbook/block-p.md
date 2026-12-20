@@ -74,7 +74,7 @@ Sebelum memulihkan, agent menjalankan `git status` dan `git diff -- <berkas>`:
 | Keadaan | Cara memulihkan |
 |---|---|
 | Komit salah terkirim ke cabang kerja | `git revert <komit>` (komit merge: `git revert -m 1 <komit>`), lalu push biasa setelah User mengetik "push". Riwayat tidak ditulis ulang |
-| PR keliru sudah di-merge | User membuka PR itu dan menekan **Revert**. GitHub membuat PR baru berisi pembatalannya; User me-merge PR itu |
+| PR keliru sudah di-merge | User membuka PR itu dan menekan **Revert**. GitHub membuat PR baru berisi pembatalannya; User me-merge PR itu. Di proyek dengan deploy otomatis, merge itu = deploy produksi. Migrasi database TIDAK ikut batal: cek dulu apakah kode lama masih cocok dengan skema sekarang |
 | Cabang remote terhapus | User membuka PR-nya (sudah ditutup atau di-merge) dan menekan **Restore branch**, atau komitnya dikirim ulang dari laptop |
 | Cabang tertimpa force push | Jangan force push balik. Cari tahu dulu alasannya: bila force push itu untuk membuang rahasia atau data pribadi, JANGAN kirim ulang komitnya. Cari komit lama di `git reflog` laptop yang pernah memuatnya, atau telusuri halaman Activity repo di GitHub. Kirim sebagai cabang BARU: `git push origin <komit>:refs/heads/pulih-<nama>` (ACC User), lalu bandingkan dan gabungkan lewat PR |
 
