@@ -3319,7 +3319,11 @@ def _periksa_tok(tok_awal: list[str], cwd: str, kedalaman: int):
                 sisi.append(False)
             elif a in uji_find and tok[j - 1] not in ("-not", "!") and tok[j + 1].strip("*?./"):
                 sisi[-1] = True
-        positif = all(sisi) and not any(re.match(r"(\./)?\.(git|claude)(/|$)", a) for a in tok[1:] if "*" not in a)
+        # dan bentuknya sederhana: satu `-delete`, negasi langsung ke penyaring (bukan kurung), awal bukan folder pagar
+        awal = tok[1:next((j for j, a in enumerate(tok) if j and a[:1] in ("-", "!", "(", "\\")), len(tok))]
+        positif = (all(sisi) and tok.count("-delete") == 1
+                   and all(b in uji_find for a, b in zip(tok, tok[1:]) if a in ("-not", "!"))
+                   and not any(re.search(r"(^|/)\.(git|claude|agents)(/|$)", a.replace("\\", "/")) for a in awal))
         for j, a in enumerate(tok[:-1]):
             if positif and tok[j - 1] in ("-not", "!"):
                 continue  # `-name '*.pyc' -not -path './.git/*'` melindungi, bukan menyasar (uji cabang 1.5.0)

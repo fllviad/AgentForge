@@ -111,6 +111,8 @@ Pengecualian aplikasi desktop (Tauri/Electron, WebView): menyambung lewat `attac
 uji yang diluncurkan agent sendiri, dengan identitas aplikasi dan folder data terpisah dari yang dipakai User,
 setelah dipastikan PID pemilik port itu memang aplikasi uji, dan ditutup setelah selesai (per PID). Browser atau
 aplikasi yang dipakai User, nama kanal (`chrome`/`msedge`), `--extension`, dan `--auto-connect` tetap terlarang.
+Port debug dibuka hanya untuk proses aplikasi uji itu (argumen atau variabel lingkungan proses; BUKAN `setx` atau
+pengaturan global, dan tidak ikut build rilis). Pakai akun dummy, tanpa data produksi. Butir 2, 4, dan 6 tetap berlaku.
 
 1. Setiap pemanggilan Chrome untuk verifikasi visual WAJIB melewati SATU
    pembungkus yang sudah memuat seluruh flag wajib. DILARANG memanggil
