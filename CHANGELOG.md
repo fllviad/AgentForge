@@ -4,9 +4,10 @@ Berkas ini adalah sumber resmi nomor versi kit. Proyek mencatat versi kit yang d
 
 ---
 
-## AgentForge 1.5.0 — dalam pengerjaan
+## AgentForge 1.5.0 — 20 Desember 2026
 
-Status: **Dalam pengerjaan (uji cabang putaran 1 pada af48add: Pochi lulus, Databeat tidak lulus karena salah tangkap harian; diperbaiki, lihat "Uji cabang").** Pagar opsi B (keputusan User 16 Des 2026): kata perintah dibaca
+Status: **Diterima User (20 Desember 2026).** Uji cabang putaran 2 (b97459a): Pochi dan Databeat lulus; sesudahnya hanya
+dokumen yang berubah. Pagar opsi B (keputusan User 16 Des 2026): kata perintah dibaca
 seperti shell membacanya, bukan ditambal per bentuk penyamaran. Pemeriksaan lama tetap berjalan; lapisan baru hanya
 menambah putusan. Setiap tahap dibuktikan merah di pagar 1.4.2 dan hijau di pagar baru, dan putusan pada korpus probe
 lama (771 kasus) dibandingkan. Tahap 1: 17 putusan berubah, semuanya lebih ketat (allow menjadi deny atau ask). Keadaan
@@ -188,6 +189,9 @@ substitusi yang kini dibuka; tulis perintahnya langsung).
     Positif palsu awk `-F"|"`, sed `s/e /x/`, backtick di `node -e` ditutup. Nama perintah dinamis dengan `=`/`-gt`
     sesudahnya (sintaks PowerShell di alat Bash) tidak ditanya.
 - **Uji cabang (ACC User 20 Des 2026)**:
+  - Putaran 1 (af48add): Pochi lulus, Databeat tidak lulus karena salah tangkap harian. Putaran 2 (b97459a): keduanya
+    lulus. test_guards 1961/1961, antigravity 117/117, cek_kit 69/69. Pada korpus Databeat berubah 18 putusan, semuanya
+    kembali sama dengan 1.4.2; pada 84 perintah Pochi tidak ada yang berubah.
   - Format tanggal seperti `date "+%Y-%m-%d %H:%M"` tidak lagi dikira variabel cmd (dulu DITANYA), dan
     `find . -name '*.pyc' -not -path './.git/*' -delete` tidak lagi DITOLAK. Hanya bentuk sederhana yang
     lolos: penyaring `-name`/`-path` ada sebelum `-delete` dan di tiap sisi `-o`, satu `-delete`, tanpa negasi
@@ -200,7 +204,7 @@ substitusi yang kini dibuka; tulis perintahnya langsung).
     atas sudah hilang; sekitar 14 masih salah tangkap (pola regex di dalam `$(..)` atau heredoc dikira nama berkas
     rahasia; cara menghindarinya di KIT_UPDATE 1.5.0 butir 8); sisanya aturan 1.5.0 yang disengaja.
   - Modul UI 26 dan `ESSENTIAL_STACK.md`: agent boleh menyambung ke WebView aplikasi desktop uji yang ia luncurkan
-    sendiri dengan data terpisah. Tiga sebutan nama proyek di modul aturan disamarkan.
+    sendiri dengan data contoh (salinan database asli hanya atas izin User). Tiga sebutan nama proyek di modul aturan disamarkan.
   - PITFALLS P-018 sampai P-022 dan `OPERATIONS.md` 6A: dugaan ditulis sebagai dugaan; tambah kemungkinan VM tertahan
     di host penyedia. Playbook P.5.2 dan `CARA_PAKAI.md`: merge PR Revert bisa berarti deploy, migrasi tidak ikut batal.
   - `cek_kit.py`: pesan JALUR menyebut cara nyata menandai jalur rencana/riwayat (tulis tanpa kutip balik).
@@ -282,7 +286,7 @@ substitusi yang kini dibuka; tulis perintahnya langsung).
     proyek ber-UI; Avoid AI Writing dan skill di Claude Design tetap dipasang User. Modul UI 20, `/mulai-sesi`,
     `KIT_UPDATE.md` langkah 8, `CARA_PAKAI.md`, dan playbook AF.6 butir 31 disesuaikan.
   - Wajib bersyarat baru: Playwright CLI (verifikasi UI oleh agent, utama; profil di memori, tanpa `attach`/
-    `--persistent`), agent-browser (cadangan; tanpa `--cdp`/`--auto-connect`), Impeccable (skill saja, tanpa hook,
+    `--persistent`), agent-browser (cadangan; tanpa `--cdp`/`--auto-connect`; pengecualian keduanya: lihat "Uji cabang"), Impeccable (skill saja, tanpa hook,
     offline, telemetri mati), claude-code-owasp (panduan saat menulis kode). REA (bagian 3H: `--dry-run` dulu,
     salinan terpatok di `~/.agentforge/alat/rea`, registrasi MCP scope `local` per proyek) diusulkan agent dan
     dipasang sesudah ACC User per proyek (MCP pembaca berkas, tidak dijaga pagar; review 1.5.0). Semua `npx`
@@ -332,7 +336,8 @@ substitusi yang kini dibuka; tulis perintahnya langsung).
     `DESIGN_SYSTEM.md` proyek pemiliknya; bagian 22 kit hanya menjelaskan pemindahannya. `KIT_UPDATE.md` 1.5.0
     butir 5 untuk Databeat.
   - Bagian 26: Playwright (library dan CLI) dihitung sebagai pembungkus bila headless, profil sementara, tanpa
-    `attach`; butir 2, 4, 6 tetap berlaku, lebar HP lewat viewport Playwright.
+    `attach` (pengecualian WebView aplikasi uji: lihat "Uji cabang"); butir 2, 4, 6 tetap berlaku, lebar HP lewat
+    viewport Playwright.
 - **`tools/cek_pembaruan.py` (BARU, E/D5, ACC User 16 Des 2026)**: membaca `ASAL-PEMASANGAN.txt` proyek dan
   `~/.agentforge/alat/*`, membandingkan versi/commit terpasang dengan rilis terbaru GitHub, PyPI, npm, crates.io, dan
   hanya melapor (tidak memasang). Mingguan lewat `/mulai-sesi` (`--jika-jatuh-tempo`, HANDOVER_PROTOCOL 2.2 langkah

@@ -6,7 +6,7 @@
 
 Isi file ini HANYA katalog skill, plugin, MCP, rules, dan alat untuk agen coding, lengkap dengan URL dan penjelasan.
 Checklist, tips, konsep, istilah, dan prompt dipindah ke folder `playbook/` (kit) sejak 24 Nov 2026; pustaka UI, alat
-keamanan, layanan, dan alat SEO menyusul di 1.5.0 (lihat "Peta pindahan" di bawah).
+keamanan, layanan, dan alat SEO dipindah di 1.5.0 (lihat "Peta pindahan" di bawah).
 Alat yang WAJIB dipasang di setiap proyek (keputusan User) TIDAK ditentukan di sini, tetapi di `ESSENTIAL_STACK.md`.
 
 ---
@@ -290,7 +290,7 @@ Catatan risiko awal yang perlu diperhatikan:
   - **Apa itu**: Paket sekitar 20 skill yang menjadikan Claude Code "tim engineering virtual": `/office-hours`, `/plan-ceo-review`, `/plan-eng-review`, `/review`, `/ship`, `/qa`, `/browse`, `/cso` (audit keamanan), `/retro`, dan skill pengaman `careful/freeze/guard`.
   - **Catatan risiko**: instruksi pasangnya menyuruh menambah bagian ke `CLAUDE.md` yang melarang memakai alat browser lain dan memasang cek pembaruan otomatis tiap sesi; `/ship` dan `/land-and-deploy` memberi agen otonomi rilis yang bertentangan dengan gerbang push kit (`AGENTS.md` 32 sampai 36). Bila dipakai: tanpa mengubah `CLAUDE.md` otomatis, patok versi, matikan auto-update.
   - Sumber: B2-#110
-- **Everything Claude Code / ECC (affaan-m)**: https://github.com/affaan-m/ECC, situs ecc.tools. Paket besar agen, skill, command, hook, memori, dan pemindai keamanan dari pemenang hackathon Anthropic (unggahan menyebut 68 agen/292 skill/94 command atau 181 skill/47 subagen/79 command). Sangat besar: menabrak aturan kit dan memakan konteks; ambil bagian yang perlu saja. Sumber: B2-#102, #107.
+- **Everything Claude Code / ECC (affaan-m)**: https://github.com/affaan-m/ECC, situs ecc.tools. Paket besar agen, skill, command, hook, memori, dan pemindai keamanan dari pemenang hackathon Anthropic (MIT; README v2.2.3, dibaca 20 Des 2026: 72 agen, 329 skill, 99 command, sekitar 30 hook yang sebagian berjalan di setiap panggilan alat; Windows "supported with limitations"; isi skrip belum diaudit). TIDAK dipasang: terlalu besar, hook dan skill-nya bentrok dengan pagar dan Essential Stack, memakan konteks; ambil idenya saja. Sumber: B2-#102, #107.
 - **VoltAgent awesome-agent-skills**: https://github.com/VoltAgent/awesome-agent-skills. Daftar 1.000+ skill agen dari tim resmi dan komunitas (Claude Code, Codex, Cursor). Daftar bacaan, bukan untuk dipasang semua. Sumber: B2-#8.
 - **SANITY anti-hallucination skill (verycoolapps)**: https://github.com/verycoolapps/sanity-anti-hallucination-skill. Skill "protokol anti-halusinasi" untuk Claude Code. Kit sudah punya aturan bukti (`AGENTS.md` 22B dst.); pakai hanya bila tidak bentrok. Sumber: B2-#52.
 - **Wondel.ai Agent Skills** `[STATUS: PARTIALLY VERIFIED]`: https://github.com/wondelai/skills (skills.wondel.ai). Sekitar 62 skill berbasis kerangka dari buku laris (Inspired, Lean UX, Continuous Discovery, Hooked, Refactoring UI, dll.) untuk produk, UX, marketing, sales, engineering; juga tersedia sebagai plugin. Jumlah di unggahan (65) berbeda. Sumber: B2-#71.

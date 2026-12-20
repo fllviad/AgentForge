@@ -233,7 +233,8 @@ lokasinya dicatat di `docs/PROJECT.md`), `PROMPT_PROYEK_BARU.txt`, `CHANGELOG.md
      pagar DITOLAK walau hanya membaca. Skrip proyek yang memakai bentuk itu ditulis ulang, pagar tidak diubah.
      Kode di baris perintah (`python -c`, heredoc) yang memanggil `subprocess` atau menyebut berkas aturan/pagar
      DITANYA. Pola pencarian (regex) di dalam `$(..)` atau heredoc kadang dikira nama berkas rahasia dan ditahan:
-     cari dengan alat Grep. Tetap ditahan = berhenti dan lapor; jangan memindahkannya ke skrip.
+     cari dengan alat Grep, ubah teks dengan alat Edit. Tetap ditahan = berhenti dan lapor; jangan memindahkannya ke
+     skrip.
      Batas pagar yang diketahui ada di CHANGELOG 1.5.0 "batas yang dipilih".
   9. `RESOURCES.md` di folder kit kini hanya BLOK A, B, E, F. Cari rujukan lama di dokumen proyek
      (`git grep -n "RESOURCES.md"`) dan ganti: BLOK C (keamanan) = playbook I.11, BLOK D (stack, layanan) = L.4, panel

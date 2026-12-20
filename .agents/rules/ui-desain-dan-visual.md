@@ -106,13 +106,16 @@ menjalankan browser miliknya sendiri dengan profil sementara, jadi dihitung seba
 berlaku bila: headless, profil sementara (bukan `--persistent`/profil User), dan tidak `attach` ke browser yang sedang
 berjalan. Butir 2, 4, dan 6 tetap berlaku. Butir 5 diganti: lebar HP diatur lewat viewport Playwright (bukan
 `--window-size`). agent-browser (cadangan) mengikuti syarat yang sama, tanpa `--cdp`/`--auto-connect`.
-Pengecualian aplikasi desktop (Tauri/Electron, WebView): menyambung lewat `attach` (Playwright CLI) atau
-`--cdp` (agent-browser) ke `http://127.0.0.1:<port>` boleh HANYA ke aplikasi
+Pengecualian aplikasi desktop (Tauri/Electron, WebView): menyambung lewat `attach` (Playwright CLI),
+`connectOverCDP` (library Playwright), atau `--cdp` (agent-browser) ke `http://127.0.0.1:<port>` boleh HANYA ke aplikasi
 uji yang diluncurkan agent sendiri, dengan identitas aplikasi dan folder data terpisah dari yang dipakai User,
 setelah dipastikan PID pemilik port itu memang aplikasi uji, dan ditutup setelah selesai (per PID). Browser atau
 aplikasi yang dipakai User, nama kanal (`chrome`/`msedge`), `--extension`, dan `--auto-connect` tetap terlarang.
 Port debug dibuka hanya untuk proses aplikasi uji itu (argumen atau variabel lingkungan proses; BUKAN `setx` atau
-pengaturan global, dan tidak ikut build rilis). Pakai akun dummy, tanpa data produksi. Butir 2, 4, dan 6 tetap berlaku.
+pengaturan global, dan tidak ikut build rilis). Pakai akun dummy dan data contoh; layar
+yang dibaca agent ikut terkirim ke layanan AI. Aplikasi lokal yang hanya bisa diuji dengan data asli: SALINAN database
+di folder data terpisah, atas izin User per pengujian; database asli tidak disentuh, salinan dihapus sesudah uji.
+Tidak pernah tersambung ke server produksi. Butir 2, 4, dan 6 tetap berlaku.
 
 1. Setiap pemanggilan Chrome untuk verifikasi visual WAJIB melewati SATU
    pembungkus yang sudah memuat seluruh flag wajib. DILARANG memanggil

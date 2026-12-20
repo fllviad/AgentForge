@@ -169,7 +169,7 @@ nomor `L-NNN`). PITFALLS.md adalah daftar jebakan bersama semua proyek (nomor `P
 - Aturan pencegah: pemeriksa kuota, izin, dan batas gagal-tertutup (menolak) bila statusnya tidak terbaca, dan mencatat "galat sistem, bukan kuota habis" secara terpisah. Pengecualian fail-open hanya yang tercatat di keputusan arsitektur proyek beserta alasannya. Periksa database utama dengan SELECT sendiri, bukan memanggil fungsi gerbang yang bisa berisi UPDATE (bagian 16 butir 7).
 - Status: berlaku
 
-### P-018: Pemantau, backup, dan DNS ikut tumbang bersama server yang dipantau
+### P-018: Pemantau dan backup ikut tumbang bersama server yang dipantau
 - Asal: satu proyek produksi, 2026 (AgentForge 1.5.0)
 - Label: `deploy`
 - Masalah: saat server macet, pemantau uptime diam karena berjalan di server yang sama, dan backup harian hanya ada di VM yang sama (salinan luar sudah lama tidak diperbarui). Risiko serupa: DNS yang dikelola di penyedia server ikut tidak bisa diubah saat penyedia bermasalah.
