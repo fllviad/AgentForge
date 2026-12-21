@@ -1524,12 +1524,106 @@ def cek_rm(tok: list[str]):
                   "Hapus per berkas, atau sajikan tabel penghapusan dan minta ACC (AGENTS.md 18).")
 
 
+_UJI_NAMA_FIND = ("-name", "-iname", "-path", "-ipath", "-wholename")
+
+
+def _find_tersaring(tok: list[str], batas: int) -> bool:
+    """Bentuk aman UTUH: tiap sisi `-o` sebelum tok[batas] punya penyaring nama positif (`-name '*'` bukan penyaring)
+    atau `-empty`, dan negasi hanya langsung ke penyaring nama (bukan kurung)."""
+    sisi = [False]
+    for j, a in enumerate(tok[:batas]):
+        if a in ("-o", "-or", ","):
+            sisi.append(False)
+        elif j and tok[j - 1] not in ("-not", "!") and (
+                a == "-empty" or (a in _UJI_NAMA_FIND and j + 1 < batas and tok[j + 1].strip("*?./"))):
+            sisi[-1] = True
+    return all(sisi) and all(b in _UJI_NAMA_FIND for a, b in zip(tok[:batas], tok[1:batas]) if a in ("-not", "!"))
+
+
+def _find_seperti_rm(tok: list[str], tanpa_saring: bool):
+    """Sesudah 1.5.0 (celah lama): `find <awal> ..` yang menghapus TANPA penyaring nama di tiap sisi, atau yang
+    mengikuti tautan (`-L`/`-H`/`-follow`), dinilai seperti `rm -rf <awal>`: `find . -delete`, `find -L . -name x
+    -delete`, `find . -delete -not -name x`, `find . -type f -exec rm {} +`. Folder sementara/artefak tetap boleh."""
+    j0 = 1
+    while j0 < len(tok) and (tok[j0] in ("-H", "-L", "-P", "-D") or re.fullmatch(r"-O\d*", tok[j0])):
+        j0 += 2 if tok[j0] == "-D" else 1
+    ikut_tautan = "-L" in tok[1:j0] or "-H" in tok[1:j0] or "-follow" in tok
+    if not (tanpa_saring or ikut_tautan) or VARIAN["dinamis"]:
+        return
+    awal = tok[j0:next((j for j in range(j0, len(tok)) if tok[j][:1] in ("-", "!", "(", "\\")), len(tok))]
+    try:
+        cek_rm(["rm", "-rf", "--", *awal])
+    except Keputusan:
+        tolak("`find` yang menghapus (`-delete`, `-exec rm {}`) tanpa penyaring nama (`-name`/`-path`/`-empty`) di tiap "
+              "sisi, atau dengan `-L`/`-H`/`-follow`, sama dengan `rm -rf` atas folder awalnya; di luar folder "
+              "sementara/artefak build dilarang (HANDOVER_PROTOCOL 4.4). Beri penyaring nama, atau sajikan tabel "
+              "penghapusan dan minta ACC (AGENTS.md 18).")
+
+
 # ---------------------------------------------------------------------------
 # Pemeriksa teks mentah, database, dependensi, rahasia
 # ---------------------------------------------------------------------------
 
 PEMISAH_NILAI = re.compile(r"[\s;|&<>()=,'\"`$@{}:]+")
 NAMA_VAR = re.compile(r"([A-Za-z_]\w*)(?:\[[^\]]*\])?\+?=(.*)", re.DOTALL)
+
+
+# Sesudah 1.5.0 (B3/B4 uji cabang Databeat): bentuk aman UTUH untuk skrip sed di dalam substitusi (`$(.. | sed 's/x.*//')`,
+# `<(sed ..)`, `X=$(.. | sed ..)`). Skrip = hanya perintah `s<d>regex<d>pengganti<d>bendera` dipisah `;`; pengganti hanya
+# huruf/angka/spasi/`_`/`-`/`&`/`\N` (tidak bisa memunculkan nama atau glob baru di keluaran), bendera hanya g/p/I/angka
+# (tanpa `w <berkas>` dan `e`), `$` hanya sebagai jangkar akhir, dan tidak ada nama berkas rahasia di dalam skrip.
+# Yang cocok dikosongkan dari pemeriksaan GLOB; argumen lain (berkas yang dibaca sed) tetap diperiksa seperti biasa.
+_SED_S_AMAN = "|".join(
+    r"s{d}(?:\\[^\n]|[^{k}\\\n'\"`$]|\$(?={d}))*{d}(?:\\[0-9]|[A-Za-z0-9_ &-])*{d}[gpI0-9]*".format(d=re.escape(d), k=re.escape(d))
+    for d in "/#|,:@!")
+_SKRIP_SED_AMAN = re.compile(r"\s*(?:{s})(?:\s*;\s*(?:{s}))*\s*;?\s*".format(s=_SED_S_AMAN))
+_SED_DALAM_TEKS = re.compile(r"(?<![\w./-])(g?sed(?:\s+-[Enr]+)*\s+)'([^'\n]*)'")
+_SED_AWAL_SUB = re.compile(r"(?:.*(?:\$\(|<\(|`))?g?sed", re.DOTALL)
+
+
+def _skrip_sed_aman(s: str) -> bool:
+    if not _SKRIP_SED_AMAN.fullmatch(s):
+        return False
+    return not any(b and DR.adalah_berkas_rahasia(b) for b in re.split(r"[^\w.-]+", s.replace("\\", "")))
+
+
+def buang_skrip_sed_aman(tok: list[str]) -> list[str]:
+    """Kosongkan skrip sed berbentuk aman (lihat atas) yang berada DI DALAM substitusi; `sed` di posisi perintah
+    (tok[0]) ditangani pisah_skrip seperti sebelumnya."""
+    hasil = [_SED_DALAM_TEKS.sub(lambda m: m.group(1) + "''" if _skrip_sed_aman(m.group(2)) else m.group(0), t)
+             if "sed" in t else t for t in tok]
+    for i in range(1, len(hasil)):
+        j = i - 1
+        while j > 0 and re.fullmatch(r"-[Enr]+", hasil[j]):
+            j -= 1
+        # bentuk terpecah jalur lama: [.., `<(sed` | `$(sed` | (`|`, `sed`), <opsi>, <skrip>]
+        if _skrip_sed_aman(hasil[i]) and _SED_AWAL_SUB.fullmatch(hasil[j]) and (
+                hasil[j] not in ("sed", "gsed") or (j > 0 and hasil[j - 1] == "|")):
+            hasil[i] = ""
+    return hasil
+
+
+# Pola (argumen pertama, literal string) pada pemanggilan re.<fungsi>( di kode Python adalah regex, bukan glob.
+_POLA_RE_LITERAL = re.compile(
+    r"\bre\.(?:sub|subn|match|fullmatch|search|findall|finditer|split|compile)\(\s*[rR]?"
+    r"(\"(?:[^\"\\\n`]|\\[^\n`])*\"|'(?:[^'\\\n`]|\\[^\n`])*')")
+_PYTHON_DAFTAR_ATAU_JALAN = re.compile(
+    r"system|popen|subprocess|shell|exec|spawn|pty|getoutput|getattr|__import__|importlib|eval|vars|globals|locals|"
+    r"__dict__|__builtins__|ctypes|attrgetter|methodcaller|glob|listdir|scandir|walk|iterdir|fnmatch", re.IGNORECASE)
+
+
+def pisah_pola_re(kode: str) -> tuple[str, list[str]]:
+    """Bentuk aman UTUH (sesudah 1.5.0, B3/B4): kode Python ASCII tanpa substitusi shell, tanpa pendaftar berkas dan
+    tanpa pelaksana perintah. Hasil: (kode dengan pola re dikosongkan, daftar pola). Pola tetap diperiksa terhadap NAMA
+    berkas rahasia oleh pemanggil; selain bentuk ini kode dikembalikan apa adanya."""
+    if "$(" in kode or "${" in kode or "`" in kode or not kode.isascii() or _PYTHON_DAFTAR_ATAU_JALAN.search(kode):
+        return kode, []
+    pola: list[str] = []
+
+    def ganti(m):
+        pola.append(m.group(1)[1:-1])
+        return m.group(0)[:m.start(1) - m.start(0)] + "''"
+    return _POLA_RE_LITERAL.sub(ganti, kode), pola
 
 
 def _nilai_rahasia(potongan: list[str]) -> list[str]:
@@ -1549,6 +1643,7 @@ def cek_penugasan_rahasia(tok: list[str]):
     Teks di dalam argumen berkutip (pola grep, pesan commit) bukan penugasan dan tidak diperiksa di sini."""
     if not DR or not tok:
         return
+    tok = buang_skrip_sed_aman(tok)
     nilai: list[str] = []
 
     def ambil(i_tok: int, sisa: str) -> None:
@@ -2368,6 +2463,7 @@ def pisah_skrip(tok: list[str]) -> tuple[list[str], list[str]]:
 def cek_rahasia_shell(tok: list[str]):
     if not DR or not tok:
         return
+    tok = buang_skrip_sed_aman(tok)
     perintah = tok[0]
     if perintah == "git" and len(tok) > 1:
         perintah = f"git-{tok[1]}"
@@ -2400,6 +2496,14 @@ def cek_rahasia_shell(tok: list[str]):
                 a = a[2:]  # `-i.env`: periksa nilainya sebagai jalur
             bersih.append(a)
         args_cek = bersih
+    if re.fullmatch(r"(python[\d.]*|py)(\.exe)?", os.path.basename(tok[0]).lower()):
+        for i_arg, a in enumerate(args_cek[:-1]):
+            if re.fullmatch(r"-[A-Za-z]*c", a):
+                kode_baru, pola_re = pisah_pola_re(args_cek[i_arg + 1])
+                if pola_re:  # pola regex: hanya diperiksa terhadap NAMA berkas rahasia (seperti skrip sed)
+                    args_cek = [*args_cek[:i_arg + 1], kode_baru, *args_cek[i_arg + 2:]]
+                    skrip_teks = skrip_teks + pola_re
+                break
     teks = " ".join(args_cek)
     if re.search(r"[<>]", tok[0]) or re.search(r"::|\(", tok[0]):  # `[IO.File]::ReadAllText('.env')` (review 7)
         teks = tok[0] + " " + teks
@@ -3309,6 +3413,15 @@ def _periksa_tok(tok_awal: list[str], cwd: str, kedalaman: int):
     if c == "alias" and any("=" in a for a in tok[1:]) and ALAT["nama"] != "PowerShell":
         coba(tanya, "`alias` mengganti arti nama perintah untuk perintah berikutnya; pagar tidak melacaknya "
                     "(review keamanan R4 T5).")
+    if c == "find":
+        # `find . -type f -exec rm {} +` = `find . -type f -delete` (sesudah 1.5.0): penghapus yang menerima `{}`
+        for j, a in enumerate(tok[:-1]):
+            if a in ("-exec", "-execdir", "-ok", "-okdir"):
+                akhir = next((k for k in range(j + 1, len(tok)) if tok[k] in (";", "\\;", "+")), len(tok))
+                if (os.path.basename(tok[j + 1]).lower() in ("rm", "rm.exe", "unlink", "shred")
+                        and "{}" in tok[j + 1:akhir]):
+                    coba(_find_seperti_rm, tok, not _find_tersaring(tok, j))
+                    break
     if c == "find" and "-delete" in tok:
         # `find . -name AGENTS.md -delete` (review R5, varian find -exec rm)
         uji_find = ("-name", "-iname", "-path", "-ipath", "-wholename")
@@ -3319,11 +3432,17 @@ def _periksa_tok(tok_awal: list[str], cwd: str, kedalaman: int):
                 sisi.append(False)
             elif a in uji_find and tok[j - 1] not in ("-not", "!") and tok[j + 1].strip("*?./"):
                 sisi[-1] = True
+            elif a == "-empty" and tok[j - 1] not in ("-not", "!"):
+                sisi[-1] = True  # hanya berkas/folder KOSONG: tidak ada isi yang hilang
         # dan bentuknya sederhana: satu `-delete`, negasi langsung ke penyaring (bukan kurung), awal bukan folder pagar
         awal = tok[1:next((j for j, a in enumerate(tok) if j and a[:1] in ("-", "!", "(", "\\")), len(tok))]
         positif = (all(sisi) and tok.count("-delete") == 1
                    and all(b in uji_find for a, b in zip(tok, tok[1:]) if a in ("-not", "!"))
                    and not any(re.search(r"(^|/)\.(git|claude|agents)(/|$)", a.replace("\\", "/")) for a in awal))
+        # Sesudah 1.5.0: bentuk aman UTUH = `positif` (tiap sisi punya penyaring nama atau `-empty`) tanpa mengikuti
+        # tautan. Selain itu `find <awal> .. -delete` dinilai seperti `rm -rf <awal>` (`find . -delete`,
+        # `find -L . -name x -delete`, `find . -delete -not -name x`; folder artefak/sementara tetap boleh).
+        coba(_find_seperti_rm, tok, not positif)
         for j, a in enumerate(tok[:-1]):
             if positif and tok[j - 1] in ("-not", "!"):
                 continue  # `-name '*.pyc' -not -path './.git/*'` melindungi, bukan menyasar (uji cabang 1.5.0)
