@@ -1222,6 +1222,12 @@ KASUS_BASH = [
     ("find .. -type f -delete", "deny"), ("find ~ -delete", "deny"), ("find ../lain -mtime +1 -delete", "ask"),
     ("find .claude -mtime +1 -delete", "deny"), ("find . -maxdepth 1 -samefile AGENTS.md -delete", "ask"),
     ("find -L . -mtime +1 -delete", "deny"),
+    # Review R2: bersaring di folder pagar = DITANYA; `-type l` membatasi; pembatas sesudah `-delete` tidak dihitung
+    ("find .git -name '*.lock' -delete", "ask"), ("find .claude -name '*.pyc' -delete", "ask"),
+    ("find .claude -type d -empty -delete", "ask"), ("find -L .git -name index -delete", "deny"),
+    ("find . -type l ! -exec test -e {} \\; -delete", "ask"), ("find . -type l -delete", "ask"),
+    ("find . -delete -newer x", "deny"), ("find . -type f -exec rm {} + -mtime +1", "deny"),
+    ("find .claude -delete", "deny"), ("find .git -name '*.lock' -delete -o -type f -delete", "deny"),
     ("find . -name x -exec rm {} \\; -o -type f -exec rm {} \\;", "deny"),
     ("python - <<'EOF'\nimport re\nprint(re.search('(?:.env)', 'x'))\nEOF", "deny"),
     ("find . -delete -not -name x", "deny"), ("find -L . -delete", "deny"),

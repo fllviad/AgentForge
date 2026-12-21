@@ -1543,7 +1543,7 @@ def _find_tersaring(tok: list[str], batas: int) -> bool:
     return all(sisi) and all(b in _UJI_NAMA_FIND for a, b in zip(tok[:batas], tok[1:batas]) if a in ("-not", "!"))
 
 
-def _find_seperti_rm(tok: list[str], tanpa_saring: bool):
+def _find_seperti_rm(tok: list[str], tanpa_saring: bool, batas: int | None = None, bersaring: bool = False):
     """Sesudah 1.5.0 (celah lama): `find <awal> ..` yang menghapus TANPA penyaring nama di tiap sisi, atau yang
     mengikuti tautan (`-L`/`-H`/`-follow`), dinilai seperti `rm -rf <awal>`: `find . -delete`, `find -L . -name x
     -delete`, `find . -delete -not -name x`, `find . -type f -exec rm {} +`. Folder sementara/artefak tetap boleh."""
@@ -1564,8 +1564,13 @@ def _find_seperti_rm(tok: list[str], tanpa_saring: bool):
         pagar = any(re.search(r"(^|/)\.(git|claude|agents|gemini)(/|$)", n) for n in norm) or any(map(terlindung, awal))
         lebar = not awal or any(re.fullmatch(r"(?:\./*|/+|~/?|\$\{?(?:HOME|PWD)\}?/?|[A-Za-z]:/?)", n)
                                 or re.search(r"(^|/)\.\.(/|$)", n) for n in norm)
-        uji_lain = any(a in _UJI_LAIN_FIND for a in tok[j0:])
-        if pagar or (lebar and not (uji_lain and not ikut_tautan)):
+        # Review R2: uji pembatas hanya dihitung SEBELUM penghapusnya (`find . -delete -newer x` menghapus semuanya);
+        # `-type l` (hanya tautan, mis. hapus symlink rusak) ikut membatasi; `bersaring` = penyaring nama ada di tiap
+        # sisi tetapi folder awalnya folder pagar (`find .git -name '*.lock' -delete`): DITANYA, bukan DITOLAK.
+        sebelum = tok[j0:batas]
+        uji_lain = any(a in _UJI_LAIN_FIND for a in sebelum) or any(
+            a in ("-type", "-xtype") and b == "l" for a, b in zip(sebelum, sebelum[1:]))
+        if not (bersaring and not ikut_tautan) and (pagar or (lebar and not (uji_lain and not ikut_tautan))):
             tolak("`find` yang menghapus (`-delete`, `-exec rm {}`) tanpa penyaring nama (`-name`/`-path`/`-empty`) di "
                   "tiap sisi, atau dengan `-L`/`-H`/`-follow`, sama dengan `rm -rf` atas folder awalnya; pada folder "
                   "kerja, folder induk, atau folder pagar dilarang (HANDOVER_PROTOCOL 4.4). Beri penyaring nama, atau "
@@ -3436,7 +3441,7 @@ def _periksa_tok(tok_awal: list[str], cwd: str, kedalaman: int):
                 akhir = next((k for k in range(j + 1, len(tok)) if tok[k] in (";", "\\;", "+")), len(tok))
                 if (os.path.basename(tok[j + 1]).lower() in ("rm", "rm.exe", "unlink", "shred")
                         and "{}" in tok[j + 1:akhir]):
-                    coba(_find_seperti_rm, tok, not _find_tersaring(tok, j))  # tiap `-exec rm` dinilai (review R1)
+                    coba(_find_seperti_rm, tok, not _find_tersaring(tok, j), j)  # tiap `-exec rm` dinilai (review R1)
     if c == "find" and "-delete" in tok:
         # `find . -name AGENTS.md -delete` (review R5, varian find -exec rm)
         uji_find = ("-name", "-iname", "-path", "-ipath", "-wholename")
@@ -3457,7 +3462,9 @@ def _periksa_tok(tok_awal: list[str], cwd: str, kedalaman: int):
         # Sesudah 1.5.0: bentuk aman UTUH = `positif` (tiap sisi punya penyaring nama atau `-empty`) tanpa mengikuti
         # tautan. Selain itu `find <awal> .. -delete` dinilai seperti `rm -rf <awal>` (`find . -delete`,
         # `find -L . -name x -delete`, `find . -delete -not -name x`; folder artefak/sementara tetap boleh).
-        coba(_find_seperti_rm, tok, not positif)
+        i_del = tok.index("-delete")
+        coba(_find_seperti_rm, tok, not positif, i_del,
+             tok.count("-delete") == 1 and _find_tersaring(tok, i_del))
         for j, a in enumerate(tok[:-1]):
             if positif and tok[j - 1] in ("-not", "!"):
                 continue  # `-name '*.pyc' -not -path './.git/*'` melindungi, bukan menyasar (uji cabang 1.5.0)
