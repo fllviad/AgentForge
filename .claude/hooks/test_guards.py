@@ -1230,6 +1230,15 @@ KASUS_BASH = [
     ("find .claude -delete", "deny"), ("find .git -name '*.lock' -delete -o -type f -delete", "deny"),
     ("find . -name x -exec rm {} \\; -o -type f -exec rm {} \\;", "deny"),
     ("python - <<'EOF'\nimport re\nprint(re.search('(?:.env)', 'x'))\nEOF", "deny"),
+    # Review R3: tiap `-delete` dinilai sendiri; folder pagar juga lewat `-exec rm`; `[.]env` di pola = nama rahasia
+    ("find . -name '*.pyc' -delete -o -name '*.pyo' -delete", "allow"),
+    ("find . -name '*.pyc' -delete -o -delete", "deny"), ("find . -name '*.pyc' -delete -o -type f -delete", "deny"),
+    ("find .git/objects -name '*.pack' -exec rm {} +", "ask"), ("find .claude -name '*.pyc' -exec rm {} \\;", "ask"),
+    ("find . -name '*.pyc' -exec rm {} +", "allow"),
+    ("ls -a | python -c \"import re,sys; [print(open(l.strip()).read()) for l in sys.stdin "
+     "if re.match(r'[.]env$', l.strip())]\"", "deny"),
+    ("cat $(ls -a | sed -n 's/^\\([.]env\\)$/\\1/p')", "deny"), ("cat $(ls -a | sed -n 's/^[.]en[v]$/&/p')", "deny"),
+    ("n=$(ls docs | sed 's/[.]md$//' | wc -l)", "allow"),
     ("find . -delete -not -name x", "deny"), ("find -L . -delete", "deny"),
     ("find -L . -name '*.pyc' -delete", "deny"), ("find . -name '*.pyc' -follow -delete", "deny"),
     ("find build -type f -delete", "allow"), ("find /tmp/x -mtime +1 -delete", "allow"),

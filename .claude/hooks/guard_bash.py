@@ -1543,25 +1543,28 @@ def _find_tersaring(tok: list[str], batas: int) -> bool:
     return all(sisi) and all(b in _UJI_NAMA_FIND for a, b in zip(tok[:batas], tok[1:batas]) if a in ("-not", "!"))
 
 
-def _find_seperti_rm(tok: list[str], tanpa_saring: bool, batas: int | None = None, bersaring: bool = False):
-    """Sesudah 1.5.0 (celah lama): `find <awal> ..` yang menghapus TANPA penyaring nama di tiap sisi, atau yang
-    mengikuti tautan (`-L`/`-H`/`-follow`), dinilai seperti `rm -rf <awal>`: `find . -delete`, `find -L . -name x
-    -delete`, `find . -delete -not -name x`, `find . -type f -exec rm {} +`. Folder sementara/artefak tetap boleh."""
+def _find_seperti_rm(tok: list[str], batas: int):
+    """Sesudah 1.5.0 (celah lama): penghapus `find` di tok[batas] (`-delete`, `-exec rm {}`) TANPA penyaring nama di
+    tiap sisi sebelum dirinya, atau yang mengikuti tautan (`-L`/`-H`/`-follow`), atau yang folder awalnya folder pagar,
+    dinilai seperti `rm -rf <awal>`: `find . -delete`, `find -L . -name x -delete`, `find . -delete -not -name x`,
+    `find . -type f -exec rm {} +`. Folder sementara/artefak tetap boleh. Tiap penghapus dinilai sendiri (review R3)."""
     j0 = 1
     while j0 < len(tok) and (tok[j0] in ("-H", "-L", "-P", "-D") or re.fullmatch(r"-O\d*", tok[j0])):
         j0 += 2 if tok[j0] == "-D" else 1
     ikut_tautan = "-L" in tok[1:j0] or "-H" in tok[1:j0] or "-follow" in tok
-    if not (tanpa_saring or ikut_tautan) or VARIAN["dinamis"]:
-        return
     awal = tok[j0:next((j for j in range(j0, len(tok)) if tok[j][:1] in ("-", "!", "(", "\\")), len(tok))]
+    norm = [a.strip("'\"").replace("\\", "/") for a in awal]
+    pagar = any(re.search(r"(^|/)\.(git|claude|agents|gemini)(/|$)", n) for n in norm)
+    bersaring = _find_tersaring(tok, batas)
+    if (bersaring and not ikut_tautan and not pagar) or VARIAN["dinamis"]:
+        return
     try:
         cek_rm(["rm", "-rf", "--", *awal])
     except Keputusan:
         # Review R1: DITOLAK hanya bila folder awalnya lebar (`.`, `..`, `~`, `/`, akar drive, `$HOME`/`$PWD`, tanpa
         # awal) atau folder/berkas pagar, tanpa uji pembatas lain. Selain itu DITANYA (User yang memutuskan):
         # `find node_modules/.cache -delete`, folder Temp Windows, `find logs -mtime +30 -delete`, `find . -xtype l -delete`.
-        norm = [a.strip("'\"").replace("\\", "/") for a in awal]
-        pagar = any(re.search(r"(^|/)\.(git|claude|agents|gemini)(/|$)", n) for n in norm) or any(map(terlindung, awal))
+        pagar = pagar or any(map(terlindung, awal))
         lebar = not awal or any(re.fullmatch(r"(?:\./*|/+|~/?|\$\{?(?:HOME|PWD)\}?/?|[A-Za-z]:/?)", n)
                                 or re.search(r"(^|/)\.\.(/|$)", n) for n in norm)
         # Review R2: uji pembatas hanya dihitung SEBELUM penghapusnya (`find . -delete -newer x` menghapus semuanya);
@@ -1590,8 +1593,10 @@ NAMA_VAR = re.compile(r"([A-Za-z_]\w*)(?:\[[^\]]*\])?\+?=(.*)", re.DOTALL)
 
 # Sesudah 1.5.0 (B3/B4 uji cabang Databeat): bentuk aman UTUH untuk skrip sed di dalam substitusi (`$(.. | sed 's/x.*//')`,
 # `<(sed ..)`, `X=$(.. | sed ..)`). Skrip = hanya perintah `s<d>regex<d>pengganti<d>bendera` dipisah `;`; pengganti hanya
-# huruf/angka/spasi/`_`/`-`/`&`/`\N` (tidak bisa memunculkan nama atau glob baru di keluaran), bendera hanya g/p/I/angka
-# (tanpa `w <berkas>` dan `e`), `$` hanya sebagai jangkar akhir, dan tidak ada nama berkas rahasia di dalam skrip.
+# huruf/angka/spasi/`_`/`-`/`&`/`\N` (tidak menulis glob baru; `&` dan `\N` tetap MENERUSKAN nama dari masukan, jadi
+# nama yang datang dari `ls`/`git ls-files` di luar jangkauan pagar teks, AGENTS.md 19C butir 9), bendera hanya
+# g/p/I/angka (tanpa `w <berkas>` dan `e`), `$` hanya sebagai jangkar akhir, dan tidak ada nama berkas rahasia di dalam
+# skrip (kelas satu huruf `[.]env` dibaca `.env`, review R3).
 # Yang cocok dikosongkan dari pemeriksaan GLOB; argumen lain (berkas yang dibaca sed) tetap diperiksa seperti biasa.
 _SED_S_AMAN = "|".join(
     r"s{d}(?:\\[^\n]|[^{k}\\\n'\"`$]|\$(?={d}))*{d}(?:\\[0-9]|[A-Za-z0-9_ &-])*{d}[gpI0-9]*".format(d=re.escape(d), k=re.escape(d))
@@ -1601,10 +1606,16 @@ _SED_DALAM_TEKS = re.compile(r"(?<![\w./-])(g?sed(?:\s+-[Enr]+)*\s+)'([^'\n]*)'"
 _SED_AWAL_SUB = re.compile(r"(?:.*(?:\$\(|<\(|`))?g?sed", re.DOTALL)
 
 
+def _nama_di_pola(p: str) -> list[str]:
+    """Pecahan pola regex untuk dicek terhadap NAMA berkas rahasia; kelas satu huruf dibuka dulu (`[.]en[v]` = `.env`)."""
+    datar = re.sub(r"\[(\\?[^\]\[^\\])\]", r"\1", p)
+    return [b for s in {p, datar} for b in re.split(r"[^\w.-]+", s) + re.split(r"[^\w.-]+", s.replace("\\", "")) if b]
+
+
 def _skrip_sed_aman(s: str) -> bool:
     if not _SKRIP_SED_AMAN.fullmatch(s):
         return False
-    return not any(b and DR.adalah_berkas_rahasia(b) for b in re.split(r"[^\w.-]+", s.replace("\\", "")))
+    return not any(DR.adalah_berkas_rahasia(b) for b in _nama_di_pola(s))
 
 
 def buang_skrip_sed_aman(tok: list[str]) -> list[str]:
@@ -2523,7 +2534,7 @@ def cek_rahasia_shell(tok: list[str]):
                 if pola_re:  # pola regex: hanya diperiksa terhadap NAMA berkas rahasia (seperti skrip sed)
                     args_cek = [*args_cek[:i_arg + 1], kode_baru, *args_cek[i_arg + 2:]]
                     # dipecah pada semua tanda regex agar `(?:.env)` tetap terbaca sebagai nama (review R1)
-                    skrip_teks = skrip_teks + [b for p in pola_re for b in re.split(r"[^\w.-]+", p)]
+                    skrip_teks = skrip_teks + [b for p in pola_re for b in _nama_di_pola(p)]
                 break
     teks = " ".join(args_cek)
     if re.search(r"[<>]", tok[0]) or re.search(r"::|\(", tok[0]):  # `[IO.File]::ReadAllText('.env')` (review 7)
@@ -3441,7 +3452,7 @@ def _periksa_tok(tok_awal: list[str], cwd: str, kedalaman: int):
                 akhir = next((k for k in range(j + 1, len(tok)) if tok[k] in (";", "\\;", "+")), len(tok))
                 if (os.path.basename(tok[j + 1]).lower() in ("rm", "rm.exe", "unlink", "shred")
                         and "{}" in tok[j + 1:akhir]):
-                    coba(_find_seperti_rm, tok, not _find_tersaring(tok, j), j)  # tiap `-exec rm` dinilai (review R1)
+                    coba(_find_seperti_rm, tok, j)  # tiap `-exec rm` dinilai (review R1)
     if c == "find" and "-delete" in tok:
         # `find . -name AGENTS.md -delete` (review R5, varian find -exec rm)
         uji_find = ("-name", "-iname", "-path", "-ipath", "-wholename")
@@ -3459,12 +3470,13 @@ def _periksa_tok(tok_awal: list[str], cwd: str, kedalaman: int):
         positif = (all(sisi) and tok.count("-delete") == 1
                    and all(b in uji_find for a, b in zip(tok, tok[1:]) if a in ("-not", "!"))
                    and not any(re.search(r"(^|/)\.(git|claude|agents)(/|$)", a.replace("\\", "/")) for a in awal))
-        # Sesudah 1.5.0: bentuk aman UTUH = `positif` (tiap sisi punya penyaring nama atau `-empty`) tanpa mengikuti
-        # tautan. Selain itu `find <awal> .. -delete` dinilai seperti `rm -rf <awal>` (`find . -delete`,
-        # `find -L . -name x -delete`, `find . -delete -not -name x`; folder artefak/sementara tetap boleh).
-        i_del = tok.index("-delete")
-        coba(_find_seperti_rm, tok, not positif, i_del,
-             tok.count("-delete") == 1 and _find_tersaring(tok, i_del))
+        # Sesudah 1.5.0: bentuk aman UTUH = tiap sisi sebelum `-delete` punya penyaring nama atau `-empty`, tanpa
+        # mengikuti tautan, awal bukan folder pagar. Selain itu `find <awal> .. -delete` dinilai seperti `rm -rf <awal>`
+        # (`find . -delete`, `find -L . -name x -delete`, `find . -delete -not -name x`; folder artefak/sementara tetap
+        # boleh). Tiap `-delete` dinilai sendiri (review R3: `-name a -delete -o -name b -delete` bentuk aman).
+        for i_del, a in enumerate(tok):
+            if a == "-delete":
+                coba(_find_seperti_rm, tok, i_del)
         for j, a in enumerate(tok[:-1]):
             if positif and tok[j - 1] in ("-not", "!"):
                 continue  # `-name '*.pyc' -not -path './.git/*'` melindungi, bukan menyasar (uji cabang 1.5.0)
