@@ -1525,6 +1525,9 @@ def cek_rm(tok: list[str]):
 
 
 _UJI_NAMA_FIND = ("-name", "-iname", "-path", "-ipath", "-wholename")
+# Uji find yang membatasi tetapi bukan penyaring nama: pada folder awal lebar putusannya TANYA, bukan TOLAK (review R1)
+_UJI_LAIN_FIND = ("-mtime", "-mmin", "-ctime", "-cmin", "-atime", "-amin", "-newer", "-size", "-xtype", "-regex",
+                  "-iregex", "-iwholename", "-lname", "-ilname", "-links", "-user", "-group", "-perm", "-inum", "-samefile")
 
 
 def _find_tersaring(tok: list[str], batas: int) -> bool:
@@ -1554,10 +1557,22 @@ def _find_seperti_rm(tok: list[str], tanpa_saring: bool):
     try:
         cek_rm(["rm", "-rf", "--", *awal])
     except Keputusan:
-        tolak("`find` yang menghapus (`-delete`, `-exec rm {}`) tanpa penyaring nama (`-name`/`-path`/`-empty`) di tiap "
-              "sisi, atau dengan `-L`/`-H`/`-follow`, sama dengan `rm -rf` atas folder awalnya; di luar folder "
-              "sementara/artefak build dilarang (HANDOVER_PROTOCOL 4.4). Beri penyaring nama, atau sajikan tabel "
-              "penghapusan dan minta ACC (AGENTS.md 18).")
+        # Review R1: DITOLAK hanya bila folder awalnya lebar (`.`, `..`, `~`, `/`, akar drive, `$HOME`/`$PWD`, tanpa
+        # awal) atau folder/berkas pagar, tanpa uji pembatas lain. Selain itu DITANYA (User yang memutuskan):
+        # `find node_modules/.cache -delete`, folder Temp Windows, `find logs -mtime +30 -delete`, `find . -xtype l -delete`.
+        norm = [a.strip("'\"").replace("\\", "/") for a in awal]
+        pagar = any(re.search(r"(^|/)\.(git|claude|agents|gemini)(/|$)", n) for n in norm) or any(map(terlindung, awal))
+        lebar = not awal or any(re.fullmatch(r"(?:\./*|/+|~/?|\$\{?(?:HOME|PWD)\}?/?|[A-Za-z]:/?)", n)
+                                or re.search(r"(^|/)\.\.(/|$)", n) for n in norm)
+        uji_lain = any(a in _UJI_LAIN_FIND for a in tok[j0:])
+        if pagar or (lebar and not (uji_lain and not ikut_tautan)):
+            tolak("`find` yang menghapus (`-delete`, `-exec rm {}`) tanpa penyaring nama (`-name`/`-path`/`-empty`) di "
+                  "tiap sisi, atau dengan `-L`/`-H`/`-follow`, sama dengan `rm -rf` atas folder awalnya; pada folder "
+                  "kerja, folder induk, atau folder pagar dilarang (HANDOVER_PROTOCOL 4.4). Beri penyaring nama, atau "
+                  "sajikan tabel penghapusan dan minta ACC (AGENTS.md 18).")
+        tanya("`find` yang menghapus tanpa penyaring nama di tiap sisi (atau dengan `-L`/`-H`/`-follow`) menghapus "
+              f"isi `{' '.join(awal) or '.'}` yang cocok, termasuk pekerjaan yang belum di-commit; butuh ACC "
+              "(AGENTS.md 18, HANDOVER_PROTOCOL 4.4).")
 
 
 # ---------------------------------------------------------------------------
@@ -2502,7 +2517,8 @@ def cek_rahasia_shell(tok: list[str]):
                 kode_baru, pola_re = pisah_pola_re(args_cek[i_arg + 1])
                 if pola_re:  # pola regex: hanya diperiksa terhadap NAMA berkas rahasia (seperti skrip sed)
                     args_cek = [*args_cek[:i_arg + 1], kode_baru, *args_cek[i_arg + 2:]]
-                    skrip_teks = skrip_teks + pola_re
+                    # dipecah pada semua tanda regex agar `(?:.env)` tetap terbaca sebagai nama (review R1)
+                    skrip_teks = skrip_teks + [b for p in pola_re for b in re.split(r"[^\w.-]+", p)]
                 break
     teks = " ".join(args_cek)
     if re.search(r"[<>]", tok[0]) or re.search(r"::|\(", tok[0]):  # `[IO.File]::ReadAllText('.env')` (review 7)
@@ -3420,8 +3436,7 @@ def _periksa_tok(tok_awal: list[str], cwd: str, kedalaman: int):
                 akhir = next((k for k in range(j + 1, len(tok)) if tok[k] in (";", "\\;", "+")), len(tok))
                 if (os.path.basename(tok[j + 1]).lower() in ("rm", "rm.exe", "unlink", "shred")
                         and "{}" in tok[j + 1:akhir]):
-                    coba(_find_seperti_rm, tok, not _find_tersaring(tok, j))
-                    break
+                    coba(_find_seperti_rm, tok, not _find_tersaring(tok, j))  # tiap `-exec rm` dinilai (review R1)
     if c == "find" and "-delete" in tok:
         # `find . -name AGENTS.md -delete` (review R5, varian find -exec rm)
         uji_find = ("-name", "-iname", "-path", "-ipath", "-wholename")
