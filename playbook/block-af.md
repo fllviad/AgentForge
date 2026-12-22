@@ -3,7 +3,7 @@
 # BLOCK AF — AI AGENT OPERATING PROTOCOL & VIBECODING GOVERNANCE
 
 ## AF.1 Arsitektur peran dinamis (AgentForge Standard)
-1. **User (Decision Maker & Project Owner):** pemegang otoritas final atas seluruh keputusan bisnis, persetujuan tindakan berisiko tinggi/kritis, eksekusi migrasi produksi, merge ke default branch, dan pemicu push remote.
+1. **User (Decision Maker & Project Owner):** pemegang otoritas final atas seluruh keputusan bisnis, persetujuan tindakan di daftar `AGENTS.md` bagian 11, eksekusi migrasi produksi, merge ke default branch, dan pemicu push remote.
 2. **Main Agent (Orchestrator Tunggal):**
    - Satu-satunya pusat orkestrasi dan interaksi langsung dengan User dalam satu sesi aktif.
    - Mengelola `docs/TASKS.md`, menentukan strategi eksekusi (serial mandiri atau delegasi), memverifikasi hasil sub-agent, memelihara dokumen pelacak, dan melaporkan kemajuan berbasis bukti.
@@ -20,9 +20,9 @@
 
 ## AF.2 Model tiers & Thinking effort per peran
 - **Tingkat Murah / Ringan (Effort: Medium):** Pencarian berkas, pemindaian kata kunci, perangkuman dokumen panjang.
-- **Tingkat Sedang (Effort: Medium):** Eksekutor task risiko LOW dan MEDIUM.
-- **Tingkat Kuat / Tinggi (Effort: High):** Eksekutor task risiko HIGH dan CRITICAL, Specialist Security, serta Independent Reviewer.
-- *Aturan Khusus:* Penanganan keamanan, arsitektur database, payment logic, dan deployment DILARANG menggunakan model di bawah tingkat kuat atau effort di bawah high.
+- **Tingkat Sedang:** Eksekutor task risiko LOW dan MEDIUM (effort medium); eksekutor task HIGH dan CRITICAL serta Independent Reviewer (effort high).
+- **Tingkat Kuat / Tinggi (Effort: High):** Specialist Security, dan review task yang menyentuh keamanan.
+- *Sumber tunggal:* tabel model di `AGENTS.md` 43 (modul `delegasi-dan-subagen.md`). Keamanan, database, payment, dan deployment tidak pernah memakai effort di bawah high.
 
 ## AF.3 Format visual laporan & Prompt (Aturan Copy-Paste Block)
 Setiap kali AI Agent menyajikan draf laporan resmi, prompt delegasi untuk sub-agent, instruksi serah terima (*handover*), atau blok teks yang ditujukan untuk disalin oleh User:
@@ -55,7 +55,7 @@ AI Agent MUST segera berhenti dan meminta arahan User ketika:
 *Dipindah dari `RESOURCES.md` BLOK A 2 (butir 1 sampai 15 utuh, termasuk tabel pola Omega) dan ditambah unggahan komunitas. Bila ada beda dengan `AGENTS.md`, `AGENTS.md` yang berlaku.*
 
 1. **Aturan "Report First, Act Later"**:
-   Agen tidak boleh langsung merombak struktur besar, skema database, atau konfigurasi rilis tanpa menjelaskan temuan, risiko, dan meminta persetujuan User.
+   Untuk perubahan CRITICAL dan daftar `AGENTS.md` bagian 11 (mis. migrasi database aktif, arsitektur inti, konfigurasi rilis), agen menjelaskan temuan dan risiko lalu meminta persetujuan User sebelum mengubah apa pun.
 2. **Kejujuran Status Kosong (Honest Empty States)**:
    Dilarang keras mengarang data statistik atau testimoni palsu. Jika database belum berisi data, tampilkan status kosong jujur: *"Belum ada data"*.
 3. **Pemisahan Branch & Worktree**:

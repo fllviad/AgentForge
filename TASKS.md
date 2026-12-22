@@ -73,8 +73,8 @@ Prioritas dan Risiko adalah dua atribut TERPISAH:
   - `P3` (Low): Penyempurnaan minor, pembersihan kode, atau tugas backlog opsional.
 - **Risk (Dampak Teknis & Potensi Kerusakan):**
   - `LOW`: Terisolasi, tidak ada dependensi eksternal, perubahan minor, risiko regresi rendah.
-  - `MEDIUM`: Memodifikasi beberapa modul internal, berpotensi memengaruhi fungsionalitas terkait.
-  - `HIGH`: Memodifikasi dependensi eksternal, berkas panas (*hot files*), arsitektur, atau alur data penting.
+  - `MEDIUM`: Memodifikasi beberapa modul internal atau menambah dependensi biasa, berpotensi memengaruhi fungsionalitas terkait.
+  - `HIGH`: Mengganti library inti atau upgrade mayor (juga butuh ACC), berkas panas (*hot files*), arsitektur, atau alur data penting.
   - `CRITICAL`: Skema database aktif (sudah berisi data), data persisten/produksi, secret/credential atau arsitektur keamanan inti, atau rilis deployment.
   - Bila ragu antara dua kelas, pilih yang lebih tinggi. (Skema database baru yang belum berisi data dan konfigurasi keamanan aplikasi seperti header/CORS = `HIGH`.)
 

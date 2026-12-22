@@ -1465,6 +1465,7 @@ KASUS_BASH = [
     ("uv run python -c \"import shutil; shutil.rmtree('build')\"", "allow"), ("uv run pytest -c pytest.ini", "allow"),
     ("node -e \"require('fs').rmSync('.git', {recursive: true})\"", "ask"),
     ("node -e \"require('fs').rmSync('dist', {recursive: true})\"", "allow"),
+    ("python -c \"import shutil,os; shutil.rmtree('.'); print(os.environ)\"", "deny"),
     ("vercel blob del a.png", "ask"), ("vercel blob delete-store s1", "ask"), ("vercel blob list", "allow"),
     ("pnpx --version", "allow"), ("pnpx --help", "allow"), ("pnpx --yes paket", "ask"),
     # 2b rmtree atas folder pagar atau folder lebar yang ditulis harfiah = tanya
@@ -2248,6 +2249,7 @@ def jalankan_semua(rinci: bool, akar_umum: Path) -> int:
                            ("curl | x 2725 (~16 KB)", "curl |" * 2725),
                            # Semua pipa unduhan dinilai, bukan hanya yang pertama (1.6.0): satu dan banyak baris
                            ("curl json.tool x 330 baris (~16 KB)", "curl -s http://a.test/x | python -m json.tool\n" * 330),
+                           ("baris pendek x | py x 2300 (~16 KB)", "curl a | py -m json.tool\n" + "x | py\n" * 2300),
                            ("json.tool lalu x | py x 2700 (~16 KB)", "curl a | py -m json.tool\n" + "x | py" * 2700)):
         t0 = _time.monotonic()
         try:

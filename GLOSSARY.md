@@ -854,7 +854,7 @@ Catatan perubahan data yang hanya boleh ditambah, tidak boleh diedit atau dihapu
 Sebutan kit untuk skrip hook yang memeriksa perintah agent sebelum dijalankan, lalu menolak, menanyakan ke User, atau meloloskannya. Pagar menangkap kelalaian, tetapi tidak menggantikan aturan.
 
 ### Plan Mode [AI]
-Mode di Claude Code ketika agent hanya menyusun rencana tanpa mengubah berkas. Dipakai untuk task berisiko tinggi sebelum User memberi persetujuan.
+Mode di Claude Code ketika agent hanya menyusun rencana tanpa mengubah berkas. Dipakai untuk task CRITICAL atau yang menyentuh daftar ACC (`AGENTS.md` 11), sebelum User memberi persetujuan.
 
 ### Progressive Disclosure [AI]
 Prinsip membuka informasi bertahap sesuai kebutuhan, bukan sekaligus di awal. Kit memakainya untuk modul aturan dan blok playbook.

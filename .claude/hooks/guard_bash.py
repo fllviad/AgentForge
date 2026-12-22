@@ -1819,7 +1819,8 @@ def cari_pipa_unduhan(low: str) -> list:
             if awal != awal_baris:  # sekali per baris: waktu tetap linear walau pipanya banyak
                 awal_baris = awal
                 tutup = re.compile(r"\s*(?:[})]|(?:done|fi|esac)\b)").match(gab, awal)
-                unduh = _POLA_UNDUH.search(gab, awal)
+                ujung = gab.find("\n", m_p.start())
+                unduh = _POLA_UNDUH.search(gab, awal, ujung if ujung >= 0 else len(gab))
                 ikut_mulai = awal if tutup else unduh.end() if unduh else len(gab)
             if m_p.start() < ikut_mulai:
                 continue
@@ -2507,8 +2508,9 @@ def cek_interpreter(tok: list[str]):
         tanya("Skrip satu baris menyebut berkas aturan/pagar, isi `.git`, atau konfigurasi MCP; pastikan tidak "
               "mengubah atau menghapusnya (butuh ACC).")
     if rmtree_berbahaya(kode):
-        tanya("`rmtree` ini menghapus `.git`, folder pagar, atau folder lebar (folder kerja, rumah, akar drive) dan tidak bisa "
-              "dibatalkan; butuh ACC User (AGENTS.md 11 butir 3 dan 7).")
+        # Ditampung, bukan raise: cetak environment di bawah tetap DITOLAK (review 1.6.0 putaran 2)
+        KUMPULAN.append(Keputusan("ask", "`rmtree` ini menghapus `.git`, folder pagar, atau folder lebar (folder kerja, rumah, "
+                                         "akar drive) dan tidak bisa dibatalkan; butuh ACC User (AGENTS.md 11 butir 3 dan 7)."))
     if re.search(r"subprocess|os\.(system|popen|exec\w*|spawn\w*)|child_process|execSync|spawnSync|Deno\.(run|Command)|"
                  r"\bsystem\s*\(|\bexec\s*\(", kode) or (c in ("ruby", "perl", "php") and re.search(r"`[^`]+`", kode)):
         # Skrip satu baris yang menjalankan perintah shell: isi perintahnya tidak diperiksa pagar (review R3)

@@ -143,8 +143,8 @@ Prioritas dan Risiko adalah dua atribut yang TERPISAH:
 
 ### Risiko (Dampak Teknis / Potensi Kerusakan):
 - `LOW`: Terisolasi, tidak ada dependensi eksternal, perubahan minor.
-- `MEDIUM`: Memodifikasi beberapa modul internal, berpotensi memengaruhi fungsionalitas lain.
-- `HIGH`: Memodifikasi dependensi, berkas panas, arsitektur, atau alur data penting.
+- `MEDIUM`: Memodifikasi beberapa modul internal atau menambah dependensi biasa, berpotensi memengaruhi fungsionalitas lain.
+- `HIGH`: Mengganti library inti atau upgrade mayor (juga butuh ACC, bagian 11), berkas panas, arsitektur, atau alur data penting.
 - `CRITICAL`: Skema database AKTIF (sudah berisi data), data penting/produksi, credential/secret,
   arsitektur keamanan inti, atau konfigurasi rilis. Bila ragu antara dua kelas, pilih yang lebih tinggi.
 

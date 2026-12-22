@@ -9,7 +9,7 @@ Berkas ini adalah sumber resmi nomor versi kit. Proyek mencatat versi kit yang d
 Status: **Dikerjakan; menunggu review independen, uji cabang Pochi dan Databeat, dan penerimaan User.** Dasar banding:
 v1.5.1. Keputusan di bawah di-ACC User 22 Desember 2026.
 
-- **Pagar (`guard_bash.py`)**, 99 kasus uji baru:
+- **Pagar (`guard_bash.py`)**, 100 kasus uji baru:
   - Kini DITANYA: `unpublish` lewat npm, pnpm, yarn, dan bun (kecuali `--dry-run`); perintah Vercel yang menghapus
     (`rm`, `remove`, `del`); `pnpx`, sama seperti `npx`; dan kode Python atau Node yang menghapus folder pagar, folder
     kerja, folder rumah dan isinya satu tingkat (mis. Documents), atau akar drive.
@@ -19,7 +19,8 @@ v1.5.1. Keputusan di bawah di-ACC User 22 Desember 2026.
     yang diperiksa (sudah ada di 1.5.1).
   - Batas: penghapusan folder dari Python hanya dinilai bila jalurnya tertulis langsung (bukan variabel atau gabungan
     jalur), dan folder proyek biasa seperti `src` tidak ditanya. Data unduhan yang ditulis ke berkas lalu dijalankan
-    terpisah tetap lolos, seperti di 1.5.1. Sebagian
+    terpisah tetap lolos, seperti di 1.5.1. Sesudah unduhan yang dibaca, baris `done | python ..` DITOLAK walau
+    perulangannya tidak mengunduh. Sebagian
     bentuk `changeset publish` dibaca berbeda antar-manajer paket.
 - **Model AI**: agen, skill, dan settings menulis nama keluarga model saja, sehingga selalu memakai versi terbaru yang
   dikenal Claude Code. `cek_kit.py` menandai nomor versi yang dipatok (GAGAL di kit, PERINGATAN di proyek). `fable` hanya
@@ -37,6 +38,8 @@ v1.5.1. Keputusan di bawah di-ACC User 22 Desember 2026.
     action pihak ketiga tetap ACC.
   - Mode otonom berhenti pada daftar `AGENTS.md` 11 dan perubahan CRITICAL, tidak lagi pada setiap task HIGH.
   - Playbook: 9 gerbang push (sebelumnya tertulis 8), pengaturan `nodeIntegration` Electron, dan gaya badge.
+  - Tingkat risiko di `TASKS.md` dan modul siklus task: dependensi biasa MEDIUM, sama dengan `AGENTS.md` 7. Tingkat model di
+    playbook dan modul Claude Code disamakan dengan tabel bagian 43 dan berkas agen (reviewer dan `worker-kuat` = sonnet).
   - Playbook AG.5, gerbang rilis: tanda tangan artefak hanya wajib bila artefaknya dibagikan ke pihak lain, dan error
     budget alerting hanya bila proyek punya SLO (sebelumnya wajib untuk semua proyek).
 - **Laporan dan PR**: permintaan ACC memakai kartu (apa, akibat, bisa dibatalkan atau tidak, biaya, saran). Laporan
