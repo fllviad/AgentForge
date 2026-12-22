@@ -284,7 +284,7 @@ lokasinya dicatat di `docs/PROJECT.md`), `PROMPT_PROYEK_BARU.txt`, `CHANGELOG.md
   7. Kini DITANYA: `npm unpublish`, `vercel rm`/`remove`/`del`/`delete`/`delete-store`, `pnpx`, dan kode Python (`rmtree`) atau Node (`rmSync`) yang
      menghapus folder lebar atau folder pagar. Kini DITOLAK: unduhan yang dijalankan di baris sesudah unduhan lain yang hanya
      dibaca. Bila skrip biasa ikut tertahan: baca data unduhan dengan `jq`, atau simpan ke `logs/` lalu baca di
-     perintah terpisah.
+     perintah terpisah. Juga DITOLAK: mencetak seluruh environment lewat `uv run python -c`; cetak satu nilai yang bukan rahasia.
   8. Pakai 1.6.0 secepatnya bila proyek sudah di 1.5.1: 1.5.1 punya celah baca berkas rahasia lewat kode Python yang tidak ada
      di 1.5.0 (`CHANGELOG.md` 1.6.0).
 

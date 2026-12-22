@@ -1308,7 +1308,7 @@ KASUS_BASH = [
     ("python -c \"import re; print(re.search('.*', open('.env').read()))\"", "deny"),
     ("python -c \"import re,glob; re.compile('x.*'); print(glob.glob('.e*'))\"", "deny"),
     ("python - <<'EOF'\nimport re\nprint(re.search('.env.*', 'x'))\nEOF", "deny"),
-    # Pola re tetap dinilai sebagai glob bila kode membuka berkas yang namanya bukan literal (celah 1.5.1, laporan Pochi)
+    # Pola re yang memilih nama berkas rahasia dan bukan berkas biasa tetap ditolak (celah 1.5.1, laporan Pochi)
     ("ls -a | python -c \"import sys,re\nfor l in sys.stdin:\n  l=l.strip()\n  if re.match('.*nv$', l): print(open(l).read())\"", "deny"),
     ("python -c \"import sys,re; [print(open(a).read()) for a in sys.argv if re.match('.*nv$', a)]\" *", "deny"),
     ("python - <<'EOF'\nimport re\nfor l in open('logs/daftar.txt'):\n    if re.match('.*nv$', l): print(open(l.strip()).read())\nEOF", "deny"),
@@ -1320,13 +1320,20 @@ KASUS_BASH = [
     ("ls -a | python -c \"import sys,re,shutil\nfor l in sys.stdin:\n  if re.match('.*nv$', l): shutil.copy(l.strip(), 'x.txt')\"", "deny"),
     ("ls -a | python -c \"import sys,re; from pathlib import Path\nfor l in sys.stdin:\n  if re.match('.*nv$', l): Path('x').symlink_to(l.strip())\"", "deny"),
     ("ls -a | python -c \"import sys,re\np='a.md'\nfor p in sys.stdin:\n  if re.match('.*nv$', p): print(open(p.strip()).read())\"", "deny"),
-    ("cat logs/a.txt | python -c \"import sys,re; print(re.findall('.*nv$', sys.stdin.read()))\"", "allow"),
-    ("python - <<'EOF'\nimport re\nfrom pathlib import Path\np = Path('docs/a.md')\nt = p.read_text(encoding='utf-8')\nt = re.sub('.*nv$', '', t)\n"
-     "p.write_text(t, encoding='utf-8')\nEOF", "allow"),
+    # ..termasuk bentuk yang lolos sejak 1.4.x, pola di variabel, dan pola bytes (review 1.6.0 putaran 4)
+    ("ls -a | python -c \"import sys,re\nfor l in sys.stdin:\n  if re.match('.*env', l.strip()): print(open(l.strip()).read())\"", "deny"),
+    ("ls -a | python -c \"import sys,re\nfor l in sys.stdin:\n  if re.match('.*nv', l.strip()): print(open(l.strip()).read())\"", "deny"),
+    ("ls -a | python -c \"import sys,re\np='.*nv'\nfor l in sys.stdin:\n  if re.match(p, l): print(open(l.strip()).read())\"", "deny"),
+    ("ls -a | python -c \"import sys,re\nfor l in sys.stdin.buffer:\n  if re.match(b'.*nv$', l): print(open(l.strip()).read())\"", "deny"),
+    ("ls -a | python -c \"import sys,re; from pathlib import Path\nfor l in sys.stdin:\n  if re.match('.*nv$', l): (Path('.') / l.strip()).replace('x.txt')\"", "deny"),
+    ("ls -a | python -c \"import sys,re\nfor l in sys.stdin:\n  if re.match('(?i).*NV$', l): print(type(sys.stdin.buffer.raw)(l.strip()).read())\"", "deny"),
+    # ..tetapi pola teks biasa tidak, walau nama berkasnya dari parameter, daftar, atau argv
+    ("python - <<'EOF'\nimport re\nfrom pathlib import Path\ndef cek(p):\n    print(re.findall(r'## (.*)', Path(p).read_text()))\ncek('README.md')\nEOF", "allow"),
+    ("python - <<'EOF'\nimport re, sys\nfor f in sys.argv[1:]:\n    print(re.findall(r'^# (.*)', open(f).read()))\nEOF", "allow"),
     ("python - <<'EOF'\nimport re\nfrom pathlib import Path\nfor n in ('a.md', 'b.md'):\n    p = Path('docs') / n\n"
-     "    print(re.findall('.*nv$', p.read_text()))\nEOF", "allow"),
-    ("python - <<'EOF'\nimport re\nwith open('a.md', encoding='utf-8') as f:\n    print(re.sub('.*nv$', '', f.read()))\nEOF", "allow"),
-    ("python - <<'EOF'\nimport os, re\np = 'docs/a.md'\nif os.path.exists(p):\n    print(re.sub('.*nv$', '', open(p).read()))\nEOF", "allow"),
+     "    p.write_text(re.sub(r'(.*?)\\s*$', r'\\1', p.read_text(encoding='utf-8')), encoding='utf-8')\nEOF", "allow"),
+    ("python - <<'EOF'\nimport os, re\np = 'docs/a.md'\nif os.path.exists(p):\n    print(re.sub(r'^\\.([\\w-]+) \\{.*\\}$', '', open(p).read()))\nEOF", "allow"),
+    ("cat logs/a.txt | python -c \"import sys,re; print(re.findall('id=(.*)', sys.stdin.read()))\"", "allow"),
     # NUL memotong kata ANSI-C; substitusi di dalam aritmetika dan ${..}
     ("cat $'.env\\0'", "deny"), ("cat $'.env\\x00x'", "deny"), ("cat $'.env\\c@'", "deny"),
     ("echo x > $'AGENTS.md\\0'", "deny"), ("echo x | tee $'CLAUDE.md\\x00'", "deny"), ("cp x $'AGENTS.md\\0zz'", "deny"),
@@ -1508,7 +1515,9 @@ KASUS_BASH = [
     ("uv run python -c \"import shutil,os; shutil.rmtree('.git'); print(os.environ)\"", "deny"),
     ("uv --quiet run python -c \"import shutil; shutil.rmtree('.git')\"", "ask"),
     ("uv run python -c \"import os; print(os.environ.get('HOME'))\"", "allow"),
-    ("uv run python -c \"print(1)\"", "allow"), ("poetry run pytest -c pytest.ini -q", "allow"),
+    ("uv run python -c \"from dotenv import load_dotenv; load_dotenv(); print('db ok')\"", "allow"),
+    ("uv run python -c \"from dotenv import dotenv_values; print(dotenv_values())\"", "deny"),
+    ("uv run python -c \"print(1)\"", "allow"),("poetry run pytest -c pytest.ini -q", "allow"),
     ("vercel blob del a.png", "ask"), ("vercel blob delete-store s1", "ask"), ("vercel blob list", "allow"),
     ("pnpx --version", "allow"), ("pnpx --help", "allow"), ("pnpx --yes paket", "ask"),
     # 2b rmtree atas folder pagar atau folder lebar yang ditulis harfiah = tanya
