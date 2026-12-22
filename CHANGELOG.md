@@ -33,8 +33,8 @@ penyaring dan membuang sebagian besar salah tangkap dari uji cabang 1.5.0. Kode 
   (`docker volume rm`/`prune`, `docker compose down -v`, `docker system prune --volumes`; juga podman dan
   podman-compose), mengubah produksi Vercel (`--prod`, `--target=production`, `promote`, `rollback`), dan `publish` lewat
   npm, pnpm, yarn, bun, npx (kecuali `--dry-run`). Pagar condong bertanya: kata `publish` sebagai nama folder atau paket bisa
-  ikut DITANYA; `npm run publish` lolos (juga `yarn run vercel --prod` dan `bun run vercel --prod`, karena
-  `run` dibaca sebagai skrip proyek). `podman-compose config` DITANYA seperti `docker-compose config`.
+  ikut DITANYA; `npm run publish` lolos. Lewat `yarn run` dan `bun run`, `vercel --prod` dan
+  `changeset publish` juga lolos, karena `run` dibaca sebagai skrip proyek. `podman-compose config` DITANYA seperti `docker-compose config`.
 - **Pagar, salah tangkap teks** (laporan Pochi):
   - Backtick di heredoc Python berpenutup kutip (`python - <<'EOF'`) dibaca sebagai teks, jadi catatan yang memuat
     contoh perintah tidak ditolak. Kode yang bisa menjalankan perintah (`subprocess`, `os.system`, `eval`, dan
@@ -59,6 +59,7 @@ penyaring dan membuang sebagian besar salah tangkap dari uji cabang 1.5.0. Kode 
 - **Batas yang diketahui**: penyaring nama yang lebar tetap dihitung sebagai penyaring; penghapus tidak langsung
   selain `| xargs rm` (shell lain, `while read`, `$(find ..)`, atau perintah selain `rm {}`) dan `find` bersaring sesudah
   `cd` ke folder pagar masih seperti di 1.5.0; opsi xargs gabungan bernilai terpisah (`xargs -0n 1`) tidak dikenali;
+  perintah Vercel lain (`env rm`, `alias set`, `remove`) dan `npm unpublish` tidak ditanya;
   backtick di heredoc Python yang hasilnya dijalankan secara tidak lazim (`| make -f -`, ditulis ke berkas lalu
   dijalankan) lolos; ribuan `-delete` dalam satu perintah melewati tenggat 10 detik dan ditahan; di proyek yang berada di
   bawah folder bernama `.claude`, `find -L` bersaring DITOLAK, bukan DITANYA.
