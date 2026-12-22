@@ -55,6 +55,8 @@ Siapa saja yang akan menggunakan produk ini?
   - *[Contoh: Tidak membuat aplikasi mobile native pada tahap awal; fokus sepenuhnya pada web responsif]*
   - *[Contoh: Tidak menyediakan sistem pembayaran otomatis; transaksi manual sudah mencukupi untuk rilis awal]*
 
+- **Batas Anggaran**: *[biaya sekali bayar maksimal Rp..., biaya bulanan maksimal Rp... (server, domain, API, layanan AI); belum diketahui = tulis di Open Questions]*
+
 ---
 
 ## 4. USER STORIES & ACCEPTANCE CRITERIA
