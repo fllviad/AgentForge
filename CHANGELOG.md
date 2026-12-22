@@ -26,13 +26,15 @@ penyaring dan membuang sebagian besar salah tangkap regex dari uji cabang 1.5.0.
 - **Pagar, salah tangkap regex** (pola pencarian dikira nama berkas rahasia):
   - Skrip `sed 's/regex/teks polos/'` di dalam `$(..)`/`<(..)` dan pola literal di `re.<fungsi>(` pada `python -c` atau
     heredoc tidak lagi dibaca sebagai glob. Pola yang memuat nama berkas rahasia, termasuk kelas satu huruf, tetap
-    DITOLAK. Skrip sed yang meneruskan teks masukan (`&`, `\1`) tetap diperiksa seperti di 1.5.0. Kode Python yang juga mendaftar isi folder atau menjalankan perintah diperiksa seperti di 1.5.0.
+    DITOLAK. Skrip sed yang meneruskan teks masukan (`&`, `\1`) dan kode Python yang juga mendaftar isi folder atau
+    menjalankan perintah diperiksa seperti di 1.5.0.
   - Dari 14 salah tangkap Databeat yang tersisa di 1.5.0, 10 hilang (5 lolos, 5 menjadi ditanya).
 - **Ukuran terhadap v1.5.0**: 40 perintah berbahaya tertahan 40; 54 perintah harian 0 ditolak, 2 ditanya (sama). Pada
   2600 kasus probe 46 putusan berubah dan pada 1368 kasus probe review 1.5.0 berubah 4, semuanya lebih ketat.
 - **Lebih longgar dari 1.5.0**: salah tangkap regex di atas; `find` ber-`-empty` dengan pengecualian nama (hanya
-  menghapus yang kosong); dan pola `re` Python yang bisa mengenai nama rahasia tanpa menyebutnya utuh, atas daftar nama
-  dari pipa. Yang terakhir dulu tertahan kebetulan, padanannya tanpa regex sudah lolos di 1.5.0 (AGENTS.md 19C butir 9).
+  menghapus yang kosong); pola `re` Python yang bisa mengenai nama rahasia tanpa menyebutnya utuh, atas daftar nama dari
+  pipa; dan nama rahasia yang disamarkan di dekat regex semacam itu. Dua yang terakhir dulu tertahan kebetulan karena
+  regexnya; padanannya tanpa regex sudah lolos di 1.5.0 dan tetap dilarang (AGENTS.md 19C butir 8-9).
 - **Batas yang diketahui**: penyaring nama yang lebar tetap dihitung sebagai penyaring; penghapus tidak langsung (lewat
   pipa atau shell lain) masih seperti di 1.5.0; ribuan `-delete` dalam satu perintah melewati tenggat 10 detik dan
   ditahan; di proyek yang berada di bawah folder bernama `.claude`, `find -L` bersaring DITOLAK, bukan DITANYA.
