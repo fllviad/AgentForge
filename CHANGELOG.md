@@ -11,18 +11,20 @@ menguji f60c9fe; sesudahnya hanya `tools/banding_kit.py`, `KIT_UPDATE.md`, dan C
 Keputusan di bawah di-ACC User 22 Desember 2026.
 
 - **Pagar (`guard_bash.py`)**, 168 kasus uji baru:
-  - Celah 1.5.1 ditutup (laporan Pochi, 22 Des 2026): kode Python yang menyaring nama berkas dengan pola `re` lalu membukanya
-    bisa membaca berkas rahasia; di 1.5.0 ditolak. Kini pola yang juga terbaca sebagai glob berkas rahasia diuji: yang
+  - Sebagian besar celah 1.5.1 ditutup (laporan Pochi, 22 Des 2026): kode Python yang menyaring nama berkas dengan pola
+    `re` lalu membukanya bisa membaca berkas rahasia; di 1.5.0 ditolak. Kini pola yang juga terbaca sebagai glob berkas rahasia diuji: yang
     cocok dengan nama berkas rahasia tetapi tidak dengan nama biasa yang bentuknya sama DITOLAK. Pola teks biasa tetap
     lolos, kecuali beberapa yang diawali titik atau berisi potongan nama rahasia (`KIT_UPDATE.md`, pembaruan ke 1.6.0).
     Batas (`AGENTS.md` 19C butir 9): sebagian pola lolos sejak 1.5.0, pola nama rahasia tambahan proyek tidak ikut diuji,
     dan kode yang memilih berkas tanpa pola `re` tidak terlihat pagar. Beberapa bentuk yang memakai pola sebagai
-    pengecualian ditolak di 1.5.0 tetapi lolos di 1.5.1 dan tetap lolos di sini (uji Pochi, 23 Des 2026).
+    pengecualian, dan pola yang menyebut nama folder tertentu, ditolak di 1.5.0 tetapi lolos di 1.5.1 dan tetap lolos di
+    sini; diusulkan untuk 1.7.0 (uji Pochi dan review independen, 23 Des 2026). Pola menurut akhiran umum seperti `.json`
+    memang lolos walau bisa mengenai berkas kredensial.
   - Batas: kode Python lewat `uv run` dan sejenisnya diperiksa lebih ringan daripada `python -c` langsung.
   - Salah tangkap yang hilang (laporan Databeat, 22 Des 2026): `git commit` berkas pagar dengan alamat surel di `-m` kedua
     atau di kutip tunggal.
   - Kini DITANYA: `unpublish` lewat npm, pnpm, yarn, dan bun (kecuali `--dry-run`); perintah Vercel yang menghapus
-    (`rm`, `remove`, `del`, `delete`, `delete-store`); `pnpx`, sama seperti `npx`; dan kode Python atau Node yang
+    (`rm`, `remove`, `del`, `delete`, `delete-store`); `pnpx`, sama seperti `npx`; dan kode Python (`rmtree`) atau Node (`rmSync`) yang
     menghapus folder pagar, folder kerja, folder rumah dan isinya satu tingkat (mis. Documents), atau akar drive.
   - Kini DITOLAK: mencetak seluruh environment lewat `uv run python -c` (juga poetry, pipenv, pdm), dan lewat `python -c`
     yang sekaligus menyebut berkas pagar (sebelumnya hanya DITANYA).

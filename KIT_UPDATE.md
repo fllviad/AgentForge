@@ -286,7 +286,7 @@ lokasinya dicatat di `docs/PROJECT.md`), `PROMPT_PROYEK_BARU.txt`, `CHANGELOG.md
      dibaca. Bila skrip biasa ikut tertahan: baca data unduhan dengan `jq`, atau simpan ke `logs/` lalu baca di
      perintah terpisah. Juga DITOLAK: mencetak seluruh environment lewat `uv run python -c`; cetak satu nilai yang bukan rahasia.
   8. Pakai 1.6.0 secepatnya bila proyek sudah di 1.5.1: 1.5.1 punya celah baca berkas rahasia lewat kode Python yang tidak ada
-     di 1.5.0 (`CHANGELOG.md` 1.6.0). Penutupnya ikut menahan beberapa pola teks biasa di `python -c` dan heredoc
+     di 1.5.0. 1.6.0 menutup sebagian besarnya; sisanya ditulis di Batas `CHANGELOG.md` 1.6.0. Penutupnya ikut menahan beberapa pola teks biasa di `python -c` dan heredoc
      Python: yang diawali titik (`\.(.*)`, `\.[^.]*$`) dan yang berisi potongan nama rahasia (`(.*)key(.*)`, `(.*)s$`).
      Untuk akhiran berkas pakai `os.path.splitext`, untuk akhiran kata `str.removesuffix`.
 
@@ -295,8 +295,8 @@ lokasinya dicatat di `docs/PROJECT.md`), `PROMPT_PROYEK_BARU.txt`, `CHANGELOG.md
   1. Skrip salin mengomentari berkas yang tidak bisa dipastikan, termasuk `AGENTS.md`, `CLAUDE.md`, dan modul lama. Jangan
      jalankan skrip itu sebagian: modul baru akan bercampur dengan `AGENTS.md` lama, dan hook baru belum terdaftar. Tinjau
      dulu semua baris berkomentar, lalu salin semuanya bersama `.claude/settings.json` di satu langkah, tanpa sesi agent
-     yang terbuka di proyek itu.
-  2. Kit tidak punya pembanding untuk 1.7, jadi label "ISI PROYEK" bisa keliru: isinya mungkin aturan kit lama yang sudah
+     yang terbuka di proyek itu. Kecuali perbaikan "KEAMANAN SEGERA" di bawah, yang boleh didahulukan.
+  2. Kit tidak punya pembanding untuk 1.7 maupun 1.8, jadi label "ISI PROYEK" bisa keliru: isinya mungkin aturan kit lama yang sudah
      pindah modul. Bandingkan dengan salinan kit lama bila ada; pindahkan ke `proyek-*.md` hanya yang memang dibuat proyek.
   3. Hook milik proyek di `.claude/settings.json` disebut `banding_kit.py` sebagai "HOOK MILIK PROYEK". Tambahkan kembali
      setelah versi kit diambil, lalu uji bahwa hook itu masih menolak.
