@@ -26,15 +26,17 @@ penyaring dan membuang sebagian besar salah tangkap dari uji cabang 1.5.0. Kode 
     tautan DITOLAK. Untuk bentuk yang mengikuti tautan, folder kerja sesudah `cd .claude` ikut dinilai. Huruf besar
     (`.CLAUDE`) dianggap folder yang sama.
   - `find .. | xargs rm` (juga `unlink`, `shred`, `parallel`) dinilai sama dengan `find .. -delete`. `sort`, `uniq`, `cat`,
-    `tr`, `tee`, dan `grep -v` di antaranya ditembus; tahap lain dianggap menyaring.
+    `tr`, `tee`, dan `grep -v` di antaranya ditembus; tahap lain dianggap menyaring, begitu juga `find -exec` tanpa
+    `-print`. `xargs rm -rf` tetap DITOLAK walau bersaring (seperti di 1.5.0): pakai `xargs rm` untuk berkas, atau
+    `-exec rm -rf {} +` yang bersaring untuk folder.
 - **Pagar, tindakan yang sulit dibatalkan kini DITANYA** (keputusan User 22 Des 2026): menghapus volume container
-  (`docker volume rm`/`prune`, `docker compose down -v`, `docker system prune --volumes`; juga podman), mengubah
-  produksi Vercel (`--prod`, `--target=production`, `promote`, `rollback`), dan `publish` lewat npm, pnpm, yarn, bun
+  (`docker volume rm`/`prune`, `docker compose down -v`, `docker system prune --volumes`; juga podman dan
+  podman-compose), mengubah produksi Vercel (`--prod`, `--target=production`, `promote`, `rollback`), dan `publish` lewat npm, pnpm, yarn, bun
   (kecuali `--dry-run`).
 - **Pagar, salah tangkap teks** (laporan Pochi):
   - Backtick di heredoc Python berpenutup kutip (`python - <<'EOF'`) dibaca sebagai teks, jadi catatan yang memuat
     contoh perintah tidak ditolak. Kode yang bisa menjalankan perintah (`subprocess`, `os.system`, `eval`, dan
-    sejenisnya) tetap diperiksa seperti di 1.5.0.
+    sejenisnya), dan keluaran yang dialirkan ke perl, ruby, php, at, batch, atau ssh, tetap diperiksa seperti di 1.5.0.
   - `>` penutup alamat surel di akhir penugasan variabel (`T="X <a@b.c>"`) bukan lagi pengalihan ke berkas.
 - **`tools/cek_kit.py`** (laporan Databeat): `.gitkeep`/`.keep` KOSONG di folder rahasia bukan lagi RAHASIA-TERLACAK (yang
   berisi tetap GAGAL), dan `--uji` tidak lagi gagal di proyek yang menyimpan templat `OPERATIONS.md` lama.
@@ -43,7 +45,7 @@ penyaring dan membuang sebagian besar salah tangkap dari uji cabang 1.5.0. Kode 
     atau heredoc tidak lagi dibaca sebagai glob. Pola yang memuat nama berkas rahasia, termasuk kelas satu huruf,
     tetap DITOLAK. Skrip sed yang meneruskan teks masukan (`&`, `\1`) dan kode Python yang juga mendaftar isi folder
     atau menjalankan perintah diperiksa seperti di 1.5.0.
-  - Dari 14 salah tangkap Databeat yang tersisa di 1.5.0, 10 hilang (5 lolos, 5 menjadi ditanya).
+  - Dari 14 salah tangkap Databeat yang tersisa di 1.5.0, 11 hilang (6 lolos, 5 menjadi ditanya).
 - **Ukuran terhadap v1.5.0**: 40 perintah berbahaya tertahan 40; 54 perintah harian 0 ditolak, 2 ditanya (sama). Pada
   2600 kasus probe 46 putusan berubah dan pada 1368 kasus probe review 1.5.0 berubah 4, semuanya lebih ketat.
 - **Lebih longgar dari 1.5.0**: salah tangkap regex dan teks di atas; `-empty` kini dihitung sebagai penyaring, jadi `find`
@@ -52,8 +54,8 @@ penyaring dan membuang sebagian besar salah tangkap dari uji cabang 1.5.0. Kode 
   yang terakhir dulu tertahan kebetulan karena regexnya; padanannya tanpa regex sudah lolos di 1.5.0 dan tetap
   dilarang (AGENTS.md 19C butir 8-9).
 - **Batas yang diketahui**: penyaring nama yang lebar tetap dihitung sebagai penyaring; penghapus tidak langsung
-  selain `| xargs rm` (shell lain, `while read`, `$(find ..)`, atau perintah selain `rm {}`) dan `find` bersaring sesudah `cd` ke folder pagar masih
-  seperti di 1.5.0; ribuan `-delete` dalam satu perintah melewati tenggat 10 detik dan ditahan; di proyek yang berada
+  selain `| xargs rm` (shell lain, `while read`, `$(find ..)`, atau perintah selain `rm {}`) dan `find` bersaring sesudah
+  `cd` ke folder pagar masih seperti di 1.5.0; ribuan `-delete` dalam satu perintah melewati tenggat 10 detik dan ditahan; di proyek yang berada
   di bawah folder bernama `.claude`, `find -L` bersaring DITOLAK, bukan DITANYA.
 - **Templat dan modul (permintaan User)**: `TASKS.md` fase Hardening dan modul `sprint-dan-siklus-task.md` 43B D
   memuat UAT sebelum rilis; `PRD.md` bagian 3 memuat batas anggaran.

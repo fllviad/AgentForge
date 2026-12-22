@@ -258,6 +258,7 @@ lokasinya dicatat di `docs/PROJECT.md`), `PROMPT_PROYEK_BARU.txt`, `CHANGELOG.md
      sebagai folder awal (`find build -delete`, bukan `cd build` lalu `find . -delete`). Tulis penyaringnya sebelum penghapusnya. Dengan `-L`, `-H`,
      atau `-follow`, perintah yang bersaring pun DITANYA: buang opsi itu bila tautan tidak perlu diikuti.
   2. Cari skrip dan dokumen proyek yang memakai bentuk lama (`git grep -n -e "-delete" -e "-exec rm" -e "xargs rm"`) dan tambahkan penyaring.
+     `xargs rm -rf` ditolak walau bersaring: pakai `xargs rm` untuk berkas, atau `-exec rm -rf {} +` yang bersaring untuk folder.
   3. Regex di `sed 's/../../'` di dalam `$(..)` dan di `re.<fungsi>(` pada kode Python kini umumnya lolos. Bila masih
      ditahan, cara 1.5.0 butir 8 tetap berlaku.
   4. `docs/TASKS.md` dan `PRD.md` proyek tidak ditimpa. Bila proyek belum Go Live, salin butir UAT (fase Hardening, E) dan
