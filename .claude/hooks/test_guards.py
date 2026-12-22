@@ -1383,6 +1383,11 @@ KASUS_BASH = [
     ("pnpm --filter build exec vercel --prod", "ask"), ("pnpm exec changeset publish", "ask"),
     ("yarn workspace docs build", "allow"), ("pnpm add vercel --prod", "allow"), ("pnpm i --prod", "allow"),
     ("npm install --prod", "allow"), ("vercel --cwd docs build --prod", "allow"),
+    # Review R7-1.5.1: paket/folder bernama subperintah pengecualian, dan `publish` lewat npx/bunx
+    ("pnpm --filter search exec vercel --prod", "ask"), ("pnpm --filter help publish", "ask"),
+    ("npm --workspace search publish", "ask"), ("pnpm -C search vercel --prod", "ask"),
+    ("yarn workspace search npm publish", "ask"), ("npm -w search publish", "ask"), ("npx changeset publish", "ask"),
+    ("yarn workspace search run publish", "allow"), ("pnpm -w run publish", "allow"),
     ("podman-compose config", "ask"), ("podman-compose config --services", "allow"),
     ("python - <<'EOF' | bash\nprint('`git add .`')\nEOF", "deny"),
     ("echo a | xargs echo\n" + "  }\n" * 30 + "echo b", "allow"),
@@ -1594,7 +1599,7 @@ def jalankan_semua(rinci: bool, akar_umum: Path) -> int:
         subprocess.run(["git", "-C", tmp, "remote", "add", "origin", "https://example.invalid/r.git"], check=False)
         # Paket lokal tiruan: `npx tsc`/`npx vitest` dari node_modules/.bin proyek tidak mengunduh (review 1.5.0)
         (Path(tmp) / "node_modules" / ".bin").mkdir(parents=True)
-        for nama_bin in ("tsc", "vitest", "prisma"):
+        for nama_bin in ("tsc", "vitest", "prisma", "changeset"):
             (Path(tmp) / "node_modules" / ".bin" / nama_bin).write_text("", encoding="utf-8")
         gagal = 0
         total = 0

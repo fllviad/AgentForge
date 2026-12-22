@@ -2064,10 +2064,13 @@ def cek_terbit(tok: list[str]):
     if "--help" in rest or "-h" in rest:
         return
     if c in ("npm", "pnpm", "yarn", "bun", "npx", "bunx"):
-        batas = next((j for j, a in enumerate(rest) if a.lower() in _BUKAN_TERBIT), len(rest))
+        # Paket/folder bernama `search`, `help`, dst. sebagai nilai opsi bukan subperintah (review R7)
+        sebelum_nama = _OPSI_NAMA_BEBAS | {"workspace"} | ({"-w"} if c == "npm" else set())
+        batas = next((j for j, a in enumerate(rest) if a.lower() in _BUKAN_TERBIT
+                      and not (j and rest[j - 1] in sebelum_nama)), len(rest))
         kata = {j: nama_alat(a).split("@", 1)[0] for j, a in enumerate(rest[:batas])
                 if not (j and rest[j - 1] in _OPSI_NAMA_BEBAS)}
-        if "publish" in kata.values() and c not in ("npx", "bunx") and "--dry-run" not in rest:
+        if "publish" in kata.values() and "--dry-run" not in rest:
             tanya(f"`{c} publish` menerbitkan paket ke publik dan sulit ditarik kembali; butuh ACC User (AGENTS.md 11 "
                   "butir 5).")
         i = next((j for j, k in kata.items() if k in ("vercel", "vc")), None)

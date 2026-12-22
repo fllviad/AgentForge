@@ -32,8 +32,9 @@ penyaring dan membuang sebagian besar salah tangkap dari uji cabang 1.5.0. Kode 
 - **Pagar, tindakan yang sulit dibatalkan kini DITANYA** (keputusan User 22 Des 2026): menghapus volume container
   (`docker volume rm`/`prune`, `docker compose down -v`, `docker system prune --volumes`; juga podman dan
   podman-compose), mengubah produksi Vercel (`--prod`, `--target=production`, `promote`, `rollback`), dan `publish` lewat
-  npm, pnpm, yarn, bun (kecuali `--dry-run`). Pagar condong bertanya: kata `publish` sebagai nama folder atau paket bisa
-  ikut DITANYA; `npm run publish` lolos. `podman-compose config` DITANYA seperti `docker-compose config`.
+  npm, pnpm, yarn, bun, npx (kecuali `--dry-run`). Pagar condong bertanya: kata `publish` sebagai nama folder atau paket bisa
+  ikut DITANYA; `npm run publish` lolos (juga `yarn run vercel --prod` dan `bun run vercel --prod`, karena
+  `run` dibaca sebagai skrip proyek). `podman-compose config` DITANYA seperti `docker-compose config`.
 - **Pagar, salah tangkap teks** (laporan Pochi):
   - Backtick di heredoc Python berpenutup kutip (`python - <<'EOF'`) dibaca sebagai teks, jadi catatan yang memuat
     contoh perintah tidak ditolak. Kode yang bisa menjalankan perintah (`subprocess`, `os.system`, `eval`, dan
