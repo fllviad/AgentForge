@@ -6,7 +6,8 @@ Berkas ini adalah sumber resmi nomor versi kit. Proyek mencatat versi kit yang d
 
 ## AgentForge 1.5.1 — 22 Desember 2026
 
-Status: **Menunggu uji cabang dan penerimaan User.** Rilis perbaikan pagar: menutup batas lama `find` penghapus tanpa
+Status: **Uji cabang lulus (22 Desember 2026); diterima User lewat merge PR rilis ini.** Pochi dan Databeat menguji
+d6df1d1; sesudahnya hanya CHANGELOG yang berubah. Rilis perbaikan pagar: menutup batas lama `find` penghapus tanpa
 penyaring dan membuang sebagian besar salah tangkap dari uji cabang 1.5.0. Kode yang berubah hanya
 `.claude/hooks/guard_bash.py`, tesnya, dan `tools/cek_kit.py`; sisanya dokumen dan templat. Dasar banding: v1.5.0.
 
@@ -55,7 +56,13 @@ penyaring dan membuang sebagian besar salah tangkap dari uji cabang 1.5.0. Kode 
   ber-`-empty` dengan pengecualian nama lolos; pola `re` Python yang bisa mengenai nama rahasia tanpa menyebutnya
   utuh, atas daftar nama dari pipa atau isi arsip; dan nama rahasia yang disamarkan di dekat regex semacam itu. Dua
   yang terakhir dulu tertahan kebetulan karena regexnya; padanannya tanpa regex sudah lolos di 1.5.0 dan tetap
-  dilarang (AGENTS.md 19C butir 8-9).
+  dilarang (AGENTS.md 19C butir 8-9). Perulangan `for` yang menjalankan isi daftarnya (`$c`) dan memuat skrip sed kini
+  DITANYA, bukan DITOLAK; bentuk yang sama tanpa sed sudah DITANYA di 1.5.0.
+- **Temuan uji cabang yang sudah ada di 1.5.0** (sasaran: versi berikutnya, menunggu ACC User): `curl .. | python -c`
+  dan `curl .. | python -m json.tool` yang hanya membaca data DITOLAK bila berada di dalam `for .. done` (sementara ini
+  simpan dulu dengan `curl -o`, lalu baca); penghapusan folder dari dalam kode Python tidak dinilai pagar; pola
+  titik-bintang atau `**` di heredoc Python kadang masih dikira nama berkas rahasia. `.gitkeep` kosong di folder
+  rahasia sudah lulus uji kit, tetapi belum dicoba langsung di Databeat.
 - **Batas yang diketahui**: penyaring nama yang lebar tetap dihitung sebagai penyaring; penghapus tidak langsung
   selain `| xargs rm` (shell lain, `while read`, `$(find ..)`, atau perintah selain `rm {}`) dan `find` bersaring sesudah
   `cd` ke folder pagar masih seperti di 1.5.0; opsi xargs gabungan bernilai terpisah (`xargs -0n 1`) tidak dikenali;
