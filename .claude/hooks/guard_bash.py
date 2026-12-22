@@ -1546,8 +1546,9 @@ def _find_tersaring(tok: list[str], batas: int) -> bool:
 def _find_seperti_rm(tok: list[str], batas: int):
     """Sesudah 1.5.0 (celah lama): penghapus `find` di tok[batas] (`-delete`, `-exec rm {}`) TANPA penyaring nama di
     tiap sisi sebelum dirinya, atau yang mengikuti tautan (`-L`/`-H`/`-follow`), atau yang folder awalnya folder pagar,
-    dinilai seperti `rm -rf <awal>`: `find . -delete`, `find -L . -name x -delete`, `find . -delete -not -name x`,
-    `find . -type f -exec rm {} +`. Folder sementara/artefak tetap boleh. Tiap penghapus dinilai sendiri (review R3)."""
+    dinilai seperti `rm -rf <awal>`: `find . -delete`, `find . -delete -not -name x`, `find . -type f -exec rm {} +`
+    DITOLAK; `find -L . -name x -delete` (bersaring, mengikuti tautan) DITANYA (1.5.1). Folder sementara/artefak tetap
+    boleh. Tiap penghapus dinilai sendiri (review R3)."""
     j0 = 1
     while j0 < len(tok) and (tok[j0] in ("-H", "-L", "-P", "-D") or re.fullmatch(r"-O\d*", tok[j0])):
         j0 += 2 if tok[j0] == "-D" else 1
@@ -1573,11 +1574,17 @@ def _find_seperti_rm(tok: list[str], batas: int):
         sebelum = tok[j0:batas]
         uji_lain = any(a in _UJI_LAIN_FIND for a in sebelum) or any(
             a in ("-type", "-xtype") and b == "l" for a, b in zip(sebelum, sebelum[1:]))
-        if not (bersaring and not ikut_tautan) and (pagar or (lebar and not (uji_lain and not ikut_tautan))):
+        # 1.5.1: mengikuti tautan tetapi bersaring di tiap sisi: DITANYA, kecuali folder awalnya folder pagar, juga
+        # sesudah `cd .claude` atau dengan huruf besar (`.CLAUDE` = folder yang sama di Windows).
+        if bersaring and ikut_tautan and not pagar:
+            pagar = any(re.search(r"(^|/)\.(git|claude|agents|gemini)(/|$)",
+                                  posixpath.normpath(posixpath.join(b.replace("\\", "/"), n)), re.I)
+                        for b in basis_folder() for n in (norm or ["."]))
+        if (pagar and (ikut_tautan or not bersaring)) or (lebar and not bersaring and (ikut_tautan or not uji_lain)):
             tolak("`find` yang menghapus (`-delete`, `-exec rm {}`) tanpa penyaring nama (`-name`/`-path`/`-empty`) di "
-                  "tiap sisi, atau dengan `-L`/`-H`/`-follow`, sama dengan `rm -rf` atas folder awalnya; pada folder "
-                  "kerja, folder induk, atau folder pagar dilarang (HANDOVER_PROTOCOL 4.4). Beri penyaring nama, atau "
-                  "sajikan tabel penghapusan dan minta ACC (AGENTS.md 18).")
+                  "tiap sisi sama dengan `rm -rf` atas folder awalnya; pada folder kerja, folder induk, atau folder "
+                  "pagar dilarang, begitu juga `-L`/`-H`/`-follow` pada folder pagar (HANDOVER_PROTOCOL 4.4). Beri "
+                  "penyaring nama, atau sajikan tabel penghapusan dan minta ACC (AGENTS.md 18).")
         tanya("`find` yang menghapus tanpa penyaring nama di tiap sisi (atau dengan `-L`/`-H`/`-follow`) menghapus "
               f"isi `{' '.join(awal) or '.'}` yang cocok, termasuk pekerjaan yang belum di-commit; butuh ACC "
               "(AGENTS.md 18, HANDOVER_PROTOCOL 4.4).")
@@ -3472,8 +3479,8 @@ def _periksa_tok(tok_awal: list[str], cwd: str, kedalaman: int):
                    and not any(re.search(r"(^|/)\.(git|claude|agents)(/|$)", a.replace("\\", "/")) for a in awal))
         # Sesudah 1.5.0: bentuk aman UTUH = tiap sisi sebelum `-delete` punya penyaring nama atau `-empty`, tanpa
         # mengikuti tautan, awal bukan folder pagar. Selain itu `find <awal> .. -delete` dinilai seperti `rm -rf <awal>`
-        # (`find . -delete`, `find -L . -name x -delete`, `find . -delete -not -name x`; folder artefak/sementara tetap
-        # boleh). Tiap `-delete` dinilai sendiri (review R3: `-name a -delete -o -name b -delete` bentuk aman).
+        # (`find . -delete`, `find . -delete -not -name x`; `find -L . -name x -delete` ditanya; folder artefak/sementara
+        # tetap boleh). Tiap `-delete` dinilai sendiri (review R3: `-name a -delete -o -name b -delete` bentuk aman).
         for i_del, a in enumerate(tok):
             if a == "-delete":
                 coba(_find_seperti_rm, tok, i_del)
