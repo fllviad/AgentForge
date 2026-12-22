@@ -244,8 +244,8 @@ Setiap prompt delegasi dari Main Agent kepada Worker atau Specialist WAJIB memat
 
 3. **Batasan Batch & Dynamic WIP**:
    - Task independen (berkas tidak beririsan) dikerjakan paralel secara bawaan (bagian 43, Skalabilitas).
-   - SETIAP task, termasuk yang dikerjakan Main Agent sendiri = satu task branch (`task/<id>-<deskripsi>`) +
-     satu worktree terpisah. Sprint Branch hanya menerima hasil gabungan.
+   - Task yang berjalan bersamaan atau didelegasikan = satu task branch (`task/<id>-<deskripsi>`) + satu worktree per
+     task, lalu digabung. Task Main Agent yang berjalan sendiri langsung di Sprint Branch (modul git-dan-push, 33).
    - Jumlah task dalam satu prompt delegasi dibatasi maksimal 5 task per prompt delegasi (satu rantai berkas yang sama
      maksimal 3 task; angka ini bawaan yang boleh diubah proyek), terisolasi dan berurutan (rantai ketergantungan jelas), agar tidak membebani context window.
    - Task berisiko HIGH atau CRITICAL (skema DB, autentikasi, deploy, modifikasi data)
@@ -274,7 +274,7 @@ Setiap prompt delegasi dari Main Agent kepada Worker atau Specialist WAJIB memat
 7. **Prosedur Pengujian Terisolasi**:
    - Eksekutor HANYA menjalankan pengujian pada file yang disentuh dan tes pengunci (locked tests) terkait.
    - DILARANG bagi sub-agent paralel menjalankan regresi penuh sistem yang memonopoli resource / database tes.
-   - Regresi penuh dijalankan Main Agent di WORKTREE REGRESI tersendiri (mis. `../<proyek>-regresi`, checkout ujung
+   - Selama task lain berjalan, regresi penuh dijalankan Main Agent di WORKTREE REGRESI tersendiri (mis. `../<proyek>-regresi`, checkout ujung
      Sprint Branch yang sudah digabung, `git worktree add --detach <folder> <sprint-branch>`), sehingga tidak
      terganggu task yang masih berjalan dan tidak mengganggunya. Dijalankan setelah setiap gelombang penggabungan
      dan sebelum rilis; Independent Reviewer (read-only) memeriksa buktinya.

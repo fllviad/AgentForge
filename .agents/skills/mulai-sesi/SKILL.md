@@ -10,7 +10,7 @@ Catatan Antigravity: subagen dipanggil lewat `invoke_subagent` dengan nama di `.
 Baca `.agents/HANDOVER_PROTOCOL.md` bagian 2.2 (di kit: `HANDOVER_PROTOCOL.md` di root) UTUH, lalu jalankan
 ke-12 langkahnya berurutan. Langkah 1-10 hanya membaca; jangan mengubah berkas apa pun sebelum langkah 11.
 Pengecualian di langkah 10: pemasangan alat Essential Stack dan `tools/cek_pembaruan.py` (mengakses jaringan
-registri publik, ACC User 16 Des 2026, dan menulis `logs/cek_pembaruan_terakhir.txt`).
+registri publik, ACC User 16 Des 2026, dan menulis dua catatan di `logs/`).
 
 1. Baca `README.md` (status, fase, Sprint Calendar, peta dokumen). Pastikan `AGENTS.md` dan dua berkas
    inti `.agents/rules/inti-*.md` sudah termuat utuh (Claude Code: lewat import `CLAUDE.md`; platform lain: baca).
@@ -33,12 +33,16 @@ registri publik, ACC User 16 Des 2026, dan menulis `logs/cek_pembaruan_terakhir.
     belum terpasang langsung dipasang tanpa menunggu ACC (daftar sudah di-ACC User), diverifikasi, dicatat
     versinya di session log, dan dilaporkan di langkah 12. Jalankan juga `python tools/cek_pembaruan.py
     --jika-jatuh-tempo` (mingguan, baca-saja): alat yang punya versi baru dilaporkan di langkah 12, TIDAK dipasang.
+    Baris `PLUGIN BERUBAH` = plugin sudah memperbarui diri: periksa menurut `ESSENTIAL_STACK.md` 0B butir 2.
     Jalankan `python tools/cek_kit.py` (identitas proyek, git hook, perintah-cek, status pengaturan, ukuran berkas
     aturan). Setiap GAGAL = butir `KIT_UPDATE.md` langkah 8B (di proyek: `docs/standards/KIT_UPDATE.md`) yang
     dikerjakan sekarang (yang butuh User: beri tautannya); PERINGATAN ukuran = usulkan pecah modul. Laporkan di
     langkah 12.
     Bila ini `/mulai-sesi` PERTAMA di proyek (belum ada session log) atau setelah pembaruan kit, ini langkah SETUP:
     sebut di langkah 12 bila sesi tidak memakai Opus (modul delegasi-dan-subagen, tabel model).
+    Claude Code: sebut di langkah 12 model aktif dan versi Claude Code (`claude --version` untuk terminal; ekstensi editor
+    punya versi sendiri, lihat daftar ekstensinya). Bila salah satunya di bawah "Versi minimum Claude Code" di
+    `docs/PROJECT.md`, ingatkan User memperbaruinya: tanpa itu nama keluarga model menunjuk versi lama.
     Bila session log/HANDOVER sesi sebelumnya kosong, pakai jejak otomatis terbaru di `logs/sesi/` (hook
     SessionEnd, Claude Code) sebagai bahan, lalu lengkapi HANDOVER.
     Di Windows, cek juga `sh` ada di PATH (`where sh`); bila tidak, sebut di langkah 12: hook `sh run_hook.sh`

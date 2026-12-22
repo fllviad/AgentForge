@@ -30,18 +30,27 @@ hanya memuat yang wajib, cara memasang, cara terpanggil, dan aturan bila bentrok
    tanpa versi npx mengunduh versi terbaru dan, di shell agent tanpa TTY, langsung menjalankannya (review 1.5.0).
    Repo yang hanya diambil sebagian (satu folder skill): `git clone` ke `~/.agentforge/alat/<nama>`, `git checkout
    <commit>`, lalu salin foldernya (bukan `npx degit`).
-2. Plugin marketplace yang memperbarui diri: catat commit terpasang; matikan pembaruan otomatis bila ada opsinya.
-   Pembaruan berikutnya = perubahan konfigurasi agent (ACC).
+2. **Pembaruan alat** (keputusan User 22 Des 2026):
+   - Plugin dari marketplace resmi Anthropic (`claude-plugins-official`) boleh memperbarui diri. Cek mingguan
+     (`tools/cek_pembaruan.py`) mencatat versi lama dan baru; yang berubah diperiksa hook, skrip, MCP, dan perintah
+     unduh di `SKILL.md`-nya, lalu dilaporkan.
+   - Alat lain (skill global, alat dari GitHub, plugin marketplace lain) tidak otomatis: tunggu 3-7 hari sejak
+     rilis, baca catatan rilis, pindai SkillSpector, coba di satu proyek, baru pasang di semua dengan ACC User. Perbaikan
+     keamanan didahulukan tanpa masa tunggu.
+   - Kembali ke versi lama dan lapor bila versi baru meminta akses baru ke rahasia atau jaringan, bentrok dengan
+     aturan kit, atau merusak alur. Naik versi MAYOR = ACC User. Catat versi lama sebelum memperbarui.
 3. `ASAL-PEMASANGAN.txt` berisi: nama alat, URL resmi, lisensi, versi/commit, tanggal, siapa yang ACC, lokasi
    terpasang. Untuk pemasangan global, catatannya disimpan di `docs/standards/ASAL-PEMASANGAN.txt` proyek yang
-   memicu pemasangan, dan disebut di session log.
+   memicu pemasangan, dan disebut di session log. Skill global juga menyimpan salinannya di folder skill itu sendiri
+   (`~/.claude/skills/<nama>/ASAL-PEMASANGAN.txt`), supaya terbaca cek mingguan dari proyek mana pun.
 4. **Lokasi pasang (AgentForge 1.2):** alat yang dipasang ke folder (venv, salinan repo, biner) ditaruh di LUAR folder
    proyek dan worktree: `%USERPROFILE%\.agentforge\alat\<nama>` (Windows) atau `~/.agentforge/alat/<nama>`
    (macOS/Linux), satu subfolder per alat, dipakai bersama semua proyek. Alasan: folder proyek/worktree bisa
    dipindah atau dihapus, dan peluncur alat ikut rusak (kejadian nyata: peluncur Semgrep rusak). Yang PATH-nya perlu
    ditambah: tambahkan ke PATH User saja (jangan menyalin PATH sistem ke PATH User). Alat yang sudah terpasang di
    dalam folder proyek dipindah saat `KIT_UPDATE.md` langkah 8B.
-5. **Telemetri dan cek pembaruan otomatis DIMATIKAN untuk semua alat** (keputusan User 18 Des 2026): pakai opsi
+5. **Telemetri dan cek pembaruan otomatis DIMATIKAN untuk semua alat** (keputusan User 18 Des 2026; pembaruan otomatis
+   plugin marketplace resmi dikecualikan, butir 2): pakai opsi
    resmi alat (variabel lingkungan, flag, atau berkas konfigurasi; dicatat per alat di bagian 3). Variabel
    lingkungan disetel menetap (variabel lingkungan User Windows / profil shell; untuk MCP lewat `claude mcp add -e`),
    bukan `export` di satu shell; hasilnya diverifikasi (mis. alat tidak memanggil jaringan). Alat tetap
@@ -183,11 +192,15 @@ lewat pengaturan akun.
 | Anti-Slop | https://github.com/miqdadbadjuber/anti-slop | `/plugin marketplace add https://github.com/miqdadbadjuber/anti-slop` lalu `/plugin install antislop@anti-slop` (jalur plugin dipilih; `npx antislop-ai` menulis ke home dan `--update` menimpa berkas) | Skill inti selalu termuat; skill lain (ui, human, layoutmobile) saat tugas membutuhkan |
 | ui-ux-pro-max | https://github.com/nextlevelbuilder/ui-ux-pro-max-skill | `/plugin marketplace add nextlevelbuilder/ui-ux-pro-max-skill` lalu `/plugin install ui-ux-pro-max@ui-ux-pro-max-skill`; butuh Python 3 | Otomatis saat ada pekerjaan UI/UX |
 | Emil Kowalski Skills | https://github.com/emilkowalski/skills | `npx skills add emilkowalski/skills` (seluruh 18 skill; catat commit); di claude.ai unggah zip dengan jalur `<nama>/SKILL.md` | Otomatis saat animasi, gesture, polish komponen |
-| Modern Web Guidance | https://github.com/GoogleChrome/modern-web-guidance | `claude plugin install modern-web-guidance@claude-plugins-official` | Otomatis saat menulis kode web |
+| Modern Web Guidance | https://github.com/GoogleChrome/modern-web-guidance | `claude plugin install modern-web-guidance@claude-plugins-official`; matikan telemetri (catatan di bawah) | Otomatis saat menulis kode web |
 | Impeccable | https://github.com/pbakaus/impeccable | SKILL SAJA, TANPA HOOK: salin folder skill impeccable milik repo Impeccable (jalur .claude/skills/impeccable di repo itu) pada commit/tag terpatok (`git clone` ke `~/.agentforge/alat/impeccable` + `git checkout <commit>`) ke `~/.claude/skills/impeccable`. JANGAN `npx impeccable install` (menawarkan hook) dan jangan menaruh repo Impeccable sebagai submodule proyek | Saat memperbaiki atau memoles UI yang SUDAH ada |
 | Avoid AI Writing | https://github.com/conorbronsdon/avoid-ai-writing | `/plugin marketplace add conorbronsdon/avoid-ai-writing` lalu `/plugin install avoid-ai-writing@conorbronsdon-skills` (dipasang User di Claude Design) | Otomatis saat merapikan tulisan panjang yang dipublikasikan |
 
 Catatan:
+- Modern Web Guidance (dicek 22 Des 2026): `SKILL.md`-nya menyuruh `npx -y modern-web-guidance@latest`. Ganti dengan
+  versi yang sudah dicek (`npx -y modern-web-guidance@1.0.5`; tanpa skrip pemasangan dan tanpa dependensi). Alat ini
+  mengirim telemetri ke Google secara bawaan: matikan lewat `~/.mwgrc` berisi `{"telemetry": false}`, atau
+  `--telemetry=false` di tiap perintah.
 - Impeccable (keputusan User 18 Des 2026): tanpa hook (hook perintahnya berjalan walau perintah model ditolak),
   `IMPECCABLE_OFFLINE=1`, `IMPECCABLE_NO_UPDATE_CHECK=1`, `DO_NOT_TRACK=1`, dan `"telemetry": false` di
   `.impeccable/config.json`. Mesin bawaannya berupa biner (`~/.impeccable/bin`) yang dicatat di
@@ -314,8 +327,9 @@ memasang dengan konfigurasi persis seperti tertulis. Alat ber-hook PreToolUse wa
 
 ## 7. Perawatan
 
-- Versi terpasang dicatat di session log saat pemasangan; pembaruan alat = perubahan konfigurasi agen (ACC).
-- Pemeriksaan versi baru (sejak 1.5.0): `python tools/cek_pembaruan.py` membaca `ASAL-PEMASANGAN.txt` dan
+- Versi terpasang dicatat di session log saat pemasangan; pembaruan alat mengikuti 0B butir 2.
+- Pemeriksaan versi baru (sejak 1.5.0): `python tools/cek_pembaruan.py` membaca `ASAL-PEMASANGAN.txt` (proyek dan skill
+  global), menyebut skill global yang belum punya catatan dan plugin yang versinya berubah sejak cek terakhir, dan
   membandingkan versi terpasang dengan rilis terbaru di GitHub/PyPI/npm/crates.io (hanya nama paket yang dikirim);
   dijalankan mingguan lewat `/mulai-sesi`, hanya melapor. User (sekali): di repo GitHub tiap alat inti, klik Watch >
   Custom > Releases + Security alerts supaya rilis dan advisory masuk ke email.

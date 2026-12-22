@@ -7,14 +7,15 @@ Project name, Description, Project owner, Default branch (`main` / `master`), Pr
 
 ## AE.2 Agent permission matrix (Guardrails)
 - Read repository & docs: **ALLOWED** (Mandiri)
-- Edit files dalam scope task: **ALLOWED** (Mandiri untuk LOW/MEDIUM)
+- Edit files dalam scope task: **ALLOWED** (Mandiri untuk LOW, MEDIUM, dan HIGH; HIGH wajib review independen)
 - Run tests, linter & build lokal: **ALLOWED** (Mandiri)
-- Install / upgrade dependensi: **APPROVAL REQUIRED** (Wajib izin User)
+- Install dependensi di folder proyek dan upgrade minor/patch: **ALLOWED** setelah lolos cek rantai pasok (`AGENTS.md` 14 dan 46D), lalu dilaporkan
+- Pemasangan global, upgrade mayor, atau mengganti library inti: **APPROVAL REQUIRED** (Wajib izin User)
 - Access network eksternal: **RESTRICTED** (Hanya domain yang diizinkan)
 - Access secrets produksi: **PROHIBITED** (Dilarang keras)
 - Staging massal (`git add .`): **PROHIBITED** (Wajib pathspec spesifik)
 - Local commit pada task branch / worktree: **ALLOWED** (Mandiri dengan pesan terstruktur)
-- Push ke remote repository: **APPROVAL REQUIRED** (HANYA saat User mengetik "push" dan 8 quality gates lolos)
+- Push ke remote repository: **APPROVAL REQUIRED** (HANYA saat User mengetik "push" dan 9 quality gates lolos)
 - Direct commit / push ke default branch: **PROHIBITED** (Hanya via PR oleh User)
 - Eksekusi database migration produksi: **APPROVAL REQUIRED** (Wajib izin User)
 - Operasi destruktif (delete, reset hard, force push): **PROHIBITED unless explicitly authorized**

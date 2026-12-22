@@ -15,11 +15,13 @@ Proyek menggunakan **Hybrid Git Workflow** untuk menjaga stabilitas repositori:
 1. **Sprint Branch sebagai Cabang Utama Sprint**:
    - Seluruh pekerjaan dalam satu Sprint berpusat pada sebuah Sprint Branch
      (misalnya `sprint/<nomor-sprint>` atau nama sprint branch yang disepakati).
-2. **Setiap Task di Worktree Sendiri** (keputusan User 25 Nov 2026):
-   - SETIAP task, termasuk yang dikerjakan Main Agent, dikerjakan pada task branch terpisah
-     (`task/<id>-<deskripsi-singkat>`) di `git worktree` terpisah. Sprint Branch hanya menerima hasil gabungan.
+2. **Worktree Hanya untuk Kerja Paralel** (keputusan User 22 Des 2026, menggantikan 25 Nov 2026):
+   - Satu task berjalan sendiri: Main Agent mengerjakannya langsung di Sprint Branch dengan commit lokal terverifikasi.
+   - Beberapa task berjalan BERSAMAAN: setiap task, termasuk milik Main Agent, memakai task branch
+     (`task/<id>-<deskripsi-singkat>`) di `git worktree` sendiri, lalu digabung ke Sprint Branch. Task yang
+     didelegasikan ke worker dihitung paralel, karena Main Agent bisa bekerja pada saat yang sama.
    - Task yang tidak bentrok dikerjakan PARALEL secara bawaan (modul delegasi, bagian 43).
-3. **Worktree Regresi**:
+3. **Worktree Regresi** (bila task lain masih berjalan; tanpa itu regresi boleh langsung di Sprint Branch yang bersih):
    - Regression test penuh dijalankan di worktree tersendiri pada ujung Sprint Branch yang sudah digabung
      (`git worktree add --detach <folder-regresi> <sprint-branch>`; perbarui dengan `git -C <folder-regresi>
      checkout --detach <sprint-branch>`), supaya tidak bentrok dengan task yang sedang berjalan.
@@ -130,8 +132,10 @@ Aturan ini memfasilitasi integrasi rilis yang aman dan nyaman bagi User:
    - File berisi tautan compare GitHub dengan judul dan deskripsi PR yang sudah terisi otomatis:
      `https://github.com/<owner>/<repo>/compare/<default>...<sprint-branch>?expand=1&title=...&body=...`
    - Judul PR maksimal 72 karakter.
-   - Deskripsi: ringkasan fitur, daftar file yang diubah, bukti hasil pengujian,
-     dan hal-hal yang perlu dicek manual oleh User. TANPA rahasia atau log mentah.
+   - Deskripsi: apa yang berubah dan alasannya, hasil pengujian, dan hal yang perlu dicek manual oleh User.
+     TANPA rahasia atau log mentah.
+   - Gaya (keputusan User 22 Des 2026): kalimat biasa dan ringkas, tanpa label tebal, bintang, atau emoji; tidak
+     menyalin CHANGELOG atau daftar berkas (sudah terlihat di PR). Rapikan dengan skill humanizer bila terpasang.
 
 5. **Membuka Tautan di Browser User**:
    - Tulis URL compare ke `logs/pr_url_<id>.txt`, lalu buka dengan `python tools/buka_tautan.py logs/pr_url_<id>.txt`

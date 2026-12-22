@@ -373,7 +373,8 @@ Susun dokumen fondasi secara bertahap menggunakan template yang tersedia:
    branch (proyek baru = `main`; proyek existing = dikonfirmasi pengguna), tabel
    PLATFORM (berkas yang dibaca otomatis, adapter, kunci rahasia; AGENTS.md 1B (modul bootstrap-dan-kit)
    dan 19C), pemetaan tingkat model murah/sedang/kuat ke nama model per
-   platform (AGENTS.md 43, modul delegasi-dan-subagen), dan tabel FEATURE CATALOG (format di `AGENTS.md` bagian 29 B2, modul dokumentasi-dan-laporan; proyek baru boleh
+   platform (AGENTS.md 43, modul delegasi-dan-subagen; nama keluarga saja), baris
+   "Versi minimum Claude Code: <x.y.z>" bila memakai Claude Code, dan tabel FEATURE CATALOG (format di `AGENTS.md` bagian 29 B2, modul dokumentasi-dan-laporan; proyek baru boleh
    "Belum ada fitur per <tanggal>", proyek existing wajib mendata fitur yang
    sudah ada), dan bagian KONTRAK SCOPE (sejak AgentForge 1.5.0; AGENTS.md 10
    dan 11): (a) Jalur yang boleh diubah agent, (b) Area baca-saja (mis. data
@@ -498,9 +499,11 @@ ATURAN KESELAMATAN & OPERASIONAL SELAMA INISIALISASI
 - Disiplin Git: commit dengan pathspec spesifik; DILARANG staging massal
   (`git add .`, `git add -A`, `git add -u`, `git add -f`, `git commit -a`).
 
-- Persetujuan Alat Pihak Ketiga: Jangan memasang pustaka, skill eksternal,
-  atau integrasi pihak ketiga tanpa menyertakan tautan resmi, lisensi,
-  risiko, dan persetujuan pengguna.
+- Alat Pihak Ketiga: skill, plugin, MCP, dan layanan di luar
+  ESSENTIAL_STACK.md butuh persetujuan pengguna, dengan tautan resmi,
+  lisensi, dan risikonya. Library di folder proyek dipasang tanpa
+  persetujuan sesudah lolos cek rantai pasok (AGENTS.md 11 dan 14), lalu
+  dilaporkan.
 
 - Perlindungan Berkas Tak Dikenal: Jika menemukan berkas atau konfigurasi
   yang tidak dikenal di direktori, jangan langsung mengubah atau

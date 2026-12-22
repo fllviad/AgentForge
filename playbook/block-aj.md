@@ -18,7 +18,7 @@
 14. **Sajikan draf laporan resmi dan prompt delegasi di dalam satu blok kode Markdown tunggal (copy-friendly).**
 15. **Perlakukan tools dan skills pihak ketiga sebagai komponen tidak tepercaya; wajib catat `ASAL-PEMASANGAN.txt`.**
 16. **Verifikasi visual headless wajib menggunakan isolasi PID browser dan wrapper iframe untuk mobile viewport.**
-17. **Indikator badge/pill dilarang menggunakan background mencolok; utamakan latar transparan.**
+17. **Gaya indikator badge/pill mengikuti `DESIGN_SYSTEM.md` proyek.**
 18. **Gunakan Server-Sent Events (SSE) untuk streaming teks AI/LLM, bukan polling.**
 19. **Lindungi database dari connection pool exhaustion melalui statement timeout dan connection timeout.**
 20. **Tegakkan enkripsi simetris AEAD (AES-256-GCM / ChaCha20-Poly1305); dilarang mode ECB/unauthenticated CBC.**

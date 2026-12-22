@@ -7,8 +7,8 @@
 | Tingkat Risiko | Karakteristik & Contoh Pekerjaan | Wewenang & Batas Otonomi AI Agent |
 |---|---|---|
 | **LOW (Rendah)** | Perubahan teks UI minor, koreksi typo, styling CSS non-struktural, penambahan test case baru, pembaruan dokumentasi rutin. | Otonom penuh; dapat dikerjakan mandiri tanpa persetujuan awal selama dalam scope task. |
-| **MEDIUM (Sedang)** | Modifikasi struktur komponen yang ada, penyesuaian logika query internal, perubahan alur data antar-komponen tanpa mengubah kontrak API. | Mandiri dalam scope; wajib dilaporkan di rencana & log sesi; memerlukan konfirmasi jika berpotensi memengaruhi fungsi yang ada. |
-| **HIGH (Tinggi)** | Penambahan dependensi baru, perancangan skema database baru (belum berisi data produksi), refactoring multi-file, perubahan logika auth/security headers/CORS. | BERHENTI; wajib susun analisis dampak (*blast-radius*), usulkan mitigasi, dan minta persetujuan User sebelum implementasi. |
+| **MEDIUM (Sedang)** | Modifikasi struktur komponen yang ada, penyesuaian logika query internal, perubahan alur data antar-komponen tanpa mengubah kontrak API, penambahan dependensi biasa di folder proyek. | Mandiri dalam scope; wajib dilaporkan di rencana & log sesi; memerlukan konfirmasi jika berpotensi memengaruhi fungsi yang ada. |
+| **HIGH (Tinggi)** | Perancangan skema database baru (belum berisi data produksi), refactoring multi-file, perubahan logika auth/security headers/CORS. | Mandiri; wajib susun analisis dampak (*blast-radius*) di rencana dan lolos review independen sebelum integrasi. Persetujuan User hanya bila menyentuh daftar `AGENTS.md` bagian 11. |
 | **CRITICAL (Kritis)** | Eksekusi database migration pada database aktif, modifikasi/penghapusan data persisten, perubahan deployment produksi, operasi Git destruktif (force push, reset hard, hapus branch), modifikasi secret. | DILARANG LANJUT tanpa persetujuan eksplisit User; wajib verifikasi berlapis dan backup sebelum eksekusi. |
 
 *Catatan ver.claude:* penanda warna emoji di v3.5 dihapus sesuai preferensi User (tanpa emoji di keluaran). Bila tampilan butuh pembeda visual, pakai teks label di atas atau ikon dari library ikon.

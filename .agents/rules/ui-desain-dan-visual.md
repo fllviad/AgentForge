@@ -16,6 +16,8 @@ lalu Anti-Slop (filter), lalu ui-ux-pro-max (data gaya, palet, font), lalu Emil 
 preset animasi ui-ux-pro-max tidak dipakai). UI baru: ui-ux-pro-max + Anti-Slop; UI yang sudah ada (perbaikan,
 polish, audit): Impeccable. Verifikasi UI oleh agent memakai Playwright CLI (agent-browser hanya cadangan). Modern Web Guidance untuk API web; Avoid AI Writing (wajib bersyarat sendiri: proyek yang
 menerbitkan tulisan panjang) untuk tulisan panjang yang dipublikasikan. Skill tidak boleh menimpa keputusan di `DESIGN_SYSTEM.md`.
+Laporan task yang mengubah tampilan menyebut skill UI yang dipakai, atau alasan tidak dipakai (`templates/laporan.md`; di
+proyek: `docs/standards/laporan.md`).
 
 Ketika spesifikasi proyek mengidentifikasi mockup atau file HTML yang ada
 sebagai sumber kebenaran visual, gunakan referensi tersebut.

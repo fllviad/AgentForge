@@ -21,7 +21,7 @@ Task: (teks yang User tulis setelah /delegasi; kosong bila tidak ada)
    PARALEL bawaan: petakan semua task READY yang tidak bentrok, lalu jalankan BERSAMAAN (Main Agent 1 task,
    sisanya 1 subagen per task; plafon mutlak 10 subagen, jumlah dipilih agent (umumnya jauh di bawah 10) menimbang
    bentrok, beban review/penggabungan, sumber daya komputer, dan batas kecepatan; sebut jumlah dan alasannya).
-2. Setiap task (termasuk task Main Agent) di worktree terisolasi
+2. Setiap task yang didelegasikan atau berjalan bersamaan (termasuk task Main Agent) di worktree terisolasi
    `git worktree add --no-track -b task/<id>-<deskripsi> <folder-worktree> <sprint-branch>`.
 3. Isi templat `.agents/prompts/delegasi-worker.md` lengkap: TARGET, basis (ujung cabang + SHA leluhur
    wajib), daftar BACA DULU (jalur persis, bila bisa bagian) dan JANGAN BACA (44 butir 2d), daftar berkas

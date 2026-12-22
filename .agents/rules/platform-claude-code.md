@@ -48,10 +48,14 @@ bila 19C berubah, berkas ini diubah di task yang sama, lalu kedua uji dijalankan
 `tools/daftar_rahasia_proyek.py` (hanya menambah; dibaca sebagai data, bukan dijalankan).
 
 ### Pemetaan tingkat model (bagian 43) ke Claude Code
-Contoh bawaan yang dicatat proyek di tabel Platform `docs/PROJECT.md` (nama model dapat berubah):
-murah = `haiku`, sedang = `sonnet`, kuat = `opus` (atau `fable` bila tersedia dan diizinkan User).
-Subagen kit sudah mematok `model` + `effort` di frontmatter. Jangan mengganti model SEMUA subagen
-sekaligus (reviewer ikut melemah); ubah per peran.
+murah = `haiku`, sedang = `sonnet`, kuat = `opus`; dicatat di tabel Platform `docs/PROJECT.md`. Subagen bawaan
+(mis. general-purpose) ikut model sesi: sebutkan modelnya. Jangan mengganti model SEMUA subagen kit sekaligus
+(reviewer ikut melemah); ubah per peran.
+- Nama keluarga saja, tanpa nomor versi (keputusan User 22 Des 2026; `cek_kit.py`): selalu versi terbaru yang dikenal
+  Claude Code terpasang. Mematok versi lama = ACC User, alasan dan tanggal cek ulang di `docs/PROJECT.md`. Model baru
+  rilis: modul siklus-hidup-proyek 50 D4.
+- `fable` hanya diusulkan ke User bila `opus` gagal 3 kali pada masalah yang sama (inti 25).
+- Agent teams dibiarkan mati (bawaan). Worker tidak mengirim pesan ke reviewernya.
 
 # ============================================================
 # 48B. CARA PAKAI SEHARI-HARI

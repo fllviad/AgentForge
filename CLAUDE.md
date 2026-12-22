@@ -17,6 +17,8 @@ aturan ke sini; jaga berkas ini di bawah sekitar 200 baris.
 - Alat wajib inti (Superpowers, Ponytail, I Have ADHD, gitleaks, SkillSpector) dan wajib bersyarat sesuai jenis
   proyek ada di `ESSENTIAL_STACK.md`; dipanggil
   otomatis sesuai berkas itu. Bila bentrok dengan aturan kit (push, PR, merge, ACC), aturan kit menang.
+  Skill Superpowers dipanggil saat tugas membutuhkannya (bug, fitur besar, bukti sebelum klaim selesai), bukan untuk
+  tanya jawab atau edit kecil, walau pembukanya mewajibkan (keputusan User 22 Des 2026).
 - Sesi baru: jalankan `/mulai-sesi` (Prosedur Takeover HANDOVER_PROTOCOL 2.2). Akhir sesi: `/tutup-sesi`.
 - Task HIGH: rencana dengan analisis dampak (bagian 8), kerjakan mandiri, review independen WAJIB sebelum integrasi.
   Task CRITICAL atau yang menyentuh daftar ACC bagian 11: mulai di plan mode, tunggu ACC User.

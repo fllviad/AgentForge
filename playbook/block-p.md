@@ -20,9 +20,9 @@
 - Setiap penambahan ke staging wajib menggunakan **pathspec spesifik** (contoh: `git add src/auth/login.ts tests/auth/login.test.ts`) untuk mencegah file sampah, temporary logs, credential lokal, atau perubahan yang tidak diinginkan masuk ke repositori.
 - Pesan commit wajib ringkas dan menjelaskan maksud perubahan, dengan format konvensional (`feat:`, `fix:`, `refactor:`, `test:`, `docs:`, `chore:`).
 
-## P.3 Aturan kata "push" (8 Pre-Push Quality Gates) (AgentForge Standard)
+## P.3 Aturan kata "push" (9 Pre-Push Quality Gates) (AgentForge Standard)
 - **Pemicu Eksplisit:** AI Agent DILARANG melakukan push remote secara otomatis. Push ke remote HANYA dieksekusi ketika User secara eksplisit mengetik atau memerintahkan kata `"push"`.
-- **Pre-Push Quality Gates (8 Gerbang Wajib Sebelum Push):**
+- **Pre-Push Quality Gates (9 Gerbang Wajib Sebelum Push):**
   Sebelum mengeksekusi push, agent wajib memverifikasi bahwa:
   1. Cabang yang di-push adalah Sprint Branch atau release branch, BUKAN default branch.
   2. Cakupan `git diff` bersih dari file sampah/lokal yang tidak relevan.
@@ -32,6 +32,7 @@
   6. Seluruh dokumen Markdown proyek (`README.md`, `PROJECT.md`, `TASKS.md`, dll.) telah sinkron dengan kondisi kode aktual.
   7. Pemeriksaan simulasi penggabungan (`git merge-tree`) terhadap **default branch** bersih tanpa konflik. *(Koreksi ver.claude: v3.5 menulis "terhadap basis cabang"; AgentForge 36B memeriksa terhadap default branch, karena PR akan di-merge ke sana.)*
   8. Default branch proyek sudah ada di remote dan sesuai catatan di `docs/PROJECT.md` (cek `git ls-remote --symref origin HEAD`). Remote belum punya default branch, atau menunjuk cabang lain: BERHENTI dan lapor; agent tidak pernah mem-push default branch dan tidak mengubah pengaturan repositori.
+  9. Review AI atas seluruh diff cabang oleh reviewer independen baru, tanpa temuan yang menghalangi.
 
 - **Sumber tunggal gerbang:** daftar resmi dan rincian kesembilan gerbang ada di AgentForge modul `.agents/rules/git-dan-push.md` Bagian 36B butir 2. Playbook ini hanya meringkas; bila berbeda, modul itu yang berlaku.
 - **Bukti wajib sebelum menawarkan push (ver.claude):** hasil `git grep` kalimat usang per fitur yang berubah, SHA komit dokumen, hasil regresi pada pohon yang sama, dan laporan pemeriksa otomatis. AgentForge menyediakan `tools/cek_gerbang_push.py` yang menjalankan gerbang deterministik (1, 2, 4, 5, 7, 8) dan menulis laporan ke `logs/`. Gerbang 3 (regresi) dan 6 (sinkron dokumen) tetap butuh penilaian dan bukti dari agent.

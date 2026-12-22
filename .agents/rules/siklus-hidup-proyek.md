@@ -56,7 +56,8 @@ pengambil keputusan, TANPA keharusan menguasai detail teknis mendalam. Karena it
    dependensi (mis. `npm audit --omit=dev`, `pip-audit`) -> build.
 3. Action pihak ketiga dipatok SHA commit; `permissions:` minimum (`contents: read`); tanpa secret untuk PR
    dari fork. Kredensial cloud lewat OIDC, bukan kunci statis (Playbook I.5).
-4. Memasang CI = menambah konfigurasi + mungkin alat pihak ketiga: risiko HIGH, ACC User (14B).
+4. Memasang CI yang hanya menguji = dikerjakan agent tanpa ACC lalu dilaporkan (keputusan User 22 Des 2026; risiko HIGH,
+   jadi review independen tetap wajib). ACC User tetap untuk CI yang men-deploy, memakai rahasia, atau berbayar.
 5. Merah di CI = PR tidak di-merge User. Agent tidak melemahkan tes demi hijau (Playbook AJ 22).
    Dilarang melonggarkan konfigurasi linter, type checker, atau tes supaya lulus. Bila memang perlu diubah, jelaskan
    alasannya di laporan.
@@ -158,6 +159,17 @@ Praktik tim besar: masalah di produksi kembali menjadi pekerjaan secara teratur,
    Kandidat di staging diberi akhiran `-rc.N` (mis. `1.2.0-rc.1`); setelah lulus, rilis production `1.2.0`.
 4. Saat rilis: naikkan versi di manifest dan PROJECT.md, tulis Release Notes (modul dokumentasi-dan-laporan bagian 29 F), buat
    tag anotasi lokal `v<x.y.z>` pada komit rilis. Tag ikut di-push hanya bersama kata "push" User (36B).
+
+### D4. Saat model AI baru rilis (keputusan User 22 Des 2026)
+
+1. Baca catatan rilis resmi: apa yang berubah, harga, dan versi alat minimum.
+2. Pastikan Claude Code di terminal DAN di ekstensi editor memenuhi versi minimum itu, lalu perbarui baris
+   `Versi minimum Claude Code: <x.y.z>` di `docs/PROJECT.md`. Nama keluarga model otomatis menunjuk versi baru.
+3. Bandingkan pada 3-5 task yang sama dengan model lama dan baru: lulus tidaknya, jumlah langkah, biaya, waktu, dan
+   berapa kali berhenti tanpa perlu. Task berbayar mengikuti inti 17. Hasilnya dicatat di `docs/PROJECT.md`.
+4. Aturan yang dulu dibuat karena kelemahan model lama boleh diusulkan longgar, SATU aturan per percobaan, dengan ACC
+   User. Tidak ikut dilonggarkan: rahasia, push dan merge, database, penghapusan data, bukti tes, dan review independen
+   HIGH/CRITICAL.
 
 ### E. Umur panjang kit & playbook di proyek
 
