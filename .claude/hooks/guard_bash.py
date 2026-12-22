@@ -59,8 +59,9 @@ PEMBUNGKUS = {
     "env": ({"-u", "-C", "-S", "--chdir", "--unset", "--split-string"}, 0), "nice": ({"-n"}, 0), "ionice": ({"-c", "-n", "-p"}, 0),
     "chrt": (set(), 1), "timeout": ({"-s", "-k", "--signal", "--kill-after"}, 1),
     "stdbuf": ({"-i", "-o", "-e"}, 0), "watch": ({"-n", "-d"}, 0),
-    "xargs": ({"-a", "-I", "-i", "-n", "-P", "-d", "-L", "-l", "-s", "-E", "-e", "--arg-file", "--delimiter",
-               "--max-args", "--max-procs", "--replace"}, 0),
+    # `-i`, `-l`, `-e`, `--replace`: nilainya hanya boleh menempel, jadi kata berikutnya sudah perintah (review R4-1.5.1)
+    "xargs": ({"-a", "-I", "-n", "-P", "-d", "-L", "-s", "-E", "--arg-file", "--delimiter",
+               "--max-args", "--max-procs"}, 0),
     "parallel": ({"-j", "-S", "--jobs"}, 0),
     # Git Bash/Linux: `winpty rm X`, `setsid rm X`, `busybox rm X` menjalankan perintah sesudahnya (review R2 T6)
     "winpty": (set(), 0), "setsid": (set(), 0), "busybox": (set(), 0),
@@ -698,7 +699,10 @@ def kutip_terbuka(teks: str) -> bool:
 
 
 # Kode Python yang bisa menjalankan string sebagai perintah shell (sengaja lebar: sekadar menyebut = dianggap bisa)
-_PY_BISA_SHELL = re.compile(r"subprocess|system|popen|exec|spawn|\bpty\b|eval|__import__|importlib|getattr", re.I)
+_PY_BISA_SHELL = re.compile(r"subprocess|system|popen|exec|spawn|\bpty\b|eval|__import__|importlib|getattr"
+                            r"|getoutput|pexpect|invoke|fabric", re.I)
+# Penerima keluaran Python yang menjalankan backtick di dalamnya (review R4-1.5.1)
+_PIPA_KE_BACKTICK = re.compile(r"\b(perl|ruby|php|at|batch|ssh)\b")
 
 
 def buang_heredoc(cmd: str) -> str:
@@ -720,7 +724,7 @@ def buang_heredoc(cmd: str) -> str:
             # Penutup berkutip: bash tidak menyentuh isinya, dan backtick tidak bermakna di Python. Dibaca sebagai teks
             # kecuali kodenya bisa meneruskan string ke shell (laporan Pochi, 22 Des 2026: catatan berisi `git add .`).
             if mode == "interp" and penutup_kutip and re.fullmatch(r"python[0-9.]*|py", interp) \
-                    and not _PY_BISA_SHELL.search(kode):
+                    and not _PY_BISA_SHELL.search(kode) and not _PIPA_KE_BACKTICK.search(kepala_teks[pos_op:]):
                 kode = kode.replace("`", " ")
             hasil.append(f"{interp} -c {shlex.quote(kode)}")
         if mode == "argumen" and isi:
@@ -1616,7 +1620,7 @@ def cek_find_xargs_rm(cmd: str, segmen: list[str]):
         di = cmd.find(seg, akhir)
         # Teks antarsegmen selain satu pipa = rantai baru; segmen yang tidak ditemukan persis dianggap masih tersambung
         if di >= 0:
-            if not re.fullmatch(r"\s*\|&?\s*", cmd[akhir:di]):
+            if not re.fullmatch(r"(?:\s*;?\s*[)}])*\s*\|&?\s*", cmd[akhir:di]):  # `(find ..) | xargs rm` tetap rantai
                 rantai = []
             akhir = di + len(seg)
         tok, pembungkus = buang_pembungkus(token_dari(seg))
@@ -1626,7 +1630,7 @@ def cek_find_xargs_rm(cmd: str, segmen: list[str]):
         if tok[0] in ("rm", "unlink", "shred") and any(p in ("xargs", "parallel") for p in pembungkus):
             for t in reversed(rantai):
                 if t[0] == "find":
-                    _nilai_find_dialirkan(t)
+                    coba(_nilai_find_dialirkan, t)  # tiap rantai dinilai, bukan hanya yang pertama (review R4)
                     break
                 if not (t[0] in ("sort", "uniq", "cat", "tr", "tee") or (t[0] in ("grep", "egrep", "fgrep") and any(
                         a == "--invert-match" or "v" in kluster_pendek(a) for a in t[1:]))):
@@ -1640,8 +1644,10 @@ def _nilai_find_dialirkan(tok: list[str]):
                 and (terlindung(tok[j + 1]) or glob_menyasar_pagar(tok[j + 1])):
             tolak(f"`find {a} {tok[j + 1]} | xargs rm` menghapus berkas aturan/pagar lewat shell (HANDOVER_PROTOCOL 4.4).")
     cetak = [j for j, a in enumerate(tok) if a in ("-print", "-print0", "-printf", "-ls")]
+    if not cetak and {"-exec", "-execdir", "-ok", "-okdir"} & set(tok):
+        return  # find tidak mencetak namanya; yang keluar hanya hasil perintah `-exec` (mis. `grep -l`)
     for j in cetak or [len(tok)]:
-        _find_seperti_rm(tok, j)
+        coba(_find_seperti_rm, tok, j)
 
 
 # ---------------------------------------------------------------------------
@@ -2041,28 +2047,40 @@ def _calon_target(t: str) -> list[str]:
     return list(dict.fromkeys(c for c in calon if c))
 
 
+# Opsi Vercel dan package manager yang nilainya kata terpisah (nilai itu bukan subperintah; review R4-1.5.1)
+_OPSI_NILAI_TERBIT = {"--scope", "-S", "--token", "-t", "--cwd", "--local-config", "-A", "--global-config", "-Q", "--team",
+                      "-T", "--target", "--prefix", "--workspace", "-w", "--filter", "-F", "-C", "--dir", "--registry",
+                      "--tag", "--access"}
+
+
 def cek_terbit(tok: list[str]):
     """Deploy produksi Vercel dan penerbitan paket npm DITANYA (AGENTS.md 11 butir 5; keputusan User 22 Des 2026)."""
     def nama_alat(t: str) -> str:
         return re.sub(r"\.(cmd|exe|ps1|bat)$", "", t.replace("\\", "/").rsplit("/", 1)[-1].lower())
+    pengelola, jalankan = ("npm", "pnpm", "yarn", "bun"), ("exec", "dlx", "x")
     c, rest = nama_alat(tok[0]), tok[1:]
-    if c in ("npx", "bunx") or (c in ("npm", "pnpm", "yarn", "bun") and rest[:1] and rest[0] in ("exec", "dlx", "x")):
-        inti = [a for a in (rest if c in ("npx", "bunx") else rest[1:]) if a != "--"]
+    if c in ("npx", "bunx") or (c in pengelola and rest and (
+            rest[0] in jalankan or (c != "npm" and nama_alat(rest[0]) in ("vercel", "vc")))):  # `pnpm vercel --prod`
+        inti = [a for a in (rest[1:] if c in pengelola and rest[0] in jalankan else rest) if a != "--"]
         while inti and inti[0].startswith("-"):
             inti = inti[1:]
         if not inti:
             return
         c, rest = nama_alat(inti[0]).split("@", 1)[0], inti[1:]
-    pos = [a for a in rest if not a.startswith("-")]
-    if c in ("vercel", "vc") and not {"build", "pull"} & set(pos[:1]):
-        if any(a in ("--prod", "--target=production") for a in rest) or ("--target", "production") in zip(rest, rest[1:]) \
-                or pos[:1] in (["promote"], ["rollback"]):
+    if "--help" in rest or "-h" in rest:
+        return
+    pos = [a for j, a in enumerate(rest) if not a.startswith("-") and not (j and rest[j - 1] in _OPSI_NILAI_TERBIT)]
+    if c in ("vercel", "vc"):
+        produksi = "--prod" in rest or "--target=production" in rest or ("--target", "production") in zip(rest, rest[1:])
+        if pos[:1] in (["promote"], ["rollback"]) or (
+                produksi and not {"build", "pull", "ls", "list", "logs", "inspect"} & set(pos[:1])):
             tanya("Perintah Vercel ini mengubah situs PRODUKSI; butuh ACC User (AGENTS.md 11 butir 5).")
-    elif c in ("npm", "pnpm", "yarn", "bun") and "--dry-run" not in rest and (
-            pos[:1] == ["publish"] or (c == "yarn" and pos[:2] == ["npm", "publish"])
-            or ("publish" in pos and rest[0].startswith("-") and not {"run", "exec", "view"} & set(pos))):
-        tanya(f"`{c} publish` menerbitkan paket ke publik dan sulit ditarik kembali; butuh ACC User (AGENTS.md 11 "
-              "butir 5).")
+    elif c in pengelola and "--dry-run" not in rest:
+        if c == "yarn" and pos[:1] in (["workspace"], ["workspaces"]):
+            pos = pos[2:]  # `yarn workspace <nama> npm publish`, `yarn workspaces foreach npm publish`
+        if pos[:1] == ["publish"] or (c == "yarn" and pos[:2] == ["npm", "publish"]):
+            tanya(f"`{c} publish` menerbitkan paket ke publik dan sulit ditarik kembali; butuh ACC User (AGENTS.md 11 "
+                  "butir 5).")
 
 
 def cek_dependensi(tok: list[str]):
@@ -2399,7 +2417,7 @@ def cek_dump_env(tok: list[str]):
 
 def cek_kontainer(tok: list[str]):
     c, args = tok[0], tok[1:]
-    if c not in ("docker", "docker-compose", "podman", "kubectl", "oc"):
+    if c not in ("docker", "docker-compose", "podman", "podman-compose", "kubectl", "oc"):
         return
     if (c == "docker-compose" and args[:1] == ["config"]) or (c in ("docker", "podman") and args[:2] == ["compose", "config"]):
         if not any(a in ("--no-interpolate", "--services", "--volumes", "-q", "--quiet", "--profiles", "--images")
@@ -2407,12 +2425,13 @@ def cek_kontainer(tok: list[str]):
             tanya("`docker compose config` mencetak nilai variabel dari `.env` (rahasia). Pakai `--no-interpolate` "
                   "atau `--services` (AGENTS.md 19C butir 8).")
     # Isi volume (umumnya database) hilang permanen (keputusan User 22 Des 2026)
-    turun = args[args.index("down") + 1:] if "down" in args and (c == "docker-compose" or "compose" in args) else []
+    turun = args[args.index("down") + 1:] if "down" in args and (c.endswith("-compose") or "compose" in args) else []
     if any(a == "volume" and b in ("rm", "remove", "prune") for a, b in zip(args, args[1:])) \
             or (("system", "prune") in zip(args, args[1:]) and any(opsi(a, "--volumes") for a in args)) \
             or any(opsi(a, "--volumes") or "v" in kluster_pendek(a) for a in turun):
-        tanya("Perintah ini menghapus volume container beserta isinya (mis. database) secara permanen; pastikan ada "
-              "backup, butuh ACC User (AGENTS.md 11 butir 4).")
+        # ditampung, bukan dilempar: pemeriksa environment di bawah tetap berjalan (review R4-1.5.1)
+        KUMPULAN.append(Keputusan("ask", "Perintah ini menghapus volume container beserta isinya (mis. database) secara "
+                                         "permanen; pastikan ada backup, butuh ACC User (AGENTS.md 11 butir 4)."))
     if any(a in ("exec", "run") for a in args) and args and args[-1] in ("env", "printenv", "set", "export"):
         tolak("Mencetak seluruh environment di dalam container/pod membocorkan rahasia yang dimuat dari `.env` "
               "(AGENTS.md 19C butir 8).")
