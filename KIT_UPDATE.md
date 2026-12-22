@@ -290,6 +290,18 @@ lokasinya dicatat di `docs/PROJECT.md`), `PROMPT_PROYEK_BARU.txt`, `CHANGELOG.md
      Python: yang diawali titik (`\.(.*)`, `\.[^.]*$`) dan yang berisi potongan nama rahasia (`(.*)key(.*)`, `(.*)s$`).
      Untuk akhiran berkas pakai `os.path.splitext`, untuk akhiran kata `str.removesuffix`.
 
+- **Naik dari DevAgentCore 1.7 atau 1.8 (temuan Spectrack, 23 Des 2026).** Butir "sekali jalan" 1.4.0, 1.4.2, 1.5.0, lalu
+  1.5.1 dan 1.6.0 di atas berlaku semua, berurutan. Tambahannya:
+  1. Skrip salin mengomentari berkas yang tidak bisa dipastikan, termasuk `AGENTS.md`, `CLAUDE.md`, dan modul lama. Jangan
+     jalankan skrip itu sebagian: modul baru akan bercampur dengan `AGENTS.md` lama, dan hook baru belum terdaftar. Tinjau
+     dulu semua baris berkomentar, lalu salin semuanya bersama `.claude/settings.json` di satu langkah, tanpa sesi agent
+     yang terbuka di proyek itu.
+  2. Kit tidak punya pembanding untuk 1.7, jadi label "ISI PROYEK" bisa keliru: isinya mungkin aturan kit lama yang sudah
+     pindah modul. Bandingkan dengan salinan kit lama bila ada; pindahkan ke `proyek-*.md` hanya yang memang dibuat proyek.
+  3. Hook milik proyek di `.claude/settings.json` disebut `banding_kit.py` sebagai "HOOK MILIK PROYEK". Tambahkan kembali
+     setelah versi kit diambil, lalu uji bahwa hook itu masih menolak.
+  4. Bila pagar lama proyek menolak perubahan di `.claude/`, User yang menyalin `settings.json` lewat PowerShell.
+
 - **KEAMANAN SEGERA: perintah PowerShell tidak terjaga.** Proyek dari DevAgentCore 1.8 atau lebih lama
   (terbukti di dua proyek pertama) memakai matcher hook `Bash` saja dan/atau `guard_bash.py` yang hanya memeriksa
   alat `Bash`; perintah lewat alat PowerShell lolos tanpa pagar kit. `banding_kit.py` melaporkannya sebagai

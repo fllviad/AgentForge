@@ -284,6 +284,14 @@ def temuan_isi(proyek: Path, kit: Path, b: dict[str, tuple[str, str]]) -> list[s
                 t.append("`.claude/settings.json`: ambil versi kit lalu tambahkan kembali izin milik proyek: "
                          + "; ".join(f"{k}: {', '.join(v)}" for k, v in tambah.items())
                          + ". Izin `allow` tambahan proyek perlu alasan tercatat.")
+            # Hook proyek hilang diam-diam bila versi kit diambil (temuan Spectrack). `pagar.py` lama: lihat temuan_warisan.
+            skrip_kit = {f.name for f in (kit / ".claude" / "hooks").glob("*.py")} | {"hooks/pagar.py"}
+            milik = [f"{acara} ({e.get('matcher', 'semua')}): " + " ".join([h.get("command") or h.get("type", "?"), *h.get("args", [])])
+                     for acara, daftar in json.loads(sp.read_text(encoding="utf-8")).get("hooks", {}).items()
+                     for e in daftar for h in e.get("hooks", []) if not any(n in json.dumps(h) for n in skrip_kit)]
+            if milik:
+                t.append("`.claude/settings.json`: HOOK MILIK PROYEK, tidak ada di kit dan hilang bila versi kit diambil "
+                         "begitu saja; tambahkan kembali: " + "; ".join(milik) + ".")
         except (ValueError, AttributeError):
             pass
     return t
@@ -595,6 +603,24 @@ def _uji_settings_dihapus_kit() -> bool:
         return ok
 
 
+def _uji_hook_proyek() -> bool:
+    """Hook milik proyek di settings.json disebut; hook kit (bentuk apa pun) dan pagar.py lama tidak (temuan Spectrack)."""
+    with tempfile.TemporaryDirectory() as t:
+        k, p = Path(t) / "kit", Path(t) / "proyek"
+        h = lambda cocok, **x: {"matcher": cocok, "hooks": [{"type": "command", **x}]}
+        for d, hook in ((k, {"PreToolUse": [h("Bash", command="sh run_hook.sh guard_bash.py")]}),
+                        (p, {"PreToolUse": [h("Bash", command="python", args=[".claude/hooks/guard_bash.py"]),
+                                            h("Bash", command="python .claude/hooks/pagar.py"),
+                                            h(".*", command="node", args=[".claude/hooks/pagar.mjs"], onFailure="block")],
+                             "Stop": [{"hooks": [{"type": "command", "command": "sh catat-proyek.sh"}]}]})):
+            (d / ".claude" / "hooks").mkdir(parents=True)
+            (d / ".claude" / "settings.json").write_text(json.dumps({"hooks": hook}), encoding="utf-8")
+        (k / ".claude" / "hooks" / "guard_bash.py").write_text("x\n", encoding="utf-8")
+        w = [x for x in temuan_isi(p, k, {".claude/settings.json": ("BANDING", "BEDA-ISI")}) if "HOOK MILIK PROYEK" in x]
+        return len(w) == 1 and "pagar.mjs" in w[0] and "PreToolUse" in w[0] and "catat-proyek.sh" in w[0] \
+            and "guard_bash" not in w[0] and "pagar.py" not in w[0]
+
+
 def _uji_bagian_baru() -> bool:
     with tempfile.TemporaryDirectory() as t:
         p = Path(t)
@@ -772,6 +798,9 @@ def skrip_powershell(kit: Path, proyek: Path, baris) -> str:
             ganti.append(f'# Rename-Item -LiteralPath "$proyek\\.agents\\rules\\{f.name}" -NewName "proyek-{f.name}"')
     if ganti:
         out += ["", "# Ganti nama modul proyek (hapus tanda # bila setuju; perbarui juga rujukan import di proyek-identitas.md):"] + ganti
+    if nk:
+        out += ["", "# JANGAN dijalankan sebagian: berkas yang dikomentari di atas (terutama AGENTS.md, CLAUDE.md, modul aturan) dan",
+                "# .claude/settings.json harus beres di langkah yang sama, sebelum sesi agent dibuka lagi (KIT_UPDATE.md bagian 3)."]
     out += ["", f"# {n} berkas disalin, {nk} berkas dikomentari (tinjau alasannya di atas). Setelah ini beri tahu agent: ia mencocokkan dengan cmp lalu menjalankan uji."]
     return "\n".join(out) + "\n"
 
@@ -880,6 +909,7 @@ def uji() -> int:
             ("templat dokumen 1.3.0 belum ada di proyek -> temuan DOKUMEN BARU", _uji_templat_docs()),
             ("bagian baru Daftar Risiko belum ada di docs/PROJECT.md -> temuan BAGIAN BARU", _uji_bagian_baru()),
             ("settings.json: entri yang dihapus kit -> DIHAPUS KIT, bukan izin milik proyek", _uji_settings_dihapus_kit()),
+            ("settings.json: hook milik proyek disebut, hook kit tidak", _uji_hook_proyek()),
             ("alat sama -> SAMA", b.get("tools/cek_gerbang_push.py") == ("TIMPA", "SAMA")),
             ("skill kit belum ada -> TIMPA/BARU", b.get(".agents/skills/a/SKILL.md") == ("TIMPA", "BARU")),
             ("ESSENTIAL_STACK dipetakan ke docs/standards", b.get("docs/standards/ESSENTIAL_STACK.md") == ("TIMPA", "BARU")),

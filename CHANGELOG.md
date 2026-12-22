@@ -15,7 +15,8 @@ v1.5.1. Keputusan di bawah di-ACC User 22 Desember 2026.
     cocok dengan nama berkas rahasia tetapi tidak dengan nama biasa yang bentuknya sama DITOLAK. Pola teks biasa tetap
     lolos, kecuali beberapa yang diawali titik atau berisi potongan nama rahasia (`KIT_UPDATE.md`, pembaruan ke 1.6.0).
     Batas (`AGENTS.md` 19C butir 9): sebagian pola lolos sejak 1.5.0, pola nama rahasia tambahan proyek tidak ikut diuji,
-    dan kode yang memilih berkas tanpa pola `re` tidak terlihat pagar.
+    dan kode yang memilih berkas tanpa pola `re` tidak terlihat pagar. Beberapa bentuk yang memakai pola sebagai
+    pengecualian ditolak di 1.5.0 tetapi lolos di 1.5.1 dan tetap lolos di sini (uji Pochi, 23 Des 2026).
   - Batas: kode Python lewat `uv run` dan sejenisnya diperiksa lebih ringan daripada `python -c` langsung.
   - Salah tangkap yang hilang (laporan Databeat, 22 Des 2026): `git commit` berkas pagar dengan alamat surel di `-m` kedua
     atau di kutip tunggal.
@@ -61,6 +62,9 @@ v1.5.1. Keputusan di bawah di-ACC User 22 Desember 2026.
 - **`test_guards.py`**: uji waktu yang lewat 10 detik di laptop lambat dilaporkan LAMBAT beserta waktunya, bukan GAGAL, asalkan
   pagar tetap menolak perintahnya dan selesai di bawah 13 detik (laporan Pochi dan Databeat). LAMBAT tetap perlu dilaporkan.
 - **`banding_kit.py --uji-salin`** menyebut nama kasus yang gagal, bukan hanya jumlahnya.
+- **`banding_kit.py`** menyebut hook milik proyek di `.claude/settings.json` yang tidak ada di kit; sebelumnya hilang tanpa
+  peringatan bila versi kit diambil. Skrip salinnya memperingatkan agar tidak dijalankan sebagian, dan `KIT_UPDATE.md` punya
+  langkah untuk proyek yang naik dari 1.7 atau 1.8 (laporan Spectrack, 23 Des 2026).
 - **`cek_kit.py`** memberi PERINGATAN untuk isian templat yang masih kosong di PRD, ARCHITECTURE, dan TASKS.
 - **Koreksi dokumen 1.5.x**: saran penghapusan folder bersaring, jumlah salah tangkap yang hilang di 1.5.1, dan satu
   contoh sintaks batas pagar yang diganti uraian umum.
