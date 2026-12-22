@@ -1832,12 +1832,14 @@ def cek_teks_mentah(cmd: str):
                         and not re.search(r"\b(exec|eval|compile|__import__|subprocess|system|popen|runpy|importlib|"
                                           r"open|write|marshal|pickle|ctypes|code)\b", sisa))
         python = m_pipa.group(2) in ("python", "python3", "py")
-        baca_data = python and (re.match(r"\s+-m\s+json\.tool\b[^|;&]*$", sisa)
-                                or kode_data(r"\s+-c\s+(['\"])[^|&\n]*\1\s*$"))
+        # Penutup perulangan/percabangan sesudahnya (`; done`, `; fi`) tetap baca data (uji cabang Pochi 1.5.1)
+        akhir = r"(?:\s*;\s*(?:done|fi)\b)*\s*$"
+        baca_data = python and (re.match(r"\s+-m\s+json\.tool\b[^|;&]*" + akhir, sisa)
+                                or kode_data(r"\s+-c\s+(['\"])[^|&\n]*\1" + akhir))
         # Bendera dicek pada teks ASLI (bukan huruf kecil): `-I` (isolasi) aman, `-i` (interaktif) membaca stdin unduhan
         # sebagai kode Python sesudah -c selesai, jadi tidak pernah dikecualikan.
         sisa_asli = cmd[m_pipa.start(3):m_pipa.end(3)] if len(cmd) == len(low) else ""
-        if not baca_data and python and kode_data(r"(\s+-[a-z]+)+\s+-c\s+(['\"])[^|&\n]*\2\s*$") and \
+        if not baca_data and python and kode_data(r"(\s+-[a-z]+)+\s+-c\s+(['\"])[^|&\n]*\2" + akhir) and \
                 re.match(r"(\s+-[IBEsSuOqb]+)+\s+-c\s", sisa_asli):
             # 1.4.2 (P5): `| python -I -c '<kode>'` - bendera interpreter sebelum -c: tanya, tidak ditolak.
             # Ditampung, bukan raise: pemeriksaan teks di bawah tetap berjalan (deny tetap menang).
@@ -2063,7 +2065,7 @@ def cek_terbit(tok: list[str]):
     c, rest = nama_alat(tok[0]), tok[1:]
     if "--help" in rest or "-h" in rest:
         return
-    if c in ("npm", "pnpm", "yarn", "bun", "npx", "bunx"):
+    if c in ("npm", "pnpm", "yarn", "bun", "npx", "bunx", "pnpx"):
         # Paket/folder bernama `search`, `help`, dst. sebagai nilai opsi bukan subperintah (review R7)
         sebelum_nama = _OPSI_NAMA_BEBAS | {"workspace"} | ({"-w"} if c == "npm" else set())
         batas = next((j for j, a in enumerate(rest) if a.lower() in _BUKAN_TERBIT
@@ -2072,6 +2074,9 @@ def cek_terbit(tok: list[str]):
                 if not (j and rest[j - 1] in _OPSI_NAMA_BEBAS)}
         if "publish" in kata.values() and "--dry-run" not in rest:
             tanya(f"`{c} publish` menerbitkan paket ke publik dan sulit ditarik kembali; butuh ACC User (AGENTS.md 11 "
+                  "butir 5).")
+        if "unpublish" in kata.values() and "--dry-run" not in rest:
+            tanya(f"`{c} unpublish` menghapus paket dari registri dan tidak bisa dibatalkan; butuh ACC User (AGENTS.md 11 "
                   "butir 5).")
         i = next((j for j, k in kata.items() if k in ("vercel", "vc")), None)
         if i is None:
@@ -2084,6 +2089,10 @@ def cek_terbit(tok: list[str]):
         if {"promote", "rollback"} & set(rest) or (
                 produksi and sub not in ("build", "pull", "ls", "list", "logs", "inspect")):
             tanya("Perintah Vercel ini mengubah situs PRODUKSI; butuh ACC User (AGENTS.md 11 butir 5).")
+        # `vercel rm`, `vercel project rm`, `vercel env rm`, dst.: hapus di layanan, tidak bisa dibatalkan (User 22 Des 2026)
+        if any(a.lower() in ("rm", "remove") and not (j and rest[j - 1] in _OPSI_NAMA_BEBAS) for j, a in enumerate(rest)):
+            tanya("Perintah Vercel ini MENGHAPUS proyek, deployment, env, atau data lain di Vercel; butuh ACC User "
+                  "(AGENTS.md 11 butir 5).")
 
 
 def cek_dependensi(tok: list[str]):
@@ -2141,7 +2150,7 @@ def cek_dependensi(tok: list[str]):
         # saja, karena opsi global boleh mendahului (`claude --verbose mcp add`; review R2).
         tanya("`claude mcp/plugin ...` mengubah MCP/plugin agent; butuh ACC User yang menyebut kemampuan alatnya "
               "(baca/tulis/shell; modul keamanan-agent-dan-konteks 47 C butir 6). Scope `local` kecuali User menyebut lain.")
-    elif nama in ("npx", "bunx", "uvx", "pipx"):
+    elif nama in ("npx", "bunx", "pnpx", "uvx", "pipx"):  # `pnpx` = `pnpm dlx`: selalu mengunduh
         # `npx <paket>` yang tidak ada di node_modules/.bin proyek diunduh dari registri dan langsung dijalankan
         # (tanpa TTY npx menganggap --yes; review 1.5.0): `npx tsc` tanpa TypeScript terpasang = paket npm `tsc` lain.
         lokal = nama == "npx" and bool(pos) and any(
@@ -2150,7 +2159,7 @@ def cek_dependensi(tok: list[str]):
         if any(a in ("-y", "--yes", "--package", "-p") or a.startswith(("--package=", "-p=", "--yes="))
                for a in rest) or any("@" in a for a in pos) \
                 or (nama == "npx" and pos and not lokal) \
-                or nama in ("bunx", "uvx") or (nama == "pipx" and rest and rest[0] in ("run", "install")):
+                or nama in ("bunx", "pnpx", "uvx") or (nama == "pipx" and rest and rest[0] in ("run", "install")):
             tanya(f"`{c}` dapat mengunduh dan menjalankan paket pihak ketiga; butuh ACC (AGENTS.md 14B). "
                   "Verifikasi nama paket di registry resmi dulu (Playbook N.3, anti-slopsquatting).")
     if nama in ("winget", "choco", "scoop", "brew", "apt", "apt-get", "dnf", "yum", "pacman") and rest \
@@ -2440,6 +2449,26 @@ def cek_kontainer(tok: list[str]):
               "(AGENTS.md 19C butir 8).")
 
 
+_RMTREE = re.compile(
+    r"\brmtree\s*\(\s*(?:(?P<jalur>(?:pathlib\.)?Path)\s*\(\s*)?(?:[rRuU]?(?P<q>['\"])(?P<teks>[^'\"\n]*)(?P=q)"
+    r"|(?P<luas>(?:pathlib\.)?Path\.(?:cwd|home)\s*\(\s*\)|os\.getcwd\s*\(\s*\)|(?:os\.path\.)?expanduser\s*\(\s*['\"]~['\"]\s*\)))"
+    r"\s*(?(jalur)\)\s*)[,)]")
+
+
+def rmtree_berbahaya(kode: str) -> bool:
+    """`rmtree` atas folder pagar/`.git` atau folder lebar yang ditulis HARFIAH (laporan Databeat, 22 Des 2026).
+    Sasaran dari variabel tidak ditebak: folder sementara (`rmtree(d)`) adalah pemakaian harian."""
+    for m in _RMTREE.finditer(kode):
+        if m.group("luas"):
+            return True
+        t = re.sub(r"/{2,}", "/", m.group("teks").replace("\\", "/"))
+        t = re.sub(r"^(\./)+(?=.)", "", t).rstrip("/") or ("/" if t.startswith("/") else ".")
+        if re.fullmatch(r"\.|~|(\.\./)*\.\.", t) or re.search(r"(^|/)\.(git|claude|agents|gemini)$", t, re.I) \
+                or re.fullmatch(r"/|(/?[A-Za-z]:|/[A-Za-z])?(/(Users|home))?(/[^/]+)?", t, re.I) or PATH_TERLINDUNG.search(t):
+            return True  # bentuk ketiga: akar drive, `/x`, `C:/x`, `C:/Users/<nama>`, `/home/<nama>`
+    return False
+
+
 def cek_interpreter(tok: list[str]):
     c, args = tok[0], tok[1:]
     if not re.fullmatch(r"(python[0-9.]*|py|node|deno|bun|ruby|perl|php)", c):
@@ -2455,6 +2484,9 @@ def cek_interpreter(tok: list[str]):
                                                  kode):  # `.git/`, konfigurasi MCP (review R2 T5, S3)
         tanya("Skrip satu baris menyebut berkas aturan/pagar, isi `.git`, atau konfigurasi MCP; pastikan tidak "
               "mengubah atau menghapusnya (butuh ACC).")
+    if rmtree_berbahaya(kode):
+        tanya("`rmtree` ini menghapus `.git`, folder pagar, atau folder lebar (folder kerja, rumah, akar drive) dan tidak bisa "
+              "dibatalkan; butuh ACC User (AGENTS.md 11 butir 3 dan 7).")
     if re.search(r"subprocess|os\.(system|popen|exec\w*|spawn\w*)|child_process|execSync|spawnSync|Deno\.(run|Command)|"
                  r"\bsystem\s*\(|\bexec\s*\(", kode) or (c in ("ruby", "perl", "php") and re.search(r"`[^`]+`", kode)):
         # Skrip satu baris yang menjalankan perintah shell: isi perintahnya tidak diperiksa pagar (review R3)
