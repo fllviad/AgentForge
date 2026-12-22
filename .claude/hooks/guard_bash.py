@@ -1532,7 +1532,7 @@ _UJI_LAIN_FIND = ("-mtime", "-mmin", "-ctime", "-cmin", "-atime", "-amin", "-new
 
 def _find_tersaring(tok: list[str], batas: int) -> bool:
     """Bentuk aman UTUH: tiap sisi `-o` sebelum tok[batas] punya penyaring nama positif (`-name '*'` bukan penyaring)
-    atau `-empty`, dan negasi hanya langsung ke penyaring nama (bukan kurung)."""
+    atau `-empty`, dan negasi hanya langsung ke satu uji (`! -type d` mempersempit hasil), bukan kurung."""
     sisi = [False]
     for j, a in enumerate(tok[:batas]):
         if a in ("-o", "-or", ","):
@@ -1540,7 +1540,8 @@ def _find_tersaring(tok: list[str], batas: int) -> bool:
         elif j and tok[j - 1] not in ("-not", "!") and (
                 a == "-empty" or (a in _UJI_NAMA_FIND and j + 1 < batas and tok[j + 1].strip("*?./"))):
             sisi[-1] = True
-    return all(sisi) and all(b in _UJI_NAMA_FIND for a, b in zip(tok[:batas], tok[1:batas]) if a in ("-not", "!"))
+    satu_uji = (*_UJI_NAMA_FIND, *_UJI_LAIN_FIND, "-type", "-empty")
+    return all(sisi) and all(b in satu_uji for a, b in zip(tok[:batas], tok[1:batas]) if a in ("-not", "!"))
 
 
 def _find_seperti_rm(tok: list[str], batas: int):
@@ -1555,7 +1556,7 @@ def _find_seperti_rm(tok: list[str], batas: int):
     ikut_tautan = "-L" in tok[1:j0] or "-H" in tok[1:j0] or "-follow" in tok
     awal = tok[j0:next((j for j in range(j0, len(tok)) if tok[j][:1] in ("-", "!", "(", "\\")), len(tok))]
     norm = [a.strip("'\"").replace("\\", "/") for a in awal]
-    pagar = any(re.search(r"(^|/)\.(git|claude|agents|gemini)(/|$)", n) for n in norm)
+    pagar = any(re.search(r"(^|/)\.(git|claude|agents|gemini)(/|$)", n, re.I) for n in norm)
     bersaring = _find_tersaring(tok, batas)
     if (bersaring and not ikut_tautan and not pagar) or VARIAN["dinamis"]:
         return
@@ -1575,7 +1576,7 @@ def _find_seperti_rm(tok: list[str], batas: int):
         uji_lain = any(a in _UJI_LAIN_FIND for a in sebelum) or any(
             a in ("-type", "-xtype") and b == "l" for a, b in zip(sebelum, sebelum[1:]))
         # 1.5.1: mengikuti tautan tetapi bersaring di tiap sisi: DITANYA, kecuali folder awalnya folder pagar, juga
-        # sesudah `cd .claude` atau dengan huruf besar (`.CLAUDE` = folder yang sama di Windows).
+        # sesudah `cd .claude`.
         if bersaring and ikut_tautan and not pagar:
             pagar = any(re.search(r"(^|/)\.(git|claude|agents|gemini)(/|$)",
                                   posixpath.normpath(posixpath.join(b.replace("\\", "/"), n)), re.I)
@@ -1600,13 +1601,13 @@ NAMA_VAR = re.compile(r"([A-Za-z_]\w*)(?:\[[^\]]*\])?\+?=(.*)", re.DOTALL)
 
 # Sesudah 1.5.0 (B3/B4 uji cabang Databeat): bentuk aman UTUH untuk skrip sed di dalam substitusi (`$(.. | sed 's/x.*//')`,
 # `<(sed ..)`, `X=$(.. | sed ..)`). Skrip = hanya perintah `s<d>regex<d>pengganti<d>bendera` dipisah `;`; pengganti hanya
-# huruf/angka/spasi/`_`/`-`/`&`/`\N` (tidak menulis glob baru; `&` dan `\N` tetap MENERUSKAN nama dari masukan, jadi
-# nama yang datang dari `ls`/`git ls-files` di luar jangkauan pagar teks, AGENTS.md 19C butir 9), bendera hanya
+# huruf/angka/spasi/`_`/`-` (tidak menulis glob baru; `&` dan `\N` MENERUSKAN nama yang dipilih regex dari `ls`/`find`,
+# jadi skrip yang memuatnya tetap dinilai seperti 1.5.0, review R1-1.5.1), bendera hanya
 # g/p/I/angka (tanpa `w <berkas>` dan `e`), `$` hanya sebagai jangkar akhir, dan tidak ada nama berkas rahasia di dalam
 # skrip (kelas satu huruf `[.]env` dibaca `.env`, review R3).
 # Yang cocok dikosongkan dari pemeriksaan GLOB; argumen lain (berkas yang dibaca sed) tetap diperiksa seperti biasa.
 _SED_S_AMAN = "|".join(
-    r"s{d}(?:\\[^\n]|[^{k}\\\n'\"`$]|\$(?={d}))*{d}(?:\\[0-9]|[A-Za-z0-9_ &-])*{d}[gpI0-9]*".format(d=re.escape(d), k=re.escape(d))
+    r"s{d}(?:\\[^\n]|[^{k}\\\n'\"`$]|\$(?={d}))*{d}[A-Za-z0-9_ -]*{d}[gpI0-9]*".format(d=re.escape(d), k=re.escape(d))
     for d in "/#|,:@!")
 _SKRIP_SED_AMAN = re.compile(r"\s*(?:{s})(?:\s*;\s*(?:{s}))*\s*;?\s*".format(s=_SED_S_AMAN))
 _SED_DALAM_TEKS = re.compile(r"(?<![\w./-])(g?sed(?:\s+-[Enr]+)*\s+)'([^'\n]*)'")
@@ -2541,7 +2542,9 @@ def cek_rahasia_shell(tok: list[str]):
                 if pola_re:  # pola regex: hanya diperiksa terhadap NAMA berkas rahasia (seperti skrip sed)
                     args_cek = [*args_cek[:i_arg + 1], kode_baru, *args_cek[i_arg + 2:]]
                     # dipecah pada semua tanda regex agar `(?:.env)` tetap terbaca sebagai nama (review R1)
-                    skrip_teks = skrip_teks + [b for p in pola_re for b in _nama_di_pola(p)]
+                    # dan jalur utuhnya (`~/.aws/credentials`), karena daftar rahasia juga memuat jalur (review R1-1.5.1)
+                    skrip_teks = skrip_teks + [b for p in pola_re for b in (
+                        *_nama_di_pola(p), *(x for x in re.split(r"[^\w./~-]+", p) if "/" in x))]
                 break
     teks = " ".join(args_cek)
     if re.search(r"[<>]", tok[0]) or re.search(r"::|\(", tok[0]):  # `[IO.File]::ReadAllText('.env')` (review 7)

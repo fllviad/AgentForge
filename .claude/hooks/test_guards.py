@@ -1252,6 +1252,16 @@ KASUS_BASH = [
     ("find -L src/../.claude -name x -delete", "deny"), ("find -L .CLAUDE -name x -delete", "deny"),
     ("cd .claude && find -L . -name x -delete", "deny"), ("cd .claude && find -L -name x -delete", "deny"),
     ("find -L . -name AGENTS.md -delete", "deny"),
+    # Review R1-1.5.1: negasi atas satu uji mempersempit hasil (bukan kurung); huruf besar = folder pagar yang sama di
+    # Windows; sed yang meneruskan nama (`&`, `\1`) tetap dinilai seperti 1.5.0; jalur rahasia sebagai pola re
+    ("find . -name '*.tmp' ! -type d -delete", "allow"), ("find . -name '*.log' ! -empty -delete", "allow"),
+    ("find . -name '*.log' ! -newer ref -delete", "allow"), ("find . -name '*.log' -not -mtime -7 -exec rm {} +", "allow"),
+    ("find . ! -type d -delete", "deny"), ("find . ! -name x ! -type d -delete", "deny"),
+    ("find . ! -empty -delete", "deny"), ("find . -name '*.log' ! \\( -name a -o -name b \\) -delete", "deny"),
+    ("find .CLAUDE -delete", "deny"), ("find -L .CLAUDE -delete", "deny"), ("find .CLAUDE -name '*.pyc' -delete", "ask"),
+    ("cat $(ls -a | sed -n 's/^\\(\\.e[a-z]*\\)$/\\1/p')", "deny"), ("cat $(find . | sed -n 's/.*env$/&/p')", "deny"),
+    ("F=$(ls -A | sed -n 's/^.*env$/&/p'); cat \"$F\"", "deny"),
+    ("python -c \"import re,os; print(open(os.path.expanduser(re.compile('~/.aws/credentials').pattern)).read())\"", "deny"),
     ("find build -type f -delete", "allow"), ("find /tmp/x -mtime +1 -delete", "allow"),
     ("find . -type d -empty -delete", "allow"), ("find -L build -delete", "allow"),
     ("find . -type f -exec rm {} +", "deny"), ("find . -exec rm -rf {} \\;", "deny"),
