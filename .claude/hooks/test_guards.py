@@ -1343,6 +1343,12 @@ KASUS_BASH = [
      "    p.write_text(re.sub(r'(.*?)\\s*$', r'\\1', p.read_text(encoding='utf-8')), encoding='utf-8')\nEOF", "allow"),
     ("python - <<'EOF'\nimport os, re\np = 'docs/a.md'\nif os.path.exists(p):\n    print(re.sub(r'^\\.([\\w-]+) \\{.*\\}$', '', open(p).read()))\nEOF", "allow"),
     ("cat logs/a.txt | python -c \"import sys,re; print(re.findall('id=(.*)', sys.stdin.read()))\"", "allow"),
+    # ..pilihan campuran yang memuat nama rahasia tetap memilih rahasia (review independen 1.6.0 putaran r7)
+    ("ls -a | python -c \"import sys,re\nfor l in sys.stdin:\n  l=l.strip()\n  if re.match('.*\\.(env|json|yaml|toml)$', l): print(open(l).read())\"", "deny"),
+    ("ls -a | python -c \"import sys,re\nfor l in sys.stdin:\n  l=l.strip()\n  if re.match('.*\\.(env|md|py)$', l): print(open(l).read())\"", "deny"),
+    ("ls -a | python -c \"import sys,re\nfor l in sys.stdin:\n  l=l.strip()\n  if re.match('.*(env|json)', l): print(open(l).read())\"", "deny"),
+    ("ls | python -c \"import sys,re\nfor l in sys.stdin:\n  l=l.strip()\n  if re.match('.*\\.(yaml|json|toml)$', l): print(open(l).read())\"", "allow"),
+    ("python -c \"import re; print(re.match(r'(.*)\\.(\\w{3})$', 'a.txt').groups())\"", "allow"),
     # ..begitu juga pola ber-`_`, `-`, angka, titik ganda, dan `.json` (review independen 1.6.0 putaran akhir)
     ("python -c \"import re; print(re.match(r'(.*)_(.*)', 'a_b').groups())\"", "allow"),
     ("python -c \"import re; print(re.match(r'(.*)-(.*)', 'a-b').group(1))\"", "allow"),
