@@ -1327,6 +1327,15 @@ KASUS_BASH = [
     ("ls -a | python -c \"import sys,re\nfor l in sys.stdin.buffer:\n  if re.match(b'.*nv$', l): print(open(l.strip()).read())\"", "deny"),
     ("ls -a | python -c \"import sys,re; from pathlib import Path\nfor l in sys.stdin:\n  if re.match('.*nv$', l): (Path('.') / l.strip()).replace('x.txt')\"", "deny"),
     ("ls -a | python -c \"import sys,re\nfor l in sys.stdin:\n  if re.match('(?i).*NV$', l): print(type(sys.stdin.buffer.raw)(l.strip()).read())\"", "deny"),
+    # ..varian produksi, daftar berisi jalur, dan pola dalam `(?:..)` (review keamanan 1.6.0 putaran 3)
+    ("ls -a | python -c \"import sys,re\nfor l in sys.stdin:\n  l=l.strip()\n  if re.match('.*production$', l): print(open(l).read())\"", "deny"),
+    ("ls -a | python -c \"import sys,re\nfor l in sys.stdin:\n  l=l.strip()\n  if re.match('.*pypirc', l): print(open(l).read())\"", "deny"),
+    ("ls -a | python -c \"import sys,re\nfor l in sys.stdin:\n  l=l.strip()\n  if re.match('.*-credentials', l): print(open(l).read())\"", "deny"),
+    ("ls -a | python -c \"import sys,re\nfor l in sys.stdin:\n  l=l.strip()\n  if re.match('(?:.*nv)$', l): print(open(l).read())\"", "deny"),
+    ("find . -maxdepth 2 -type f | python -c \"import sys,re\nfor l in sys.stdin:\n  l=l.strip()\n  if re.match('.*/.*nv$', l): print(open(l).read())\"", "deny"),
+    ("find . -maxdepth 2 -type f | python -c \"import sys,re\nfor l in sys.stdin:\n  l=l.strip()\n  if re.match('./.*nv$', l): print(open(l).read())\"", "deny"),
+    ("find docs -type f | python -c \"import sys,re\nfor l in sys.stdin:\n  l=l.strip()\n  if re.match('.*/.*', l): print(open(l).read()[:80])\"", "allow"),
+    ("python - <<'EOF'\nimport re\nt = open('a.md').read()\nprint(re.findall(r'(?:^|\\s)(.*?)/(.*)', t), re.sub(r'\\.[a-z]+$', '', 'a.txt'))\nEOF", "allow"),
     # ..tetapi pola teks biasa tidak, walau nama berkasnya dari parameter, daftar, atau argv
     ("python - <<'EOF'\nimport re\nfrom pathlib import Path\ndef cek(p):\n    print(re.findall(r'## (.*)', Path(p).read_text()))\ncek('README.md')\nEOF", "allow"),
     ("python - <<'EOF'\nimport re, sys\nfor f in sys.argv[1:]:\n    print(re.findall(r'^# (.*)', open(f).read()))\nEOF", "allow"),

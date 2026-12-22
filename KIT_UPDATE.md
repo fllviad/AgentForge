@@ -286,7 +286,8 @@ lokasinya dicatat di `docs/PROJECT.md`), `PROMPT_PROYEK_BARU.txt`, `CHANGELOG.md
      dibaca. Bila skrip biasa ikut tertahan: baca data unduhan dengan `jq`, atau simpan ke `logs/` lalu baca di
      perintah terpisah. Juga DITOLAK: mencetak seluruh environment lewat `uv run python -c`; cetak satu nilai yang bukan rahasia.
   8. Pakai 1.6.0 secepatnya bila proyek sudah di 1.5.1: 1.5.1 punya celah baca berkas rahasia lewat kode Python yang tidak ada
-     di 1.5.0 (`CHANGELOG.md` 1.6.0).
+     di 1.5.0 (`CHANGELOG.md` 1.6.0). Penutupnya ikut menahan beberapa pola teks biasa di `python -c`, mis. pola akhiran
+     berkas `\.[^.]*$`: pakai `+` sebagai ganti `*`, `os.path.splitext`, atau simpan kodenya sebagai berkas skrip.
 
 - **KEAMANAN SEGERA: perintah PowerShell tidak terjaga.** Proyek dari DevAgentCore 1.8 atau lebih lama
   (terbukti di dua proyek pertama) memakai matcher hook `Bash` saja dan/atau `guard_bash.py` yang hanya memeriksa

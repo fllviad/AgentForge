@@ -1712,8 +1712,7 @@ _PYTHON_DAFTAR_ATAU_JALAN = re.compile(
     r"__dict__|__builtins__|ctypes|attrgetter|methodcaller|glob|listdir|scandir|walk|iterdir|fnmatch", re.IGNORECASE)
 
 
-# Contoh nama untuk menguji pola: berkas rahasia dan berkas biasa.
-_NAMA_RAHASIA = (".env", ".env.local", ".npmrc", ".netrc", "id_rsa", "server.pem", "server.key", "credentials.json")
+# Contoh nama biasa untuk menguji pola; contoh nama rahasia memakai daftar di tools/daftar_rahasia.py.
 _NAMA_BIASA = ("README.md", "package.json", "src/app.py", "docs/a.md", "index.html", "main.ts", ".gitignore", "LICENSE")
 
 
@@ -1730,16 +1729,18 @@ def pola_memilih_rahasia(kode: str) -> bool:
         except (SyntaxError, ValueError, RecursionError, MemoryError):
             return True
         for t in teks:
-            if not any(b and (DR.adalah_berkas_rahasia(b) or DR.glob_menyasar_rahasia(b))
-                       for b in re.split(r"[\s;|&<>()=,'\"`]+", t.replace("$", ""))):
+            bagian = {c for b in re.split(r"[\s;|&<>()=,'\"`]+", t.replace("$", "")) for c in (b, b.rsplit(":", 1)[-1]) if c}
+            if not any(DR.adalah_berkas_rahasia(b) or DR.glob_menyasar_rahasia(b) for b in bagian):
                 continue
             for bendera in (0, re.IGNORECASE):
                 try:
                     pola = re.compile(t, bendera)
                 except (re.error, OverflowError, RecursionError):
                     break
-                if any(map(pola.match, _NAMA_RAHASIA)) and 2 * sum(bool(pola.match(b)) for b in _NAMA_BIASA) < len(_NAMA_BIASA):
-                    return True
+                for awal in ("", "./", "a/"):  # daftar berkas bisa berisi nama saja atau jalur
+                    if any(pola.match(awal + r) for r in DR._CONTOH_NAMA_RAHASIA) \
+                            and 2 * sum(bool(pola.match(awal + b)) for b in _NAMA_BIASA) < len(_NAMA_BIASA):
+                        return True
     return False
 
 

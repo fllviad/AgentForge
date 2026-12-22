@@ -168,7 +168,7 @@ def plugin_berubah(kini: dict[str, str] | None, penanda: Path) -> list[str]:
     if not penanda.is_file():
         return []
     try:
-        bentuk = r"(?:[\w.+?-]{1,60} (?:[0-9a-f]{1,12}|[?-])|\?)"  # "<versi> <commit>" per scope, seperti tulisan baca_plugin
+        bentuk = r"(?:[0-9A-Za-z._+?-]{1,60} (?:[0-9a-f]{1,12}|[?-])|\?)"  # "<versi> <commit>" per scope, seperti tulisan baca_plugin
         lalu = {str(n): v if re.fullmatch(rf"{bentuk}(?: \+ {bentuk})*", str(v)) else "?" for n, v in json.loads(penanda.read_text(encoding="utf-8")).items()}
     except (OSError, ValueError, AttributeError):
         return ["catatan cek sebelumnya rusak; perubahan sejak cek itu tidak diketahui, cek manual lewat `/plugin`"]
