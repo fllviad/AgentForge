@@ -1716,10 +1716,10 @@ _PYTHON_DAFTAR_ATAU_JALAN = re.compile(
 # Pola yang cocok dengan nama rahasia tetapi tidak dengan kembarannya berarti memilih rahasia itu.
 _KEMBARAN = {
     ".env": ".tes", ".env.local": ".tes.siang", ".env.production": ".tes.matahariku", "id_rsa": "ab_tes",
-    "id_ed25519": "ab_te36417", "server.pem": "server.tes", "server.key": "server.tes", "credentials.json": "matahariesa.json",
-    "service-account.json": "mataris-harinya.json", ".npmrc": ".tesan", ".pypirc": ".tesani", "app.p12": "app.t34",
-    "app.pfx": "app.tes", "app.jks": "app.tes", "release.keystore": "release.matahari", ".netrc": ".tesan",
-    ".git-credentials": ".git-matahariesa"}
+    "id_ed25519": "ab_te36417", "server.pem": "sarana.tes", "server.key": "sarana.tes", "credentials.json": "matahariesa.json",
+    "service-account.json": "mataris-harinya.json", ".npmrc": ".tesan", ".pypirc": ".tesani", "app.p12": "tas.t34",
+    "app.pfx": "tas.tes", "app.jks": "tas.tes", "release.keystore": "katalog.matahari", ".netrc": ".tesan",
+    ".git-credentials": ".tas-matahariesa"}
 
 
 def pola_memilih_rahasia(kode: str) -> bool:

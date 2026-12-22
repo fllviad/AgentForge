@@ -1347,6 +1347,8 @@ KASUS_BASH = [
     ("ls -a | python -c \"import sys,re\nfor l in sys.stdin:\n  l=l.strip()\n  if re.match('.*\\.(env|json|yaml|toml)$', l): print(open(l).read())\"", "deny"),
     ("ls -a | python -c \"import sys,re\nfor l in sys.stdin:\n  l=l.strip()\n  if re.match('.*\\.(env|md|py)$', l): print(open(l).read())\"", "deny"),
     ("ls -a | python -c \"import sys,re\nfor l in sys.stdin:\n  l=l.strip()\n  if re.match('.*(env|json)', l): print(open(l).read())\"", "deny"),
+    ("ls | python -c \"import sys,re\nfor l in sys.stdin:\n  l=l.strip()\n  if re.match('server.*', l): print(open(l).read())\"", "deny"),
+    ("ls | python -c \"import sys,re\nfor l in sys.stdin:\n  l=l.strip()\n  if re.match('release.*', l): print(open(l).read())\"", "deny"),
     ("ls | python -c \"import sys,re\nfor l in sys.stdin:\n  l=l.strip()\n  if re.match('.*\\.(yaml|json|toml)$', l): print(open(l).read())\"", "allow"),
     ("python -c \"import re; print(re.match(r'(.*)\\.(\\w{3})$', 'a.txt').groups())\"", "allow"),
     # ..begitu juga pola ber-`_`, `-`, angka, titik ganda, dan `.json` (review independen 1.6.0 putaran akhir)
