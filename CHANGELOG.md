@@ -4,6 +4,36 @@ Berkas ini adalah sumber resmi nomor versi kit. Proyek mencatat versi kit yang d
 
 ---
 
+## AgentForge 1.5.1 — 22 Desember 2026
+
+Status: **Menunggu uji cabang dan penerimaan User.** Rilis perbaikan pagar: menutup batas lama `find` penghapus tanpa
+penyaring dan membuang sebagian besar salah tangkap regex dari uji cabang 1.5.0. Yang berubah hanya
+`.claude/hooks/guard_bash.py`, tesnya, dan dokumen. Dasar banding: v1.5.0.
+
+- **Pagar, `find` yang menghapus** (`-delete`, `-exec rm {}` dan sejenisnya; di 1.5.0 umumnya lolos):
+  - Tanpa penyaring nama (`-name`, `-path`, `-empty`) di tiap sisi `-o` sebelum penghapusnya, `find` dinilai seperti
+    `rm -rf` atas folder awalnya. DITOLAK bila folder awalnya folder pagar, atau folder lebar (`.`, `..`, `~`, akar
+    drive) tanpa pembatas lain (`-mtime`, `-size`, `-type l`); selain itu DITANYA. Folder sementara dan artefak build
+    tetap lolos.
+  - Dengan penyaring nama di tiap sisi tetap lolos, termasuk beberapa `-delete` dalam satu perintah
+    (`find . -name '*.pyc' -delete -o -name '*.pyo' -delete`). Penghapus yang mendahului penyaringnya
+    (`find . -delete -name x`) DITOLAK karena penyaringnya tidak berlaku.
+  - Bersaring tetapi mengikuti tautan (`-L`, `-H`, `-follow`) DITANYA, karena bisa menghapus isi di luar folder awal.
+    Tanpa opsi itu, perintah yang sama lolos.
+  - Folder awal folder pagar (`.git`, `.claude`, `.agents`, `.gemini`) dan bersaring: DITANYA; bila juga mengikuti
+    tautan DITOLAK, termasuk sesudah `cd .claude`.
+- **Pagar, salah tangkap regex** (pola pencarian dikira nama berkas rahasia):
+  - Skrip `sed 's/regex/teks polos/'` di dalam `$(..)`/`<(..)` dan pola literal di `re.<fungsi>(` pada `python -c` atau
+    heredoc tidak lagi dibaca sebagai glob. Pola yang memuat nama berkas rahasia, termasuk kelas satu huruf, tetap
+    DITOLAK. Kode Python yang juga mendaftar isi folder atau menjalankan perintah diperiksa seperti di 1.5.0.
+  - Dari 14 salah tangkap Databeat yang tersisa di 1.5.0, 10 hilang (5 lolos, 5 menjadi ditanya).
+- **Ukuran terhadap v1.5.0**: 40 perintah berbahaya tertahan 40; 54 perintah harian 0 ditolak, 2 ditanya (sama). Pada
+  2600 kasus probe 46 putusan berubah dan pada 1368 kasus review 4, semuanya lebih ketat. Pelonggaran yang ditemukan
+  hanya salah tangkap regex di atas dan `find` ber-`-empty` dengan pengecualian nama (hanya menghapus yang kosong).
+- **Batas yang diketahui**: penyaring nama yang lebar tetap dihitung sebagai penyaring; penghapus tidak langsung (lewat
+  pipa atau shell lain) masih seperti di 1.5.0; ribuan `-delete` dalam satu perintah melewati tenggat 10 detik dan
+  ditahan.
+
 ## AgentForge 1.5.0 — 20 Desember 2026
 
 Status: **Diterima User (20 Desember 2026).** Uji cabang putaran 2 (b97459a): Pochi dan Databeat lulus; sesudahnya hanya
@@ -199,10 +229,11 @@ substitusi yang kini dibuka; tulis perintahnya langsung).
     satu huruf (`%X%`) tanpa kata `cmd` tidak lagi dibaca (Bash dan PowerShell tidak mengembangkannya), dan format
     tanggal masih DITANYA bila perintahnya memuat kata `cmd` (mis. folder `cmd/` di proyek Go).
   - Batas lama, sama dengan 1.4.2: `find` ber-`-delete` yang tidak menyebut berkas atau folder pagar tidak ditahan,
-    walau tanpa penyaring.
+    walau tanpa penyaring. (Ditutup di 1.5.1; syarat "satu `-delete`" di atas juga diganti: tiap `-delete` dinilai
+    sendiri.)
   - Pada 3125 perintah nyata Databeat, 152 putusan 1.5.0 berbeda dari 1.4.2 sebelum perbaikan. 18 salah tangkap di
     atas sudah hilang; sekitar 14 masih salah tangkap (pola regex di dalam `$(..)` atau heredoc dikira nama berkas
-    rahasia; cara menghindarinya di KIT_UPDATE 1.5.0 butir 8); sisanya aturan 1.5.0 yang disengaja.
+    rahasia; cara menghindarinya di KIT_UPDATE 1.5.0 butir 8; 10 di antaranya hilang di 1.5.1); sisanya aturan 1.5.0 yang disengaja.
   - Modul UI 26 dan `ESSENTIAL_STACK.md`: agent boleh menyambung ke WebView aplikasi desktop uji yang ia luncurkan
     sendiri dengan data contoh (salinan database asli hanya atas izin User). Tiga sebutan nama proyek di modul aturan disamarkan.
   - PITFALLS P-018 sampai P-022 dan `OPERATIONS.md` 6A: dugaan ditulis sebagai dugaan; tambah kemungkinan VM tertahan

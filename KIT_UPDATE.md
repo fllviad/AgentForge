@@ -232,8 +232,8 @@ lokasinya dicatat di `docs/PROJECT.md`), `PROMPT_PROYEK_BARU.txt`, `CHANGELOG.md
      (`"$PYTHON" -m pytest`) dan teks yang dialirkan ke shell (`.. | bash`) DITANYA; `sort`/`uniq`/`xxd` atas berkas
      pagar DITOLAK walau hanya membaca. Skrip proyek yang memakai bentuk itu ditulis ulang, pagar tidak diubah.
      Kode di baris perintah (`python -c`, heredoc) yang memanggil `subprocess` atau menyebut berkas aturan/pagar
-     DITANYA. Pola pencarian (regex) di dalam `$(..)` atau heredoc kadang dikira nama berkas rahasia dan ditahan:
-     cari dengan alat Grep, ubah teks dengan alat Edit. Tetap ditahan = berhenti dan lapor; jangan memindahkannya ke
+     DITANYA. Pola pencarian (regex) di dalam `$(..)` atau heredoc kadang dikira nama berkas rahasia dan ditahan
+     (berkurang di 1.5.1): cari dengan alat Grep, ubah teks dengan alat Edit. Tetap ditahan = berhenti dan lapor; jangan memindahkannya ke
      skrip.
      Batas pagar yang diketahui ada di CHANGELOG 1.5.0 "batas yang dipilih".
   9. `RESOURCES.md` di folder kit kini hanya BLOK A, B, E, F. Cari rujukan lama di dokumen proyek
@@ -243,6 +243,16 @@ lokasinya dicatat di `docs/PROJECT.md`), `PROMPT_PROYEK_BARU.txt`, `CHANGELOG.md
      dan 2, lalu patok versi, 2FA, dan ikuti advisory panel itu sendiri).
   10. Panduan pemulihan baru: playbook P.5 dan `CARA_PAKAI.md` "Bila ada yang rusak". Tidak ada ACC yang berubah.
       Memulihkan `AGENTS.md`, `.claude/`, atau `tools/` dari git dijalankan User (`git restore <berkas>`).
+
+- **Pembaruan ke 1.5.1.** Dari 1.5.0 cukup prosedur biasa; yang berubah hanya `.claude/hooks/guard_bash.py`,
+  `.claude/hooks/test_guards.py`, dan dokumen. Dari versi lebih lama, kerjakan dulu butir "Pembaruan ke 1.5.0".
+  1. `find` yang menghapus kini diperiksa. Tanpa penyaring nama (`-name`, `-path`, `-empty`) di tiap sisi `-o`:
+     DITOLAK di folder kerja, folder induk, dan folder pagar; DITANYA di folder lain atau bila ada pembatas seperti
+     `-mtime`. Folder sementara dan artefak build tetap lolos. Tulis penyaringnya sebelum `-delete`. Dengan `-L`, `-H`,
+     atau `-follow`, perintah yang bersaring pun DITANYA: buang opsi itu bila tautan tidak perlu diikuti.
+  2. Cari skrip dan dokumen proyek yang memakai bentuk lama (`git grep -n -e "-delete"`) dan tambahkan penyaring.
+  3. Regex di `sed 's/../../'` di dalam `$(..)` dan di `re.<fungsi>(` pada kode Python kini umumnya lolos. Bila masih
+     ditahan, cara 1.5.0 butir 8 tetap berlaku.
 
 - **KEAMANAN SEGERA: perintah PowerShell tidak terjaga.** Proyek dari DevAgentCore 1.8 atau lebih lama
   (terbukti di dua proyek pertama) memakai matcher hook `Bash` saja dan/atau `guard_bash.py` yang hanya memeriksa
