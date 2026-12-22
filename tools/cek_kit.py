@@ -329,12 +329,17 @@ def cek_penanda_dokumen(root: Path, h: Hasil) -> None:
                                 "29 C3; selesaikan sebelum fitur terkait dikerjakan)")
 
 
+# Hash git untuk berkas kosong (SHA-1 dan SHA-256)
+BLOB_KOSONG = (["e69de29bb2d1d6434b8b29ae775ad8c2e48c5391"],
+               ["473a0f4c3be8a93681a267e3b1e9a7dcda1185436fe141f7749120a303721813"])
+
+
 def cek_env_terlacak(root: Path, h: Hasil) -> None:
     """GAGAL (1.5.0 F6) bila berkas di Daftar Rahasia (`.env`, `.env.*` selain templat, `*.pem`, `*.key`, dst.;
     pencocok yang sama dengan pagar: `tools/daftar_rahasia.py` + tambahan proyek) terlacak git (19C butir 7). Hanya
     nama dari `git ls-files`; isi tidak dibaca. Tidak bisa diperiksa = PERINGATAN, bukan dilewati diam-diam."""
     try:
-        r = subprocess.run(["git", "-C", str(root), "ls-files", "-z"], capture_output=True, timeout=60)
+        r = subprocess.run(["git", "-C", str(root), "ls-files", "-s", "-z"], capture_output=True, timeout=60)
     except (OSError, subprocess.TimeoutExpired) as e:
         h.peringatan.append(f"ENV-TERLACAK tidak bisa diperiksa: {type(e).__name__}")
         return
@@ -351,7 +356,11 @@ def cek_env_terlacak(root: Path, h: Hasil) -> None:
             return (n == ".env" or n.startswith(".env.")) and not re.match(
                 r"\.env\.(example|sample|template|dist)(\..*)?$", n)
     # Nama berkas didekode UTF-8 sendiri (git -z mengeluarkan byte mentah; cp1252 Windows bisa gagal; review 1.5.0)
-    for f in r.stdout.decode("utf-8", errors="replace").split("\0"):
+    for baris in r.stdout.decode("utf-8", errors="replace").split("\0"):
+        info, _, f = baris.partition("\t")  # `<mode> <hash> <tahap>\t<nama>`
+        # Penanda folder yang KOSONG (hash blob kosong, isi tidak dibaca) bukan rahasia (laporan Databeat, 22 Des 2026)
+        if f.rsplit("/", 1)[-1] in (".gitkeep", ".keep") and info.split()[1:2] in BLOB_KOSONG:
+            continue
         if f and cocok(f):
             label = "ENV-TERLACAK" if f.rsplit("/", 1)[-1].lower().startswith(".env") else "RAHASIA-TERLACAK"
             h.gagal.append(f"{label}: `{f}` terlacak git (19C butir 7). Jangan buka isinya; hentikan pelacakan "
@@ -768,6 +777,24 @@ def uji() -> int:
         subprocess.run(["git", "add", "-f", "server.pem"], **sp)
         kasus.append(("F6: server.pem terlacak -> GAGAL RAHASIA-TERLACAK (daftar rahasia yang sama dengan pagar)",
                       any("RAHASIA-TERLACAK" in x and "server.pem" in x for x in env_terlacak().gagal)))
+        import daftar_rahasia as dr_uji  # noqa: PLC0415
+        folder_asli = dr_uji.POLA_FOLDER_RAHASIA
+        dr_uji.POLA_FOLDER_RAHASIA = [*folder_asli, "kunci-uji"]
+        dr_uji._CACHE_RAHASIA.clear()
+        try:
+            (r / "kunci-uji").mkdir()
+            (r / "kunci-uji" / ".gitkeep").write_bytes(b"")
+            subprocess.run(["git", "add", "-f", "kunci-uji/.gitkeep"], **sp)
+            kasus.append(("F6: .gitkeep kosong di folder rahasia proyek -> tanpa temuan",
+                          not any("kunci-uji" in x for x in env_terlacak().gagal)))
+            (r / "kunci-uji" / ".gitkeep").write_text("contoh demo\n", encoding="utf-8")
+            (r / "kunci-uji" / "a.txt").write_bytes(b"")
+            subprocess.run(["git", "add", "-f", "kunci-uji/.gitkeep", "kunci-uji/a.txt"], **sp)
+            kasus.append(("F6: .gitkeep BERISI dan berkas kosong lain di folder rahasia -> tetap GAGAL",
+                          sum("kunci-uji" in x for x in env_terlacak().gagal) == 2))
+        finally:
+            dr_uji.POLA_FOLDER_RAHASIA = folder_asli
+            dr_uji._CACHE_RAHASIA.clear()
         with tempfile.TemporaryDirectory() as bukan_git:
             hx = Hasil()
             cek_env_terlacak(Path(bukan_git), hx)
@@ -781,7 +808,10 @@ def uji() -> int:
 
         jalur_tmpl = Path(__file__).resolve().parents[1] / "templates" / "OPERATIONS.md"
         # templates/ tidak disalin ke proyek: di proyek, isi templat tiruan yang memuat isian khas templat
-        tmpl = jalur_tmpl.read_text(encoding="utf-8") if jalur_tmpl.is_file() else (
+        # (juga bila proyek punya salinan templat lama tanpa bagian 6A; laporan Databeat, 22 Des 2026)
+        tmpl = jalur_tmpl.read_text(encoding="utf-8") if jalur_tmpl.is_file() else ""
+        if not re.search(r"(?m)^## 6A\.", tmpl):
+            tmpl = (
             "## 5. Backup\n- Target: [mis. RTO 4 jam]\n\n## 6. Insiden\nx\n\n## 6A. Server down\n1. [...]\n\n## 7. Lain\n")
         (r / "README.md").write_text("| **Fase** | Sprint 2 |\n", encoding="utf-8")
         kasus.append(("I6: belum LIVE -> tanpa peringatan kesiapan pulih", not pulih().peringatan))
