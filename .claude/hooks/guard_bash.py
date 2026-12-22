@@ -2490,29 +2490,28 @@ def rmtree_berbahaya(kode: str) -> bool:
 
 def cek_interpreter(tok: list[str]):
     c, args = tok[0], tok[1:]
-    if c in ("uv", "poetry", "pipenv", "pdm") and args[:1] == ["run"] and "-c" in args[:-1] \
-            and rmtree_berbahaya(args[args.index("-c") + 1]):  # `uv run python -c "<kode>"` (review keamanan 1.6.0 R2)
-        tanya("`rmtree` ini menghapus `.git`, folder pagar, atau folder lebar dan tidak bisa dibatalkan; butuh ACC User "
-              "(AGENTS.md 11 butir 3 dan 7).")
-    if not re.fullmatch(r"(python[0-9.]*|py|node|deno|bun|ruby|perl|php)", c):
+    # `uv run python -c "<kode>"`: hanya rmtree dan cetak environment yang dinilai (review keamanan 1.6.0)
+    lewat_run = c in ("uv", "poetry", "pipenv", "pdm") and "run" in args
+    if not lewat_run and not re.fullmatch(r"(python[0-9.]*|py|node|deno|bun|ruby|perl|php)", c):
         return
     kode = " ".join(args[j + 1] for j, a in enumerate(args) if a in ("-c", "-e", "-p", "--eval", "--print", "-r") and j + 1 < len(args))
     if c in ("deno", "bun") and args[:1] == ["eval"]:  # `deno eval "<kode>"` (review R3 S2)
         kode = " ".join(args[1:])
     if not kode:
         return
-    if PATH_TERLINDUNG.search(kode) or re.search(r"(AGENTS|CLAUDE|GEMINI)\.md|settings(\.local)?\.json|default-branch|"
-                                                 r"git-hooks|guard_\w+\.py|hooks\.json|rules\.json|stop_\w+\.py|"
-                                                 r"perintah-cek|run_hook\.sh|\.git[/\\]|\.mcp\.json|\.claude\.json",
-                                                 kode):  # `.git/`, konfigurasi MCP (review R2 T5, S3)
-        tanya("Skrip satu baris menyebut berkas aturan/pagar, isi `.git`, atau konfigurasi MCP; pastikan tidak "
-              "mengubah atau menghapusnya (butuh ACC).")
+    # Tiga tanya di bawah ditampung, bukan raise: cetak environment sesudahnya tetap DITOLAK (review 1.6.0 putaran 2-3)
+    if not lewat_run and (PATH_TERLINDUNG.search(kode) or re.search(
+            r"(AGENTS|CLAUDE|GEMINI)\.md|settings(\.local)?\.json|default-branch|git-hooks|guard_\w+\.py|hooks\.json|"
+            r"rules\.json|stop_\w+\.py|perintah-cek|run_hook\.sh|\.git[/\\]|\.mcp\.json|\.claude\.json",
+            kode)):  # `.git/`, konfigurasi MCP (review R2 T5, S3)
+        KUMPULAN.append(Keputusan("ask", "Skrip satu baris menyebut berkas aturan/pagar, isi `.git`, atau konfigurasi MCP; "
+                                         "pastikan tidak mengubah atau menghapusnya (butuh ACC)."))
     if rmtree_berbahaya(kode):
-        # Ditampung, bukan raise: cetak environment di bawah tetap DITOLAK (review 1.6.0 putaran 2)
         KUMPULAN.append(Keputusan("ask", "`rmtree` ini menghapus `.git`, folder pagar, atau folder lebar (folder kerja, rumah, "
                                          "akar drive) dan tidak bisa dibatalkan; butuh ACC User (AGENTS.md 11 butir 3 dan 7)."))
-    if re.search(r"subprocess|os\.(system|popen|exec\w*|spawn\w*)|child_process|execSync|spawnSync|Deno\.(run|Command)|"
-                 r"\bsystem\s*\(|\bexec\s*\(", kode) or (c in ("ruby", "perl", "php") and re.search(r"`[^`]+`", kode)):
+    if not lewat_run and re.search(
+            r"subprocess|os\.(system|popen|exec\w*|spawn\w*)|child_process|execSync|spawnSync|Deno\.(run|Command)|"
+            r"\bsystem\s*\(|\bexec\s*\(", kode) or (c in ("ruby", "perl", "php") and re.search(r"`[^`]+`", kode)):
         # Skrip satu baris yang menjalankan perintah shell: isi perintahnya tidak diperiksa pagar (review R3)
         KUMPULAN.append(Keputusan("ask", "Skrip satu baris menjalankan perintah shell (subprocess/system/exec); "
                                          "jalankan perintahnya langsung agar diperiksa pagar."))

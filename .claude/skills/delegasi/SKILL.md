@@ -14,6 +14,8 @@ Task: $ARGUMENTS
    `Selesai bila:` yang bisa dijalankan -> subagen `worker-ringan` (uji coba; naik ke `worker` bila gagal 2x atau
    lapor PERLU NAIK); task LOW/MEDIUM lain -> subagen `worker`;
    task HIGH/CRITICAL (keamanan, database, payment, deploy) -> subagen `worker-kuat` (Sonnet, effort high), SATU task per eksekusi;
+   bila task itu menyentuh keamanan (auth/otorisasi, rahasia, payment, konfigurasi keamanan, data pribadi), panggil
+   `worker-kuat` dengan parameter `model: opus` (tabel model modul 43);
    HIGH dengan analisis dampak di rencana + review independen wajib, CRITICAL setelah ACC User (AGENTS.md 7, 11).
    Maksimal 5 task per prompt (satu rantai berkas sama maksimal 3).
    PARALEL bawaan: petakan semua task READY yang tidak bentrok, lalu jalankan BERSAMAAN (Main Agent 1 task,

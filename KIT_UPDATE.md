@@ -281,9 +281,10 @@ lokasinya dicatat di `docs/PROJECT.md`), `PROMPT_PROYEK_BARU.txt`, `CHANGELOG.md
   5. Proyek ber-UI: matikan telemetri Modern Web Guidance (`ESSENTIAL_STACK.md` blok E, Catatan).
   6. Superpowers cukup terpasang satu kali (plugin resmi). Bila ada juga salinan manual di `~/.claude/skills/` atau hook
      pemuatnya, laporkan ke User; menghapus atau mengarsipkannya butuh ACC User.
-  7. Kini DITANYA: `npm unpublish`, `vercel rm`/`remove`/`del`, `pnpx`, dan kode Python (`rmtree`) atau Node (`rmSync`) yang
+  7. Kini DITANYA: `npm unpublish`, `vercel rm`/`remove`/`del`/`delete`/`delete-store`, `pnpx`, dan kode Python (`rmtree`) atau Node (`rmSync`) yang
      menghapus folder lebar atau folder pagar. Kini DITOLAK: unduhan yang dijalankan di baris sesudah unduhan lain yang hanya
-     dibaca. Bila skrip biasa ikut tertahan, pecah menjadi dua perintah.
+     dibaca. Bila skrip biasa ikut tertahan: baca data unduhan dengan `jq`, atau simpan ke `logs/` lalu baca di
+     perintah terpisah.
 
 - **KEAMANAN SEGERA: perintah PowerShell tidak terjaga.** Proyek dari DevAgentCore 1.8 atau lebih lama
   (terbukti di dua proyek pertama) memakai matcher hook `Bash` saja dan/atau `guard_bash.py` yang hanya memeriksa

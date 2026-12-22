@@ -9,10 +9,12 @@ Berkas ini adalah sumber resmi nomor versi kit. Proyek mencatat versi kit yang d
 Status: **Dikerjakan; menunggu review independen, uji cabang Pochi dan Databeat, dan penerimaan User.** Dasar banding:
 v1.5.1. Keputusan di bawah di-ACC User 22 Desember 2026.
 
-- **Pagar (`guard_bash.py`)**, 100 kasus uji baru:
+- **Pagar (`guard_bash.py`)**, 109 kasus uji baru:
   - Kini DITANYA: `unpublish` lewat npm, pnpm, yarn, dan bun (kecuali `--dry-run`); perintah Vercel yang menghapus
-    (`rm`, `remove`, `del`); `pnpx`, sama seperti `npx`; dan kode Python atau Node yang menghapus folder pagar, folder
-    kerja, folder rumah dan isinya satu tingkat (mis. Documents), atau akar drive.
+    (`rm`, `remove`, `del`, `delete`, `delete-store`); `pnpx`, sama seperti `npx`; dan kode Python atau Node yang
+    menghapus folder pagar, folder kerja, folder rumah dan isinya satu tingkat (mis. Documents), atau akar drive.
+  - Kini DITOLAK: mencetak seluruh environment lewat `uv run python -c` (juga poetry, pipenv, pdm), dan lewat `python -c`
+    yang sekaligus menyebut berkas pagar (sebelumnya hanya DITANYA).
   - Salah tangkap yang hilang: data unduhan yang hanya dibaca `python -c` atau `python -m json.tool` di dalam
     `for .. done` atau `if .. fi`.
   - Kini DITOLAK: unduhan yang dijalankan di baris sesudah unduhan lain yang hanya dibaca. Sebelumnya hanya pipa pertama
@@ -20,8 +22,7 @@ v1.5.1. Keputusan di bawah di-ACC User 22 Desember 2026.
   - Batas: penghapusan folder dari Python hanya dinilai bila jalurnya tertulis langsung (bukan variabel atau gabungan
     jalur), dan folder proyek biasa seperti `src` tidak ditanya. Data unduhan yang ditulis ke berkas lalu dijalankan
     terpisah tetap lolos, seperti di 1.5.1. Sesudah unduhan yang dibaca, baris `done | python ..` DITOLAK walau
-    perulangannya tidak mengunduh. Sebagian
-    bentuk `changeset publish` dibaca berbeda antar-manajer paket.
+    perulangannya tidak mengunduh. Sebagian bentuk `changeset publish` dibaca berbeda antar-manajer paket.
 - **Model AI**: agen, skill, dan settings menulis nama keluarga model saja, sehingga selalu memakai versi terbaru yang
   dikenal Claude Code. `cek_kit.py` menandai nomor versi yang dipatok (GAGAL di kit, PERINGATAN di proyek). `fable` hanya
   diusulkan bila Opus gagal tiga kali, dan agent teams tetap mati. Langkah saat model baru rilis: modul `siklus-hidup-proyek.md` 50 D4.
@@ -34,12 +35,13 @@ v1.5.1. Keputusan di bawah di-ACC User 22 Desember 2026.
     (menggantikan keputusan 25 Nov 2026).
   - Library di folder proyek dan task HIGH tidak butuh ACC di playbook dan prompt proyek baru, sama dengan `AGENTS.md` 11.
   - Kode mati yang terbukti aman dihapus lalu dilaporkan; yang ragu menunggu ACC.
-  - CI yang hanya menguji dipasang tanpa ACC; yang men-deploy, memakai rahasia, berbayar, atau memakai
-    action pihak ketiga tetap ACC.
+  - CI yang hanya menguji dipasang tanpa ACC; yang men-deploy, memakai rahasia, berbayar, memakai
+    action pihak ketiga, `pull_request_target`, atau `permissions` tulis tetap ACC.
   - Mode otonom berhenti pada daftar `AGENTS.md` 11 dan perubahan CRITICAL, tidak lagi pada setiap task HIGH.
   - Playbook: 9 gerbang push (sebelumnya tertulis 8), pengaturan `nodeIntegration` Electron, dan gaya badge.
   - Tingkat risiko di `TASKS.md` dan modul siklus task: dependensi biasa MEDIUM, sama dengan `AGENTS.md` 7. Tingkat model di
-    playbook dan modul Claude Code disamakan dengan tabel bagian 43 dan berkas agen (reviewer dan `worker-kuat` = sonnet).
+    playbook dan modul Claude Code disamakan dengan tabel bagian 43 dan berkas agen (reviewer dan `worker-kuat` = sonnet; task
+    keamanan memanggil `worker-kuat` dengan `model: opus`).
   - Playbook AG.5, gerbang rilis: tanda tangan artefak hanya wajib bila artefaknya dibagikan ke pihak lain, dan error
     budget alerting hanya bila proyek punya SLO (sebelumnya wajib untuk semua proyek).
 - **Laporan dan PR**: permintaan ACC memakai kartu (apa, akibat, bisa dibatalkan atau tidak, biaya, saran). Laporan

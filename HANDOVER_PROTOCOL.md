@@ -75,11 +75,10 @@ akuntabilitas, dan keamanan pekerjaan:
 ### 1.4 Prinsip Koordinasi & Skalabilitas
 - Hanya ada **SATU Main Agent** dan **SATU Independent Reviewer** yang aktif
   pada satu waktu.
-- Pengerjaan serial adalah default jika paralelisasi tidak memberikan keuntungan
-  nyata.
-- Paralelisasi hanya dijalankan jika task benar-benar independen dan file tidak
-  beririsan.
-- Jangan memaksakan paralelisasi hanya karena beberapa agent tersedia.
+- Beberapa task READY yang tidak bentrok dikerjakan PARALEL sebagai bawaan
+  (syarat tidak bentrok dan batas jumlahnya: modul `delegasi-dan-subagen.md` 43).
+- Task yang saling bergantung atau berkasnya beririsan dikerjakan berurutan.
+- Jangan memecah satu task kecil hanya karena beberapa agent tersedia.
 
 ---
 

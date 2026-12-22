@@ -34,7 +34,9 @@ hanya memuat yang wajib, cara memasang, cara terpanggil, dan aturan bila bentrok
    - Plugin dari marketplace resmi Anthropic (`claude-plugins-official`) boleh memperbarui diri. Cek mingguan
      (`tools/cek_pembaruan.py`) mencatat versi lama dan baru; yang berubah diperiksa hook, skrip, MCP, dan perintah
      unduh di `SKILL.md`-nya, lalu dilaporkan. Batasnya: banyak plugin di sana buatan pihak lain (Superpowers, Modern
-     Web Guidance), dan versi baru sudah berjalan sebelum diperiksa. Ini pengecualian dari "Versi dipatok" (bagian 0).
+     Web Guidance), versi baru sudah berjalan sebelum diperiksa, dan hook plugin berjalan dengan hak akses User tanpa
+     diperiksa pagar kit. Ini pengecualian dari "Versi dipatok" (bagian 0). `PLUGIN BERUBAH` hanya muncul sekali: langsung
+     catat di session log. Mengembalikan versi lama: matikan dulu pembaruan otomatis plugin itu.
    - Alat lain (skill global, alat dari GitHub, plugin marketplace lain) tidak otomatis: tunggu 3-7 hari sejak
      rilis, baca catatan rilis, pindai SkillSpector, coba di satu proyek, baru pasang di semua dengan ACC User. Perbaikan
      keamanan melewati masa tunggu saja (pindai dan ACC tetap), dan hanya bila ada advisory resmi (GHSA/CVE) yang

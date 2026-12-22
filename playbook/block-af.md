@@ -21,7 +21,7 @@
 ## AF.2 Model tiers & Thinking effort per peran
 - **Tingkat Murah / Ringan (Effort: Medium):** Pencarian berkas, pemindaian kata kunci, perangkuman dokumen panjang.
 - **Tingkat Sedang:** Eksekutor task risiko LOW dan MEDIUM (effort medium); eksekutor task HIGH dan CRITICAL serta Independent Reviewer (effort high).
-- **Tingkat Kuat / Tinggi (Effort: High):** Specialist Security, dan review task yang menyentuh keamanan.
+- **Tingkat Kuat / Tinggi (Effort: High):** Specialist Security, serta review dan pekerjaan yang menyentuh keamanan.
 - *Sumber tunggal:* tabel model di `AGENTS.md` 43 (modul `delegasi-dan-subagen.md`). Keamanan, database, payment, dan deployment tidak pernah memakai effort di bawah high.
 
 ## AF.3 Format visual laporan & Prompt (Aturan Copy-Paste Block)
@@ -91,7 +91,7 @@ AI Agent MUST segera berhenti dan meminta arahan User ketika:
 
     | Aspek | Aturan kit (`AGENTS.md`) | Pola Omega (menurut halaman) | Lebih baik |
     |---|---|---|---|
-    | Biaya per token untuk kerja massal | Pekerja tingkat sedang untuk risiko LOW/MEDIUM, tingkat kuat untuk HIGH/CRITICAL | Semua pekerja model termurah (halaman memuat tabel harga; angkanya belum diverifikasi) | Omega, untuk tugas rutin yang spesifikasinya jelas |
+    | Biaya per token untuk kerja massal | Pekerja tingkat sedang untuk risiko LOW/MEDIUM dan HIGH/CRITICAL (effort high), tingkat kuat hanya untuk keamanan | Semua pekerja model termurah (halaman memuat tabel harga; angkanya belum diverifikasi) | Omega, untuk tugas rutin yang spesifikasinya jelas |
     | Biaya total termasuk kerja ulang dan risiko | Gerbang ACC, bukti, dan peninjau independen mencegah kesalahan mahal (data, biaya API, rahasia). Contoh proyek produksi: regresi penuh dan tinjauan menangkap masalah nyata, mis. 46 tes merah pada 9 Nov | Tidak menyebut gerbang persetujuan untuk DB, push, atau API berbayar | Kit, untuk proyek bernilai nyata |
     | Biaya tetap membaca aturan | Berkas aturan besar (±109 KB, kira-kira puluhan ribu token, perkiraan kasar) dibaca tiap sesi dan tiap subagen yang diwajibkan membacanya | `CLAUDE.md` kecil + tiga dokumen | Omega |
     | Keamanan dan pengendalian | Klasifikasi risiko, persetujuan eksplisit, daftar rahasia, pagar perintah | Hanya "tampilkan berkas sebelum ditulis" dan persetujuan perubahan skill | Kit |

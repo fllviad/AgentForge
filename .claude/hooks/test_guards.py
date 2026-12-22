@@ -1466,6 +1466,15 @@ KASUS_BASH = [
     ("node -e \"require('fs').rmSync('.git', {recursive: true})\"", "ask"),
     ("node -e \"require('fs').rmSync('dist', {recursive: true})\"", "allow"),
     ("python -c \"import shutil,os; shutil.rmtree('.'); print(os.environ)\"", "deny"),
+    # Menyebut berkas pagar atau lewat `uv run` tidak menutupi cetak environment (review 1.6.0 putaran 3)
+    ("python -c \"import shutil,os; shutil.rmtree('.claude/skills'); print(os.environ)\"", "deny"),
+    ("python -c \"import os; print(open('AGENTS.md').read()); print(os.environ)\"", "deny"),
+    ("python -c \"print(open('AGENTS.md').read())\"", "ask"),
+    ("uv run python -c \"import os; print(os.environ)\"", "deny"),
+    ("uv run python -c \"import shutil,os; shutil.rmtree('.git'); print(os.environ)\"", "deny"),
+    ("uv --quiet run python -c \"import shutil; shutil.rmtree('.git')\"", "ask"),
+    ("uv run python -c \"import os; print(os.environ.get('HOME'))\"", "allow"),
+    ("uv run python -c \"print(1)\"", "allow"), ("poetry run pytest -c pytest.ini -q", "allow"),
     ("vercel blob del a.png", "ask"), ("vercel blob delete-store s1", "ask"), ("vercel blob list", "allow"),
     ("pnpx --version", "allow"), ("pnpx --help", "allow"), ("pnpx --yes paket", "ask"),
     # 2b rmtree atas folder pagar atau folder lebar yang ditulis harfiah = tanya

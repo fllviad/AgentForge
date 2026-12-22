@@ -24,7 +24,7 @@ Project name, Description, Project owner, Default branch (`main` / `master`), Pr
 - `git stash` di repositori dengan worktree paralel: **PROHIBITED**
 - `--no-verify` (melewati git hook): **PROHIBITED**
 - Membuat / me-merge / menutup PR lewat API atau CLI (`gh pr create/merge/close`): **PROHIBITED** (User yang menekan tombol di forge)
-- Memasang server MCP, plugin, skill, atau hook: **APPROVAL REQUIRED** + `ASAL-PEMASANGAN.txt`
+- Memasang server MCP, plugin, skill, atau hook di luar `ESSENTIAL_STACK.md`: **APPROVAL REQUIRED** + `ASAL-PEMASANGAN.txt`
 - Mengubah `.claude/settings.json`, hook, atau aturan izin agent: **APPROVAL REQUIRED** (risiko HIGH; diuji dengan `test_guards.py`)
 - Mode izin `bypassPermissions` / `--dangerously-skip-permissions`: **PROHIBITED** di mesin kerja; hanya di kontainer sekali pakai tanpa kredensial asli
 - Mengirim data ke layanan eksternal / API berbayar: **APPROVAL REQUIRED** per layanan dan per panggilan berbayar (`AGENTS.md` 17, 19C)

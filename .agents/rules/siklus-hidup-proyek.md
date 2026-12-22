@@ -170,7 +170,7 @@ Praktik tim besar: masalah di produksi kembali menjadi pekerjaan secara teratur,
    berapa kali berhenti tanpa perlu. Task berbayar mengikuti inti 17. Hasilnya dicatat di `docs/PROJECT.md`.
 4. Aturan yang dulu dibuat karena kelemahan model lama boleh diusulkan longgar, SATU aturan per percobaan, dengan ACC
    User. Tidak ikut dilonggarkan: rahasia, push dan merge, database, penghapusan data, deploy, pagar/hook, pemasangan
-   alat, konten luar (19F), bukti tes, dan review independen HIGH/CRITICAL.
+   alat, biaya/API berbayar (17), konten luar (19F), bukti tes, dan review independen HIGH/CRITICAL.
 
 ### E. Umur panjang kit & playbook di proyek
 
