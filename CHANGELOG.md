@@ -9,12 +9,13 @@ Berkas ini adalah sumber resmi nomor versi kit. Proyek mencatat versi kit yang d
 Status: **Dikerjakan; menunggu review independen, uji cabang Pochi dan Databeat, dan penerimaan User.** Dasar banding:
 v1.5.1. Keputusan di bawah di-ACC User 22 Desember 2026.
 
-- **Pagar (`guard_bash.py`)**, 155 kasus uji baru:
+- **Pagar (`guard_bash.py`)**, 161 kasus uji baru:
   - Celah 1.5.1 ditutup (laporan Pochi, 22 Des 2026): kode Python yang menyaring nama berkas dengan pola `re` lalu membukanya
     bisa membaca berkas rahasia; di 1.5.0 ditolak. Kini pola yang juga terbaca sebagai glob berkas rahasia diuji: yang
-    cocok dengan nama berkas rahasia dan tidak dengan kebanyakan nama biasa DITOLAK. Pola teks biasa tetap lolos, kecuali
-    beberapa yang juga ditolak 1.5.0 (`KIT_UPDATE.md`, pembaruan ke 1.6.0). Batas (`AGENTS.md` 19C butir 9): sebagian pola
-    lolos sejak 1.5.0, dan kode yang memilih berkas tanpa pola `re` tidak terlihat pagar.
+    cocok dengan nama berkas rahasia dan hampir tidak dengan nama biasa DITOLAK. Pola teks biasa tetap lolos, kecuali
+    beberapa yang lolos di 1.5.1 dan kini ditolak, terutama pola yang diawali titik (`KIT_UPDATE.md`, pembaruan ke 1.6.0).
+    Batas (`AGENTS.md` 19C butir 9): sebagian pola lolos sejak 1.5.0, pola nama rahasia tambahan proyek tidak ikut diuji,
+    dan kode yang memilih berkas tanpa pola `re` tidak terlihat pagar.
   - Batas: kode Python lewat `uv run` dan sejenisnya diperiksa lebih ringan daripada `python -c` langsung.
   - Salah tangkap yang hilang (laporan Databeat, 22 Des 2026): `git commit` berkas pagar dengan alamat surel di `-m` kedua
     atau di kutip tunggal.

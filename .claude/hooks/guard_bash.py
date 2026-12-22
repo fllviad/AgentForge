@@ -1712,13 +1712,16 @@ _PYTHON_DAFTAR_ATAU_JALAN = re.compile(
     r"__dict__|__builtins__|ctypes|attrgetter|methodcaller|glob|listdir|scandir|walk|iterdir|fnmatch", re.IGNORECASE)
 
 
-# Contoh nama biasa untuk menguji pola; contoh nama rahasia memakai daftar di tools/daftar_rahasia.py.
-_NAMA_BIASA = ("README.md", "package.json", "src/app.py", "docs/a.md", "index.html", "main.ts", ".gitignore", "LICENSE")
+# Contoh nama biasa untuk menguji pola; contoh nama rahasia memakai daftar di tools/daftar_rahasia.py. Pola teks harian
+# (ber-`_`, `-`, angka, titik ganda, `.json`) harus cocok dengan paling sedikit _MIN_BIASA nama di sini.
+_NAMA_BIASA = ("README.md", "package.json", "src/app.py", "docs/a.md", "index.html", "main.ts", ".gitignore", "LICENSE",
+               "tsconfig.json", "data_export-3.backup.json", "test_app-v2.min.1", "my_page-1.test.3", "notes_2026-12-01.v2.0")
+_MIN_BIASA = 3
 
 
 def pola_memilih_rahasia(kode: str) -> bool:
-    """True bila sebuah teks di kode Python ini, dibaca sebagai regex, cocok dengan nama berkas rahasia tetapi tidak dengan
-    kebanyakan nama biasa: `.*nv$` memilih `.env`; `.*` dan `## (.*)` tidak memilih apa pun (celah 1.5.1, laporan Pochi 22 Des
+    """True bila sebuah teks di kode Python ini, dibaca sebagai regex, cocok dengan nama berkas rahasia tetapi hampir tidak
+    dengan nama biasa: `.*nv$` memilih `.env`; `.*` dan `## (.*)` tidak memilih apa pun (celah 1.5.1, laporan Pochi 22 Des
     2026). Hanya untuk teks yang juga terbaca sebagai glob rahasia, seperti 1.5.0. Kode yang tidak terurai = True.
     Batas: pemilihan tanpa pola (`endswith`, daftar nama) tidak terlihat pagar teks (19C butir 9)."""
     with warnings.catch_warnings():
@@ -1739,7 +1742,7 @@ def pola_memilih_rahasia(kode: str) -> bool:
                     break
                 for awal in ("", "./", "a/"):  # daftar berkas bisa berisi nama saja atau jalur
                     if any(pola.match(awal + r) for r in DR._CONTOH_NAMA_RAHASIA) \
-                            and 2 * sum(bool(pola.match(awal + b)) for b in _NAMA_BIASA) < len(_NAMA_BIASA):
+                            and sum(bool(pola.match(awal + b)) for b in _NAMA_BIASA) < _MIN_BIASA:
                         return True
     return False
 

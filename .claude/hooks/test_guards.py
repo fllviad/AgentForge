@@ -1343,6 +1343,13 @@ KASUS_BASH = [
      "    p.write_text(re.sub(r'(.*?)\\s*$', r'\\1', p.read_text(encoding='utf-8')), encoding='utf-8')\nEOF", "allow"),
     ("python - <<'EOF'\nimport os, re\np = 'docs/a.md'\nif os.path.exists(p):\n    print(re.sub(r'^\\.([\\w-]+) \\{.*\\}$', '', open(p).read()))\nEOF", "allow"),
     ("cat logs/a.txt | python -c \"import sys,re; print(re.findall('id=(.*)', sys.stdin.read()))\"", "allow"),
+    # ..begitu juga pola ber-`_`, `-`, angka, titik ganda, dan `.json` (review independen 1.6.0 putaran akhir)
+    ("python -c \"import re; print(re.match(r'(.*)_(.*)', 'a_b').groups())\"", "allow"),
+    ("python -c \"import re; print(re.match(r'(.*)-(.*)', 'a-b').group(1))\"", "allow"),
+    ("python -c \"import re; print(re.match(r'.*?(\\d+)', 'abc 42').group(1))\"", "allow"),
+    ("python -c \"import re; print(re.match(r'(.*?)(\\d+)$', 'img12').groups())\"", "allow"),
+    ("python -c \"import re; print(re.match(r'(.*)\\.(.*)\\.(.*)', '1.2.3').groups())\"", "allow"),
+    ("python - <<'EOF'\nimport re\nfor b in open('docs/a.md'):\n    print(re.match(r'(.*)\\.json', b))\nEOF", "allow"),
     # NUL memotong kata ANSI-C; substitusi di dalam aritmetika dan ${..}
     ("cat $'.env\\0'", "deny"), ("cat $'.env\\x00x'", "deny"), ("cat $'.env\\c@'", "deny"),
     ("echo x > $'AGENTS.md\\0'", "deny"), ("echo x | tee $'CLAUDE.md\\x00'", "deny"), ("cp x $'AGENTS.md\\0zz'", "deny"),
