@@ -273,6 +273,9 @@ Sebelum User memberikan ACC (T016), Main Agent WAJIB memverifikasi checklist ber
 - [ ] Audit besar kode usang: kode mati, dependensi tak terpakai, berkas tak dirujuk (`AGENTS.md` 43B G; penghapusan lewat tabel + ACC bagian 18)
 
 **E. Go Live Activities:**
+- [ ] UAT (uji penerimaan pengguna) lulus sebelum rilis: calon pengguna atau pemilik produk mencoba sendiri di staging
+  memakai skenario dari `PRD.md` bagian 4. Catat per skenario: penguji, tanggal, hasil (lulus/gagal), temuan, lalu siapa
+  yang menyatakan diterima. Uji oleh agent tidak menggantikan UAT; temuan gagal menjadi task sebelum Go Live
 - [ ] Announcement ke target user
 - [ ] Publikasi dokumentasi user (jika ada)
 - [ ] Web publik: checklist SEO Playbook R.3 selesai dan properti Search Console terverifikasi atas nama akun

@@ -4,6 +4,79 @@ Berkas ini adalah sumber resmi nomor versi kit. Proyek mencatat versi kit yang d
 
 ---
 
+## AgentForge 1.5.1 — 22 Desember 2026
+
+Status: **Uji cabang lulus (22 Desember 2026); diterima User lewat merge PR rilis ini.** Pochi dan Databeat menguji
+d6df1d1; sesudahnya hanya CHANGELOG yang berubah. Rilis perbaikan pagar: menutup batas lama `find` penghapus tanpa
+penyaring dan membuang sebagian besar salah tangkap dari uji cabang 1.5.0. Kode yang berubah hanya
+`.claude/hooks/guard_bash.py`, tesnya, dan `tools/cek_kit.py`; sisanya dokumen dan templat. Dasar banding: v1.5.0.
+
+- **Pagar, `find` yang menghapus** (`-delete`, `-exec rm {}` dan sejenisnya; di 1.5.0 umumnya lolos):
+  - Tanpa penyaring nama (`-name`, `-path`, `-empty`) di tiap sisi `-o` sebelum penghapusnya, `find` dinilai seperti
+    `rm -rf` atas folder awalnya. DITOLAK bila folder awalnya folder pagar, atau folder lebar (`.`, `..`, `~`, akar
+    drive) tanpa pembatas lain (`-mtime`, `-size`, `-type l`); selain itu DITANYA. Folder sementara dan artefak build
+    tetap lolos. Bila `find` juga mengikuti tautan, pembatas dan pengecualian artefak itu tidak berlaku.
+  - Dengan penyaring nama di tiap sisi tetap lolos, termasuk negasi satu uji (`-name '*.tmp' ! -type d`) dan beberapa
+    `-delete` dalam satu perintah (`find . -name '*.pyc' -delete -o -name '*.pyo' -delete`). Negasi berkurung (`! \(
+    .. \)`) tidak dihitung sebagai bentuk aman. Penghapus yang mendahului penyaringnya (`find . -delete -name x`)
+    DITOLAK karena penyaringnya tidak berlaku.
+  - Bersaring tetapi mengikuti tautan (`-L`, `-H`, `-follow`) DITANYA, karena bisa menghapus isi di luar folder awal;
+    berlaku juga di folder sementara dan artefak (`node_modules` berisi tautan `npm link`). Tanpa opsi itu, perintah
+    yang sama lolos.
+  - Folder awal folder pagar (`.git`, `.claude`, `.agents`, `.gemini`) dan bersaring: DITANYA; bila juga mengikuti
+    tautan DITOLAK. Untuk bentuk yang mengikuti tautan, folder kerja sesudah `cd .claude` ikut dinilai. Huruf besar
+    (`.CLAUDE`) dianggap folder yang sama.
+  - `find .. | xargs rm` (juga `unlink`, `shred`, `parallel`) dinilai sama dengan `find .. -delete`. `sort`, `uniq`, `cat`,
+    `tr`, `tee`, dan `grep -v` di antaranya ditembus; tahap lain dianggap menyaring, begitu juga `find -exec` tanpa
+    `-print`. `xargs rm -rf` tetap DITOLAK walau bersaring (seperti di 1.5.0): pakai `xargs rm` untuk berkas, atau
+    `-exec rm -rf {} +` yang bersaring untuk folder.
+- **Pagar, tindakan yang sulit dibatalkan kini DITANYA** (keputusan User 22 Des 2026): menghapus volume container
+  (`docker volume rm`/`prune`, `docker compose down -v`, `docker system prune --volumes`; juga podman dan
+  podman-compose), mengubah produksi Vercel (`--prod`, `--target=production`, `promote`, `rollback`), dan `publish` lewat
+  npm, pnpm, yarn, bun, npx (kecuali `--dry-run`). Pagar condong bertanya: kata `publish` sebagai nama folder atau paket bisa
+  ikut DITANYA; `npm run publish` lolos. Lewat `yarn run` dan `bun run`, `vercel --prod` dan
+  `changeset publish` juga lolos, karena `run` dibaca sebagai skrip proyek. `podman-compose config` DITANYA seperti `docker-compose config`.
+- **Pagar, salah tangkap teks** (laporan Pochi):
+  - Backtick di heredoc Python berpenutup kutip (`python - <<'EOF'`) dibaca sebagai teks, jadi catatan yang memuat
+    contoh perintah tidak ditolak. Kode yang bisa menjalankan perintah (`subprocess`, `os.system`, `eval`, dan
+    sejenisnya), dan keluaran yang dialirkan ke shell, perl, ruby, php, at, batch, atau ssh, tetap diperiksa seperti di
+    1.5.0.
+  - `>` penutup alamat surel di akhir penugasan variabel (`T="X <a@b.c>"`) bukan lagi pengalihan ke berkas.
+- **`tools/cek_kit.py`** (laporan Databeat): `.gitkeep`/`.keep` KOSONG di folder rahasia bukan lagi RAHASIA-TERLACAK (yang
+  berisi tetap GAGAL), dan `--uji` tidak lagi gagal di proyek yang menyimpan templat `OPERATIONS.md` lama.
+- **Pagar, salah tangkap regex** (pola pencarian dikira nama berkas rahasia):
+  - Skrip `sed 's/regex/teks polos/'` di dalam `$(..)`/`<(..)` dan pola literal di `re.<fungsi>(` pada `python -c`
+    atau heredoc tidak lagi dibaca sebagai glob. Pola yang memuat nama berkas rahasia, termasuk kelas satu huruf,
+    tetap DITOLAK. Skrip sed yang meneruskan teks masukan (`&`, `\1`) dan kode Python yang juga mendaftar isi folder
+    atau menjalankan perintah diperiksa seperti di 1.5.0.
+  - Dari 14 salah tangkap Databeat yang tersisa di 1.5.0, 11 hilang (6 lolos, 5 menjadi ditanya).
+- **Ukuran terhadap v1.5.0**: 40 perintah berbahaya tertahan 40; 54 perintah harian 0 ditolak, 2 ditanya (sama). Pada
+  2600 kasus probe 46 putusan berubah dan pada 1368 kasus probe review 1.5.0 berubah 6, semuanya lebih ketat.
+- **Lebih longgar dari 1.5.0**: salah tangkap regex dan teks di atas; `-empty` kini dihitung sebagai penyaring, jadi `find`
+  ber-`-empty` dengan pengecualian nama lolos; pola `re` Python yang bisa mengenai nama rahasia tanpa menyebutnya
+  utuh, atas daftar nama dari pipa atau isi arsip; dan nama rahasia yang disamarkan di dekat regex semacam itu. Dua
+  yang terakhir dulu tertahan kebetulan karena regexnya; padanannya tanpa regex sudah lolos di 1.5.0 dan tetap
+  dilarang (AGENTS.md 19C butir 8-9). Perulangan `for` yang menjalankan isi daftarnya (`$c`) dan memuat skrip sed kini
+  DITANYA, bukan DITOLAK; bentuk yang sama tanpa sed sudah DITANYA di 1.5.0.
+- **Temuan uji cabang yang sudah ada di 1.5.0** (sasaran: versi berikutnya, menunggu ACC User): `curl .. | python -c`
+  dan `curl .. | python -m json.tool` yang hanya membaca data DITOLAK bila berada di dalam `for .. done` (sementara ini
+  simpan dulu dengan `curl -o`, lalu baca); penghapusan folder dari dalam kode Python tidak dinilai pagar; pola
+  titik-bintang atau `**` di heredoc Python kadang masih dikira nama berkas rahasia. `.gitkeep` kosong di folder
+  rahasia sudah lulus uji kit, tetapi belum dicoba langsung di Databeat.
+- **Batas yang diketahui**: penyaring nama yang lebar tetap dihitung sebagai penyaring; penghapus tidak langsung
+  selain `| xargs rm` (shell lain, `while read`, `$(find ..)`, atau perintah selain `rm {}`) dan `find` bersaring sesudah
+  `cd` ke folder pagar masih seperti di 1.5.0; opsi xargs gabungan bernilai terpisah (`xargs -0n 1`) tidak dikenali;
+  perintah Vercel lain (`env rm`, `alias set`, `remove`) dan `npm unpublish` tidak ditanya;
+  backtick di heredoc Python yang hasilnya dijalankan secara tidak lazim (`| make -f -`, ditulis ke berkas lalu
+  dijalankan) lolos; ribuan `-delete` dalam satu perintah melewati tenggat 10 detik dan ditahan; di proyek yang berada di
+  bawah folder bernama `.claude`, `find -L` bersaring DITOLAK, bukan DITANYA.
+- **Templat dan modul (permintaan User)**: `TASKS.md` fase Hardening dan modul `sprint-dan-siklus-task.md` 43B D
+  memuat UAT sebelum rilis; `PRD.md` bagian 3 memuat batas anggaran.
+- **Aturan (ACC User 20 dan 22 Des 2026)**: playbook O.4 dan modul `siklus-hidup-proyek.md` 50 C.1 melarang melonggarkan
+  konfigurasi linter, type checker, atau tes supaya lulus; bila memang perlu diubah, alasannya ditulis di laporan.
+- **Dokumen**: `ESSENTIAL_STACK.md` memuat variabel untuk mematikan cek pembaruan Playwright CLI dan agent-browser;
+  `PITFALLS.md` P-023 (build Rust gagal di Git Bash); `KIT_UPDATE.md` 1.5.0 butir 2, 9, dan 11.
+
 ## AgentForge 1.5.0 — 20 Desember 2026
 
 Status: **Diterima User (20 Desember 2026).** Uji cabang putaran 2 (b97459a): Pochi dan Databeat lulus; sesudahnya hanya
@@ -199,10 +272,11 @@ substitusi yang kini dibuka; tulis perintahnya langsung).
     satu huruf (`%X%`) tanpa kata `cmd` tidak lagi dibaca (Bash dan PowerShell tidak mengembangkannya), dan format
     tanggal masih DITANYA bila perintahnya memuat kata `cmd` (mis. folder `cmd/` di proyek Go).
   - Batas lama, sama dengan 1.4.2: `find` ber-`-delete` yang tidak menyebut berkas atau folder pagar tidak ditahan,
-    walau tanpa penyaring.
+    walau tanpa penyaring. (Ditutup di 1.5.1. Syarat "satu `-delete`" di atas tetap berlaku untuk
+    pengecualian `-not -path` ke folder pagar.)
   - Pada 3125 perintah nyata Databeat, 152 putusan 1.5.0 berbeda dari 1.4.2 sebelum perbaikan. 18 salah tangkap di
     atas sudah hilang; sekitar 14 masih salah tangkap (pola regex di dalam `$(..)` atau heredoc dikira nama berkas
-    rahasia; cara menghindarinya di KIT_UPDATE 1.5.0 butir 8); sisanya aturan 1.5.0 yang disengaja.
+    rahasia; cara menghindarinya di KIT_UPDATE 1.5.0 butir 8; 10 di antaranya hilang di 1.5.1); sisanya aturan 1.5.0 yang disengaja.
   - Modul UI 26 dan `ESSENTIAL_STACK.md`: agent boleh menyambung ke WebView aplikasi desktop uji yang ia luncurkan
     sendiri dengan data contoh (salinan database asli hanya atas izin User). Tiga sebutan nama proyek di modul aturan disamarkan.
   - PITFALLS P-018 sampai P-022 dan `OPERATIONS.md` 6A: dugaan ditulis sebagai dugaan; tambah kemungkinan VM tertahan

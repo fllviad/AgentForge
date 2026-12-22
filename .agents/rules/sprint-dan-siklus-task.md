@@ -281,6 +281,8 @@ benar-benar siap digunakan publik, bukan hanya "berfungsi di lokal".
   dirujuk (bagian G; penghapusan tetap lewat bagian 18)
 
 **E. Go Live Activities:**
+- UAT (uji penerimaan pengguna) lulus sebelum rilis: calon pengguna atau pemilik produk mencoba sendiri di staging
+  (rincian: `TASKS.md` fase Hardening, E)
 - Announcement ke target user
 - Publikasi dokumentasi user (jika ada)
 - Web publik: checklist SEO Playbook R.3 selesai dan properti Search Console terverifikasi atas nama akun

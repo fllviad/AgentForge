@@ -58,6 +58,8 @@ pengambil keputusan, TANPA keharusan menguasai detail teknis mendalam. Karena it
    dari fork. Kredensial cloud lewat OIDC, bukan kunci statis (Playbook I.5).
 4. Memasang CI = menambah konfigurasi + mungkin alat pihak ketiga: risiko HIGH, ACC User (14B).
 5. Merah di CI = PR tidak di-merge User. Agent tidak melemahkan tes demi hijau (Playbook AJ 22).
+   Dilarang melonggarkan konfigurasi linter, type checker, atau tes supaya lulus. Bila memang perlu diubah, jelaskan
+   alasannya di laporan.
 
 **C.2 Server / infrastruktur minimum (Sprint Hardening)** — Playbook K, M, J, W, S:
 1. Bawaan disarankan untuk tim kecil: PaaS terkelola, ATAU satu VPS + Docker Compose + reverse proxy
