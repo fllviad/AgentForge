@@ -208,3 +208,11 @@ nomor `L-NNN`). PITFALLS.md adalah daftar jebakan bersama semua proyek (nomor `P
 - Penyebab: belum terbukti. Dugaan: banjir bot tanpa fail2ban, atau VM macet sehingga login menumpuk. Yang pasti: jalur konsol web penyedia belum pernah dicoba.
 - Aturan pencegah: VPS memakai SSH kunci saja + fail2ban + firewall (50 C.2 butir 2); jalur konsol web/VNC penyedia dicoba sebelum Go Live. Saat MaxStartups, jangan mencoba SSH berulang; masuk lewat konsol.
 - Status: berlaku
+
+### P-023: Build Rust gagal di Git Bash karena `link` yang salah
+- Asal: satu proyek desktop di Windows, 22 Des 2026
+- Label: `alat`
+- Masalah: `cargo build` atau `cargo test` dari Git Bash gagal dengan `link: extra operand ...` atau ``linker `link.exe` not found``, padahal Visual Studio Build Tools terpasang.
+- Penyebab: `/usr/bin/link` milik Git Bash (perintah pembuat hard link) ditemukan lebih dulu daripada `link.exe` milik MSVC, atau lingkungan MSVC belum dimuat.
+- Aturan pencegah: jalankan cargo lewat berkas `.bat` yang memanggil `vcvars64.bat` lebih dulu, lalu cargo, lalu `echo EXIT=%ERRORLEVEL%`; panggil dengan `cmd //c "<jalur>.bat"`. Hasilnya dibaca dari baris `EXIT=`, bukan dari exit code `.bat`. Jangan menghapus atau mengganti nama `/usr/bin/link`.
+- Status: berlaku

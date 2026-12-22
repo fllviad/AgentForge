@@ -23,6 +23,7 @@ Task atau PR hanya boleh disetujui jika seluruh check lolos: Lint/Formatting 100
 - **Property-based testing** untuk logika hitung (gaji, pajak, diskon, stok, pembulatan): uji sifat yang harus selalu benar (mis. total = jumlah rincian, tidak ada saldo negatif) dengan banyak input acak.
 - **Tes yang ditulis agent wajib bisa gagal:** setiap tes baru dibuktikan merah dulu pada kode lama atau kode yang sengaja dirusak (merah-lalu-hijau, `AGENTS.md` 23B butir 6). Tes yang selalu hijau tanpa bisa merah adalah tes palsu.
 - **Dilarang melemahkan tes demi hijau** (AJ 22) termasuk: menghapus assertion, menambah `skip`, memperlebar toleransi angka, atau merekam ulang golden tanpa bukti.
+- **Dilarang melonggarkan konfigurasi linter, type checker, atau tes supaya lulus.** Bila memang perlu diubah, jelaskan alasannya di laporan.
 
 ---
 

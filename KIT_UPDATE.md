@@ -207,7 +207,8 @@ lokasinya dicatat di `docs/PROJECT.md`), `PROMPT_PROYEK_BARU.txt`, `CHANGELOG.md
      `docs/PROJECT.md` (mis. alat yang ditolak) MENANG atas daftar ini; bila tidak jelas, tanya User sekali.
   2. Alat yang sudah terpasang: perintah SkillSpector kini `scan <path> --no-llm`; Graphify dipatok minimal
      0.9.70 dan `.graphifyignore` berisi Daftar Rahasia dibuat (bila belum ada; bila ada, dilengkapi) sebelum graf
-     dibangun ulang.
+     dibangun ulang. Nama folder rahasia proyek ditulis persis seperti di disk, termasuk huruf besarnya (`*Kredensial*`
+     dan `*kredensial*` bisa dianggap berbeda).
   3. `docs/PROJECT.md`: tambah bagian KONTRAK SCOPE (jalur yang boleh diubah agent, area baca-saja, tindakan
      terlarang khusus proyek; contohnya di `PROMPT_PROYEK_BARU.txt` butir 7, di folder kit acuan, tidak disalin
      ke proyek). Isi yang belum diketahui = `[PERLU KLARIFIKASI: ..]`.
@@ -237,25 +238,34 @@ lokasinya dicatat di `docs/PROJECT.md`), `PROMPT_PROYEK_BARU.txt`, `CHANGELOG.md
      skrip.
      Batas pagar yang diketahui ada di CHANGELOG 1.5.0 "batas yang dipilih".
   9. `RESOURCES.md` di folder kit kini hanya BLOK A, B, E, F. Cari rujukan lama di dokumen proyek
-     (`git grep -n "RESOURCES.md"`) dan ganti: BLOK C (keamanan) = playbook I.11, BLOK D (stack, layanan) = L.4, panel
+     (`git grep -n "RESOURCES.md"`, termasuk bentuk "RESOURCES.md langkah N") dan ganti: BLOK C (keamanan) =
+     playbook I.11, BLOK D (stack, layanan) = L.4, panel
      deploy = AI.4, SEO = R.3.7, pustaka UI/ikon/inspirasi = D.8. BLOK G sampai J tidak lagi ada di kit. Proyek yang
      memakai panel deploy memeriksa syaratnya di AI.4 (ketiga syarat untuk Dokploy; Coolify dan EasyPanel: syarat 1
      dan 2, lalu patok versi, 2FA, dan ikuti advisory panel itu sendiri).
   10. Panduan pemulihan baru: playbook P.5 dan `CARA_PAKAI.md` "Bila ada yang rusak". Tidak ada ACC yang berubah.
       Memulihkan `AGENTS.md`, `.claude/`, atau `tools/` dari git dijalankan User (`git restore <berkas>`).
+  11. `tools/cek_pembaruan.py` (mingguan lewat `/mulai-sesi`) mengakses GitHub, npm, PyPI, dan crates.io; yang dikirim
+      hanya nama paket. Sudah di-ACC User untuk kit (16 Des 2026): catat di `docs/PROJECT.md`. Bila aturan jaringan
+      proyek lebih ketat, tanya User sekali sebelum dijalankan pertama kali.
 
 - **Pembaruan ke 1.5.1.** Dari 1.5.0 cukup prosedur biasa; yang berubah hanya `.claude/hooks/guard_bash.py`,
-  `.claude/hooks/test_guards.py`, modul `sprint-dan-siklus-task.md`, dokumen, dan dua templat. Dari versi lebih lama, kerjakan dulu butir "Pembaruan ke 1.5.0".
-  1. `find` yang menghapus (`-delete`, `-exec rm {}`) kini diperiksa. Tanpa penyaring nama (`-name`, `-path`, `-empty`) di tiap sisi `-o`:
+  `.claude/hooks/test_guards.py`, `tools/cek_kit.py`, modul `sprint-dan-siklus-task.md` dan `siklus-hidup-proyek.md`,
+  playbook blok O, dokumen, dan dua templat. Dari versi lebih lama, kerjakan dulu butir "Pembaruan ke 1.5.0".
+  1. `find` yang menghapus (`-delete`, `-exec rm {}`, `| xargs rm`) kini diperiksa. Tanpa penyaring nama (`-name`, `-path`, `-empty`) di tiap sisi `-o`:
      DITOLAK di folder kerja, folder induk, dan folder pagar; DITANYA di folder lain atau bila ada pembatas seperti
      `-mtime`. Folder sementara dan artefak build tetap lolos bila ditulis
      sebagai folder awal (`find build -delete`, bukan `cd build` lalu `find . -delete`). Tulis penyaringnya sebelum penghapusnya. Dengan `-L`, `-H`,
      atau `-follow`, perintah yang bersaring pun DITANYA: buang opsi itu bila tautan tidak perlu diikuti.
-  2. Cari skrip dan dokumen proyek yang memakai bentuk lama (`git grep -n -e "-delete" -e "-exec rm"`) dan tambahkan penyaring.
+  2. Cari skrip dan dokumen proyek yang memakai bentuk lama (`git grep -n -e "-delete" -e "-exec rm" -e "xargs rm"`) dan tambahkan penyaring.
   3. Regex di `sed 's/../../'` di dalam `$(..)` dan di `re.<fungsi>(` pada kode Python kini umumnya lolos. Bila masih
      ditahan, cara 1.5.0 butir 8 tetap berlaku.
   4. `docs/TASKS.md` dan `PRD.md` proyek tidak ditimpa. Bila proyek belum Go Live, salin butir UAT (fase Hardening, E) dan
      baris Batas Anggaran (bagian 3) dari templat.
+  5. Kini DITANYA: menghapus volume docker/podman (`docker compose down -v`), produksi Vercel (`--prod`, `promote`,
+     `rollback`), dan `npm publish`. Skrip atau perintah harian yang memakainya perlu jawaban User tiap kali.
+  6. Setel `NO_UPDATE_NOTIFIER=1` (Playwright CLI) dan `AGENT_BROWSER_NO_VERSION_CHECK=1` (agent-browser) bila alatnya
+     terpasang (`ESSENTIAL_STACK.md` 0B butir 5 dan 3C).
 
 - **KEAMANAN SEGERA: perintah PowerShell tidak terjaga.** Proyek dari DevAgentCore 1.8 atau lebih lama
   (terbukti di dua proyek pertama) memakai matcher hook `Bash` saja dan/atau `guard_bash.py` yang hanya memeriksa
