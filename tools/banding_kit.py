@@ -934,6 +934,9 @@ def uji_salin() -> int:
                 r = subprocess.run([sys.executable] + args, cwd=pr, capture_output=True, text=True, timeout=batas)
                 ok = r.returncode == 0
                 ringkas = next((x for x in reversed(r.stdout.splitlines()) if "RINGKASAN" in x), r.stdout[-200:])
+                if not ok:  # nama kasus yang gagal, bukan hanya jumlahnya (uji 1.5.1 dan 1.6.0: penyebab tidak terlacak)
+                    rinci = [x for x in r.stdout.splitlines() if re.match(r"\s*(GAGAL|TIMEOUT|TENGGAT)", x)]
+                    print("\n".join(f"GAGAL  rincian {label}: {x.strip()[:300]}" for x in rinci[:20]))
             except subprocess.TimeoutExpired:
                 ok, ringkas = False, "waktu habis"
             hasil.append((f"proyek hasil salin: {label} -> {ringkas.strip()}", ok))
