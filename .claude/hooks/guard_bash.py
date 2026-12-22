@@ -22,6 +22,7 @@ Hanya pustaka standar. Uji: python .claude/hooks/test_guards.py
 """
 from __future__ import annotations
 
+import ast
 import fnmatch
 import json
 import os
@@ -30,6 +31,7 @@ import re
 import shlex
 import subprocess
 import sys
+import warnings
 from pathlib import Path
 
 ROOT = os.environ.get("CLAUDE_PROJECT_DIR") or str(Path(__file__).resolve().parents[2])
@@ -1710,11 +1712,88 @@ _PYTHON_DAFTAR_ATAU_JALAN = re.compile(
     r"__dict__|__builtins__|ctypes|attrgetter|methodcaller|glob|listdir|scandir|walk|iterdir|fnmatch", re.IGNORECASE)
 
 
+# Modul tanpa fungsi yang membuka/menyalin berkas menurut nama; `os` hanya lewat atribut di _ATRIBUT_OS.
+_MODUL_TANPA_BERKAS = {"re", "sys", "json", "pathlib", "os", "datetime", "time", "math", "collections", "itertools", "string",
+                       "textwrap", "html", "csv", "statistics", "difflib", "typing", "functools", "random", "hashlib", "base64"}
+_ATRIBUT_OS = {"path", "sep", "linesep", "getcwd", "makedirs"}
+_ATRIBUT_BERKAS = {"FileIO", "os", "io", "codecs", "modules", "symlink_to", "hardlink_to", "link_to", "rename"}
+
+
+def berkas_serba_literal(kode: str) -> bool:
+    """True bila SEMUA berkas yang dibuka kode Python ini bernama literal (`open('a.md')`, `p = Path('docs') / 'a.md'`).
+    Nama dari stdin, argv, isi berkas, atau bentuk yang tidak dikenali = False (celah 1.5.1, laporan Pochi 22 Des 2026)."""
+    try:
+        with warnings.catch_warnings():
+            warnings.simplefilter("ignore")
+            simpul = list(ast.walk(ast.parse(kode)))
+    except (SyntaxError, ValueError, RecursionError, MemoryError):
+        return False
+    ikatan: dict[str, list] = {}  # nama -> nilai yang pernah diisikan; None = tidak diketahui
+    dikenal = set()
+    for s in simpul:
+        if isinstance(s, ast.Assign):
+            pasangan = [(t, s.value) for t in s.targets]
+        elif isinstance(s, (ast.For, ast.comprehension)):
+            pasangan = [(s.target, e) for e in s.iter.elts] if isinstance(s.iter, (ast.Tuple, ast.List)) else []
+        else:
+            continue
+        for t, nilai in pasangan:
+            if isinstance(t, ast.Name):
+                ikatan.setdefault(t.id, []).append(nilai)
+                dikenal.add(id(t))
+    for s in simpul:
+        if isinstance(s, ast.Name) and not isinstance(s.ctx, ast.Load) and id(s) not in dikenal:
+            ikatan.setdefault(s.id, []).append(None)
+        elif isinstance(s, ast.arg):
+            ikatan.setdefault(s.arg, []).append(None)
+
+    def literal(n, dalam: int = 0) -> bool:
+        if n is None or dalam > 20:
+            return False
+        if isinstance(n, ast.Constant):
+            return isinstance(n.value, str)
+        if isinstance(n, ast.Name):
+            return bool(ikatan.get(n.id)) and all(literal(v, dalam + 1) for v in ikatan[n.id])
+        if isinstance(n, ast.BinOp) and isinstance(n.op, ast.Div):
+            return literal(n.left, dalam + 1) and literal(n.right, dalam + 1)
+        return isinstance(n, ast.Call) and _nama(n.func) == "Path" and not n.keywords and bool(n.args) \
+            and all(literal(a, dalam + 1) for a in n.args)
+
+    def _nama(n) -> str:
+        return n.id if isinstance(n, ast.Name) else n.attr if isinstance(n, ast.Attribute) else ""
+
+    aman = set()  # simpul `open`/`Path`/`os` yang dipakai dengan bentuk yang dikenal
+    for s in simpul:
+        if isinstance(s, ast.Call) and _nama(s.func) == "Path" and literal(s):
+            aman.add(id(s.func))
+        elif isinstance(s, ast.Call) and isinstance(s.func, ast.Name) and s.func.id == "open" and s.args \
+                and literal(s.args[0]) and all(k.arg in ("mode", "encoding", "errors", "newline") for k in s.keywords):
+            aman.add(id(s.func))
+        elif isinstance(s, ast.Attribute) and isinstance(s.value, ast.Name) and s.value.id == "os" and s.attr in _ATRIBUT_OS:
+            aman.add(id(s.value))
+        elif isinstance(s, ast.Attribute) and s.attr in ("open", "read_text", "read_bytes") and literal(s.value):
+            aman.add(id(s))
+    for s in simpul:
+        if isinstance(s, ast.Import) and any(a.name.split(".")[0] not in _MODUL_TANPA_BERKAS or
+                                             (a.asname and a.name.split(".")[0] in ("os", "pathlib")) for a in s.names):
+            return False
+        if isinstance(s, ast.ImportFrom) and ((s.module or "").split(".")[0] not in _MODUL_TANPA_BERKAS - {"os", "sys"} or any(
+                a.asname or a.name == "*" or a.name[:1] == "_" or a.name == "open" or a.name in _ATRIBUT_BERKAS for a in s.names)):
+            return False
+        if isinstance(s, ast.Name) and s.id in ("open", "Path", "os") and id(s) not in aman:
+            return False
+        if isinstance(s, ast.Attribute) and id(s) not in aman and (
+                s.attr in ("open", "Path", "read_text", "read_bytes") or s.attr in _ATRIBUT_BERKAS or s.attr[:1] == "_"):
+            return False
+    return True
+
+
 def pisah_pola_re(kode: str) -> tuple[str, list[str]]:
-    """Bentuk aman UTUH (sesudah 1.5.0, B3/B4): kode Python ASCII tanpa substitusi shell, tanpa pendaftar berkas dan
-    tanpa pelaksana perintah. Hasil: (kode dengan pola re dikosongkan, daftar pola). Pola tetap diperiksa terhadap NAMA
+    """Bentuk aman UTUH (sesudah 1.5.0, B3/B4): kode Python ASCII tanpa substitusi shell, tanpa pendaftar berkas,
+    tanpa pelaksana perintah, dan semua berkas yang dibukanya bernama literal. Hasil: (kode dengan pola re dikosongkan, daftar pola). Pola tetap diperiksa terhadap NAMA
     berkas rahasia oleh pemanggil; selain bentuk ini kode dikembalikan apa adanya."""
-    if "$(" in kode or "${" in kode or "`" in kode or not kode.isascii() or _PYTHON_DAFTAR_ATAU_JALAN.search(kode):
+    if "$(" in kode or "${" in kode or "`" in kode or not kode.isascii() or _PYTHON_DAFTAR_ATAU_JALAN.search(kode) \
+            or not _POLA_RE_LITERAL.search(kode) or not berkas_serba_literal(kode):
         return kode, []
     pola: list[str] = []
 
@@ -1968,7 +2047,8 @@ def tanpa_kutip(cmd: str, sadar_escape: bool = False) -> str:
 _POLA_BERKUTIP = re.compile(r"(?=(?:>>?\|?|>&|\btee\b(?:\s+-\S+)*)\s*(?:'([^']+)'|\"([^\"]+)\"))")
 # 1.4.1 butir 11: opsi global bernilai `-C <folder>`/`-c <kunci=nilai>` (nilai berkutip boleh berspasi) sebelum
 # `commit` ikut dikenali; `git -C <folder kerja> commit -m "...<a@b.com>"` sebelumnya salah ditolak.
-_POLA_PESAN_COMMIT = re.compile(r"\bgit\s+(?:(?:-[Cc]\s+(?:\"(?:\\.|[^\"\\])*\"|'[^']*'|[^\s\"']+)|-\S+)\s+)*commit\b"
+_POLA_GIT_COMMIT = re.compile(r"\bgit\s+(?:(?:-[Cc]\s+(?:\"(?:\\.|[^\"\\])*\"|'[^']*'|[^\s\"']+)|-\S+)\s+)*commit\b")
+_POLA_PESAN_COMMIT = re.compile(_POLA_GIT_COMMIT.pattern +
                                 r"[^\n;&|]*?(?:\s-m\s*|\s--message[=\s]\s*)\"((?:\\.|[^\"\\])*)\"")
 # Wilayah kutip menurut shell, dipindai kiri ke kanan (review keamanan 1.4.1, R2/L1): escape di luar kutip,
 # kutip ANSI-C $'..', kutip tunggal, kutip ganda dengan escape, dan komentar `#` di awal kata.
@@ -1998,6 +2078,19 @@ def dalam_trailer_commit(cmd: str, posisi: int) -> bool:
         if (m.start(1) - 1, m.end(1) + 1) in kutip_ganda and m.start(1) <= posisi < m.end(1) \
                 and not any(a <= m.start() < b for a, b in wilayah):
             return True
+    # `-m` kedua dst. dan kutip tunggal (laporan Databeat, 22 Des 2026): hanya bila `>` tepat sebelum kutip penutupnya,
+    # `git commit` di luar kutip, dan di antara keduanya cuma kata biasa atau teks berkutip tanpa backslash.
+    a, b = next(((a, b) for a, b in wilayah if cmd[a] in "\"'" and a <= posisi == b - 2), (0, 0))
+    if b and "\\" not in cmd[a:b] and re.search(r"[ \t](?:-m[ \t]*|--message(?:=|[ \t]+))$", cmd[:a]):
+        for m in _POLA_GIT_COMMIT.finditer(cmd, 0, a):
+            if any(x <= m.start() < y for x, y in wilayah):
+                continue
+            sisa, awal = "", m.end()
+            for x, y in wilayah:
+                if awal <= x and y <= a:
+                    sisa, awal = sisa + cmd[awal:x] + ("\\" if cmd[x] not in "\"'" or "\\" in cmd[x:y] else ""), y
+            if not re.search(r"[\n;&|<>$()\\#{}\"']", sisa + cmd[awal:a]):
+                return True
     # Penugasan `T="..<a@b.com>"` di awal perintah: hanya bila `>` tepat sebelum kutip penutupnya, jadi "target"-nya
     # teks SESUDAH penugasan yang tetap diperiksa sendiri (22 Des 2026).
     return any(a <= posisi == b - 2 and _POLA_AWAL_PENUGASAN.search(cmd[:a]) for a, b in kutip_ganda)

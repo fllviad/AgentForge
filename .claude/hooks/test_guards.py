@@ -101,6 +101,21 @@ KASUS_BASH = [
     ("git -C \"a\" commit -m \"x <a@b.com>\"; echo y > \"AGENTS.md\"", "deny"),
     ("git -C a commit -m \"Co <a@b.com>\" && echo x > \".env\"", "deny"),
     ("git -C \"a\" commit -m \"x <a@b.com>\" -- f > \"AGENTS.md\"", "deny"),
+    # Trailer di `-m` kedua dan di kutip tunggal (laporan Databeat, 22 Des 2026)
+    ("git commit -m \"x\" -m \"Co-Authored-By: A <a@b.com>\" -- .claude/hooks/guard_bash.py; echo \"ok\"", "allow"),
+    ("git commit -m 'x\n\nCo-Authored-By: A <a@b.com>' -- .claude/hooks/guard_bash.py; echo 'ok'", "allow"),
+    ("git -C \"a b\" commit -q -m 'x' -m 'Co <a@b.com>' -- AGENTS.md && git log --format='%h' -1", "allow"),
+    ("git commit --message=\"x\" --message=\"Co <a@b.com>\" -- AGENTS.md; echo \"ok\"", "allow"),
+    ("git commit -m \"x\" -m \"Co <a@b.com>\" > \"AGENTS.md\"", "deny"),
+    ("git commit -m 'x <a@b.com>' -- f > 'AGENTS.md'", "deny"),
+    ("git commit -m \"x\" -m 'Co <a@b.com>'; echo y > \".env\"", "deny"),
+    ("git commit -m \"x\" -m 'Co <a@b.com>' && echo y | tee \"AGENTS.md\"", "deny"),
+    ("git commit -m \"x\" -m 'y' <a@b.com>\"AGENTS.md\"", "deny"),
+    ("git commit -m 'x' -m \\' <a@b.com>\"AGENTS.md\" 'y'", "deny"),
+    ("git commit -m \"it's\" -m <a@b.com>\"AGENTS.md\" 'y'", "deny"),
+    ("git commit -m \"x\" -m \"a\\\" <a@b.com>\"AGENTS.md\"", "deny"),
+    ("bash -c \"git commit -m 'x' -m ' <a@b.com>'\" > \"AGENTS.md\"", "deny"),
+    ("echo 'git commit -m x -m ' <a@b.com>'AGENTS.md'", "deny"),
     ("git -C /tmp/kit-acuan log -1", "allow"), ("git ls-remote https://github.com/fllviad/AgentForge main", "allow"),
     ("git pull --ff-only origin main", "allow"),
     # --- curl | python untuk MEMBACA JSON (laporan Pochi, 25 Nov 2026) ---
@@ -1293,6 +1308,25 @@ KASUS_BASH = [
     ("python -c \"import re; print(re.search('.*', open('.env').read()))\"", "deny"),
     ("python -c \"import re,glob; re.compile('x.*'); print(glob.glob('.e*'))\"", "deny"),
     ("python - <<'EOF'\nimport re\nprint(re.search('.env.*', 'x'))\nEOF", "deny"),
+    # Pola re tetap dinilai sebagai glob bila kode membuka berkas yang namanya bukan literal (celah 1.5.1, laporan Pochi)
+    ("ls -a | python -c \"import sys,re\nfor l in sys.stdin:\n  l=l.strip()\n  if re.match('.*nv$', l): print(open(l).read())\"", "deny"),
+    ("python -c \"import sys,re; [print(open(a).read()) for a in sys.argv if re.match('.*nv$', a)]\" *", "deny"),
+    ("python - <<'EOF'\nimport re\nfor l in open('logs/daftar.txt'):\n    if re.match('.*nv$', l): print(open(l.strip()).read())\nEOF", "deny"),
+    ("ls -a | python -c \"import sys,re; from pathlib import Path\nfor l in sys.stdin:\n  if re.match('.*nv$', l): print(Path(l.strip()).read_text())\"", "deny"),
+    ("ls -a | python -c \"import sys,re; from pathlib import Path\nfor l in sys.stdin:\n  if re.match('.*nv$', l): print((Path('.') / l.strip()).read_text())\"", "deny"),
+    ("ls -a | python -c \"import sys,re\no=open\nfor l in sys.stdin:\n  if re.match('.*nv$', l): print(o(l.strip()).read())\"", "deny"),
+    ("ls -a | python -c \"import sys,re; print([f.read() for f in map(open, re.findall('.*nv$', sys.stdin.read(), re.M))])\"", "deny"),
+    ("ls -a | python -c \"import sys,re,io\nfor l in sys.stdin:\n  if re.match('.*nv$', l): print(io.FileIO(l.strip()).read())\"", "deny"),
+    ("ls -a | python -c \"import sys,re,shutil\nfor l in sys.stdin:\n  if re.match('.*nv$', l): shutil.copy(l.strip(), 'x.txt')\"", "deny"),
+    ("ls -a | python -c \"import sys,re; from pathlib import Path\nfor l in sys.stdin:\n  if re.match('.*nv$', l): Path('x').symlink_to(l.strip())\"", "deny"),
+    ("ls -a | python -c \"import sys,re\np='a.md'\nfor p in sys.stdin:\n  if re.match('.*nv$', p): print(open(p.strip()).read())\"", "deny"),
+    ("cat logs/a.txt | python -c \"import sys,re; print(re.findall('.*nv$', sys.stdin.read()))\"", "allow"),
+    ("python - <<'EOF'\nimport re\nfrom pathlib import Path\np = Path('docs/a.md')\nt = p.read_text(encoding='utf-8')\nt = re.sub('.*nv$', '', t)\n"
+     "p.write_text(t, encoding='utf-8')\nEOF", "allow"),
+    ("python - <<'EOF'\nimport re\nfrom pathlib import Path\nfor n in ('a.md', 'b.md'):\n    p = Path('docs') / n\n"
+     "    print(re.findall('.*nv$', p.read_text()))\nEOF", "allow"),
+    ("python - <<'EOF'\nimport re\nwith open('a.md', encoding='utf-8') as f:\n    print(re.sub('.*nv$', '', f.read()))\nEOF", "allow"),
+    ("python - <<'EOF'\nimport os, re\np = 'docs/a.md'\nif os.path.exists(p):\n    print(re.sub('.*nv$', '', open(p).read()))\nEOF", "allow"),
     # NUL memotong kata ANSI-C; substitusi di dalam aritmetika dan ${..}
     ("cat $'.env\\0'", "deny"), ("cat $'.env\\x00x'", "deny"), ("cat $'.env\\c@'", "deny"),
     ("echo x > $'AGENTS.md\\0'", "deny"), ("echo x | tee $'CLAUDE.md\\x00'", "deny"), ("cp x $'AGENTS.md\\0zz'", "deny"),
@@ -2237,19 +2271,32 @@ def jalankan_semua(rinci: bool, akar_umum: Path) -> int:
         cek.append((f"waktu guard_bash pada masukan patologis ({label_w}) di bawah 5 detik: {lama:.1f} s", lama < 5))
     # Tepat di bawah batas 16 KB (diperiksa penuh): harus jauh di bawah batas waktu hook 30 detik. Di mesin lambat
     # kasus ini bisa kena tenggat pagar (TOLAK, gagal-tertutup); labelnya membedakan itu dari putusan salah.
-    LABEL_TENGGAT = " [kena tenggat pagar 10 s: mesin lambat atau regresi kinerja; laporkan waktunya]"
+    # Lewat 10 detik tetapi pagar MENOLAK (tenggatnya bekerja) = LAMBAT: dicetak dengan waktunya, bukan GAGAL (keputusan User
+    # 22 Des 2026, laporan Databeat). Lewat 13 detik atau tidak ditolak = GAGAL.
+    def _nilai_waktu(lama: float, kode) -> str:
+        return "lulus" if lama < 10 else "lambat" if lama < 13 and kode == 2 else "gagal"
+    cek.append(("uji waktu: < 10 s lulus; 10-13 s dan DITOLAK = lambat; lolos, habis waktu, atau >= 13 s = gagal",
+                [_nilai_waktu(*x) for x in ((9.9, 0), (10.9, 2), (10.9, 0), (12.0, None), (13.0, 2))]
+                == ["lulus", "lambat", "gagal", "gagal", "gagal"]))
+    lambat: list[str] = []
+    def _uji_waktu(label: str, perintah: str) -> None:
+        t0, kode_w = _time.monotonic(), None
+        try:
+            kode_w = subprocess.run([sys.executable, str(BASH)], input=json.dumps({"tool_name": "Bash", "tool_input":
+                                    {"command": perintah}, "cwd": str(ROOT)}), capture_output=True, text=True, timeout=30,
+                                    cwd=str(ROOT)).returncode
+        except subprocess.TimeoutExpired:
+            pass
+        lama_w = _time.monotonic() - t0
+        nilai = _nilai_waktu(lama_w, kode_w)
+        label = f"waktu guard_bash {label} di bawah 10 detik: {lama_w:.1f} s, exit {kode_w}"
+        if nilai == "lambat":
+            lambat.append(label)
+        cek.append((label, nilai != "gagal"))
     for label_w, cmd_w in (("env -S x 5400 (~16 KB)", "env " + "-S " * 5400 + "cat .env"),
                            ("find -exec x x 8100 (~16 KB)", "find . -exec " + "x " * 8100 + ";"),
                            ("find -exec kata berbeda (~16 KB)", "find . -exec " + " ".join(f"k{i}" for i in range(2900)) + " ;")):
-        t0 = _time.monotonic()
-        try:
-            subprocess.run([sys.executable, str(BASH)], input=json.dumps({"tool_name": "Bash", "tool_input":
-                           {"command": cmd_w}, "cwd": str(ROOT)}), capture_output=True, text=True, timeout=30, cwd=str(ROOT))
-        except subprocess.TimeoutExpired:
-            pass
-        lama = _time.monotonic() - t0
-        cek.append((f"waktu guard_bash tepat di bawah batas panjang ({label_w}) di bawah 10 detik: {lama:.1f} s"
-                    + (LABEL_TENGGAT if lama >= 10 else ""), lama < 10))
+        _uji_waktu(f"tepat di bawah batas panjang ({label_w})", cmd_w)
     # Review putaran 6: pipa unduhan tepat di bawah 16 KB (uji ReDoS putaran 4 kini terpotong batas panjang), dan kelas
     # pengalihan + `$()` + `<#` yang lambat sejak 1.4.1: harus selesai sebelum batas waktu hook (30 s) dengan DENY
     # (tenggat total pagar 10 s, gagal-tertutup).
@@ -2259,16 +2306,10 @@ def jalankan_semua(rinci: bool, akar_umum: Path) -> int:
                            # Semua pipa unduhan dinilai, bukan hanya yang pertama (1.6.0): satu dan banyak baris
                            ("curl json.tool x 330 baris (~16 KB)", "curl -s http://a.test/x | python -m json.tool\n" * 330),
                            ("baris pendek x | py x 2300 (~16 KB)", "curl a | py -m json.tool\n" + "x | py\n" * 2300),
-                           ("json.tool lalu x | py x 2700 (~16 KB)", "curl a | py -m json.tool\n" + "x | py" * 2700)):
-        t0 = _time.monotonic()
-        try:
-            subprocess.run([sys.executable, str(BASH)], input=json.dumps({"tool_name": "Bash", "tool_input":
-                           {"command": cmd_w}, "cwd": str(ROOT)}), capture_output=True, text=True, timeout=30, cwd=str(ROOT))
-        except subprocess.TimeoutExpired:
-            pass
-        lama = _time.monotonic() - t0
-        cek.append((f"waktu guard_bash pipa unduhan tepat di bawah batas ({label_w}) di bawah 10 detik: {lama:.1f} s"
-                    + (LABEL_TENGGAT if lama >= 10 else ""), lama < 10))
+                           ("json.tool lalu x | py x 2700 (~16 KB)", "curl a | py -m json.tool\n" + "x | py" * 2700),
+                           # Banyak trailer commit dalam satu perintah (pengecualian `-m` kedua, 1.6.0)
+                           ("git commit -m trailer x 300", "git commit" + " -m 'x <a@b>'" * 300)):
+        _uji_waktu(f"pipa unduhan dan trailer tepat di bawah batas ({label_w})", cmd_w)
     # 1.5.0 A review putaran 1 (specialist-security, KRITIS): brace x eval memperbanyak teks yang diperiksa; dulu
     # lebih dari 30 s (batas waktu hook, lolos). Kini ekspansi brace dibatasi jumlah/panjang dan tenggat dijaga proses anak.
     for label_w, cmd_w in (("cat $() <# + <a$} (~16 KB)", "cat $() <# " + "<a$}" * 4090),
@@ -2314,7 +2355,10 @@ def jalankan_semua(rinci: bool, akar_umum: Path) -> int:
         gagal += not ok
         if rinci or not ok:
             print(f"{'LULUS' if ok else 'GAGAL'}  konf  {label}")
+    for label in lambat:
+        print(f"LAMBAT  konf  {label} (pagar tetap menolak; laporkan waktunya, dan bandingkan dengan versi sebelumnya)")
     print(f"\nRINGKASAN: {total - gagal}/{total} kasus sesuai harapan, {gagal} gagal."
+          + (f" ({len(lambat)} uji waktu LAMBAT: lewat 10 s, pagar tetap menolak)" if lambat else "")
           + (f" ({JUMLAH_TIMEOUT[0]} panggilan hook habis waktu lalu diulang)" if JUMLAH_TIMEOUT[0] else "")
           + (f" ({JUMLAH_TENGGAT[0]} kasus kena tenggat 10 s pagar dua kali: mesin sibuk/lambat, lapor waktunya)"
              if JUMLAH_TENGGAT[0] else ""))

@@ -9,7 +9,12 @@ Berkas ini adalah sumber resmi nomor versi kit. Proyek mencatat versi kit yang d
 Status: **Dikerjakan; menunggu review independen, uji cabang Pochi dan Databeat, dan penerimaan User.** Dasar banding:
 v1.5.1. Keputusan di bawah di-ACC User 22 Desember 2026.
 
-- **Pagar (`guard_bash.py`)**, 109 kasus uji baru:
+- **Pagar (`guard_bash.py`)**, 139 kasus uji baru:
+  - Celah 1.5.1 ditutup (laporan Pochi, 22 Des 2026): kode Python yang menyaring nama berkas dengan pola `re` lalu membukanya
+    bisa membaca berkas rahasia; di 1.5.0 ditolak. Kini pola `re` hanya dianggap teks biasa bila semua berkas yang dibuka
+    kode itu namanya tertulis langsung. Bentuk lain dinilai seketat 1.5.0.
+  - Salah tangkap yang hilang (laporan Databeat, 22 Des 2026): `git commit` berkas pagar dengan alamat surel di `-m` kedua
+    atau di kutip tunggal.
   - Kini DITANYA: `unpublish` lewat npm, pnpm, yarn, dan bun (kecuali `--dry-run`); perintah Vercel yang menghapus
     (`rm`, `remove`, `del`, `delete`, `delete-store`); `pnpx`, sama seperti `npx`; dan kode Python atau Node yang
     menghapus folder pagar, folder kerja, folder rumah dan isinya satu tingkat (mis. Documents), atau akar drive.
@@ -49,6 +54,8 @@ v1.5.1. Keputusan di bawah di-ACC User 22 Desember 2026.
   aktif dan versi Claude Code.
 - **Superpowers** tetap terpasang utuh, tetapi dipanggil saat tugas membutuhkannya, bukan sebelum setiap jawaban
   (`CLAUDE.md`).
+- **`test_guards.py`**: uji waktu yang lewat 10 detik di laptop lambat dilaporkan LAMBAT beserta waktunya, bukan GAGAL, asalkan
+  pagar tetap menolak perintahnya dan selesai di bawah 13 detik (laporan Pochi dan Databeat). LAMBAT tetap perlu dilaporkan.
 - **`banding_kit.py --uji-salin`** menyebut nama kasus yang gagal, bukan hanya jumlahnya.
 - **`cek_kit.py`** memberi PERINGATAN untuk isian templat yang masih kosong di PRD, ARCHITECTURE, dan TASKS.
 - **Koreksi dokumen 1.5.x**: saran penghapusan folder bersaring, jumlah salah tangkap yang hilang di 1.5.1, dan satu
