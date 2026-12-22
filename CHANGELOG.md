@@ -4,10 +4,11 @@ Berkas ini adalah sumber resmi nomor versi kit. Proyek mencatat versi kit yang d
 
 ---
 
-## AgentForge 1.6.0 — belum dirilis
+## AgentForge 1.6.0 — 23 Desember 2026
 
-Status: **Dikerjakan; menunggu review independen, uji cabang Pochi dan Databeat, dan penerimaan User.** Dasar banding:
-v1.5.1. Keputusan di bawah di-ACC User 22 Desember 2026.
+Status: **Uji cabang lulus (23 Desember 2026); diterima User lewat merge PR rilis ini.** Pochi, Databeat, dan Spectrack
+menguji f60c9fe; sesudahnya hanya `tools/banding_kit.py`, `KIT_UPDATE.md`, dan CHANGELOG yang berubah. Dasar banding: v1.5.1.
+Keputusan di bawah di-ACC User 22 Desember 2026.
 
 - **Pagar (`guard_bash.py`)**, 168 kasus uji baru:
   - Celah 1.5.1 ditutup (laporan Pochi, 22 Des 2026): kode Python yang menyaring nama berkas dengan pola `re` lalu membukanya
@@ -30,8 +31,9 @@ v1.5.1. Keputusan di bawah di-ACC User 22 Desember 2026.
   - Kini DITOLAK: unduhan yang dijalankan di baris sesudah unduhan lain yang hanya dibaca. Sebelumnya hanya pipa pertama
     yang diperiksa (sudah ada di 1.5.1).
   - Batas: penghapusan folder dari Python hanya dinilai bila jalurnya tertulis langsung (bukan variabel atau gabungan
-    jalur), dan folder proyek biasa seperti `src` tidak ditanya. Data unduhan yang ditulis ke berkas lalu dijalankan
-    terpisah tetap lolos, seperti di 1.5.1. Sesudah unduhan yang dibaca, baris `done | python ..` DITOLAK walau
+    jalur), dan folder proyek biasa seperti `src` tidak ditanya. Folder kerja hanya dikenali dari bentuk relatifnya, belum
+    dari jalur lengkap atau namanya, dan nilai sesudah `--dry-run` tidak dibaca (uji Databeat; diusulkan untuk 1.7.0).
+    Data unduhan yang ditulis ke berkas lalu dijalankan terpisah tetap lolos, seperti di 1.5.1. Sesudah unduhan yang dibaca, baris `done | python ..` DITOLAK walau
     perulangannya tidak mengunduh. Sebagian bentuk `changeset publish` dibaca berbeda antar-manajer paket.
 - **Model AI**: agen, skill, dan settings menulis nama keluarga model saja, sehingga selalu memakai versi terbaru yang
   dikenal Claude Code. `cek_kit.py` menandai nomor versi yang dipatok (GAGAL di kit, PERINGATAN di proyek). `fable` hanya
