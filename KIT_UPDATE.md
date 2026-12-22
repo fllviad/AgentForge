@@ -245,14 +245,16 @@ lokasinya dicatat di `docs/PROJECT.md`), `PROMPT_PROYEK_BARU.txt`, `CHANGELOG.md
       Memulihkan `AGENTS.md`, `.claude/`, atau `tools/` dari git dijalankan User (`git restore <berkas>`).
 
 - **Pembaruan ke 1.5.1.** Dari 1.5.0 cukup prosedur biasa; yang berubah hanya `.claude/hooks/guard_bash.py`,
-  `.claude/hooks/test_guards.py`, dan dokumen. Dari versi lebih lama, kerjakan dulu butir "Pembaruan ke 1.5.0".
-  1. `find` yang menghapus kini diperiksa. Tanpa penyaring nama (`-name`, `-path`, `-empty`) di tiap sisi `-o`:
+  `.claude/hooks/test_guards.py`, dokumen, dan dua templat. Dari versi lebih lama, kerjakan dulu butir "Pembaruan ke 1.5.0".
+  1. `find` yang menghapus (`-delete`, `-exec rm {}`) kini diperiksa. Tanpa penyaring nama (`-name`, `-path`, `-empty`) di tiap sisi `-o`:
      DITOLAK di folder kerja, folder induk, dan folder pagar; DITANYA di folder lain atau bila ada pembatas seperti
-     `-mtime`. Folder sementara dan artefak build tetap lolos. Tulis penyaringnya sebelum `-delete`. Dengan `-L`, `-H`,
+     `-mtime`. Folder sementara dan artefak build tetap lolos. Tulis penyaringnya sebelum penghapusnya. Dengan `-L`, `-H`,
      atau `-follow`, perintah yang bersaring pun DITANYA: buang opsi itu bila tautan tidak perlu diikuti.
-  2. Cari skrip dan dokumen proyek yang memakai bentuk lama (`git grep -n -e "-delete"`) dan tambahkan penyaring.
+  2. Cari skrip dan dokumen proyek yang memakai bentuk lama (`git grep -n -e "-delete" -e "-exec rm"`) dan tambahkan penyaring.
   3. Regex di `sed 's/../../'` di dalam `$(..)` dan di `re.<fungsi>(` pada kode Python kini umumnya lolos. Bila masih
      ditahan, cara 1.5.0 butir 8 tetap berlaku.
+  4. `docs/TASKS.md` dan `PRD.md` proyek tidak ditimpa. Bila proyek belum Go Live, salin butir UAT (fase Hardening, E) dan
+     baris Batas Anggaran (bagian 3) dari templat.
 
 - **KEAMANAN SEGERA: perintah PowerShell tidak terjaga.** Proyek dari DevAgentCore 1.8 atau lebih lama
   (terbukti di dua proyek pertama) memakai matcher hook `Bash` saja dan/atau `guard_bash.py` yang hanya memeriksa
