@@ -702,7 +702,7 @@ def kutip_terbuka(teks: str) -> bool:
 _PY_BISA_SHELL = re.compile(r"subprocess|system|popen|exec|spawn|\bpty\b|eval|__import__|importlib|getattr"
                             r"|getoutput|pexpect|invoke|fabric", re.I)
 # Penerima keluaran Python yang menjalankan backtick di dalamnya (review R4-1.5.1)
-_PIPA_KE_BACKTICK = re.compile(r"\b(perl|ruby|php|at|batch|ssh)\b")
+_PIPA_KE_BACKTICK = re.compile(r"\b(perl|ruby|php|at|batch|ssh|bash|sh|zsh|dash|ksh|fish|eval|source)\b")
 
 
 def buang_heredoc(cmd: str) -> str:
@@ -1620,7 +1620,7 @@ def cek_find_xargs_rm(cmd: str, segmen: list[str]):
         di = cmd.find(seg, akhir)
         # Teks antarsegmen selain satu pipa = rantai baru; segmen yang tidak ditemukan persis dianggap masih tersambung
         if di >= 0:
-            if not re.fullmatch(r"(?:\s*;?\s*[)}])*\s*\|&?\s*", cmd[akhir:di]):  # `(find ..) | xargs rm` tetap rantai
+            if not re.fullmatch(r"(?:\s*(?:;\s*)?[)}])*\s*\|&?\s*", cmd[akhir:di]):  # `(find ..) | xargs rm` tetap rantai
                 rantai = []
             akhir = di + len(seg)
         tok, pembungkus = buang_pembungkus(token_dari(seg))
@@ -2047,40 +2047,49 @@ def _calon_target(t: str) -> list[str]:
     return list(dict.fromkeys(c for c in calon if c))
 
 
-# Opsi Vercel dan package manager yang nilainya kata terpisah (nilai itu bukan subperintah; review R4-1.5.1)
-_OPSI_NILAI_TERBIT = {"--scope", "-S", "--token", "-t", "--cwd", "--local-config", "-A", "--global-config", "-Q", "--team",
-                      "-T", "--target", "--prefix", "--workspace", "-w", "--filter", "-F", "-C", "--dir", "--registry",
-                      "--tag", "--access"}
+# Subperintah dicari sebagai kata PERTAMA yang dikenal, bukan dengan mendaftar semua opsi bernilai (review R5-1.5.1:
+# `npm --otp 1 publish`). Hanya nilai opsi folder/paket/cakupan yang bisa mirip subperintah yang dilewati.
+_OPSI_NAMA_BEBAS = {"--cwd", "--scope", "-S", "--team", "-T", "--prefix", "--workspace", "--filter", "-F", "-C", "--dir"}
+_SUB_PENGELOLA = {"publish", "exec", "dlx", "x", "vercel", "vc", "run", "run-script", "test", "t", "start", "build", "dev",
+                  "install", "i", "ci", "add", "remove", "rm", "uninstall", "update", "up", "view", "info", "show", "why",
+                  "search", "docs", "help", "config", "create", "init", "pack", "version", "link", "audit", "outdated"}
+_SUB_VERCEL = {"deploy", "promote", "rollback", "build", "pull", "ls", "list", "logs", "inspect", "dev", "env", "link",
+               "login", "logout", "whoami", "domains", "dns", "certs", "alias", "remove", "rm", "project", "projects",
+               "teams", "switch", "git", "help", "init", "redeploy", "bisect", "blob", "cache"}
+
+
+def _subperintah(rest: list[str], dikenal: set[str]) -> int:
+    """Indeks kata pertama yang merupakan subperintah dikenal, atau len(rest)."""
+    return next((j for j, a in enumerate(rest) if a.lower() in dikenal
+                 and not (j and rest[j - 1] in _OPSI_NAMA_BEBAS)), len(rest))
 
 
 def cek_terbit(tok: list[str]):
     """Deploy produksi Vercel dan penerbitan paket npm DITANYA (AGENTS.md 11 butir 5; keputusan User 22 Des 2026)."""
     def nama_alat(t: str) -> str:
         return re.sub(r"\.(cmd|exe|ps1|bat)$", "", t.replace("\\", "/").rsplit("/", 1)[-1].lower())
-    pengelola, jalankan = ("npm", "pnpm", "yarn", "bun"), ("exec", "dlx", "x")
     c, rest = nama_alat(tok[0]), tok[1:]
-    if c in ("npx", "bunx") or (c in pengelola and rest and (
-            rest[0] in jalankan or (c != "npm" and nama_alat(rest[0]) in ("vercel", "vc")))):  # `pnpm vercel --prod`
-        inti = [a for a in (rest[1:] if c in pengelola and rest[0] in jalankan else rest) if a != "--"]
-        while inti and inti[0].startswith("-"):
-            inti = inti[1:]
-        if not inti:
-            return
-        c, rest = nama_alat(inti[0]).split("@", 1)[0], inti[1:]
     if "--help" in rest or "-h" in rest:
         return
-    pos = [a for j, a in enumerate(rest) if not a.startswith("-") and not (j and rest[j - 1] in _OPSI_NILAI_TERBIT)]
-    if c in ("vercel", "vc"):
-        produksi = "--prod" in rest or "--target=production" in rest or ("--target", "production") in zip(rest, rest[1:])
-        if pos[:1] in (["promote"], ["rollback"]) or (
-                produksi and not {"build", "pull", "ls", "list", "logs", "inspect"} & set(pos[:1])):
-            tanya("Perintah Vercel ini mengubah situs PRODUKSI; butuh ACC User (AGENTS.md 11 butir 5).")
-    elif c in pengelola and "--dry-run" not in rest:
-        if c == "yarn" and pos[:1] in (["workspace"], ["workspaces"]):
-            pos = pos[2:]  # `yarn workspace <nama> npm publish`, `yarn workspaces foreach npm publish`
-        if pos[:1] == ["publish"] or (c == "yarn" and pos[:2] == ["npm", "publish"]):
+    if c in ("npm", "pnpm", "yarn", "bun"):
+        i = _subperintah(rest, _SUB_PENGELOLA)
+        sub = rest[i].lower() if i < len(rest) else ""
+        if sub == "publish" and "--dry-run" not in rest:
             tanya(f"`{c} publish` menerbitkan paket ke publik dan sulit ditarik kembali; butuh ACC User (AGENTS.md 11 "
                   "butir 5).")
+        if sub in ("exec", "dlx", "x"):
+            c, rest = "npx", rest[i + 1:]
+        elif sub in ("vercel", "vc") and c != "npm":  # `pnpm vercel --prod`, `yarn workspace web vercel --prod`
+            c, rest = sub, rest[i + 1:]
+    if c in ("npx", "bunx"):
+        i = next((j for j, a in enumerate(rest) if not a.startswith("-")), len(rest))
+        c, rest = nama_alat("".join(rest[i:i + 1])).split("@", 1)[0], rest[i + 1:]
+    if c in ("vercel", "vc"):
+        i = _subperintah(rest, _SUB_VERCEL)
+        sub = rest[i].lower() if i < len(rest) else "deploy"  # `vercel [folder] --prod` = deploy
+        produksi = "--prod" in rest or "--target=production" in rest or ("--target", "production") in zip(rest, rest[1:])
+        if sub in ("promote", "rollback") or (produksi and sub not in ("build", "pull", "ls", "list", "logs", "inspect")):
+            tanya("Perintah Vercel ini mengubah situs PRODUKSI; butuh ACC User (AGENTS.md 11 butir 5).")
 
 
 def cek_dependensi(tok: list[str]):
@@ -2419,7 +2428,7 @@ def cek_kontainer(tok: list[str]):
     c, args = tok[0], tok[1:]
     if c not in ("docker", "docker-compose", "podman", "podman-compose", "kubectl", "oc"):
         return
-    if (c == "docker-compose" and args[:1] == ["config"]) or (c in ("docker", "podman") and args[:2] == ["compose", "config"]):
+    if (c.endswith("-compose") and args[:1] == ["config"]) or (c in ("docker", "podman") and args[:2] == ["compose", "config"]):
         if not any(a in ("--no-interpolate", "--services", "--volumes", "-q", "--quiet", "--profiles", "--images")
                    for a in args):
             tanya("`docker compose config` mencetak nilai variabel dari `.env` (rahasia). Pakai `--no-interpolate` "

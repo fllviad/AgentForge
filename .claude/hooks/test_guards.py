@@ -1369,6 +1369,17 @@ KASUS_BASH = [
     ("npm --prefix web install publish", "allow"), ("pnpm --filter publish build", "allow"),
     ("pnpm vercel deploy", "allow"), ("pnpm run vercel --prod", "allow"),
     ("docker compose exec db volume rm env", "deny"),
+    # Review R5-1.5.1: opsi apa pun di depan subperintah, dan Vercel dari dalam monorepo
+    ("pnpm -w publish", "ask"), ("npm --otp 1 publish", "ask"), ("npm --loglevel silent publish", "ask"),
+    ("yarn workspaces foreach --from a npm publish", "ask"), ("npm.cmd --userconfig a.rc publish", "ask"),
+    ("pnpm --filter web exec vercel --prod", "ask"), ("pnpm -C web vercel --prod", "ask"),
+    ("yarn workspace web vercel --prod", "ask"), ("npm exec -- vercel deploy --prod", "ask"),
+    ("npx --yes vercel@latest --prod", "ask"), ("vercel --debug promote x", "ask"),
+    ("yarn workspaces foreach -A run publish", "allow"), ("yarn run publish", "allow"), ("npm install publish", "allow"),
+    ("pnpm --filter web run build", "allow"), ("yarn workspace web build", "allow"), ("pnpm test publish", "allow"),
+    ("podman-compose config", "ask"), ("podman-compose config --services", "allow"),
+    ("python - <<'EOF' | bash\nprint('`git add .`')\nEOF", "deny"),
+    ("echo a | xargs echo\n" + "  }\n" * 30 + "echo b", "allow"),
     # Backtick Python tetap diperiksa bila keluarannya dialirkan ke penerima yang menjalankannya
     ("python - <<'EOF' | perl\nprint('`git add .`')\nEOF", "deny"),
     ("python - <<'EOF' | ruby\nprint('`git add .`')\nEOF", "deny"),

@@ -36,7 +36,8 @@ penyaring dan membuang sebagian besar salah tangkap dari uji cabang 1.5.0. Kode 
 - **Pagar, salah tangkap teks** (laporan Pochi):
   - Backtick di heredoc Python berpenutup kutip (`python - <<'EOF'`) dibaca sebagai teks, jadi catatan yang memuat
     contoh perintah tidak ditolak. Kode yang bisa menjalankan perintah (`subprocess`, `os.system`, `eval`, dan
-    sejenisnya), dan keluaran yang dialirkan ke perl, ruby, php, at, batch, atau ssh, tetap diperiksa seperti di 1.5.0.
+    sejenisnya), dan keluaran yang dialirkan ke shell, perl, ruby, php, at, batch, atau ssh, tetap diperiksa seperti di
+    1.5.0.
   - `>` penutup alamat surel di akhir penugasan variabel (`T="X <a@b.c>"`) bukan lagi pengalihan ke berkas.
 - **`tools/cek_kit.py`** (laporan Databeat): `.gitkeep`/`.keep` KOSONG di folder rahasia bukan lagi RAHASIA-TERLACAK (yang
   berisi tetap GAGAL), dan `--uji` tidak lagi gagal di proyek yang menyimpan templat `OPERATIONS.md` lama.
