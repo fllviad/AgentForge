@@ -1527,7 +1527,8 @@ def cek_rm(tok: list[str]):
 _UJI_NAMA_FIND = ("-name", "-iname", "-path", "-ipath", "-wholename")
 # Uji find yang membatasi tetapi bukan penyaring nama: pada folder awal lebar putusannya TANYA, bukan TOLAK (review R1)
 _UJI_LAIN_FIND = ("-mtime", "-mmin", "-ctime", "-cmin", "-atime", "-amin", "-newer", "-size", "-xtype", "-regex",
-                  "-iregex", "-iwholename", "-lname", "-ilname", "-links", "-user", "-group", "-perm", "-inum", "-samefile")
+                  "-iregex", "-iwholename", "-lname", "-ilname", "-links", "-user", "-group", "-perm", "-inum", "-samefile",
+                  "-anewer", "-cnewer", *(f"-newer{x}{y}" for x in "aBcm" for y in "aBcmt"))  # `-newermt <tanggal>`
 
 
 def _find_tersaring(tok: list[str], batas: int) -> bool:
@@ -1549,7 +1550,7 @@ def _find_seperti_rm(tok: list[str], batas: int):
     tiap sisi sebelum dirinya, atau yang mengikuti tautan (`-L`/`-H`/`-follow`), atau yang folder awalnya folder pagar,
     dinilai seperti `rm -rf <awal>`: `find . -delete`, `find . -delete -not -name x`, `find . -type f -exec rm {} +`
     DITOLAK; `find -L . -name x -delete` (bersaring, mengikuti tautan) DITANYA (1.5.1). Folder sementara/artefak tetap
-    boleh. Tiap penghapus dinilai sendiri (review R3)."""
+    boleh bila tautan tidak diikuti. Tiap penghapus dinilai sendiri (review R3)."""
     j0 = 1
     while j0 < len(tok) and (tok[j0] in ("-H", "-L", "-P", "-D") or re.fullmatch(r"-O\d*", tok[j0])):
         j0 += 2 if tok[j0] == "-D" else 1
@@ -1561,7 +1562,9 @@ def _find_seperti_rm(tok: list[str], batas: int):
     if (bersaring and not ikut_tautan and not pagar) or VARIAN["dinamis"]:
         return
     try:
-        cek_rm(["rm", "-rf", "--", *awal])
+        # Pengecualian folder artefak/sementara tidak berlaku bila mengikuti tautan (`rm -rf` tidak mengikutinya):
+        # `node_modules/paket` hasil `npm link` menunjuk ke sumber (review R2-1.5.1).
+        cek_rm(["rm", "-rf", "--", *(["."] if ikut_tautan else awal)])
     except Keputusan:
         # Review R1: DITOLAK hanya bila folder awalnya lebar (`.`, `..`, `~`, `/`, akar drive, `$HOME`/`$PWD`, tanpa
         # awal) atau folder/berkas pagar, tanpa uji pembatas lain. Selain itu DITANYA (User yang memutuskan):

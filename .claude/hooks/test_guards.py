@@ -1256,6 +1256,12 @@ KASUS_BASH = [
     # Windows; sed yang meneruskan nama (`&`, `\1`) tetap dinilai seperti 1.5.0; jalur rahasia sebagai pola re
     ("find . -name '*.tmp' ! -type d -delete", "allow"), ("find . -name '*.log' ! -empty -delete", "allow"),
     ("find . -name '*.log' ! -newer ref -delete", "allow"), ("find . -name '*.log' -not -mtime -7 -exec rm {} +", "allow"),
+    # Review R2-1.5.1: `-newermt` dkk. = uji pembatas; folder artefak/sementara tidak dikecualikan bila mengikuti tautan
+    # (`node_modules/paket` hasil `npm link` menunjuk ke sumber)
+    ("find . -name '*.log' ! -newermt '2026-12-01' -delete", "allow"),
+    ("find . -type f ! -newermt '2026-12-01' -delete", "ask"), ("find . -type f -cnewer ref -delete", "ask"),
+    ("find -L node_modules -name '*.js' -delete", "ask"), ("find -L /tmp/x -name y -delete", "ask"),
+    ("find -L .claude/x/dist -name y -delete", "deny"), ("find node_modules -name '*.js' -delete", "allow"),
     ("find . ! -type d -delete", "deny"), ("find . ! -name x ! -type d -delete", "deny"),
     ("find . ! -empty -delete", "deny"), ("find . -name '*.log' ! \\( -name a -o -name b \\) -delete", "deny"),
     ("find .CLAUDE -delete", "deny"), ("find -L .CLAUDE -delete", "deny"), ("find .CLAUDE -name '*.pyc' -delete", "ask"),
@@ -1263,7 +1269,7 @@ KASUS_BASH = [
     ("F=$(ls -A | sed -n 's/^.*env$/&/p'); cat \"$F\"", "deny"),
     ("python -c \"import re,os; print(open(os.path.expanduser(re.compile('~/.aws/credentials').pattern)).read())\"", "deny"),
     ("find build -type f -delete", "allow"), ("find /tmp/x -mtime +1 -delete", "allow"),
-    ("find . -type d -empty -delete", "allow"), ("find -L build -delete", "allow"),
+    ("find . -type d -empty -delete", "allow"), ("find -L build -delete", "ask"),
     ("find . -type f -exec rm {} +", "deny"), ("find . -exec rm -rf {} \\;", "deny"),
     ("find src -type f -exec rm {} \\;", "ask"), ("find . -type f -execdir rm {} \\;", "deny"),
     ("find -L . -name '*.o' -exec rm {} +", "ask"), ("find . -name x -o -type f -exec rm {} +", "deny"),
