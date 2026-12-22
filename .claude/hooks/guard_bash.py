@@ -697,6 +697,10 @@ def kutip_terbuka(teks: str) -> bool:
     return bool(tumpukan)
 
 
+# Kode Python yang bisa menjalankan string sebagai perintah shell (sengaja lebar: sekadar menyebut = dianggap bisa)
+_PY_BISA_SHELL = re.compile(r"subprocess|system|popen|exec|spawn|\bpty\b|eval|__import__|importlib|getattr", re.I)
+
+
 def buang_heredoc(cmd: str) -> str:
     """Hapus isi heredoc (<<EOF ... EOF) bila penerimanya DATA yang dikenal (mis. pesan commit, `cat > berkas`).
     Penerima shell/eval/source atau tidak dikenal: isi diperiksa sebagai perintah; interpreter tanpa skrip:
@@ -712,7 +716,13 @@ def buang_heredoc(cmd: str) -> str:
 
     def tutup_isi():
         if mode in ("interp", "shell") and interp and isi:
-            hasil.append(f"{interp} -c {shlex.quote(chr(10).join(isi))}")
+            kode = chr(10).join(isi)
+            # Penutup berkutip: bash tidak menyentuh isinya, dan backtick tidak bermakna di Python. Dibaca sebagai teks
+            # kecuali kodenya bisa meneruskan string ke shell (laporan Pochi, 22 Des 2026: catatan berisi `git add .`).
+            if mode == "interp" and penutup_kutip and re.fullmatch(r"python[0-9.]*|py", interp) \
+                    and not _PY_BISA_SHELL.search(kode):
+                kode = kode.replace("`", " ")
+            hasil.append(f"{interp} -c {shlex.quote(kode)}")
         if mode == "argumen" and isi:
             hasil.append(f"{interp} {_isi_sebagai_kata(isi)}")
         if mode == "penugasan" and isi:
@@ -1594,6 +1604,46 @@ def _find_seperti_rm(tok: list[str], batas: int):
               "(AGENTS.md 18, HANDOVER_PROTOCOL 4.4).")
 
 
+def cek_find_xargs_rm(cmd: str, segmen: list[str]):
+    """`find .. | xargs rm` dinilai sama dengan `find .. -delete` (keputusan User 22 Des 2026). Di antara keduanya hanya
+    tahap yang meneruskan semua nama (sort, uniq, cat, tr, tee, `grep -v`) yang ditembus; tahap lain dianggap menyaring."""
+    if "xargs" not in cmd and "parallel" not in cmd:
+        return
+    akhir, rantai = 0, []  # rantai = tahap pipa yang sedang berjalan
+    for seg in segmen:
+        if not seg.strip():
+            continue
+        di = cmd.find(seg, akhir)
+        # Teks antarsegmen selain satu pipa = rantai baru; segmen yang tidak ditemukan persis dianggap masih tersambung
+        if di >= 0:
+            if not re.fullmatch(r"\s*\|&?\s*", cmd[akhir:di]):
+                rantai = []
+            akhir = di + len(seg)
+        tok, pembungkus = buang_pembungkus(token_dari(seg))
+        if not tok:
+            continue
+        tok = [re.sub(r"\.exe$", "", os.path.basename(tok[0]).lower()), *tok[1:]]
+        if tok[0] in ("rm", "unlink", "shred") and any(p in ("xargs", "parallel") for p in pembungkus):
+            for t in reversed(rantai):
+                if t[0] == "find":
+                    _nilai_find_dialirkan(t)
+                    break
+                if not (t[0] in ("sort", "uniq", "cat", "tr", "tee") or (t[0] in ("grep", "egrep", "fgrep") and any(
+                        a == "--invert-match" or "v" in kluster_pendek(a) for a in t[1:]))):
+                    break
+        rantai.append(tok)
+
+
+def _nilai_find_dialirkan(tok: list[str]):
+    for j, a in enumerate(tok[:-1]):
+        if a in _UJI_NAMA_FIND and tok[j - 1] not in ("-not", "!") \
+                and (terlindung(tok[j + 1]) or glob_menyasar_pagar(tok[j + 1])):
+            tolak(f"`find {a} {tok[j + 1]} | xargs rm` menghapus berkas aturan/pagar lewat shell (HANDOVER_PROTOCOL 4.4).")
+    cetak = [j for j, a in enumerate(tok) if a in ("-print", "-print0", "-printf", "-ls")]
+    for j in cetak or [len(tok)]:
+        _find_seperti_rm(tok, j)
+
+
 # ---------------------------------------------------------------------------
 # Pemeriksa teks mentah, database, dependensi, rahasia
 # ---------------------------------------------------------------------------
@@ -1899,10 +1949,11 @@ _POLA_PESAN_COMMIT = re.compile(r"\bgit\s+(?:(?:-[Cc]\s+(?:\"(?:\\.|[^\"\\])*\"|
 # Wilayah kutip menurut shell, dipindai kiri ke kanan (review keamanan 1.4.1, R2/L1): escape di luar kutip,
 # kutip ANSI-C $'..', kutip tunggal, kutip ganda dengan escape, dan komentar `#` di awal kata.
 _POLA_WILAYAH_KUTIP = re.compile(r"\\.|\$'(?:\\.|[^'\\])*'|'[^']*'|\"(?:\\.|[^\"\\])*\"|(?:^|(?<=[ \t\n;&|(]))#[^\n]*")
+_POLA_AWAL_PENUGASAN = re.compile(r"(?:^|[\n;&|])[ \t]*(?:export[ \t]+)?[A-Za-z_]\w*=$")
 
 
 def dalam_trailer_commit(cmd: str, posisi: int) -> bool:
-    """Satu-satunya pengecualian pada deteksi target berkutip 1.2.5 (kejadian nyata Pochi, 27 Nov 2026): `>` penutup
+    """Satu-satunya pengecualian (pesan commit dan, sejak 22 Des 2026, penugasan variabel) pada deteksi target berkutip 1.2.5 (kejadian nyata Pochi, 27 Nov 2026): `>` penutup
     alamat surel di trailer pesan commit (`Co-Authored-By: X <a@b.com>"`). Diabaikan HANYA bila ketiganya benar:
     tepat sebelum `>` ada `<nama@domain`, perintahnya `git commit`, dan `>` berada di dalam argumen -m/--message
     berkutip ganda. Deteksi lain sama dengan 1.2.5 (dibuktikan per kasus pada test_guards)."""
@@ -1923,7 +1974,9 @@ def dalam_trailer_commit(cmd: str, posisi: int) -> bool:
         if (m.start(1) - 1, m.end(1) + 1) in kutip_ganda and m.start(1) <= posisi < m.end(1) \
                 and not any(a <= m.start() < b for a, b in wilayah):
             return True
-    return False
+    # Penugasan `T="..<a@b.com>"` di awal perintah: hanya bila `>` tepat sebelum kutip penutupnya, jadi "target"-nya
+    # teks SESUDAH penugasan yang tetap diperiksa sendiri (22 Des 2026).
+    return any(a <= posisi == b - 2 and _POLA_AWAL_PENUGASAN.search(cmd[:a]) for a, b in kutip_ganda)
 
 
 def periksa_target_tulis(target: str):
@@ -1986,6 +2039,30 @@ def _calon_target(t: str) -> list[str]:
     `$'.env'` dan `.env$()` menjadi `$.env`/`.env$` setelah kutip dan `()` dibuang). Hanya menambah calon (monoton)."""
     calon = [t, t.rstrip("}"), t.replace("$", ""), t.rstrip("}").replace("$", "")]
     return list(dict.fromkeys(c for c in calon if c))
+
+
+def cek_terbit(tok: list[str]):
+    """Deploy produksi Vercel dan penerbitan paket npm DITANYA (AGENTS.md 11 butir 5; keputusan User 22 Des 2026)."""
+    def nama_alat(t: str) -> str:
+        return re.sub(r"\.(cmd|exe|ps1|bat)$", "", t.replace("\\", "/").rsplit("/", 1)[-1].lower())
+    c, rest = nama_alat(tok[0]), tok[1:]
+    if c in ("npx", "bunx") or (c in ("npm", "pnpm", "yarn", "bun") and rest[:1] and rest[0] in ("exec", "dlx", "x")):
+        inti = [a for a in (rest if c in ("npx", "bunx") else rest[1:]) if a != "--"]
+        while inti and inti[0].startswith("-"):
+            inti = inti[1:]
+        if not inti:
+            return
+        c, rest = nama_alat(inti[0]).split("@", 1)[0], inti[1:]
+    pos = [a for a in rest if not a.startswith("-")]
+    if c in ("vercel", "vc") and not {"build", "pull"} & set(pos[:1]):
+        if any(a in ("--prod", "--target=production") for a in rest) or ("--target", "production") in zip(rest, rest[1:]) \
+                or pos[:1] in (["promote"], ["rollback"]):
+            tanya("Perintah Vercel ini mengubah situs PRODUKSI; butuh ACC User (AGENTS.md 11 butir 5).")
+    elif c in ("npm", "pnpm", "yarn", "bun") and "--dry-run" not in rest and (
+            pos[:1] == ["publish"] or (c == "yarn" and pos[:2] == ["npm", "publish"])
+            or ("publish" in pos and rest[0].startswith("-") and not {"run", "exec", "view"} & set(pos))):
+        tanya(f"`{c} publish` menerbitkan paket ke publik dan sulit ditarik kembali; butuh ACC User (AGENTS.md 11 "
+              "butir 5).")
 
 
 def cek_dependensi(tok: list[str]):
@@ -2329,6 +2406,13 @@ def cek_kontainer(tok: list[str]):
                    for a in args):
             tanya("`docker compose config` mencetak nilai variabel dari `.env` (rahasia). Pakai `--no-interpolate` "
                   "atau `--services` (AGENTS.md 19C butir 8).")
+    # Isi volume (umumnya database) hilang permanen (keputusan User 22 Des 2026)
+    turun = args[args.index("down") + 1:] if "down" in args and (c == "docker-compose" or "compose" in args) else []
+    if any(a == "volume" and b in ("rm", "remove", "prune") for a, b in zip(args, args[1:])) \
+            or (("system", "prune") in zip(args, args[1:]) and any(opsi(a, "--volumes") for a in args)) \
+            or any(opsi(a, "--volumes") or "v" in kluster_pendek(a) for a in turun):
+        tanya("Perintah ini menghapus volume container beserta isinya (mis. database) secara permanen; pastikan ada "
+              "backup, butuh ACC User (AGENTS.md 11 butir 4).")
     if any(a in ("exec", "run") for a in args) and args and args[-1] in ("env", "printenv", "set", "export"):
         tolak("Mencetak seluruh environment di dalam container/pod membocorkan rahasia yang dimuat dari `.env` "
               "(AGENTS.md 19C butir 8).")
@@ -3509,6 +3593,7 @@ def _periksa_tok(tok_awal: list[str], cwd: str, kedalaman: int):
     coba(cek_kontainer, tok)
     coba(cek_interpreter, tok)
     coba(cek_dependensi, tok)
+    coba(cek_terbit, tok)
     coba(cek_rahasia_shell, tok)
     coba(cek_jarak_jauh, tok)
 
@@ -3535,7 +3620,9 @@ def periksa_semua(cmd: str, cwd: str, kedalaman: int = 0, lapisan: int = 0):
         coba(tolak, "Substitusi perintah bersarang lebih dari 3 tingkat tidak bisa diperiksa pagar; tulis perintahnya "
                     "langsung (HANDOVER_PROTOCOL 4.4; review 1.4.2 putaran 3).")
     sudah: set = set()
-    for seg in pecah_segmen(cmd):
+    segmen = pecah_segmen(cmd)
+    coba(cek_find_xargs_rm, cmd, segmen)
+    for seg in segmen:
         tok = token_dari(seg)
         sudah.add((tuple(tok), False))
         _periksa_tok(tok, cwd, kedalaman)
