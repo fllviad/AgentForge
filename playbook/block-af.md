@@ -140,7 +140,7 @@ AI Agent MUST segera berhenti dan meminta arahan User ketika:
 3. **Prompt Temukan Celah Keamanan**: Menginstruksikan AI melakukan audit keamanan statis (lihat I.9).
 4. **Prompt Debug Error Presisi**: AI dilarang menulis fix sebelum mereproduksi error, menyebut 3–5 kemungkinan akar masalah terkecil, menyarankan 1 cara pembuktian tercepat, dan BERHENTI menunggu hasil sebelum menulis perbaikan terkecil.
 5. **Prompt E2E Testing Playwright**: AI menyusun daftar perjalanan pengguna kritis, data fixture login, skenario kegagalan realistis, dan selector tangguh (`data-testid`).
-6. **Prompt Pembersihan Dead Code**: Fase 1 audit saja (tabel bukti pemanggil + tingkat risiko); Fase 2 eksekusi hanya setelah disetujui User dengan pengujian regresi.
+6. **Prompt Pembersihan Dead Code**: Fase 1 audit saja (tabel bukti pemanggil + tingkat risiko); Fase 2 hapus yang terbukti "Aman 100%" lalu laporkan, yang ragu menunggu ACC User (`AGENTS.md` 18), dengan pengujian regresi.
 7. **Prompt Conventional Commits**: Mengelompokkan perubahan menjadi satu maksud logis: `type(scope): ringkasan`, dengan body menjelaskan alasan (*MENGAPA*).
 8. **Prompt Ubah Task Jadi Skill**: Setelah satu tugas selesai, instruksikan AI membuat skill terstruktur: nama, pemicu presisi, instruksi bernomor, batasan, contoh output, dan failure states.
 
@@ -210,8 +210,8 @@ Ide / Kebutuhan Klien
 
 #### FASE 4: EXECUTION & SAFEGUARDS (Work Layer)
 1. **Klasifikasi Risiko & Approval Gate**:
-   - *LOW / MEDIUM*: Dikerjakan secara otonom dalam batasan scope task yang disetujui.
-   - *HIGH / CRITICAL* (skema DB, hapus data, secret, konfigurasi deploy): Wajib berhenti (*Report First*), jelaskan risiko dan mitigasi, serta tunggu approval User.
+   - *LOW / MEDIUM / HIGH*: Dikerjakan secara otonom dalam batasan scope task; HIGH disertai analisis dampak dan review independen.
+   - *CRITICAL* dan daftar `AGENTS.md` bagian 11 (migrasi DB aktif, hapus data, secret, konfigurasi deploy): Wajib berhenti (*Report First*), jelaskan risiko dan mitigasi, serta tunggu approval User.
 2. **Hybrid Git Workflow**:
    - Sprint Branch (`sprint/<nomor>`) sebagai cabang kerja utama.
    - Task serial dikerjakan langsung di Sprint Branch dengan checkpoint commit lokal terverifikasi (`git add <file>`).

@@ -270,7 +270,7 @@ Sebelum User memberikan ACC (T016), Main Agent WAJIB memverifikasi checklist ber
 - [ ] Setup monitoring (uptime, error rate, performance)
 - [ ] Setup logging terpusat (structured logs)
 - [ ] Setup alerting (email/Slack jika server down)
-- [ ] Audit besar kode usang: kode mati, dependensi tak terpakai, berkas tak dirujuk (`AGENTS.md` 43B G; penghapusan lewat tabel + ACC bagian 18)
+- [ ] Audit besar kode usang: kode mati, dependensi tak terpakai, berkas tak dirujuk (`AGENTS.md` 43B G; penghapusan mengikuti bagian 18: tabel bukti, ACC bila ragu)
 
 **E. Go Live Activities:**
 - [ ] UAT (uji penerimaan pengguna) lulus sebelum rilis: calon pengguna atau pemilik produk mencoba sendiri di staging

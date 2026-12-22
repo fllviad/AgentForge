@@ -161,7 +161,7 @@ laporan, aturan khusus platform), KECUALI session log di
 Pemindahan di langkah 2 disampaikan dalam laporan (daftar berkas + alasan);
 bila banyak berkas sekaligus (restrukturisasi besar), usulkan dulu dan tunggu
 ACC User. Penghapusan di langkah 4 mengikuti pemeriksaan sebelum menghapus di
-bagian 18 (tabel + ACC User).
+bagian 18 (tabel bukti); ACC di langkah 4 tetap wajib untuk dokumen.
 
 
 ### F. Dokumen untuk Manusia: Developer & Engineer (sejak AgentForge 1.4.0)

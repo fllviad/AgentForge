@@ -12,7 +12,7 @@ Berlaku untuk bahasa dan kerangka apa pun. Pilihan konkret proyek (struktur lapi
 - Batas masuk (route, perintah, handler UI) tipis: terima, validasi, panggil logika domain, kembalikan hasil. Logika domain tidak bergantung pada kerangka UI atau HTTP. Akses data terkumpul di tempat yang jelas.
 - Di frontend, satu modul menjadi satu-satunya pemanggil backend (mis. satu berkas service); komponen tidak memanggil backend langsung.
 - Berkas yang di `docs/CODE.md` bagian 2 ditandai "terlalu besar" tidak ditambah logika baru; logika baru masuk modul terpisah. Memecah berkas lama = task tersendiri, bukan sambilan.
-- Ekspor util wajib punya pemakai di kode produksi. Util yang hidup hanya karena tesnya: sebutkan sebagai kode mati dan usulkan penghapusannya bersama tesnya lewat prosedur AGENTS.md 10 dan 18 (tabel bukti + ACC); jangan dihapus diam-diam.
+- Ekspor util wajib punya pemakai di kode produksi. Util yang hidup hanya karena tesnya: sebutkan sebagai kode mati dan usulkan penghapusannya bersama tesnya lewat prosedur AGENTS.md 10 dan 18 (tabel bukti; ACC bila ragu); jangan dihapus diam-diam.
 
 ## AR.3 Penanganan galat
 - Dilarang menelan kegagalan: tidak ada `catch` kosong, tidak ada `catch` yang hanya mencatat ke konsol, dan lapisan akses data tidak mengubah KEGAGALAN (database/jaringan gagal) menjadi nilai kosong (daftar kosong, `null`, nol). Hasil "tidak ditemukan" atau "kosong" yang SAH tetap dikembalikan sebagai nilai kosong; yang dilarang adalah menyamarkan kegagalan sebagai hasil sah. Contoh nyata: belasan fungsi layanan mengubah galat database menjadi daftar kosong sehingga layar tampak "tidak ada data" saat database gagal.

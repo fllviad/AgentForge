@@ -7,7 +7,7 @@ Menegakkan secara teknis (bukan pengganti aturan, hanya pagar):
   AGENTS.md 35-36 : operasi Git destruktif, push/merge ke default branch, force push
   AGENTS.md 36B.7 : agent tidak membuat / me-merge / menutup PR lewat CLI
   AGENTS.md 43F.1 : larangan git stash di repo ber-worktree paralel
-  AGENTS.md 14/14B: dependensi baru & alat pihak ketiga butuh ACC (ask)
+  AGENTS.md 14/14B: pemasangan global & alat pihak ketiga butuh ACC (ask)
   AGENTS.md 15-16 : migrasi / DDL / hapus data di database butuh ACC (ask)
   AGENTS.md 19/26 : larangan mematikan proses berdasarkan NAMA
   HANDOVER_PROTOCOL 4.4: pipe-to-shell, rm -rf di luar folder sementara, jangan mengakali pagar
@@ -1799,30 +1799,45 @@ _POLA_SISI_KANAN = re.compile(
     r"(bash|sh|zsh|dash|ksh|fish|python3?|py|node|pwsh|powershell|iex)(?:\.exe)?[\"']?(?![a-z0-9_])(.*)")
 
 
-def cari_pipa_unduhan(low: str):
+def cari_pipa_unduhan(low: str) -> list:
     """Pipa tunggal mana pun SESUDAH kata unduhan pertama yang sisi kanannya interpreter (review 1.4.2 putaran 3-4).
-    Grup: 1 pembungkus, 2 interpreter, 3 sisa teks."""
+    Grup: 1 pembungkus, 2 interpreter, 3 sisa teks. Pipa kedua dan seterusnya hanya ikut bila barisnya sendiri memuat
+    unduhan atau diawali penutup blok (`} | python`, `done | bash`), supaya pipa lain di skrip tidak ikut ditolak
+    (review 1.6.0: pipa pertama yang hanya membaca data dulu menutupi pipa berikutnya)."""
     m_u = _POLA_UNDUH.search(low)
     if not m_u:
-        return None
+        return []
+    # Baris bersambung (`\` atau `|` di ujung baris) dihitung satu baris; panjang teks tetap
+    gab = re.sub(r"\\\n|\|&?[ \t]*\n", lambda x: x[0].replace("\n", " "), low)
+    hasil, awal_baris, ikut_mulai = [], -1, 0
     for m_p in _POLA_PIPA_TUNGGAL.finditer(low, m_u.end()):
         m = _POLA_SISI_KANAN.match(low, m_p.start())
-        if m:
-            return m
-    return None
+        if not m:
+            continue
+        if hasil:
+            awal = gab.rfind("\n", 0, m_p.start()) + 1
+            if awal != awal_baris:  # sekali per baris: waktu tetap linear walau pipanya banyak
+                awal_baris = awal
+                tutup = re.compile(r"\s*(?:[})]|(?:done|fi|esac)\b)").match(gab, awal)
+                unduh = _POLA_UNDUH.search(gab, awal)
+                ikut_mulai = awal if tutup else unduh.end() if unduh else len(gab)
+            if m_p.start() < ikut_mulai:
+                continue
+        hasil.append(m)
+    return hasil
 
 
 def cek_teks_mentah(cmd: str):
     low = cmd.lower()
-    m_pipa = cari_pipa_unduhan(low)
-    if not m_pipa:
+    semua_pipa = cari_pipa_unduhan(low)
+    if not semua_pipa:
         # Unduhan ke shell yang namanya disamarkan kutip/escape (`| b\ash`, `| ba''sh`, `| "bash"`): DITOLAK seperti
         # bentuk polosnya (korpus review R4; sebelumnya hanya DITANYA lewat aturan pipa teks)
         m_samar = cari_pipa_unduhan(re.sub(r"[\"'\\]", "", low))
-        if m_samar and m_samar.group(2) in ("bash", "sh", "zsh", "dash", "ksh", "fish", "pwsh", "powershell", "iex"):
+        if m_samar and m_samar[0].group(2) in ("bash", "sh", "zsh", "dash", "ksh", "fish", "pwsh", "powershell", "iex"):
             tolak("Mengunduh lalu langsung menjalankan skrip (pipe-to-shell, nama shell disamarkan) dilarang "
                   "(HANDOVER_PROTOCOL 4.4, AGENTS.md 14B).")
-    if m_pipa:
+    for m_pipa in semua_pipa:
         sisa = m_pipa.group(3)
         # Data JSON dari API dibaca Python, bukan dieksekusi (laporan Pochi, 25 Nov 2026): `| python -m json.tool`
         # dan `| python -c '<kode literal>'` (stdin = data) diloloskan; kode -c yang memuat ekspansi tetap ditolak.
@@ -2090,7 +2105,7 @@ def cek_terbit(tok: list[str]):
                 produksi and sub not in ("build", "pull", "ls", "list", "logs", "inspect")):
             tanya("Perintah Vercel ini mengubah situs PRODUKSI; butuh ACC User (AGENTS.md 11 butir 5).")
         # `vercel rm`, `vercel project rm`, `vercel env rm`, dst.: hapus di layanan, tidak bisa dibatalkan (User 22 Des 2026)
-        if any(a.lower() in ("rm", "remove") and not (j and rest[j - 1] in _OPSI_NAMA_BEBAS) for j, a in enumerate(rest)):
+        if any(a.lower() in ("rm", "remove", "del", "delete", "delete-store") and not (j and rest[j - 1] in _OPSI_NAMA_BEBAS) for j, a in enumerate(rest)):
             tanya("Perintah Vercel ini MENGHAPUS proyek, deployment, env, atau data lain di Vercel; butuh ACC User "
                   "(AGENTS.md 11 butir 5).")
 
@@ -2150,6 +2165,8 @@ def cek_dependensi(tok: list[str]):
         # saja, karena opsi global boleh mendahului (`claude --verbose mcp add`; review R2).
         tanya("`claude mcp/plugin ...` mengubah MCP/plugin agent; butuh ACC User yang menyebut kemampuan alatnya "
               "(baca/tulis/shell; modul keamanan-agent-dan-konteks 47 C butir 6). Scope `local` kecuali User menyebut lain.")
+    elif nama == "pnpx" and len(rest) == 1 and rest[0] in ("--help", "--version", "-h"):
+        return
     elif nama in ("npx", "bunx", "pnpx", "uvx", "pipx"):  # `pnpx` = `pnpm dlx`: selalu mengunduh
         # `npx <paket>` yang tidak ada di node_modules/.bin proyek diunduh dari registri dan langsung dijalankan
         # (tanpa TTY npx menganggap --yes; review 1.5.0): `npx tsc` tanpa TypeScript terpasang = paket npm `tsc` lain.
@@ -2450,7 +2467,7 @@ def cek_kontainer(tok: list[str]):
 
 
 _RMTREE = re.compile(
-    r"\brmtree\s*\(\s*(?:(?P<jalur>(?:pathlib\.)?Path)\s*\(\s*)?(?:[rRuU]?(?P<q>['\"])(?P<teks>[^'\"\n]*)(?P=q)"
+    r"\b(?:rmtree|rmSync)\s*\(\s*(?:path\s*=\s*)?(?:(?P<jalur>(?:pathlib\.)?Path)\s*\(\s*)?(?:[rRuU]?(?P<q>['\"])(?P<teks>[^'\"\n]*)(?P=q)"
     r"|(?P<luas>(?:pathlib\.)?Path\.(?:cwd|home)\s*\(\s*\)|os\.getcwd\s*\(\s*\)|(?:os\.path\.)?expanduser\s*\(\s*['\"]~['\"]\s*\)))"
     r"\s*(?(jalur)\)\s*)[,)]")
 
@@ -2464,13 +2481,18 @@ def rmtree_berbahaya(kode: str) -> bool:
         t = re.sub(r"/{2,}", "/", m.group("teks").replace("\\", "/"))
         t = re.sub(r"^(\./)+(?=.)", "", t).rstrip("/") or ("/" if t.startswith("/") else ".")
         if re.fullmatch(r"\.|~|(\.\./)*\.\.", t) or re.search(r"(^|/)\.(git|claude|agents|gemini)$", t, re.I) \
-                or re.fullmatch(r"/|(/?[A-Za-z]:|/[A-Za-z])?(/(Users|home))?(/[^/]+)?", t, re.I) or PATH_TERLINDUNG.search(t):
-            return True  # bentuk ketiga: akar drive, `/x`, `C:/x`, `C:/Users/<nama>`, `/home/<nama>`
+                or re.fullmatch(r"/|(/?[A-Za-z]:|/[A-Za-z])?(/(Users|home)(/[^/]+){0,2}|/[^/]+)?|~/[^/]+", t, re.I) \
+                or PATH_TERLINDUNG.search(t):
+            return True  # bentuk ketiga: akar drive, `/x`, `C:/x`, folder rumah, dan satu tingkat di bawahnya (Documents)
     return False
 
 
 def cek_interpreter(tok: list[str]):
     c, args = tok[0], tok[1:]
+    if c in ("uv", "poetry", "pipenv", "pdm") and args[:1] == ["run"] and "-c" in args[:-1] \
+            and rmtree_berbahaya(args[args.index("-c") + 1]):  # `uv run python -c "<kode>"` (review keamanan 1.6.0 R2)
+        tanya("`rmtree` ini menghapus `.git`, folder pagar, atau folder lebar dan tidak bisa dibatalkan; butuh ACC User "
+              "(AGENTS.md 11 butir 3 dan 7).")
     if not re.fullmatch(r"(python[0-9.]*|py|node|deno|bun|ruby|perl|php)", c):
         return
     kode = " ".join(args[j + 1] for j, a in enumerate(args) if a in ("-c", "-e", "-p", "--eval", "--print", "-r") and j + 1 < len(args))

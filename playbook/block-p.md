@@ -35,7 +35,7 @@
   9. Review AI atas seluruh diff cabang oleh reviewer independen baru, tanpa temuan yang menghalangi.
 
 - **Sumber tunggal gerbang:** daftar resmi dan rincian kesembilan gerbang ada di AgentForge modul `.agents/rules/git-dan-push.md` Bagian 36B butir 2. Playbook ini hanya meringkas; bila berbeda, modul itu yang berlaku.
-- **Bukti wajib sebelum menawarkan push (ver.claude):** hasil `git grep` kalimat usang per fitur yang berubah, SHA komit dokumen, hasil regresi pada pohon yang sama, dan laporan pemeriksa otomatis. AgentForge menyediakan `tools/cek_gerbang_push.py` yang menjalankan gerbang deterministik (1, 2, 4, 5, 7, 8) dan menulis laporan ke `logs/`. Gerbang 3 (regresi) dan 6 (sinkron dokumen) tetap butuh penilaian dan bukti dari agent.
+- **Bukti wajib sebelum menawarkan push (ver.claude):** hasil `git grep` kalimat usang per fitur yang berubah, SHA komit dokumen, hasil regresi pada pohon yang sama, dan laporan pemeriksa otomatis. AgentForge menyediakan `tools/cek_gerbang_push.py` yang menjalankan gerbang deterministik (1, 2, 4, 5, 7, 8) dan menulis laporan ke `logs/`. Gerbang 3 (regresi), 6 (sinkron dokumen), dan 9 (review AI) tetap butuh penilaian dan bukti dari agent.
 - **Setelah push (AgentForge 36B butir 4–9):** agent membuat log PR HTML berisi tautan compare yang judul/deskripsinya sudah terisi, membukanya di browser User, dan menyebut judul + deskripsi di chat. User sendiri yang menekan *Create pull request* dan *Merge*. Agent DILARANG membuat, me-merge, atau menutup PR lewat API/CLI.
 - **Tautan wajib (preferensi User):** setiap permintaan agar User me-review, push, atau pull WAJIB menyertakan tautan yang bisa dibuka (compare URL, URL PR, atau URL commit), bukan hanya deskripsi tertulis.
 

@@ -33,12 +33,16 @@ hanya memuat yang wajib, cara memasang, cara terpanggil, dan aturan bila bentrok
 2. **Pembaruan alat** (keputusan User 22 Des 2026):
    - Plugin dari marketplace resmi Anthropic (`claude-plugins-official`) boleh memperbarui diri. Cek mingguan
      (`tools/cek_pembaruan.py`) mencatat versi lama dan baru; yang berubah diperiksa hook, skrip, MCP, dan perintah
-     unduh di `SKILL.md`-nya, lalu dilaporkan.
+     unduh di `SKILL.md`-nya, lalu dilaporkan. Batasnya: banyak plugin di sana buatan pihak lain (Superpowers, Modern
+     Web Guidance), dan versi baru sudah berjalan sebelum diperiksa. Ini pengecualian dari "Versi dipatok" (bagian 0).
    - Alat lain (skill global, alat dari GitHub, plugin marketplace lain) tidak otomatis: tunggu 3-7 hari sejak
      rilis, baca catatan rilis, pindai SkillSpector, coba di satu proyek, baru pasang di semua dengan ACC User. Perbaikan
-     keamanan didahulukan tanpa masa tunggu.
+     keamanan melewati masa tunggu saja (pindai dan ACC tetap), dan hanya bila ada advisory resmi (GHSA/CVE) yang
+     menyebut versi terpasang; rilis palsu sering mengaku perbaikan keamanan.
    - Kembali ke versi lama dan lapor bila versi baru meminta akses baru ke rahasia atau jaringan, bentrok dengan
-     aturan kit, atau merusak alur. Naik versi MAYOR = ACC User. Catat versi lama sebelum memperbarui.
+     aturan kit, atau merusak alur. Catat versi lama sebelum memperbarui.
+   - Naik versi MAYOR = ACC User sebelum dipasang. Plugin marketplace resmi bisa sudah terlanjur naik sendiri (`PLUGIN
+     BERUBAH .. (MAYOR)`): periksa, lapor, lalu User memutuskan dipertahankan atau dikembalikan.
 3. `ASAL-PEMASANGAN.txt` berisi: nama alat, URL resmi, lisensi, versi/commit, tanggal, siapa yang ACC, lokasi
    terpasang. Untuk pemasangan global, catatannya disimpan di `docs/standards/ASAL-PEMASANGAN.txt` proyek yang
    memicu pemasangan, dan disebut di session log. Skill global juga menyimpan salinannya di folder skill itu sendiri
@@ -129,7 +133,8 @@ Pengelompokan blok di bagian 3 (A-F) hanya untuk cara pasang; status wajib mengi
 
 Catatan:
 - Superpowers: matikan telemetri dengan `SUPERPOWERS_DISABLE_TELEMETRY=1`. Hook-nya berdampingan dengan hook
-  kit; mengubah hook = ACC (modul `platform-claude-code.md` 48).
+  kit; mengubah hook = ACC (modul `platform-claude-code.md` 48), kecuali perubahan yang datang dari pembaruan plugin
+  itu sendiri (0B butir 2: diperiksa sesudahnya).
 - I Have ADHD: "stop adhd mode" mematikannya untuk sesi itu saja.
 
 ### B. Memori dan konteks
@@ -200,7 +205,8 @@ Catatan:
 - Modern Web Guidance (dicek 22 Des 2026): `SKILL.md`-nya menyuruh `npx -y modern-web-guidance@latest`. Ganti dengan
   versi yang sudah dicek (`npx -y modern-web-guidance@1.0.5`; tanpa skrip pemasangan dan tanpa dependensi). Alat ini
   mengirim telemetri ke Google secara bawaan: matikan lewat `~/.mwgrc` berisi `{"telemetry": false}`, atau
-  `--telemetry=false` di tiap perintah.
+  `--telemetry=false` di tiap perintah (dicek di 1.0.5; panduan 1.0.3 hanya menyebut `DISABLE_TELEMETRY`, yang bisa ikut
+  memengaruhi alat lain). Jangan menambah izin otomatis `npx -y modern-web-guidance@latest *` yang dianjurkan `SKILL.md`-nya.
 - Impeccable (keputusan User 18 Des 2026): tanpa hook (hook perintahnya berjalan walau perintah model ditolak),
   `IMPECCABLE_OFFLINE=1`, `IMPECCABLE_NO_UPDATE_CHECK=1`, `DO_NOT_TRACK=1`, dan `"telemetry": false` di
   `.impeccable/config.json`. Mesin bawaannya berupa biner (`~/.impeccable/bin`) yang dicatat di

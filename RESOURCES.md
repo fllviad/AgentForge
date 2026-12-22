@@ -78,7 +78,7 @@ Alat yang WAJIB dipasang di setiap proyek (keputusan User) TIDAK ditentukan di s
    - **Kapan dipakai** / **Catatan**: skenario, biaya, risiko, lisensi, konflik
    - Sumber: asal temuan (mis. nomor unggahan)
 3. **`CONFLICT RISK`**: dua alat bertanda konflik jangan dipakai bersamaan.
-4. **Memulai proyek baru**: alur *Analyze, Select, Safe Apply, Report* (`AGENTS.md` 1C); minta persetujuan User sebelum menambah paket eksternal.
+4. **Memulai proyek baru**: alur *Analyze, Select, Safe Apply, Report* (`AGENTS.md` 1C); persetujuan User untuk skill, plugin, MCP, dan layanan; library proyek cukup lolos cek `AGENTS.md` 14.
 
 # ============================================================
 # STATUS ALAT HASIL RISET 1.5.0 (17-18 DES 2026) - MENGGANTI CATATAN LAMA BILA BERBEDA

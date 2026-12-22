@@ -189,7 +189,7 @@ def cek_templat_docs(root: Path, h: Hasil) -> None:
                                 "atau tulis \"Tidak berlaku: <alasan>\"")
     # Dokumen spesifikasi (audit R-4, 22 Des 2026): isian miring `*[...]*` dan tanggal/nama contoh yang belum diganti.
     # Kode sebaris dan blok kode dilewati (label status `[PLANNED]` ditulis berkutip balik), tautan `[x](y)` bukan isian.
-    slot = re.compile(r"\*\[[^\]\n]+\](?!\()|\[(?:YYYY-MM-DD|X hari[^\]\n]*|Nama [^\]\n]+|NAMA [^\]\n]+)\](?!\()")
+    slot = re.compile(r"(?<!\*)\*\[[^\]\n]+\](?!\()|\[(?:YYYY-MM-DD|X hari[^\]\n]*|Nama [^\]\n]+|NAMA [^\]\n]+)\](?!\()")
     for nama in ("PRD.md", "ARCHITECTURE.md", "TASKS.md"):
         for f in (root / nama, root / "docs" / nama):
             if f.is_file():
@@ -484,7 +484,7 @@ def cek_model_paksa(root: Path, h: Hasil, lingkungan: dict | None = None, mode_k
     # selalu memakai versi terbaru yang dikenal Claude Code. Di proyek hanya PERINGATAN: ACC User boleh mematok sementara.
     patok = [f".claude/settings.json ({k})" for k in env if re.fullmatch(r"ANTHROPIC_DEFAULT_\w+_MODEL", k)]
     for p in [f, *sorted((root / ".claude").glob("agents/*.md")), *sorted((root / ".claude").glob("skills/**/*.md"))]:
-        if p.is_file() and re.search(r"\bclaude-(?:opus|sonnet|haiku|fable)-\d", p.read_text(encoding="utf-8", errors="replace")):
+        if p.is_file() and re.search(r"\bclaude-(?:(?:opus|sonnet|haiku|fable)-)?\d", p.read_text(encoding="utf-8", errors="replace")):
             patok.append(p.relative_to(root).as_posix())
     if patok:
         (h.gagal if mode_kit else h.peringatan).append(
@@ -554,6 +554,8 @@ def uji() -> int:
         (r / ".claude" / "skills" / "x").mkdir(parents=True)
         (r / ".claude" / "skills" / "x" / "SKILL.md").write_text("Pakai claude-opus-5-5.\n", encoding="utf-8")
         kasus.append(("versi model dipatok di skill -> GAGAL di kit", any("skills/x/SKILL.md" in x for x in versi_patok(True))))
+        (r / ".claude" / "skills" / "x" / "SKILL.md").write_text("Pakai claude-3-5-sonnet-latest.\n", encoding="utf-8")
+        kasus.append(("penamaan model lama (claude-3-..) -> GAGAL di kit", any("skills/x/SKILL.md" in x for x in versi_patok(True))))
         (r / ".claude" / "skills" / "x" / "SKILL.md").write_text("Pakai `opus`; pola claude-opus-* bukan versi.\n", encoding="utf-8")
         kasus.append(("nama keluarga di skill -> lolos", not any("MODEL-VERSI" in x for x in versi_patok(True))))
         (r / ".claude" / "settings.json").unlink()
@@ -794,7 +796,7 @@ def uji() -> int:
                       and bool(isian("docs/ARCHITECTURE.md", "| DB | *[Misal: SQLite]* | `[PLANNED]` |\n"))
                       and bool(isian("docs/TASKS.md", "**Sprint**: Sprint 1 - [Nama Sprint]\n"))))
         kasus.append(("dokumen terisi: label status, kotak centang, tautan, contoh dalam kode -> tanpa peringatan",
-                      not isian("PRD.md", "- [ ] Simpan\n- [x] Masuk\n| DB | SQLite | `[PLANNED]` |\n[Nama berkas](a.md)\n"
+                      not isian("PRD.md", "**[P1]** Login\n- [ ] Simpan\n- [x] Masuk\n| DB | SQLite | `[PLANNED]` |\n[Nama berkas](a.md)\n"
                                           "Isian ditulis `*[Misal: ..]*`.\n```\n[YYYY-MM-DD]\n```\n*[tautan miring](b.md)*\n")))
 
         def env_terlacak() -> Hasil:

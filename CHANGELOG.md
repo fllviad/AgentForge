@@ -9,17 +9,21 @@ Berkas ini adalah sumber resmi nomor versi kit. Proyek mencatat versi kit yang d
 Status: **Dikerjakan; menunggu review independen, uji cabang Pochi dan Databeat, dan penerimaan User.** Dasar banding:
 v1.5.1. Keputusan di bawah di-ACC User 22 Desember 2026.
 
-- **Pagar (`guard_bash.py`)**, 73 kasus uji baru:
+- **Pagar (`guard_bash.py`)**, 99 kasus uji baru:
   - Kini DITANYA: `unpublish` lewat npm, pnpm, yarn, dan bun (kecuali `--dry-run`); perintah Vercel yang menghapus
-    (`rm`, `remove`); `pnpx`, sama seperti `npx`; dan kode Python yang menghapus folder pagar, folder kerja, folder
-    rumah, atau akar drive.
+    (`rm`, `remove`, `del`); `pnpx`, sama seperti `npx`; dan kode Python atau Node yang menghapus folder pagar, folder
+    kerja, folder rumah dan isinya satu tingkat (mis. Documents), atau akar drive.
   - Salah tangkap yang hilang: data unduhan yang hanya dibaca `python -c` atau `python -m json.tool` di dalam
     `for .. done` atau `if .. fi`.
-  - Batas: penghapusan folder dari Python hanya dinilai bila jalurnya tertulis langsung, bukan lewat variabel. Sebagian
+  - Kini DITOLAK: unduhan yang dijalankan di baris sesudah unduhan lain yang hanya dibaca. Sebelumnya hanya pipa pertama
+    yang diperiksa (sudah ada di 1.5.1).
+  - Batas: penghapusan folder dari Python hanya dinilai bila jalurnya tertulis langsung (bukan variabel atau gabungan
+    jalur), dan folder proyek biasa seperti `src` tidak ditanya. Data unduhan yang ditulis ke berkas lalu dijalankan
+    terpisah tetap lolos, seperti di 1.5.1. Sebagian
     bentuk `changeset publish` dibaca berbeda antar-manajer paket.
 - **Model AI**: agen, skill, dan settings menulis nama keluarga model saja, sehingga selalu memakai versi terbaru yang
   dikenal Claude Code. `cek_kit.py` menandai nomor versi yang dipatok (GAGAL di kit, PERINGATAN di proyek). `fable` hanya
-  diusulkan bila Opus gagal tiga kali. Langkah saat model baru rilis: modul `siklus-hidup-proyek.md` 50 D4.
+  diusulkan bila Opus gagal tiga kali, dan agent teams tetap mati. Langkah saat model baru rilis: modul `siklus-hidup-proyek.md` 50 D4.
 - **Pembaruan alat** (`ESSENTIAL_STACK.md` 0B butir 2): plugin marketplace resmi boleh memperbarui diri, alat lain
   menunggu 3-7 hari dan diuji di satu proyek dulu. `cek_pembaruan.py` kini membaca catatan skill global, menyebut skill
   tanpa catatan, dan melaporkan plugin yang versinya berubah. Modern Web Guidance dipakai dengan versi tetap dan
@@ -29,14 +33,22 @@ v1.5.1. Keputusan di bawah di-ACC User 22 Desember 2026.
     (menggantikan keputusan 25 Nov 2026).
   - Library di folder proyek dan task HIGH tidak butuh ACC di playbook dan prompt proyek baru, sama dengan `AGENTS.md` 11.
   - Kode mati yang terbukti aman dihapus lalu dilaporkan; yang ragu menunggu ACC.
-  - CI yang hanya menguji dipasang tanpa ACC; yang men-deploy, memakai rahasia, atau berbayar tetap ACC.
+  - CI yang hanya menguji dipasang tanpa ACC; yang men-deploy, memakai rahasia, berbayar, atau memakai
+    action pihak ketiga tetap ACC.
+  - Mode otonom berhenti pada daftar `AGENTS.md` 11 dan perubahan CRITICAL, tidak lagi pada setiap task HIGH.
   - Playbook: 9 gerbang push (sebelumnya tertulis 8), pengaturan `nodeIntegration` Electron, dan gaya badge.
+  - Playbook AG.5, gerbang rilis: tanda tangan artefak hanya wajib bila artefaknya dibagikan ke pihak lain, dan error
+    budget alerting hanya bila proyek punya SLO (sebelumnya wajib untuk semua proyek).
 - **Laporan dan PR**: permintaan ACC memakai kartu (apa, akibat, bisa dibatalkan atau tidak, biaya, saran). Laporan
-  task tampilan menyebut skill UI yang dipakai. Judul dan deskripsi PR ditulis dengan kalimat biasa dan ringkas.
+  task tampilan menyebut skill UI yang dipakai. Judul dan deskripsi PR ditulis dengan kalimat biasa dan ringkas. `/mulai-sesi` menyebut model
+  aktif dan versi Claude Code.
 - **Superpowers** tetap terpasang utuh, tetapi dipanggil saat tugas membutuhkannya, bukan sebelum setiap jawaban
   (`CLAUDE.md`).
+- **`banding_kit.py --uji-salin`** menyebut nama kasus yang gagal, bukan hanya jumlahnya.
 - **`cek_kit.py`** memberi PERINGATAN untuk isian templat yang masih kosong di PRD, ARCHITECTURE, dan TASKS.
-- **Koreksi dokumen 1.5.x**: saran penghapusan folder bersaring dan jumlah salah tangkap yang hilang di 1.5.1.
+- **Koreksi dokumen 1.5.x**: saran penghapusan folder bersaring, jumlah salah tangkap yang hilang di 1.5.1, dan satu
+  contoh sintaks batas pagar yang diganti uraian umum.
+- **Untuk pemelihara**: uji cabang boleh dari repo lokal sebelum push (`KIT_UPDATE.md` bagian 4 butir 3).
 
 ## AgentForge 1.5.1 — 22 Desember 2026
 

@@ -188,7 +188,8 @@ jalankan urutan verifikasi berikut:
     yang ada, dan langkah kerja berikutnya. Cek juga alat wajib di
     `ESSENTIAL_STACK.md` bagian 1-2 (inti + bersyarat sesuai jenis proyek); yang belum terpasang langsung dipasang
     (daftar sudah di-ACC User) dan dilaporkan di langkah 12. Mingguan: `python tools/cek_pembaruan.py
-    --jika-jatuh-tempo` melaporkan alat yang punya versi baru (baca-saja; memperbarui = ACC).
+    --jika-jatuh-tempo` melaporkan alat yang punya versi baru (baca-saja; aturan memperbarui:
+    `ESSENTIAL_STACK.md` 0B butir 2).
 
 11. **Buka Session Log & Cek Audit Kembali**: Buat berkas session log baru
     untuk sesi ini (bagian 3.3). Jika sesi ini berjalan di platform utama yang

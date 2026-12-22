@@ -29,6 +29,6 @@ Task: $ARGUMENTS
 5. Setelah laporan akhir (bukan notifikasi "menunggu"): jalankan ulang cek `Selesai bila:` yang menentukan
    sendiri (laporan subagen bukan bukti), periksa `git merge-tree`, `merge-base --is-ancestor`, diff, lalu
    integrasi `git merge --no-ff` ke sprint branch satu per satu, tes terkait di pohon gabungan, lalu regression
-   penuh di worktree regresi (`git worktree add --detach <folder-regresi> <sprint-branch>`), bersihkan worktree yang
-   bersih dan sudah digabung (hapus cabang tetap ACC).
+   penuh (di worktree regresi `git worktree add --detach <folder-regresi> <sprint-branch>` bila task lain masih
+   berjalan), bersihkan worktree yang bersih dan sudah digabung (cabang yang belum digabung: ACC User).
 6. Perbarui `docs/TASKS.md` dan laporkan dalam format multi-task (HANDOVER_PROTOCOL 5.4), tanpa emoji.

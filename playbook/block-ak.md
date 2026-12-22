@@ -32,7 +32,7 @@ Kebocoran data oleh agent hampir selalu butuh tiga hal sekaligus: (1) akses ke d
 
 ## AK.5 Sandbox & mode izin
 - Mode tanpa izin (`bypassPermissions`, `--dangerously-skip-permissions`) hanya di kontainer/VM sekali pakai, tanpa kredensial asli, dengan jaringan dibatasi, atas ACC User. Mode itu tidak pernah dipasang di `.claude/settings.json` proyek.
-- Untuk task HIGH/CRITICAL di Claude Code, mulai dengan **plan mode** (rencana dulu, tanpa mengubah berkas) lalu minta ACC.
+- Task CRITICAL atau yang menyentuh daftar `AGENTS.md` bagian 11 di Claude Code dimulai dengan **plan mode** (rencana dulu, tanpa mengubah berkas) lalu minta ACC. Task HIGH lain: rencana dengan analisis dampak, kerjakan, lalu review independen.
 - Alat uji serang (pentest AI) mengikuti `AGENTS.md` 19B.
 
 ## AK.6 Memeriksa skill, plugin, dan MCP sebelum dipasang (BARU 24 Nov 2026)
