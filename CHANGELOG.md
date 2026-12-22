@@ -31,8 +31,9 @@ penyaring dan membuang sebagian besar salah tangkap dari uji cabang 1.5.0. Kode 
     `-exec rm -rf {} +` yang bersaring untuk folder.
 - **Pagar, tindakan yang sulit dibatalkan kini DITANYA** (keputusan User 22 Des 2026): menghapus volume container
   (`docker volume rm`/`prune`, `docker compose down -v`, `docker system prune --volumes`; juga podman dan
-  podman-compose), mengubah produksi Vercel (`--prod`, `--target=production`, `promote`, `rollback`), dan `publish` lewat npm, pnpm, yarn, bun
-  (kecuali `--dry-run`).
+  podman-compose), mengubah produksi Vercel (`--prod`, `--target=production`, `promote`, `rollback`), dan `publish` lewat
+  npm, pnpm, yarn, bun (kecuali `--dry-run`). Pagar condong bertanya: kata `publish` sebagai nama folder atau paket bisa
+  ikut DITANYA; `npm run publish` lolos. `podman-compose config` DITANYA seperti `docker-compose config`.
 - **Pagar, salah tangkap teks** (laporan Pochi):
   - Backtick di heredoc Python berpenutup kutip (`python - <<'EOF'`) dibaca sebagai teks, jadi catatan yang memuat
     contoh perintah tidak ditolak. Kode yang bisa menjalankan perintah (`subprocess`, `os.system`, `eval`, dan
@@ -48,7 +49,7 @@ penyaring dan membuang sebagian besar salah tangkap dari uji cabang 1.5.0. Kode 
     atau menjalankan perintah diperiksa seperti di 1.5.0.
   - Dari 14 salah tangkap Databeat yang tersisa di 1.5.0, 11 hilang (6 lolos, 5 menjadi ditanya).
 - **Ukuran terhadap v1.5.0**: 40 perintah berbahaya tertahan 40; 54 perintah harian 0 ditolak, 2 ditanya (sama). Pada
-  2600 kasus probe 46 putusan berubah dan pada 1368 kasus probe review 1.5.0 berubah 4, semuanya lebih ketat.
+  2600 kasus probe 46 putusan berubah dan pada 1368 kasus probe review 1.5.0 berubah 6, semuanya lebih ketat.
 - **Lebih longgar dari 1.5.0**: salah tangkap regex dan teks di atas; `-empty` kini dihitung sebagai penyaring, jadi `find`
   ber-`-empty` dengan pengecualian nama lolos; pola `re` Python yang bisa mengenai nama rahasia tanpa menyebutnya
   utuh, atas daftar nama dari pipa atau isi arsip; dan nama rahasia yang disamarkan di dekat regex semacam itu. Dua
@@ -56,8 +57,10 @@ penyaring dan membuang sebagian besar salah tangkap dari uji cabang 1.5.0. Kode 
   dilarang (AGENTS.md 19C butir 8-9).
 - **Batas yang diketahui**: penyaring nama yang lebar tetap dihitung sebagai penyaring; penghapus tidak langsung
   selain `| xargs rm` (shell lain, `while read`, `$(find ..)`, atau perintah selain `rm {}`) dan `find` bersaring sesudah
-  `cd` ke folder pagar masih seperti di 1.5.0; ribuan `-delete` dalam satu perintah melewati tenggat 10 detik dan ditahan; di proyek yang berada
-  di bawah folder bernama `.claude`, `find -L` bersaring DITOLAK, bukan DITANYA.
+  `cd` ke folder pagar masih seperti di 1.5.0; opsi xargs gabungan bernilai terpisah (`xargs -0n 1`) tidak dikenali;
+  backtick di heredoc Python yang hasilnya dijalankan secara tidak lazim (`| make -f -`, ditulis ke berkas lalu
+  dijalankan) lolos; ribuan `-delete` dalam satu perintah melewati tenggat 10 detik dan ditahan; di proyek yang berada di
+  bawah folder bernama `.claude`, `find -L` bersaring DITOLAK, bukan DITANYA.
 - **Templat dan modul (permintaan User)**: `TASKS.md` fase Hardening dan modul `sprint-dan-siklus-task.md` 43B D
   memuat UAT sebelum rilis; `PRD.md` bagian 3 memuat batas anggaran.
 - **Aturan (ACC User 20 dan 22 Des 2026)**: playbook O.4 dan modul `siklus-hidup-proyek.md` 50 C.1 melarang melonggarkan

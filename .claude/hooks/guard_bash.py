@@ -2047,48 +2047,39 @@ def _calon_target(t: str) -> list[str]:
     return list(dict.fromkeys(c for c in calon if c))
 
 
-# Subperintah dicari sebagai kata PERTAMA yang dikenal, bukan dengan mendaftar semua opsi bernilai (review R5-1.5.1:
-# `npm --otp 1 publish`). Hanya nilai opsi folder/paket/cakupan yang bisa mirip subperintah yang dilewati.
+# Opsi yang nilainya nama bebas (folder, paket, tim), jadi nilainya bukan subperintah
 _OPSI_NAMA_BEBAS = {"--cwd", "--scope", "-S", "--team", "-T", "--prefix", "--workspace", "--filter", "-F", "-C", "--dir"}
-_SUB_PENGELOLA = {"publish", "exec", "dlx", "x", "vercel", "vc", "run", "run-script", "test", "t", "start", "build", "dev",
-                  "install", "i", "ci", "add", "remove", "rm", "uninstall", "update", "up", "view", "info", "show", "why",
-                  "search", "docs", "help", "config", "create", "init", "pack", "version", "link", "audit", "outdated"}
-_SUB_VERCEL = {"deploy", "promote", "rollback", "build", "pull", "ls", "list", "logs", "inspect", "dev", "env", "link",
-               "login", "logout", "whoami", "domains", "dns", "certs", "alias", "remove", "rm", "project", "projects",
-               "teams", "switch", "git", "help", "init", "redeploy", "bisect", "blob", "cache"}
-
-
-def _subperintah(rest: list[str], dikenal: set[str]) -> int:
-    """Indeks kata pertama yang merupakan subperintah dikenal, atau len(rest)."""
-    return next((j for j, a in enumerate(rest) if a.lower() in dikenal
-                 and not (j and rest[j - 1] in _OPSI_NAMA_BEBAS)), len(rest))
+# Subperintah package manager yang membuat `publish`/`vercel` sesudahnya jelas hanya nama skrip atau paket
+_BUKAN_TERBIT = {"run", "run-script", "install", "i", "ci", "add", "remove", "rm", "uninstall", "view", "show", "why",
+                 "search", "help"}
 
 
 def cek_terbit(tok: list[str]):
-    """Deploy produksi Vercel dan penerbitan paket npm DITANYA (AGENTS.md 11 butir 5; keputusan User 22 Des 2026)."""
+    """Deploy produksi Vercel dan penerbitan paket npm DITANYA (AGENTS.md 11 butir 5; keputusan User 22 Des 2026).
+    Condong bertanya (review R5-R6 1.5.1): kata `publish`/`vercel` di mana pun dihitung kecuali jelas nama skrip/paket,
+    bukan menebak opsi mana yang bernilai (`npm --tag dev publish`, `yarn workspace docs vercel --prod`)."""
     def nama_alat(t: str) -> str:
         return re.sub(r"\.(cmd|exe|ps1|bat)$", "", t.replace("\\", "/").rsplit("/", 1)[-1].lower())
     c, rest = nama_alat(tok[0]), tok[1:]
     if "--help" in rest or "-h" in rest:
         return
-    if c in ("npm", "pnpm", "yarn", "bun"):
-        i = _subperintah(rest, _SUB_PENGELOLA)
-        sub = rest[i].lower() if i < len(rest) else ""
-        if sub == "publish" and "--dry-run" not in rest:
+    if c in ("npm", "pnpm", "yarn", "bun", "npx", "bunx"):
+        batas = next((j for j, a in enumerate(rest) if a.lower() in _BUKAN_TERBIT), len(rest))
+        kata = {j: nama_alat(a).split("@", 1)[0] for j, a in enumerate(rest[:batas])
+                if not (j and rest[j - 1] in _OPSI_NAMA_BEBAS)}
+        if "publish" in kata.values() and c not in ("npx", "bunx") and "--dry-run" not in rest:
             tanya(f"`{c} publish` menerbitkan paket ke publik dan sulit ditarik kembali; butuh ACC User (AGENTS.md 11 "
                   "butir 5).")
-        if sub in ("exec", "dlx", "x"):
-            c, rest = "npx", rest[i + 1:]
-        elif sub in ("vercel", "vc") and c != "npm":  # `pnpm vercel --prod`, `yarn workspace web vercel --prod`
-            c, rest = sub, rest[i + 1:]
-    if c in ("npx", "bunx"):
-        i = next((j for j, a in enumerate(rest) if not a.startswith("-")), len(rest))
-        c, rest = nama_alat("".join(rest[i:i + 1])).split("@", 1)[0], rest[i + 1:]
+        i = next((j for j, k in kata.items() if k in ("vercel", "vc")), None)
+        if i is None:
+            return
+        c, rest = "vercel", rest[i + 1:]
     if c in ("vercel", "vc"):
-        i = _subperintah(rest, _SUB_VERCEL)
-        sub = rest[i].lower() if i < len(rest) else "deploy"  # `vercel [folder] --prod` = deploy
+        sub = next((a.lower() for j, a in enumerate(rest) if not a.startswith("-")
+                    and not (j and rest[j - 1] in _OPSI_NAMA_BEBAS)), "")
         produksi = "--prod" in rest or "--target=production" in rest or ("--target", "production") in zip(rest, rest[1:])
-        if sub in ("promote", "rollback") or (produksi and sub not in ("build", "pull", "ls", "list", "logs", "inspect")):
+        if {"promote", "rollback"} & set(rest) or (
+                produksi and sub not in ("build", "pull", "ls", "list", "logs", "inspect")):
             tanya("Perintah Vercel ini mengubah situs PRODUKSI; butuh ACC User (AGENTS.md 11 butir 5).")
 
 
