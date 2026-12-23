@@ -82,7 +82,7 @@ tambahan yang belum ada sebelum produk dibagikan. Dicatat di `docs/PROJECT.md`: 
 5. Merah di CI = PR tidak di-merge User. Agent tidak melemahkan tes demi hijau (Playbook AJ 22).
    Dilarang melonggarkan konfigurasi linter, type checker, atau tes supaya lulus. Bila memang perlu diubah, jelaskan
    alasannya di laporan.
-6. Mulai dari templat `templates/ci/` sesuai stack. Templat hanya menguji: tidak men-deploy, tidak memakai rahasia, dan
+6. Mulai dari templat `templates/ci/` di folder kit acuan (tidak disalin ke proyek) sesuai stack. Templat hanya menguji: tidak men-deploy, tidak memakai rahasia, dan
    hanya memakai action resmi `actions/*`. CI yang sudah ada tidak ditimpa; bandingkan dengan butir 2 dan tambahkan
    yang kurang.
 7. Repo privat memakai jatah gratis akun GitHub. Akun tanpa metode bayar: tidak perlu ACC, karena pemakaian berhenti

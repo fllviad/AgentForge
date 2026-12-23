@@ -374,6 +374,7 @@ Susun dokumen fondasi secara bertahap menggunakan template yang tersedia:
    - Peta "Di Mana Mencari Apa" (tabel navigator)
    - Sprint Calendar (bagian ini diisi setelah Langkah 7 disetujui)
    - Panduan quick start sesi kerja baru
+   - Menjalankan aplikasi (isi sesudah ada kode; perintahnya sudah dicoba dari salinan bersih)
    - Versi kit (baris berlabel "Versi kit: AgentForge <versi>"; diperiksa cek_kit)
 
 7. PROJECT.md — Ringkasan proyek, tech stack, status awal, versi AI Starter
@@ -382,7 +383,7 @@ Susun dokumen fondasi secara bertahap menggunakan template yang tersedia:
    PLATFORM (berkas yang dibaca otomatis, adapter, kunci rahasia; AGENTS.md 1B (modul bootstrap-dan-kit)
    dan 19C), pemetaan tingkat model murah/sedang/kuat ke nama model per
    platform (AGENTS.md 43, modul delegasi-dan-subagen; nama keluarga saja), baris
-   "Versi minimum Claude Code: <x.y.z>" bila memakai Claude Code, dan tabel FEATURE CATALOG (format di `AGENTS.md` bagian 29 B2, modul dokumentasi-dan-laporan; proyek baru boleh
+   "Versi minimum Claude Code: <x.y.z>" bila memakai Claude Code (paling rendah 2.1.314, terminal dan ekstensi editor), dan tabel FEATURE CATALOG (format di `AGENTS.md` bagian 29 B2, modul dokumentasi-dan-laporan; proyek baru boleh
    "Belum ada fitur per <tanggal>", proyek existing wajib mendata fitur yang
    sudah ada), dan bagian KONTRAK SCOPE (sejak AgentForge 1.5.0; AGENTS.md 10
    dan 11): (a) Jalur yang boleh diubah agent, (b) Area baca-saja (mis. data

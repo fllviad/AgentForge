@@ -7,12 +7,13 @@ description: 'Periksa apakah aplikasi siap dirilis dengan membaca daftar cek yan
 
 Catatan Antigravity: subagen dipanggil lewat `invoke_subagent` dengan nama di `.agents/agents/`; pagar ada di `.agents/hooks.json` (modul `platform-antigravity.md` bagian 51).
 
-Skill ini BACA-SAJA: tidak memperbaiki apa pun. Hasilnya usulan task.
+Skill ini BACA-SAJA: tidak memperbaiki apa pun; satu-satunya berkas yang ditulis adalah rincian laporan di `logs/`.
+Hasilnya usulan task.
 
 Lingkup: (teks yang User tulis setelah /cek-siap-rilis; kosong bila tidak ada) (kosong = semua daftar di bawah)
 
-1. **Baca daftar yang ada, jangan menyalin isinya ke laporan:** `docs/TASKS.md` fase Hardening, Playbook D.7.3 (web),
-   I.7 (keamanan), R.3 (web publik), V.2 (data pribadi), modul `fitur-ai-dalam-produk.md` bila produk memanggil model AI,
+1. **Baca daftar yang ada, jangan menyalin isinya ke laporan:** `docs/TASKS.md` fase Hardening, syarat UAT di modul
+   `sprint-dan-siklus-task.md` (43B), Playbook D.7.3 (web), I.7 (keamanan), R.3 (web publik), V.2 (data pribadi), modul `fitur-ai-dalam-produk.md` bila produk memanggil model AI,
    dan Playbook R.4 bila `Tujuan produk:` di `docs/PROJECT.md` memuat Komersial.
 
 2. **Beri status tiap butir:**
@@ -23,7 +24,8 @@ Lingkup: (teks yang User tulis setelah /cek-siap-rilis; kosong bila tidak ada) (
    Dugaan atau nama berkas saja bukan bukti. Berkas rahasia tidak dibaca (`AGENTS.md` 19C); perintah yang menyentuh
    server atau produksi tidak dijalankan (bagian 11).
 
-3. **Laporan** dalam SATU blok kode, baris pertama `UNTUK USER`, tanpa emoji:
+3. **Laporan.** Tulis status dan bukti tiap butir ke `logs/cek_siap_rilis_<tanggal>.md`, lalu beri ringkasannya dalam SATU
+   blok kode, baris pertama `UNTUK USER`, tanpa emoji:
    ```
    PUTUSAN: <satu kalimat: siap | belum siap karena ... | siap dengan risiko ...>
    RISIKO TERBESAR (urut: uang, data hilang, rahasia bocor, lalu lainnya):

@@ -291,8 +291,8 @@ lokasinya dicatat di `docs/PROJECT.md`), `PROMPT_PROYEK_BARU.txt`, `CHANGELOG.md
      Untuk akhiran berkas pakai `os.path.splitext`, untuk akhiran kata `str.removesuffix`.
 
 - **Pembaruan ke 1.7.0.** Dari 1.6.0 cukup prosedur biasa, lalu:
-  1. **Claude Code 2.1.314 atau lebih baru** (`claude --version`). Di bawah itu `onFailure` atau pagar untuk alat Monitor belum
-     bekerja. Tulis di `docs/PROJECT.md`: `Versi minimum Claude Code:`, yaitu yang lebih tinggi antara 2.1.314 dan versi yang diminta
+  1. **Claude Code 2.1.314 atau lebih baru**, di terminal (`claude --version`) dan di ekstensi editor (halaman ekstensi). Masih di
+     bawah itu = perbarui dulu, baru salin `settings.json`: `onFailure` atau pagar untuk alat Monitor belum bekerja di versi lama. Tulis di `docs/PROJECT.md`: `Versi minimum Claude Code:`, yaitu yang lebih tinggi antara 2.1.314 dan versi yang diminta
      catatan rilis model yang dipakai. Catatan rilis tidak menyebut versi = tulis 2.1.314.
   2. Salin dulu entri hook dan izin milik proyek dari `.claude/settings.json` lama SEBELUM ditimpa. Ambil versi kit (ada
      `onFailure` baru), tambahkan kembali entri proyek, lalu uji hook proyek masih menolak. `test_guards.py` tidak lagi menuntut tepat
@@ -308,12 +308,14 @@ lokasinya dicatat di `docs/PROJECT.md`), `PROMPT_PROYEK_BARU.txt`, `CHANGELOG.md
   8. Kini DITANYA: menghapus folder proyek, induknya, atau `<proyek>-workspace` dari kode Python/Node; `git reflog expire`/`delete`,
      `git prune`, dan `git gc --prune=now`; `publish`/`unpublish` dengan `--dry-run` yang dimatikan. `git gc` biasa tetap lolos.
   9. Skrip `--skrip-powershell` tidak memuat berkas BANDING dan PROYEK (`.claude/settings.json`, `.gitattributes`, `pagar_proyek*`):
-     tiga itu ditangani terpisah lewat butir 2. Berkas BARU yang disalin di Windows kehilangan bit executable di Git, jadi stage dengan
+     `settings.json` lewat butir 2, `.gitattributes` digabung dengan entri proyek, dan `pagar_proyek*` milik proyek dibiarkan. Berkas BARU yang disalin di Windows kehilangan bit executable di Git, jadi stage dengan
      `git add --chmod=+x <berkas>` untuk `.claude/hooks/run_hook.sh`, `tools/git-hooks/pre-commit`, dan `tools/git-hooks/pre-push`.
   10. Alat global: skill global yang dipakai beberapa proyek dicatat SEKALI, di folder skill itu (`ASAL-PEMASANGAN.txt`), oleh proyek yang
       memasang atau memperbaruinya; proyek lain cukup membacanya. Perintah `@latest` di berkas milik plugin Modern Web Guidance tidak
       diedit: pakai versi tetap dari `ESSENTIAL_STACK.md` blok E saat memanggilnya. Salinan Superpowers di `.agents/skills/` untuk
       Antigravity bukan pemasangan ganda di Claude Code.
+  11. Dokumen proyek tidak ditimpa, jadi salin bagian barunya dari templat di folder kit: butir fase Hardening di `TASKS.md` (semua
+      proyek yang belum rilis); untuk produk komersial juga tabel biaya di `PRD.md` dan bagian 3B keadaan langganan di `APP_FLOW.md`.
 
 - **Naik dari DevAgentCore 1.7 atau 1.8 (temuan Spectrack, 23 Des 2026).** Butir "sekali jalan" 1.4.0, 1.4.2, 1.5.0, lalu
   1.5.1, 1.6.0, dan 1.7.0 di atas berlaku semua, berurutan. Tambahannya:

@@ -245,7 +245,8 @@ Setiap prompt delegasi dari Main Agent kepada Worker atau Specialist WAJIB memat
 3. **Batasan Batch & Dynamic WIP**:
    - Task independen (berkas tidak beririsan) dikerjakan paralel secara bawaan (bagian 43, Skalabilitas).
    - Task yang berjalan bersamaan atau didelegasikan = satu task branch (`task/<id>-<deskripsi>`) + satu worktree per
-     task, lalu digabung. Task Main Agent yang berjalan sendiri langsung di Sprint Branch (modul git-dan-push, 32).
+     task, lalu digabung. Task Main Agent yang berjalan sendiri langsung di Sprint Branch, kecuali HIGH/CRITICAL yang
+     selalu memakai task branch (modul git-dan-push, 32).
    - Jumlah task dalam satu prompt delegasi dibatasi maksimal 5 task per prompt delegasi (satu rantai berkas yang sama
      maksimal 3 task; angka ini bawaan yang boleh diubah proyek), terisolasi dan berurutan (rantai ketergantungan jelas), agar tidak membebani context window.
    - Task berisiko HIGH atau CRITICAL (skema DB, autentikasi, deploy, modifikasi data)

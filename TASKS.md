@@ -204,8 +204,8 @@ Sebelum User memberikan ACC (T016), Main Agent WAJIB memverifikasi checklist ber
 
 | ID | Deskripsi Task | Assignee | Status | P | R | Est | Dep | Berkas Terdampak | Approval | Cabang / Worktree | Bukti (Evidence) |
 |---|---|---|---|---|---|---|---|---|---|---|---|
-| T100 | Pasang CI minimum dari `templates/ci/` sesuai stack (modul siklus-hidup-proyek 50 C.1), sebelum fitur pertama digabung; CI yang sudah ada dibandingkan, bukan ditimpa. Bukti: tautan satu run hijau dan satu run yang sengaja dibuat merah | Main Agent | BACKLOG | P0 | HIGH | S | T016 | `.github/workflows/` | ACC bila akun punya metode bayar, atau CI men-deploy/memakai rahasia | `task/T100-ci-minimum` | — |
-| T101 | [Contoh: Implementasi Backend — skema & endpoint inti] | Main Agent | BACKLOG | P1 | HIGH | M | T016 | `server/`, `models/` | Wajib | `sprint/sprint-1` | — |
+| T100 | Pasang CI minimum dari `templates/ci/` di folder kit acuan sesuai stack (modul siklus-hidup-proyek 50 C.1), sebelum fitur pertama digabung; CI yang sudah ada dibandingkan, bukan ditimpa. Bukti: perintah tes yang sama merah di laptop saat satu tes sengaja dirusak (tidak dikomit), dan tautan run hijau sesudah push sprint | Main Agent | BACKLOG | P0 | HIGH | S | T016 | `.github/workflows/` | ACC bila akun punya metode bayar, atau CI men-deploy/memakai rahasia | `task/T100-ci-minimum` | — |
+| T101 | [Contoh: Implementasi Backend — skema & endpoint inti] | Main Agent | BACKLOG | P1 | HIGH | M | T016 | `server/`, `models/` | Wajib | `task/T101-backend-inti` | — |
 | T102 | [Contoh: Implementasi Frontend — layout UI & state] | Worker | BACKLOG | P2 | MEDIUM | M | T101 | `src/components/` | — | `task/T102-frontend-ui` | — |
 | T103 | [Contoh: Unit testing & validasi logika inti] | Specialist: QA | BACKLOG | P1 | LOW | S | T101 | `tests/unit/` | — | `task/T103-unit-tests` | — |
 | T104 | [Contoh: Audit keamanan endpoint & sanitasi input] | Specialist: Security | BACKLOG | P1 | HIGH | S | T101 | `server/middleware/` | — | `task/T104-security-audit` | — |

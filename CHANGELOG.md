@@ -32,7 +32,10 @@ Status: **Menunggu uji cabang.** Dasar banding: v1.6.0. Keputusan di bawah di-AC
 - **CI**: task "Pasang CI minimum" di Sprint 1 dan templat `templates/ci/`. Akun GitHub tanpa metode bayar tidak perlu ACC.
 - **Bukti regresi**: gerbang G3 hanya menerima bukti dari `tools/jalankan_regresi.py` (perintah, SHA, keadaan pohon kerja, kode
   keluar). Selisih yang hanya berisi dokumen biasa tidak membuat bukti kedaluwarsa.
-- **Arsip dokumen** pindah ke `<repo>-workspace/arsip/dokumen/`; `docs/arsip/` tidak dipakai lagi.
+- **Arsip dokumen** pindah ke `<repo>-workspace/arsip/dokumen/`; `docs/arsip/` tidak dipakai lagi. LEBIH LONGGAR dari sebelumnya:
+  dokumen lama yang sudah dikomit dan disalin ke arsip boleh dihapus dari repo tanpa ACC, lalu dilaporkan. Banyak berkas sekaligus
+  dan penghapusan dari arsip tetap butuh ACC.
+- **README** punya bagian MENJALANKAN APLIKASI: prasyarat, instal, dan jalankan, yang sudah dicoba dari salinan bersih.
 - **Aturan yang diselaraskan**: task HIGH/CRITICAL selalu memakai task branch walau berjalan sendiri; installer desktop wajib
   ditandatangani hanya bila dibagikan; `worker-kuat` mengikuti aturan proyek yang lebih ketat; salinan Antigravity menyebut
   `model: pro`, bukan `opus`.
