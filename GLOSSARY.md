@@ -427,7 +427,7 @@ Format token digital ringkas bertanda tangan elektronik yang disimpan oleh peram
 Praktik memperbarui kunci rahasia penandatangan token secara berkala guna membatasi masa berlaku token dan memperkecil risiko penyalahgunaan token yang telah kadaluwarsa atau terpapar.
 
 ### Konsolidasi Dokumen [Proses Kerja]
-Menyatukan beberapa dokumen yang isinya tumpang-tindih menjadi SATU dokumen sumber kebenaran. Dokumen lama dipindah ke `docs/arsip/` apa adanya, rujukannya diarahkan ke dokumen baru, dan baru dihapus setelah terbukti tidak dirujuk lagi serta disetujui User.
+Menyatukan beberapa dokumen yang isinya tumpang-tindih menjadi SATU dokumen sumber kebenaran. Rujukannya diarahkan ke dokumen baru, dokumen lama disalin apa adanya ke `<repo>-workspace/arsip/dokumen/`, lalu dihapus dari repo. Riwayat Git tetap menyimpannya.
 
 ### Kubernetes (sistem besar) [Server & Deploy]
 Platform orkestrasi berskala besar untuk mengelola penyebaran, penyesuaian skala, dan pemeliharaan ribuan kontainer aplikasi secara otomatis di banyak peladen fisik.

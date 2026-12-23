@@ -38,7 +38,8 @@ Nama sementara proyek: ...
 Masalah nyata yang ingin dipecahkan: ...
 Siapa target penggunanya: ...
 Gambaran solusi atau fungsi utama: ...
-Konteks penggunaan (Pribadi / Bisnis / Kantor): ...
+Tujuan produk (boleh lebih dari satu: Pribadi / Internal kantor / Pesanan klien / Komersial): ...
+Bentuk produk (boleh lebih dari satu: Web / PWA / Desktop / Aplikasi toko): ...
 (Bila proyek kantor: Siapa pemilik proyek, siapa yang berwenang mengambil
 keputusan, dan apakah ada batasan penyimpanan data): ...
 Target batas waktu atau estimasi anggaran (Boleh dikosongkan jika belum tahu): ...
@@ -145,7 +146,13 @@ B. Jika Proyek EXISTING (sudah ada developer):
 3. Berikan opsi pilihan beserta rekomendasimu dan alasannya. Jika ada yang
    belum diketahui, catat sebagai Open Questions, jangan mengarang.
 
-4. Lanjut ke Langkah 4.
+4. Sebelum PRD ditulis, User menjawab lima pertanyaan: siapa yang membayar;
+   apa yang ia dapat; apa batas tiap paket; apa yang terjadi saat ia
+   berhenti; siapa yang berhak memutuskan. Belum tahu = ditulis OPEN di PRD
+   bagian 10, bukan ditebak agent. Yang tidak relevan ditulis
+   "Tidak berlaku: <alasan>".
+
+5. Lanjut ke Langkah 4.
 
 ---
 
@@ -211,12 +218,12 @@ B. Jika Proyek EXISTING (sudah ada developer):
    - Aturan lama yang masih berlaku dipindah ke `.agents/rules/proyek-*.md` (identitas ke `proyek-identitas.md`);
      `AGENTS.md` dan modul kit dipakai UTUH dari kit (modul bootstrap-dan-kit 1D).
    - Dokumen lama yang tumpang-tindih: ikuti alur konsolidasi AGENTS.md
-     bagian 29 E (satukan ke satu md, md lama ke docs/arsip/ apa adanya,
-     arahkan rujukan, hapus hanya setelah tidak dirujuk + ACC pengguna).
+     bagian 29 E (satukan ke satu md, arahkan rujukan, md lama disalin apa
+     adanya ke `<repo>-workspace/arsip/dokumen/`, baru dihapus dari repo).
    - Aturan khusus platform lama (mis. berkas rules platform) yang
      menduplikasi AGENTS.md: kalimat yang belum ada dipindah ke AGENTS.md
      dulu, lalu teksnya dibuang lewat alur konsolidasi AGENTS.md 29 E (modul dokumentasi-dan-laporan)
-     (salinan asli ke docs/arsip/, atas ACC pengguna); konfigurasi kunci
+     (salinan asli ke `<repo>-workspace/arsip/dokumen/`, atas ACC pengguna); konfigurasi kunci
      teknisnya dipertahankan (AGENTS.md 19C).
    - Proyek existing yang sudah punya `AGENTS.md` sendiri: STRUKTUR STANDAR kit (peta, pindahkan aturan khusus ke
      `.agents/rules/proyek-*.md`, ambil `AGENTS.md` dan modul kit utuh, bukti tanpa baris hilang); prosedur lengkap
@@ -360,6 +367,7 @@ Susun dokumen fondasi secara bertahap menggunakan template yang tersedia:
 
 5. TASKS.md — Populate Sprint Calendar (akan diisi di Langkah 7) dan
    dekomposisi backlog Sprint 1+ minimal 5 task READY/BACKLOG.
+   Task "Pasang CI minimum" (T100) dikerjakan sebelum fitur pertama digabung.
 
 6. README.md (Navigator) — Buat peta dokumentasi lengkap dengan:
    - Status proyek saat ini (Sprint aktif, fase, progress)

@@ -199,7 +199,7 @@ data serta memicu panggilan API berbayar.
    mengujinya untuk semua platform.
 5. Teks aturan khusus platform yang menduplikasi daftar atau aturan ini
    dibuang lewat alur konsolidasi bagian 29 E (kalimat yang belum ada di
-   `AGENTS.md` dipindah dulu; salinan asli ke `docs/arsip/`; atas ACC User);
+   `AGENTS.md` dipindah dulu; salinan asli ke workspace `arsip/dokumen/`; atas ACC User);
    yang tersisa hanya konfigurasi teknisnya. Kunci per platform
    dicatat di tabel platform `docs/PROJECT.md` (bagian 1B).
 

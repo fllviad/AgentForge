@@ -4,6 +4,39 @@ Berkas ini adalah sumber resmi nomor versi kit. Proyek mencatat versi kit yang d
 
 ---
 
+## AgentForge 1.7.0 — 23 Desember 2026
+
+Status: **Menunggu uji cabang.** Dasar banding: v1.6.0. Keputusan di bawah di-ACC User 23 Desember 2026. Butuh Claude Code
+2.1.314 atau lebih baru.
+
+- **Pagar**:
+  - Kini DITANYA karena tidak bisa dibatalkan: kode Python atau Node yang menghapus folder proyek, folder yang memuatnya, atau
+    `<proyek>-workspace`, juga bila ditulis dengan jalur lengkap atau nama foldernya sendiri; `git reflog expire`/`delete`,
+    `git prune`, dan `git gc` yang langsung membuang objek lepas; `publish`/`unpublish` dengan `--dry-run` yang dimatikan.
+  - Pola `re` yang menyebut nama folder kini dinilai dari nama berkasnya, dan pola berawalan nama kunci ssh ditolak bila kodenya
+    membuka berkas. Pola nama rahasia tambahan proyek ikut diuji.
+  - Hook pagar memakai `"onFailure": "block"`: bila hook gagal mulai atau melewati batas waktu, perintah ditahan, bukan diloloskan.
+  - Pagar proyek (`pagar_*`) yang rusak kini menahan perintah, sama seperti pagar kit. Perintah alat Monitor dinilai seperti Bash.
+  - Salah tangkap yang hilang: berkas keluaran bernama mirip pagar proyek (mis. `logs/pagar_proyek.txt`), dan pola `git grep`
+    berspasi seperti `'def .*invoice'`.
+  - `test_guards.py` menerima hook milik proyek di samping lima hook kit; hook kit yang hilang tetap gagal.
+  - Batas (`AGENTS.md` 19C butir 9): pola yang mencocokkan potongan di tengah nama, dibalik, atau dirakit dari beberapa teks;
+    penghapusan folder yang jalurnya dari variabel; dan Monitor yang membaca WebSocket tidak terlihat pagar.
+- **Kelompok produk** (modul `siklus-hidup-proyek.md` 50 B2): tujuan (pribadi, kantor, klien, komersial) dan bentuk (web, PWA,
+  desktop, toko) menambah syarat di atas inti yang sama. Prompt proyek baru menanyakan keduanya dan lima pertanyaan sebelum PRD.
+- **Produk komersial**: Playbook R.4 dari ide sampai terjual, tabel biaya per paket di `PRD.md`, dan tabel keadaan langganan di
+  `APP_FLOW.md`.
+- **Siap rilis**: skill baru `/cek-siap-rilis` (baca-saja). UAT oleh 3 sampai 5 orang yang bukan pembuatnya, tanpa dibantu.
+  Butir baru di Playbook untuk jaringan lambat, halaman 500, verifikasi email, pengiriman email (SPF, DKIM, DMARC), dan permintaan
+  hapus akun. Modul fitur AI mengatur masukan yang melebihi batas model.
+- **CI**: task "Pasang CI minimum" di Sprint 1 dan templat `templates/ci/`. Akun GitHub tanpa metode bayar tidak perlu ACC.
+- **Bukti regresi**: gerbang G3 hanya menerima bukti dari `tools/jalankan_regresi.py` (perintah, SHA, keadaan pohon kerja, kode
+  keluar). Selisih yang hanya berisi dokumen biasa tidak membuat bukti kedaluwarsa.
+- **Arsip dokumen** pindah ke `<repo>-workspace/arsip/dokumen/`; `docs/arsip/` tidak dipakai lagi.
+- **Aturan yang diselaraskan**: task HIGH/CRITICAL selalu memakai task branch walau berjalan sendiri; installer desktop wajib
+  ditandatangani hanya bila dibagikan; `worker-kuat` mengikuti aturan proyek yang lebih ketat; salinan Antigravity menyebut
+  `model: pro`, bukan `opus`.
+
 ## AgentForge 1.6.0 — 23 Desember 2026
 
 Status: **Uji cabang lulus (23 Desember 2026); diterima User lewat merge PR rilis ini.** Pochi, Databeat, dan Spectrack

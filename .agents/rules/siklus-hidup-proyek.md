@@ -45,6 +45,26 @@ pengambil keputusan, TANPA keharusan menguasai detail teknis mendalam. Karena it
 | **Sprint N Hardening** (43B D) | Server/infra siap (50 C.2), CD ke staging & produksi, monitoring + alert, backup terjadwal + restore drill pertama, header keamanan, audit dependensi, `OPERATIONS.md` (templat), DPIA bila perlu | I, J, K, M, N, Q, R, S, T, W, AG.5 | ACC Go Live, deploy produksi |
 | **LIVE - Maintenance** (50 C.3) | Siklus maintenance bulanan, kalender perawatan (50 D), insiden & hotfix (50 C.4) | T, U, W, Z, S | Prioritas perbaikan, upgrade mayor |
 
+### B2. Kelompok produk: tujuan dan bentuk (sejak AgentForge 1.7.0)
+
+Inti kit sama untuk semua proyek; kelompok hanya MENAMBAH. Naik kelompok (mis. pribadi menjadi dijual) = kerjakan
+tambahan yang belum ada sebelum produk dibagikan. Dicatat di `docs/PROJECT.md`: `Tujuan produk:` dan `Bentuk produk:`
+(masing-masing boleh lebih dari satu).
+
+| Tujuan | Tambahannya |
+|---|---|
+| Pribadi | Tidak ada syarat jualan. Cadangan data tetap wajib |
+| Internal kantor | Pemilik dan pemutus, hak akses per peran, serah terima, ukuran waktu yang dihemat |
+| Pesanan klien | Kontrak, batas lingkup, uji terima, kepemilikan kode tertulis, masa dukungan |
+| Komersial | Playbook R.4, tabel biaya per paket (`PRD.md` 3), keadaan langganan (`APP_FLOW.md` 3B) |
+
+| Bentuk | Tambahannya |
+|---|---|
+| Web | Domain, server, SEO bila publik |
+| PWA | Semua milik web, pemasangan, mode luring, uji di iPhone asli |
+| Desktop | Installer, tanda tangan kode bila dibagikan, pembaruan, migrasi data di komputer pengguna |
+| Aplikasi toko | Akun developer, masa uji, tinjauan toko, aturan pembayaran toko |
+
 ### C. Standar minimum yang dipasang agent (rincian di playbook)
 
 **C.1 CI minimum (paling lambat sebelum fitur pertama digabung di Sprint 1)** — Playbook N.1, N.3, I.5:
@@ -62,6 +82,11 @@ pengambil keputusan, TANPA keharusan menguasai detail teknis mendalam. Karena it
 5. Merah di CI = PR tidak di-merge User. Agent tidak melemahkan tes demi hijau (Playbook AJ 22).
    Dilarang melonggarkan konfigurasi linter, type checker, atau tes supaya lulus. Bila memang perlu diubah, jelaskan
    alasannya di laporan.
+6. Mulai dari templat `templates/ci/` sesuai stack. Templat hanya menguji: tidak men-deploy, tidak memakai rahasia, dan
+   hanya memakai action resmi `actions/*`. CI yang sudah ada tidak ditimpa; bandingkan dengan butir 2 dan tambahkan
+   yang kurang.
+7. Repo privat memakai jatah gratis akun GitHub. Akun tanpa metode bayar: tidak perlu ACC, karena pemakaian berhenti
+   saat jatah habis. Akun dengan metode bayar: agent menyebut perkiraan menit per bulan dan meminta ACC sekali.
 
 **C.2 Server / infrastruktur minimum (Sprint Hardening)** — Playbook K, M, J, W, S:
 1. Bawaan disarankan untuk tim kecil: PaaS terkelola, ATAU satu VPS + Docker Compose + reverse proxy

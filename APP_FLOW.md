@@ -107,6 +107,26 @@ Setiap alur sebaiknya mencakup 6 elemen berikut:
 
 ---
 
+## 3B. KEADAAN LANGGANAN (hanya produk berlangganan)
+
+Selain produk berlangganan, tulis "Tidak berlaku: <alasan>". Kolom keputusan diisi User, bukan ditebak agent.
+
+| Keadaan | Yang harus diputuskan | Keputusan |
+|---|---|---|
+| Coba | Lama, batas, kapan mulai, apa yang terjadi saat habis, cara mencegah akun coba berulang | *[OPEN]* |
+| Menunggu bayar | Akses belum terbuka; kapan faktur kedaluwarsa | *[OPEN]* |
+| Aktif | Akses dan kuota dibuka dari SATU sumber | *[OPEN]* |
+| Lewat tempo | Lama tenggang, apa yang masih bisa dipakai, kapan diingatkan | *[OPEN]* |
+| Berakhir | Baca-saja atau tertutup, nasib data, cara aktif lagi | *[OPEN]* |
+| Berhenti sendiri | Berlaku langsung atau di akhir periode | *[OPEN]* |
+| Naik/turun paket | Berlaku kapan, selisih harga, data yang melebihi batas baru | *[OPEN]* |
+| Refund | Siapa menyetujui, kapan akses dicabut | *[OPEN]* |
+
+Uji wajib: bayar sampai akses DAN kuota berubah; notifikasi ganda; jumlah salah; bayar terlambat; masa coba habis;
+turun paket. Saran versi pertama: bayar di muka per periode, tanpa tagihan otomatis.
+
+---
+
 ## 4. KEADAAN DATA DI SETIAP LAYAR (Data States)
 
 Untuk mencegah tampilan yang rusak atau menggantung saat AI Agent mengimplementasikan antarmuka, tentukan bagaimana setiap layar merespons 4 kondisi data yang berbeda:

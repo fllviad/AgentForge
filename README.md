@@ -50,7 +50,7 @@ Selamat datang di proyek **[NAMA PROYEK]**. File ini adalah **peta navigasi utam
 | Modul aturan (dipindah dari inti; nomor bagian tetap; dibaca sesuai tabel indeks di `AGENTS.md`) | `git-dan-push.md`, `sprint-dan-siklus-task.md`, `delegasi-dan-subagen.md`, `dokumentasi-dan-laporan.md`, `ui-desain-dan-visual.md`, `bootstrap-dan-kit.md` | `.agents/rules/` |
 | Adapter platform (hanya merujuk ke `AGENTS.md`; hanya untuk platform yang tidak membacanya otomatis) | `CLAUDE.md` (Claude Code), `GEMINI.md` (Antigravity) | Root |
 | Platform yang dipakai, adapter, kunci rahasia, pemetaan model | `PROJECT.md` (tabel Platform) | `docs/` |
-| Dokumen lama hasil konsolidasi | `arsip/` | `docs/arsip/` |
+| Dokumen lama hasil konsolidasi | `arsip/dokumen/` | `<repo>-workspace/` (di luar repo; riwayat Git juga menyimpannya) |
 | SOP serah terima & platform continuity | `HANDOVER_PROTOCOL.md` | `.agents/` |
 | Prompt pembuka sesi baru | `init_prompt.txt` | `.agents/` |
 | Snapshot kondisi operasional terkini | `HANDOVER.md` | `docs/agent-operations/` |
@@ -98,6 +98,20 @@ Kalender sprint direncanakan di Sprint 0 dan berlaku sampai Go Live. Perubahan h
 - Sprint terakhir WAJIB dialokasikan untuk Hardening & Go Live (minimal 1 minggu / 5 hari kerja, disarankan 2 minggu).
 - Sprint Goal setiap sprint direncanakan di Sprint 0 sebagai draft, disempurnakan saat Sprint Planning.
 - Detail task per sprint disusun incremental saat Sprint Planning (bukan di Sprint 0).
+
+---
+
+## MENJALANKAN APLIKASI
+
+Setiap perintah di bawah sudah dicoba dari salinan repo yang bersih. Belum ada kode = tulis "Belum ada aplikasi per <tanggal>".
+
+| Langkah | Perintah |
+|---|---|
+| Prasyarat | [mis. Node 22, Python 3.12, PostgreSQL 17] |
+| Instal | [mis. `npm ci`] |
+| Jalankan | [mis. `npm run dev`, lalu buka http://localhost:3000] |
+| Tes | [mis. `npm test`] |
+| Build | [mis. `npm run build`] |
 
 ---
 
@@ -162,7 +176,6 @@ Buka `GLOSSARY.md`. Semua istilah dijelaskan dengan analogi sederhana.
 │   ├── TASKS.md               <- Status task + Sprint Calendar + Tech Debt
 │   ├── SPRINT_LOG.md
 │   ├── standards/             <- (AgentForge 1.0) playbook rekayasa terpecah (rujukan, dibaca per blok)
-│   ├── arsip/                 <- md lama hasil konsolidasi (apa adanya)
 │   └── agent-operations/
 │       ├── HANDOVER.md
 │       └── sessions/<platform>/

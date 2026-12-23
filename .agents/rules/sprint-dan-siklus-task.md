@@ -282,7 +282,11 @@ benar-benar siap digunakan publik, bukan hanya "berfungsi di lokal".
 
 **E. Go Live Activities:**
 - UAT (uji penerimaan pengguna) lulus sebelum rilis: calon pengguna atau pemilik produk mencoba sendiri di staging
-  (rincian: `TASKS.md` fase Hardening, E)
+  (rincian: `TASKS.md` fase Hardening, E). Produk yang dipakai orang lain: minimal 3, idealnya 5 orang yang bukan
+  pembuatnya mengerjakan tugas utama TANPA dibantu; sekali begitu alur utama bisa diklik, sekali lagi sebelum Go Live
+- Aplikasi web, publik maupun internal: checklist Playbook D.7.3 selesai
+- Produk komersial: Playbook R.4 selesai sampai "Siap jual"
+- Skill `/cek-siap-rilis` dijalankan; tiga perbaikan pertamanya selesai atau risikonya diterima User
 - Announcement ke target user
 - Publikasi dokumentasi user (jika ada)
 - Web publik: checklist SEO Playbook R.3 selesai dan properti Search Console terverifikasi atas nama akun

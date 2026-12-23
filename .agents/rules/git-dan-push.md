@@ -17,6 +17,7 @@ Proyek menggunakan **Hybrid Git Workflow** untuk menjaga stabilitas repositori:
      (misalnya `sprint/<nomor-sprint>` atau nama sprint branch yang disepakati).
 2. **Worktree Hanya untuk Kerja Paralel** (keputusan User 22 Des 2026, menggantikan 25 Nov 2026):
    - Satu task berjalan sendiri: Main Agent mengerjakannya langsung di Sprint Branch dengan commit lokal terverifikasi.
+     Task HIGH/CRITICAL selalu memakai task branch dan digabung sesudah review independen lulus, walau berjalan sendiri.
    - Beberapa task berjalan BERSAMAAN: setiap task, termasuk milik Main Agent, memakai task branch
      (`task/<id>-<deskripsi-singkat>`) di `git worktree` sendiri, lalu digabung ke Sprint Branch. Task yang
      didelegasikan ke worker dihitung paralel, karena Main Agent bisa bekerja pada saat yang sama.
@@ -89,7 +90,12 @@ Aturan ini memfasilitasi integrasi rilis yang aman dan nyaman bagi User:
    Semua poin wajib lolos; jika ada yang gagal, BERHENTI dan lapor, DILARANG push:
    - Cabang yang akan di-push adalah Sprint Branch / release branch, BUKAN default branch.
    - Cakupan file dan `git diff` sudah diperiksa bersih dari file sampah/sementara.
-   - Seluruh pengujian regresi yang relevan berstatus hijau (pass).
+   - Seluruh pengujian regresi yang relevan berstatus hijau (pass). Bukti regresi dibuat dengan
+     `python tools/jalankan_regresi.py -- <perintah>`, yang mencatat perintah, SHA, keadaan pohon kerja, waktu, dan kode
+     keluar. G3 LULUS hanya bila SHA itu sama dengan ujung cabang, pohon kerja bersih saat mulai dan selesai, dan kode
+     keluarnya 0. Log buatan tangan tidak diterima. Bila selisih SHA hanya berkas `.md` di luar berkas aturan
+     (`AGENTS.md`, `CLAUDE.md`, `.agents/`, `.claude/`), pohonnya dianggap sama; alat yang memeriksanya, bukan agent.
+     Inilah arti "pohon yang sama" di inti 34. Batas: mencegah lupa atau salah cabang, bukan pemalsuan yang disengaja.
    - Pemindaian secret pada diff bersih (tidak ada token, key, atau password). Cakupan
      pemindaian: `.env`, kunci API, token, URL webhook, ID chat, string koneksi database,
      dan sandi.

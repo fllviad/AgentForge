@@ -64,12 +64,13 @@ Gabungan "17 Website Fixes", "Checklist Vibe-Coded Site", dan "20 hal website re
 4. Status kosong yang jujur dan informatif ("Belum ada data" + langkah berikutnya), tidak ada data karangan.
 5. Validasi formulir tepat di bawah field yang salah; halaman atau pesan konfirmasi setelah kirim berhasil.
 6. `font-display: swap`; `text-wrap: balance` pada judul; `font-variant-numeric: tabular-nums` pada harga, metrik, dan timer.
-7. Favicon (.ico + SVG) dan apple-touch-icon; halaman 404 kustom dengan jalan pulang.
+7. Favicon (.ico + SVG) dan apple-touch-icon; halaman 404 kustom dengan jalan pulang; halaman galat server (500) dengan bahasa awam, tombol coba lagi, dan jalan pulang.
 8. Teks alt informatif pada gambar konten; gambar WebP/AVIF dengan `loading="lazy"` di bawah lipatan.
 9. `rel="noopener noreferrer"` pada tautan `target="_blank"`.
 10. CTA jelas di atas lipatan dan tetap mudah dijangkau di ponsel (sticky bila relevan).
 11. Kontak nyata dan email resmi; Kebijakan Privasi dan Syarat Ketentuan; banner persetujuan cookie bila ada pelacak pihak ketiga.
 12. Meta title/description unik dan gambar Open Graph per halaman (detail di R.3).
+13. Alur utama dicoba dengan jaringan lambat dan koneksi yang putus saat mengirim: ada tanda memuat, isian tidak hilang, tidak terkirim dua kali.
 
 ### D.7.4 Detail UX yang membuat aplikasi terasa halus
 Skeleton sesuai bentuk konten; optimistic update dengan rollback bila server gagal; command menu (Ctrl/Cmd+K) dan petunjuk shortcut; undo toast menggantikan modal konfirmasi untuk aksi yang bisa diurungkan; stale-while-revalidate; prefetch rute saat hover; placeholder BlurHash; View Transitions API; sheet swipe-to-dismiss di ponsel; animasi yang bisa diinterupsi; predictive back gesture; hit target luas; safe area insets (notch, home bar); `autocomplete="one-time-code"` untuk OTP; angka tabular; judul seimbang; sudut kontinu (squircle); proteksi idempotensi pada formulir transaksi; submenu safe triangle. Contoh komponen "objek nyata" (#111): tombol hapus yang harus ditahan, struk yang tercetak setelah bayar; pakai hanya bila sesuai karakter produk.

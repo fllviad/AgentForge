@@ -98,7 +98,7 @@ Kolom Assignee mendukung peran dinamis universal (bukan kursi permanen kaku):
 
 ### 6. Hybrid Git Workflow & Cabang Kerja
 - **Sprint Branch**: Satu Sprint Branch menjadi cabang utama pengerjaan Sprint (mis. `sprint/sprint-0`, `sprint/sprint-1`).
-- **Task Serial**: Dikerjakan langsung di Sprint Branch oleh Main Agent dengan checkpoint commit lokal terverifikasi.
+- **Task Serial**: Task LOW/MEDIUM dikerjakan langsung di Sprint Branch oleh Main Agent dengan checkpoint commit lokal terverifikasi. Task HIGH/CRITICAL selalu memakai task branch dan digabung sesudah review independen lulus, walau berjalan sendiri.
 - **Task Paralel**: Task independen yang dikerjakan paralel oleh Worker/Specialist WAJIB menggunakan task branch (`task/<id>-<deskripsi>`) dan worktree terpisah, lalu diintegrasikan kembali ke Sprint Branch oleh Main Agent.
 - **Commit & Push**: Checkpoint commit lokal diizinkan dengan pathspec spesifik. DILARANG staging massal: `git add .` / `git add -A` / `git add -u` / `git add -f` / `git commit -a`. TIDAK ADA automatic push ke remote. Push remote selalu atas approval User. Merge ke default branch hanya dilakukan User lewat Pull Request; agent tidak pernah me-merge.
 
@@ -182,7 +182,7 @@ Sebelum User memberikan ACC (T016), Main Agent WAJIB memverifikasi checklist ber
 - **T008**: Sprint Calendar di `docs/TASKS.md` dan `README.md` konsisten.
 - **T009**: Backlog Sprint 1 berisi minimal 5 task dengan kriteria penerimaan jelas.
 - **T010**: `docs/agent-operations/` ada, `HANDOVER.md` berisi snapshot awal (bukan kosong), folder `sessions/` per platform ada.
-- **T011**: `docs/PROJECT.md` minimal memuat bagian: Ringkasan Proyek, Tech Stack, Status Saat Ini, baris `Versi kit: AgentForge <versi>` (diperiksa `cek_kit.py`), baris `Versi aplikasi: <x.y.z>` (modul siklus-hidup-proyek 50 D3; proyek baru `0.1.0`) dan, sejak DevAgentCore 1.8, versi playbook rekayasa (mis. `Playbook v4.0`), Default Branch (proyek baru = `main`; proyek lama = dikonfirmasi User), Platform Utama Agent bila proyek menetapkannya (mis. Claude Code), tabel PLATFORM (kolom: Platform | Berkas yang dibaca otomatis | Adapter ada/tidak | Kunci rahasia; `AGENTS.md` 1B dan 19C), pemetaan tingkat model murah/sedang/kuat ke nama model per platform (`AGENTS.md` 43), dan tabel FEATURE CATALOG (kolom: Nama Fitur | Status | Deskripsi Singkat | Cara Kerja / Pemicu | Lokasi UI / Tombol | Rujukan Detail; proyek baru boleh "Belum ada fitur per <tanggal>", proyek existing wajib mendata fitur yang sudah ada).
+- **T011**: `docs/PROJECT.md` minimal memuat bagian: Ringkasan Proyek, Tech Stack, Status Saat Ini, baris `Versi kit: AgentForge <versi>` (diperiksa `cek_kit.py`), baris `Versi aplikasi: <x.y.z>` (modul siklus-hidup-proyek 50 D3; proyek baru `0.1.0`), baris `Tujuan produk:` dan `Bentuk produk:` (isi dan tambahannya: modul siklus-hidup-proyek 50 B2) dan, sejak DevAgentCore 1.8, versi playbook rekayasa (mis. `Playbook v4.0`), Default Branch (proyek baru = `main`; proyek lama = dikonfirmasi User), Platform Utama Agent bila proyek menetapkannya (mis. Claude Code), tabel PLATFORM (kolom: Platform | Berkas yang dibaca otomatis | Adapter ada/tidak | Kunci rahasia; `AGENTS.md` 1B dan 19C), pemetaan tingkat model murah/sedang/kuat ke nama model per platform (`AGENTS.md` 43), dan tabel FEATURE CATALOG (kolom: Nama Fitur | Status | Deskripsi Singkat | Cara Kerja / Pemicu | Lokasi UI / Tombol | Rujukan Detail; proyek baru boleh "Belum ada fitur per <tanggal>", proyek existing wajib mendata fitur yang sudah ada).
 - **T012**: `docs/SPRINT_LOG.md` minimal memuat bagian per sprint (Tujuan, Hasil, Evaluasi, Keputusan) + entri pembuka "Sprint 0 dimulai <tanggal>". Evaluasi Sprint 0 ditambahkan saat Sprint 0 ditutup.
 - **T013**: Bagian "TECH DEBT" di file ini terisi (task `[DEBT]` atau pernyataan jujur "Belum ada utang teknis per <tanggal>"), dan bagian 7 (Decision Log / ADR) `ARCHITECTURE.md` terisi (keputusan teknis awal beserta alasan, atau "Belum ada keputusan teknis tercatat per <tanggal>").
 - **T014**: Setiap platform yang dipakai punya kunci teknis (hook, ignore file, atau aturan izin baca) yang menutup SELURUH daftar rahasia `AGENTS.md` 19C; kuncinya diuji (pola rahasia ditolak, berkas biasa lolos) dan dicatat di tabel platform `docs/PROJECT.md`. (AgentForge 1.1: bila remote sudah ada, proteksi default branch di server juga dipasang User dan diverifikasi; modul `platform-claude-code.md` 48C lapis 3.) (Proyek existing: kunci platform yang sedang dipakai sudah dipasang/diverifikasi sebelum audit, `PROMPT_PROYEK_BARU.txt` Langkah 3B butir 0; T014 melengkapinya.) Hook pengaman Git (jika platform mendukung hook) memblokir `git reset --hard`, staging massal (`git add .`, `-A`, `-u`, `-f`, `git commit -a`, termasuk bentuk panjang `--all`/`--update`/`--force`, `git add *`, dan `git commit -am`), `push` ke default branch, pembacaan isi berkas di daftar rahasia `AGENTS.md` 19C (minimal `.env`). Hook diuji di cabang terisolasi dengan daftar perintah yang harus DITOLAK dan perintah harian yang harus LOLOS; hasil uji dicatat di kolom Bukti dan diperiksa Independent Reviewer. Jika platform tidak mendukung hook, minimal `.gitignore` memuat `.env` dan kunci baca rahasia platform tetap wajib ada. *(AgentForge 1.1)* Implementasi siap pakai: `.claude/` untuk Claude Code dan `tools/git-hooks/` untuk semua platform (aktif lewat `git config core.hooksPath tools/git-hooks`, atas ACC User). Bukti minimum di kolom Bukti: keluaran mentah `python .claude/hooks/test_guards.py --rinci` dan `python tools/git-hooks/test_git_hooks.py` (semua kasus sesuai harapan), plus uji langsung di platform (perintah `git add .` ditolak, membaca `.env.uji-kunci` ditolak); prosedur di modul `platform-claude-code.md` 48C. Bila Antigravity dipakai: keluaran `python .agents/hooks/test_antigravity.py` (semua sesuai harapan) + uji langsung di Antigravity (baca `.env.uji-kunci` ditolak, `git add .` ditolak, `git push` ke sprint branch ditanya); prosedur di modul `platform-antigravity.md` 51 D. Bila remote sudah ada: keluaran `python tools/cek_proteksi_branch.py` = LULUS (lapis 3), atau untuk repo privat di paket GitHub Free: risiko terbuka diputuskan User dan dicatat di ADR. Bila remote belum ada: dicatat "lapis 3 menunggu remote" dan dicek ulang di gerbang sprint berikutnya.
@@ -204,12 +204,13 @@ Sebelum User memberikan ACC (T016), Main Agent WAJIB memverifikasi checklist ber
 
 | ID | Deskripsi Task | Assignee | Status | P | R | Est | Dep | Berkas Terdampak | Approval | Cabang / Worktree | Bukti (Evidence) |
 |---|---|---|---|---|---|---|---|---|---|---|---|
+| T100 | Pasang CI minimum dari `templates/ci/` sesuai stack (modul siklus-hidup-proyek 50 C.1), sebelum fitur pertama digabung; CI yang sudah ada dibandingkan, bukan ditimpa. Bukti: tautan satu run hijau dan satu run yang sengaja dibuat merah | Main Agent | BACKLOG | P0 | HIGH | S | T016 | `.github/workflows/` | ACC bila akun punya metode bayar, atau CI men-deploy/memakai rahasia | `task/T100-ci-minimum` | — |
 | T101 | [Contoh: Implementasi Backend — skema & endpoint inti] | Main Agent | BACKLOG | P1 | HIGH | M | T016 | `server/`, `models/` | Wajib | `sprint/sprint-1` | — |
 | T102 | [Contoh: Implementasi Frontend — layout UI & state] | Worker | BACKLOG | P2 | MEDIUM | M | T101 | `src/components/` | — | `task/T102-frontend-ui` | — |
 | T103 | [Contoh: Unit testing & validasi logika inti] | Specialist: QA | BACKLOG | P1 | LOW | S | T101 | `tests/unit/` | — | `task/T103-unit-tests` | — |
 | T104 | [Contoh: Audit keamanan endpoint & sanitasi input] | Specialist: Security | BACKLOG | P1 | HIGH | S | T101 | `server/middleware/` | — | `task/T104-security-audit` | — |
 
-*(Tabel di atas adalah CONTOH. Ganti dengan task aktual hasil Sprint Planning. Backlog Sprint 1 di-populate di Sprint 0 (T009), tapi detail final disesuaikan saat Sprint Planning.)*
+*(T100 WAJIB untuk proyek yang punya remote. Baris T101 dan seterusnya CONTOH: ganti dengan task aktual hasil Sprint Planning. Backlog Sprint 1 di-populate di Sprint 0 (T009), tapi detail final disesuaikan saat Sprint Planning.)*
 
 ### Detail Contoh Acceptance Criteria (T101):
 
@@ -275,7 +276,13 @@ Sebelum User memberikan ACC (T016), Main Agent WAJIB memverifikasi checklist ber
 **E. Go Live Activities:**
 - [ ] UAT (uji penerimaan pengguna) lulus sebelum rilis: calon pengguna atau pemilik produk mencoba sendiri di staging
   memakai skenario dari `PRD.md` bagian 4. Catat per skenario: penguji, tanggal, hasil (lulus/gagal), temuan, lalu siapa
-  yang menyatakan diterima. Uji oleh agent tidak menggantikan UAT; temuan gagal menjadi task sebelum Go Live
+  yang menyatakan diterima. Uji oleh agent tidak menggantikan UAT; temuan gagal menjadi task sebelum Go Live.
+  Produk yang dipakai orang lain: minimal 3, idealnya 5 orang yang bukan pembuatnya mengerjakan tugas utama TANPA
+  dibantu; catat di mana mereka berhenti atau salah. Lakukan sekali begitu alur utama bisa diklik, lalu sekali lagi
+  sebelum Go Live. Proyek pribadi: cukup pemiliknya
+- [ ] Aplikasi web, publik maupun internal: checklist Playbook D.7.3 selesai
+- [ ] Produk komersial: Playbook R.4 selesai sampai "Siap jual"
+- [ ] Skill `/cek-siap-rilis` dijalankan; tiga perbaikan pertamanya selesai atau risikonya diterima User
 - [ ] Announcement ke target user
 - [ ] Publikasi dokumentasi user (jika ada)
 - [ ] Web publik: checklist SEO Playbook R.3 selesai dan properti Search Console terverifikasi atas nama akun

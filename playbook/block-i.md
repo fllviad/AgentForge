@@ -75,6 +75,8 @@ Kategori resmi OWASP Top 10:2025:
 12. Password di-hash Argon2id (atau bcrypt); pesan gagal login netral (tidak membedakan email tidak ada vs password salah).
 13. Cookie sesi `HttpOnly`, `Secure`, `SameSite=Lax/Strict`; logout mematikan sesi di server, bukan sekadar menghapus cookie.
 14. Token reset password sekali pakai dan cepat kedaluwarsa.
+14a. Tautan atau kode verifikasi email sekali pakai, kedaluwarsa, bisa dikirim ulang dengan batas laju; yang boleh dilakukan akun belum terverifikasi ditulis di APP_FLOW.
+14b. Daftar, verifikasi, lupa sandi, dan hapus akun dicoba di staging sampai selesai dengan kotak masuk sungguhan.
 15. Endpoint admin dilindungi faktor kedua atau pembatasan IP.
 16. Login di bawah serangan bot (#6): rate limit per IP dan per akun, penundaan bertahap, CAPTCHA/Turnstile setelah beberapa gagal, kunci sementara, dan peringatan ke pemilik akun; jangan sampai penguncian bisa dipakai untuk mengunci akun orang lain secara massal.
 
@@ -100,6 +102,7 @@ Kategori resmi OWASP Top 10:2025:
 28. Log bersih dari rahasia dan data pribadi; aksi sensitif (ubah peran, transfer saldo, ubah konfigurasi) tercatat di audit log.
 29. Audit dependensi berkala (`npm audit`, `pip-audit`, Dependabot) dan pemindai dependensi di CI pada setiap PR.
 30. Error tracking aktif sejak hari pertama (tahu ada checkout gagal jam 2 pagi tanpa menunggu laporan pengguna).
+30a. Aplikasi yang mengirim email: SPF, DKIM, dan DMARC terpasang di domain pengirim, lalu kirim ke Gmail dan pastikan ketiganya PASS di "Show original" dan tidak masuk spam. DMARC boleh mulai `p=none`. DNS diubah User.
 31. Backup diuji dengan restore drill (W).
 32. WAF/CDN di depan origin bila terpapar publik.
 33. Uji keamanan di staging yang setara produksi.
