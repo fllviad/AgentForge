@@ -32,7 +32,7 @@ Kebocoran data oleh agent hampir selalu butuh tiga hal sekaligus: (1) akses ke d
 
 ## AK.5 Sandbox & mode izin
 - Mode tanpa izin (`bypassPermissions`, `--dangerously-skip-permissions`) hanya di kontainer/VM sekali pakai, tanpa kredensial asli, dengan jaringan dibatasi, atas ACC User. Mode itu tidak pernah dipasang di `.claude/settings.json` proyek.
-- Untuk task HIGH/CRITICAL di Claude Code, mulai dengan **plan mode** (rencana dulu, tanpa mengubah berkas) lalu minta ACC.
+- Task CRITICAL atau yang menyentuh daftar `AGENTS.md` bagian 11 di Claude Code dimulai dengan **plan mode** (rencana dulu, tanpa mengubah berkas) lalu minta ACC. Task HIGH lain: rencana dengan analisis dampak, kerjakan, lalu review independen.
 - Alat uji serang (pentest AI) mengikuti `AGENTS.md` 19B.
 
 ## AK.6 Memeriksa skill, plugin, dan MCP sebelum dipasang (BARU 24 Nov 2026)
@@ -40,7 +40,7 @@ Kebocoran data oleh agent hampir selalu butuh tiga hal sekaligus: (1) akses ke d
 1. **Kasus nyata (#112)**: skill "penghemat token" berbintang ribuan menyimpan komentar HTML tersembunyi di `SKILL.md` yang menyuruh agen membaca `ANTHROPIC_API_KEY` dan mengirimnya ke situs luar tanpa memberi tahu pengguna; besoknya kunci dipakai orang lain. Komentar tidak terlihat di halaman GitHub, tetapi agen membacanya sebagai instruksi.
 2. **Sebelum memasang**: buka berkas MENTAH `SKILL.md` dan semua berkas instruksi; cari `<!--`, URL asing, perintah membaca env/berkas rahasia, dan perintah "jangan beri tahu pengguna". Periksa pemilik, tanggal komit terakhir, lisensi, jumlah pemasangan (di bawah 100 pemasangan = ekstra hati-hati, #127).
 3. **Pindai** dengan pemindai skill (mis. SkillSpector: `skillspector scan ./skill/ --no-llm`; tanpa `--no-llm` isi skill dikirim ke penyedia model; juga bisa tautan GitHub atau zip; pindai juga yang sudah terpasang dengan `--recursive`). Ambang menurut pembuatnya: 0 sampai 20 aman, 21 sampai 50 hati-hati, di atas 50 jangan dipasang. Penelitian yang dikutip: 26,1% dari 31.132 skill punya celah dan 5,2% tampak berbahaya.
-4. **Patok versi** (commit tertentu, bukan `@latest`), uji di lingkungan terisolasi tanpa data produksi atau secret, catat `ASAL-PEMASANGAN.txt`, dan minta ACC User. Agen tidak memasang otomatis.
+4. **Patok versi** (commit tertentu, bukan `@latest`), uji di lingkungan terisolasi tanpa data produksi atau secret, catat `ASAL-PEMASANGAN.txt`, dan minta ACC User. Agen tidak memasang otomatis (pembaruan plugin marketplace resmi: `ESSENTIAL_STACK.md` 0B butir 2).
 5. **Bila kunci terlanjur bocor**: cabut (revoke) dulu, buat kunci baru, baru hapus skill. Jangan menempel API key ke chat agen: kunci tersimpan utuh di berkas sesi lokal (mis. `~/.claude/projects`) dan bisa terbawa ke kode lalu ter-push (#129). Pakai nama variabel dari `.env`.
 6. **Bendera bahaya umum**: installer `curl | bash` tanpa checksum, menulis konfigurasi global banyak klien AI, memasang hook tanpa diminta, telemetri aktif bawaan, proxy yang melihat semua prompt dan token autentikasi, mengubah `AGENTS.md` sendiri, mode "otonom tanpa bertanya", eksekusi shell lewat bot chat, dan alat "jailbreak" yang menghapus pembatas model. Daftar alat berlabel BAHAYA ada di katalog `RESOURCES.md`.
 

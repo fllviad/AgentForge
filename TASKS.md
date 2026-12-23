@@ -73,8 +73,8 @@ Prioritas dan Risiko adalah dua atribut TERPISAH:
   - `P3` (Low): Penyempurnaan minor, pembersihan kode, atau tugas backlog opsional.
 - **Risk (Dampak Teknis & Potensi Kerusakan):**
   - `LOW`: Terisolasi, tidak ada dependensi eksternal, perubahan minor, risiko regresi rendah.
-  - `MEDIUM`: Memodifikasi beberapa modul internal, berpotensi memengaruhi fungsionalitas terkait.
-  - `HIGH`: Memodifikasi dependensi eksternal, berkas panas (*hot files*), arsitektur, atau alur data penting.
+  - `MEDIUM`: Memodifikasi beberapa modul internal atau menambah dependensi biasa, berpotensi memengaruhi fungsionalitas terkait.
+  - `HIGH`: Mengganti library inti atau upgrade mayor (juga butuh ACC), berkas panas (*hot files*), arsitektur, atau alur data penting.
   - `CRITICAL`: Skema database aktif (sudah berisi data), data persisten/produksi, secret/credential atau arsitektur keamanan inti, atau rilis deployment.
   - Bila ragu antara dua kelas, pilih yang lebih tinggi. (Skema database baru yang belum berisi data dan konfigurasi keamanan aplikasi seperti header/CORS = `HIGH`.)
 
@@ -270,7 +270,7 @@ Sebelum User memberikan ACC (T016), Main Agent WAJIB memverifikasi checklist ber
 - [ ] Setup monitoring (uptime, error rate, performance)
 - [ ] Setup logging terpusat (structured logs)
 - [ ] Setup alerting (email/Slack jika server down)
-- [ ] Audit besar kode usang: kode mati, dependensi tak terpakai, berkas tak dirujuk (`AGENTS.md` 43B G; penghapusan lewat tabel + ACC bagian 18)
+- [ ] Audit besar kode usang: kode mati, dependensi tak terpakai, berkas tak dirujuk (`AGENTS.md` 43B G; penghapusan mengikuti bagian 18: tabel bukti, ACC bila ragu)
 
 **E. Go Live Activities:**
 - [ ] UAT (uji penerimaan pengguna) lulus sebelum rilis: calon pengguna atau pemilik produk mencoba sendiri di staging
@@ -320,7 +320,7 @@ Sebelum User memberikan ACC (T016), Main Agent WAJIB memverifikasi checklist ber
 
 Utang teknis = perbaikan kualitas yang SENGAJA ditunda (jalan pintas yang harus "dibayar" nanti). Dicatat sebagai task biasa di tabel ini dengan label `[DEBT]` di deskripsi, memakai kolom dan status yang sama dengan task lain, dan dijadwalkan lewat Sprint Planning (saat dijadwalkan, baris task dipindah ke tabel sprint terkait, bukan disalin, supaya tidak dobel). Alasan/trade-off-nya dicatat di `ARCHITECTURE.md` bagian 7 (Decision Log / ADR); tulis ID ADR-nya di deskripsi. Bila belum ada, tulis "Belum ada utang teknis per <tanggal>".
 
-**Ritme bersih-bersih** (`AGENTS.md` 43B G): kode/berkas/skrip/cabang/worktree usang yang ditemukan di tengah task lain dicatat di sini sebagai `[DEBT]`, tidak dihapus di tengah task itu. Akhir tiap sprint ada satu task bersih-bersih ringan (±10% kapasitas) yang mengambil `[DEBT]` paling aman; penghapusan kode/berkas/skrip memakai tabel `Nama | Alasan | Aman 100%? | Menunggu ACC` + ACC User + bukti tes (`AGENTS.md` 18), sedangkan worktree/cabang yang tertinggal didaftar di laporan lalu dibersihkan menurut `AGENTS.md` 33 dan 35. Audit besar dilakukan di Hardening & Go Live.
+**Ritme bersih-bersih** (`AGENTS.md` 43B G): kode/berkas/skrip/cabang/worktree usang yang ditemukan di tengah task lain dicatat di sini sebagai `[DEBT]`, tidak dihapus di tengah task itu. Akhir tiap sprint ada satu task bersih-bersih ringan (±10% kapasitas) yang mengambil `[DEBT]` paling aman; penghapusan kode/berkas/skrip memakai tabel `Nama | Alasan | Bukti tidak dipakai | Aman 100%?` + bukti tes (`AGENTS.md` 18): yang "Aman 100%" dihapus lalu dilaporkan, yang ragu menunggu ACC User, sedangkan worktree/cabang yang tertinggal didaftar di laporan lalu dibersihkan menurut `AGENTS.md` 33 dan 35. Audit besar dilakukan di Hardening & Go Live.
 
 | ID | Deskripsi Task | Assignee | Status | P | R | Est | Dep | Berkas Terdampak | Approval | Cabang / Worktree | Bukti (Evidence) |
 |---|---|---|---|---|---|---|---|---|---|---|---|

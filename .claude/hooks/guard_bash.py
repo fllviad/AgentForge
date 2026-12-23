@@ -7,7 +7,7 @@ Menegakkan secara teknis (bukan pengganti aturan, hanya pagar):
   AGENTS.md 35-36 : operasi Git destruktif, push/merge ke default branch, force push
   AGENTS.md 36B.7 : agent tidak membuat / me-merge / menutup PR lewat CLI
   AGENTS.md 43F.1 : larangan git stash di repo ber-worktree paralel
-  AGENTS.md 14/14B: dependensi baru & alat pihak ketiga butuh ACC (ask)
+  AGENTS.md 14/14B: pemasangan global & alat pihak ketiga butuh ACC (ask)
   AGENTS.md 15-16 : migrasi / DDL / hapus data di database butuh ACC (ask)
   AGENTS.md 19/26 : larangan mematikan proses berdasarkan NAMA
   HANDOVER_PROTOCOL 4.4: pipe-to-shell, rm -rf di luar folder sementara, jangan mengakali pagar
@@ -22,6 +22,7 @@ Hanya pustaka standar. Uji: python .claude/hooks/test_guards.py
 """
 from __future__ import annotations
 
+import ast
 import fnmatch
 import json
 import os
@@ -30,6 +31,7 @@ import re
 import shlex
 import subprocess
 import sys
+import warnings
 from pathlib import Path
 
 ROOT = os.environ.get("CLAUDE_PROJECT_DIR") or str(Path(__file__).resolve().parents[2])
@@ -1710,11 +1712,53 @@ _PYTHON_DAFTAR_ATAU_JALAN = re.compile(
     r"__dict__|__builtins__|ctypes|attrgetter|methodcaller|glob|listdir|scandir|walk|iterdir|fnmatch", re.IGNORECASE)
 
 
+# Kembaran tiap contoh nama rahasia di tools/daftar_rahasia.py: bentuk sama (panjang, titik, `_`, `-`, angka), kata biasa.
+# Pola yang cocok dengan nama rahasia tetapi tidak dengan kembarannya berarti memilih rahasia itu.
+_KEMBARAN = {
+    ".env": ".tes", ".env.local": ".tes.siang", ".env.production": ".tes.matahariku", "id_rsa": "ab_tes",
+    "id_ed25519": "ab_te36417", "server.pem": "sarana.tes", "server.key": "sarana.tes", "credentials.json": "matahariesa.json",
+    "service-account.json": "mataris-harinya.json", ".npmrc": ".tesan", ".pypirc": ".tesani", "app.p12": "tas.t34",
+    "app.pfx": "tas.tes", "app.jks": "tas.tes", "release.keystore": "katalog.matahari", ".netrc": ".tesan",
+    ".git-credentials": ".tas-matahariesa"}
+
+
+def pola_memilih_rahasia(kode: str) -> bool:
+    """True bila sebuah teks di kode Python ini, dibaca sebagai regex, cocok dengan nama berkas rahasia tetapi tidak dengan
+    kembarannya (_KEMBARAN), atau hanya cocok dengan nama yang diawali titik: `.*nv$` memilih `.env`; `.*` dan `## (.*)` tidak
+    memilih apa pun (celah 1.5.1, laporan Pochi 22 Des 2026). Contoh rahasia tanpa kembaran = memilih.
+    Hanya untuk teks yang juga terbaca sebagai glob rahasia, seperti 1.5.0. Kode yang tidak terurai = True.
+    Batas: pemilihan tanpa pola (`endswith`, daftar nama) tidak terlihat pagar teks (19C butir 9)."""
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore")
+        try:
+            teks = {n.value.decode("latin-1") if isinstance(n.value, bytes) else n.value for n in ast.walk(ast.parse(kode))
+                    if isinstance(n, ast.Constant) and isinstance(n.value, (str, bytes))}
+        except (SyntaxError, ValueError, RecursionError, MemoryError):
+            return True
+        for t in teks:
+            bagian = {c for b in re.split(r"[\s;|&<>()=,'\"`]+", t.replace("$", "")) for c in (b, b.rsplit(":", 1)[-1]) if c}
+            if not any(DR.adalah_berkas_rahasia(b) or DR.glob_menyasar_rahasia(b) for b in bagian):
+                continue
+            for bendera in (0, re.IGNORECASE):
+                try:
+                    pola = re.compile(t, bendera)
+                except (re.error, OverflowError, RecursionError):
+                    break
+                for awal in ("", "./", "a/"):  # daftar berkas bisa berisi nama saja atau jalur
+                    cocok = [r for r in DR._CONTOH_NAMA_RAHASIA if pola.match(awal + r)]
+                    if any(r not in _KEMBARAN or not pola.match(awal + _KEMBARAN[r]) for r in cocok):
+                        return True
+                    if any(r[0] == "." and not pola.match(f"{awal}catatan{_KEMBARAN[r]}") for r in cocok):
+                        return True  # hanya nama yang diawali titik
+    return False
+
+
 def pisah_pola_re(kode: str) -> tuple[str, list[str]]:
-    """Bentuk aman UTUH (sesudah 1.5.0, B3/B4): kode Python ASCII tanpa substitusi shell, tanpa pendaftar berkas dan
-    tanpa pelaksana perintah. Hasil: (kode dengan pola re dikosongkan, daftar pola). Pola tetap diperiksa terhadap NAMA
-    berkas rahasia oleh pemanggil; selain bentuk ini kode dikembalikan apa adanya."""
-    if "$(" in kode or "${" in kode or "`" in kode or not kode.isascii() or _PYTHON_DAFTAR_ATAU_JALAN.search(kode):
+    """Bentuk aman UTUH (sesudah 1.5.0, B3/B4): kode Python ASCII tanpa substitusi shell, tanpa pendaftar berkas,
+    tanpa pelaksana perintah, dan tanpa pola yang memilih berkas rahasia. Hasil: (kode dengan pola re dikosongkan, daftar
+    pola). Pola tetap diperiksa terhadap NAMA berkas rahasia oleh pemanggil; selain bentuk ini kode dikembalikan apa adanya."""
+    if "$(" in kode or "${" in kode or "`" in kode or not kode.isascii() or _PYTHON_DAFTAR_ATAU_JALAN.search(kode) \
+            or not _POLA_RE_LITERAL.search(kode) or pola_memilih_rahasia(kode):
         return kode, []
     pola: list[str] = []
 
@@ -1799,30 +1843,46 @@ _POLA_SISI_KANAN = re.compile(
     r"(bash|sh|zsh|dash|ksh|fish|python3?|py|node|pwsh|powershell|iex)(?:\.exe)?[\"']?(?![a-z0-9_])(.*)")
 
 
-def cari_pipa_unduhan(low: str):
+def cari_pipa_unduhan(low: str) -> list:
     """Pipa tunggal mana pun SESUDAH kata unduhan pertama yang sisi kanannya interpreter (review 1.4.2 putaran 3-4).
-    Grup: 1 pembungkus, 2 interpreter, 3 sisa teks."""
+    Grup: 1 pembungkus, 2 interpreter, 3 sisa teks. Pipa kedua dan seterusnya hanya ikut bila barisnya sendiri memuat
+    unduhan atau diawali penutup blok (`} | python`, `done | bash`), supaya pipa lain di skrip tidak ikut ditolak
+    (review 1.6.0: pipa pertama yang hanya membaca data dulu menutupi pipa berikutnya)."""
     m_u = _POLA_UNDUH.search(low)
     if not m_u:
-        return None
+        return []
+    # Baris bersambung (`\` atau `|` di ujung baris) dihitung satu baris; panjang teks tetap
+    gab = re.sub(r"\\\n|\|&?[ \t]*\n", lambda x: x[0].replace("\n", " "), low)
+    hasil, awal_baris, ikut_mulai = [], -1, 0
     for m_p in _POLA_PIPA_TUNGGAL.finditer(low, m_u.end()):
         m = _POLA_SISI_KANAN.match(low, m_p.start())
-        if m:
-            return m
-    return None
+        if not m:
+            continue
+        if hasil:
+            awal = gab.rfind("\n", 0, m_p.start()) + 1
+            if awal != awal_baris:  # sekali per baris: waktu tetap linear walau pipanya banyak
+                awal_baris = awal
+                tutup = re.compile(r"\s*(?:[})]|(?:done|fi|esac)\b)").match(gab, awal)
+                ujung = gab.find("\n", m_p.start())
+                unduh = _POLA_UNDUH.search(gab, awal, ujung if ujung >= 0 else len(gab))
+                ikut_mulai = awal if tutup else unduh.end() if unduh else len(gab)
+            if m_p.start() < ikut_mulai:
+                continue
+        hasil.append(m)
+    return hasil
 
 
 def cek_teks_mentah(cmd: str):
     low = cmd.lower()
-    m_pipa = cari_pipa_unduhan(low)
-    if not m_pipa:
+    semua_pipa = cari_pipa_unduhan(low)
+    if not semua_pipa:
         # Unduhan ke shell yang namanya disamarkan kutip/escape (`| b\ash`, `| ba''sh`, `| "bash"`): DITOLAK seperti
         # bentuk polosnya (korpus review R4; sebelumnya hanya DITANYA lewat aturan pipa teks)
         m_samar = cari_pipa_unduhan(re.sub(r"[\"'\\]", "", low))
-        if m_samar and m_samar.group(2) in ("bash", "sh", "zsh", "dash", "ksh", "fish", "pwsh", "powershell", "iex"):
+        if m_samar and m_samar[0].group(2) in ("bash", "sh", "zsh", "dash", "ksh", "fish", "pwsh", "powershell", "iex"):
             tolak("Mengunduh lalu langsung menjalankan skrip (pipe-to-shell, nama shell disamarkan) dilarang "
                   "(HANDOVER_PROTOCOL 4.4, AGENTS.md 14B).")
-    if m_pipa:
+    for m_pipa in semua_pipa:
         sisa = m_pipa.group(3)
         # Data JSON dari API dibaca Python, bukan dieksekusi (laporan Pochi, 25 Nov 2026): `| python -m json.tool`
         # dan `| python -c '<kode literal>'` (stdin = data) diloloskan; kode -c yang memuat ekspansi tetap ditolak.
@@ -1832,12 +1892,14 @@ def cek_teks_mentah(cmd: str):
                         and not re.search(r"\b(exec|eval|compile|__import__|subprocess|system|popen|runpy|importlib|"
                                           r"open|write|marshal|pickle|ctypes|code)\b", sisa))
         python = m_pipa.group(2) in ("python", "python3", "py")
-        baca_data = python and (re.match(r"\s+-m\s+json\.tool\b[^|;&]*$", sisa)
-                                or kode_data(r"\s+-c\s+(['\"])[^|&\n]*\1\s*$"))
+        # Penutup perulangan/percabangan sesudahnya (`; done`, `; fi`) tetap baca data (uji cabang Pochi 1.5.1)
+        akhir = r"(?:\s*;\s*(?:done|fi)\b)*\s*$"
+        baca_data = python and (re.match(r"\s+-m\s+json\.tool\b[^|;&]*" + akhir, sisa)
+                                or kode_data(r"\s+-c\s+(['\"])[^|&\n]*\1" + akhir))
         # Bendera dicek pada teks ASLI (bukan huruf kecil): `-I` (isolasi) aman, `-i` (interaktif) membaca stdin unduhan
         # sebagai kode Python sesudah -c selesai, jadi tidak pernah dikecualikan.
         sisa_asli = cmd[m_pipa.start(3):m_pipa.end(3)] if len(cmd) == len(low) else ""
-        if not baca_data and python and kode_data(r"(\s+-[a-z]+)+\s+-c\s+(['\"])[^|&\n]*\2\s*$") and \
+        if not baca_data and python and kode_data(r"(\s+-[a-z]+)+\s+-c\s+(['\"])[^|&\n]*\2" + akhir) and \
                 re.match(r"(\s+-[IBEsSuOqb]+)+\s+-c\s", sisa_asli):
             # 1.4.2 (P5): `| python -I -c '<kode>'` - bendera interpreter sebelum -c: tanya, tidak ditolak.
             # Ditampung, bukan raise: pemeriksaan teks di bawah tetap berjalan (deny tetap menang).
@@ -1950,7 +2012,8 @@ def tanpa_kutip(cmd: str, sadar_escape: bool = False) -> str:
 _POLA_BERKUTIP = re.compile(r"(?=(?:>>?\|?|>&|\btee\b(?:\s+-\S+)*)\s*(?:'([^']+)'|\"([^\"]+)\"))")
 # 1.4.1 butir 11: opsi global bernilai `-C <folder>`/`-c <kunci=nilai>` (nilai berkutip boleh berspasi) sebelum
 # `commit` ikut dikenali; `git -C <folder kerja> commit -m "...<a@b.com>"` sebelumnya salah ditolak.
-_POLA_PESAN_COMMIT = re.compile(r"\bgit\s+(?:(?:-[Cc]\s+(?:\"(?:\\.|[^\"\\])*\"|'[^']*'|[^\s\"']+)|-\S+)\s+)*commit\b"
+_POLA_GIT_COMMIT = re.compile(r"\bgit\s+(?:(?:-[Cc]\s+(?:\"(?:\\.|[^\"\\])*\"|'[^']*'|[^\s\"']+)|-\S+)\s+)*commit\b")
+_POLA_PESAN_COMMIT = re.compile(_POLA_GIT_COMMIT.pattern +
                                 r"[^\n;&|]*?(?:\s-m\s*|\s--message[=\s]\s*)\"((?:\\.|[^\"\\])*)\"")
 # Wilayah kutip menurut shell, dipindai kiri ke kanan (review keamanan 1.4.1, R2/L1): escape di luar kutip,
 # kutip ANSI-C $'..', kutip tunggal, kutip ganda dengan escape, dan komentar `#` di awal kata.
@@ -1980,6 +2043,19 @@ def dalam_trailer_commit(cmd: str, posisi: int) -> bool:
         if (m.start(1) - 1, m.end(1) + 1) in kutip_ganda and m.start(1) <= posisi < m.end(1) \
                 and not any(a <= m.start() < b for a, b in wilayah):
             return True
+    # `-m` kedua dst. dan kutip tunggal (laporan Databeat, 22 Des 2026): hanya bila `>` tepat sebelum kutip penutupnya,
+    # `git commit` di luar kutip, dan di antara keduanya cuma kata biasa atau teks berkutip tanpa backslash.
+    a, b = next(((a, b) for a, b in wilayah if cmd[a] in "\"'" and a <= posisi == b - 2), (0, 0))
+    if b and "\\" not in cmd[a:b] and re.search(r"[ \t](?:-m[ \t]*|--message(?:=|[ \t]+))$", cmd[:a]):
+        for m in _POLA_GIT_COMMIT.finditer(cmd, 0, a):
+            if any(x <= m.start() < y for x, y in wilayah):
+                continue
+            sisa, awal = "", m.end()
+            for x, y in wilayah:
+                if awal <= x and y <= a:
+                    sisa, awal = sisa + cmd[awal:x] + ("\\" if cmd[x] not in "\"'" or "\\" in cmd[x:y] else ""), y
+            if not re.search(r"[\n;&|<>$()\\#{}\"']", sisa + cmd[awal:a]):
+                return True
     # Penugasan `T="..<a@b.com>"` di awal perintah: hanya bila `>` tepat sebelum kutip penutupnya, jadi "target"-nya
     # teks SESUDAH penugasan yang tetap diperiksa sendiri (22 Des 2026).
     return any(a <= posisi == b - 2 and _POLA_AWAL_PENUGASAN.search(cmd[:a]) for a, b in kutip_ganda)
@@ -2063,7 +2139,7 @@ def cek_terbit(tok: list[str]):
     c, rest = nama_alat(tok[0]), tok[1:]
     if "--help" in rest or "-h" in rest:
         return
-    if c in ("npm", "pnpm", "yarn", "bun", "npx", "bunx"):
+    if c in ("npm", "pnpm", "yarn", "bun", "npx", "bunx", "pnpx"):
         # Paket/folder bernama `search`, `help`, dst. sebagai nilai opsi bukan subperintah (review R7)
         sebelum_nama = _OPSI_NAMA_BEBAS | {"workspace"} | ({"-w"} if c == "npm" else set())
         batas = next((j for j, a in enumerate(rest) if a.lower() in _BUKAN_TERBIT
@@ -2072,6 +2148,9 @@ def cek_terbit(tok: list[str]):
                 if not (j and rest[j - 1] in _OPSI_NAMA_BEBAS)}
         if "publish" in kata.values() and "--dry-run" not in rest:
             tanya(f"`{c} publish` menerbitkan paket ke publik dan sulit ditarik kembali; butuh ACC User (AGENTS.md 11 "
+                  "butir 5).")
+        if "unpublish" in kata.values() and "--dry-run" not in rest:
+            tanya(f"`{c} unpublish` menghapus paket dari registri dan tidak bisa dibatalkan; butuh ACC User (AGENTS.md 11 "
                   "butir 5).")
         i = next((j for j, k in kata.items() if k in ("vercel", "vc")), None)
         if i is None:
@@ -2084,6 +2163,10 @@ def cek_terbit(tok: list[str]):
         if {"promote", "rollback"} & set(rest) or (
                 produksi and sub not in ("build", "pull", "ls", "list", "logs", "inspect")):
             tanya("Perintah Vercel ini mengubah situs PRODUKSI; butuh ACC User (AGENTS.md 11 butir 5).")
+        # `vercel rm`, `vercel project rm`, `vercel env rm`, dst.: hapus di layanan, tidak bisa dibatalkan (User 22 Des 2026)
+        if any(a.lower() in ("rm", "remove", "del", "delete", "delete-store") and not (j and rest[j - 1] in _OPSI_NAMA_BEBAS) for j, a in enumerate(rest)):
+            tanya("Perintah Vercel ini MENGHAPUS proyek, deployment, env, atau data lain di Vercel; butuh ACC User "
+                  "(AGENTS.md 11 butir 5).")
 
 
 def cek_dependensi(tok: list[str]):
@@ -2141,7 +2224,9 @@ def cek_dependensi(tok: list[str]):
         # saja, karena opsi global boleh mendahului (`claude --verbose mcp add`; review R2).
         tanya("`claude mcp/plugin ...` mengubah MCP/plugin agent; butuh ACC User yang menyebut kemampuan alatnya "
               "(baca/tulis/shell; modul keamanan-agent-dan-konteks 47 C butir 6). Scope `local` kecuali User menyebut lain.")
-    elif nama in ("npx", "bunx", "uvx", "pipx"):
+    elif nama == "pnpx" and len(rest) == 1 and rest[0] in ("--help", "--version", "-h"):
+        return
+    elif nama in ("npx", "bunx", "pnpx", "uvx", "pipx"):  # `pnpx` = `pnpm dlx`: selalu mengunduh
         # `npx <paket>` yang tidak ada di node_modules/.bin proyek diunduh dari registri dan langsung dijalankan
         # (tanpa TTY npx menganggap --yes; review 1.5.0): `npx tsc` tanpa TypeScript terpasang = paket npm `tsc` lain.
         lokal = nama == "npx" and bool(pos) and any(
@@ -2150,7 +2235,7 @@ def cek_dependensi(tok: list[str]):
         if any(a in ("-y", "--yes", "--package", "-p") or a.startswith(("--package=", "-p=", "--yes="))
                for a in rest) or any("@" in a for a in pos) \
                 or (nama == "npx" and pos and not lokal) \
-                or nama in ("bunx", "uvx") or (nama == "pipx" and rest and rest[0] in ("run", "install")):
+                or nama in ("bunx", "pnpx", "uvx") or (nama == "pipx" and rest and rest[0] in ("run", "install")):
             tanya(f"`{c}` dapat mengunduh dan menjalankan paket pihak ketiga; butuh ACC (AGENTS.md 14B). "
                   "Verifikasi nama paket di registry resmi dulu (Playbook N.3, anti-slopsquatting).")
     if nama in ("winget", "choco", "scoop", "brew", "apt", "apt-get", "dnf", "yum", "pacman") and rest \
@@ -2440,27 +2525,55 @@ def cek_kontainer(tok: list[str]):
               "(AGENTS.md 19C butir 8).")
 
 
+_RMTREE = re.compile(
+    r"\b(?:rmtree|rmSync)\s*\(\s*(?:path\s*=\s*)?(?:(?P<jalur>(?:pathlib\.)?Path)\s*\(\s*)?(?:[rRuU]?(?P<q>['\"])(?P<teks>[^'\"\n]*)(?P=q)"
+    r"|(?P<luas>(?:pathlib\.)?Path\.(?:cwd|home)\s*\(\s*\)|os\.getcwd\s*\(\s*\)|(?:os\.path\.)?expanduser\s*\(\s*['\"]~['\"]\s*\)))"
+    r"\s*(?(jalur)\)\s*)[,)]")
+
+
+def rmtree_berbahaya(kode: str) -> bool:
+    """`rmtree` atas folder pagar/`.git` atau folder lebar yang ditulis HARFIAH (laporan Databeat, 22 Des 2026).
+    Sasaran dari variabel tidak ditebak: folder sementara (`rmtree(d)`) adalah pemakaian harian."""
+    for m in _RMTREE.finditer(kode):
+        if m.group("luas"):
+            return True
+        t = re.sub(r"/{2,}", "/", m.group("teks").replace("\\", "/"))
+        t = re.sub(r"^(\./)+(?=.)", "", t).rstrip("/") or ("/" if t.startswith("/") else ".")
+        if re.fullmatch(r"\.|~|(\.\./)*\.\.", t) or re.search(r"(^|/)\.(git|claude|agents|gemini)$", t, re.I) \
+                or re.fullmatch(r"/|(/?[A-Za-z]:|/[A-Za-z])?(/(Users|home)(/[^/]+){0,2}|/[^/]+)?|~/[^/]+", t, re.I) \
+                or PATH_TERLINDUNG.search(t):
+            return True  # bentuk ketiga: akar drive, `/x`, `C:/x`, folder rumah, dan satu tingkat di bawahnya (Documents)
+    return False
+
+
 def cek_interpreter(tok: list[str]):
     c, args = tok[0], tok[1:]
-    if not re.fullmatch(r"(python[0-9.]*|py|node|deno|bun|ruby|perl|php)", c):
+    # `uv run python -c "<kode>"`: hanya rmtree dan cetak environment yang dinilai (review keamanan 1.6.0)
+    lewat_run = c in ("uv", "poetry", "pipenv", "pdm") and "run" in args
+    if not lewat_run and not re.fullmatch(r"(python[0-9.]*|py|node|deno|bun|ruby|perl|php)", c):
         return
     kode = " ".join(args[j + 1] for j, a in enumerate(args) if a in ("-c", "-e", "-p", "--eval", "--print", "-r") and j + 1 < len(args))
     if c in ("deno", "bun") and args[:1] == ["eval"]:  # `deno eval "<kode>"` (review R3 S2)
         kode = " ".join(args[1:])
     if not kode:
         return
-    if PATH_TERLINDUNG.search(kode) or re.search(r"(AGENTS|CLAUDE|GEMINI)\.md|settings(\.local)?\.json|default-branch|"
-                                                 r"git-hooks|guard_\w+\.py|hooks\.json|rules\.json|stop_\w+\.py|"
-                                                 r"perintah-cek|run_hook\.sh|\.git[/\\]|\.mcp\.json|\.claude\.json",
-                                                 kode):  # `.git/`, konfigurasi MCP (review R2 T5, S3)
-        tanya("Skrip satu baris menyebut berkas aturan/pagar, isi `.git`, atau konfigurasi MCP; pastikan tidak "
-              "mengubah atau menghapusnya (butuh ACC).")
-    if re.search(r"subprocess|os\.(system|popen|exec\w*|spawn\w*)|child_process|execSync|spawnSync|Deno\.(run|Command)|"
-                 r"\bsystem\s*\(|\bexec\s*\(", kode) or (c in ("ruby", "perl", "php") and re.search(r"`[^`]+`", kode)):
+    # Tiga tanya di bawah ditampung, bukan raise: cetak environment sesudahnya tetap DITOLAK (review 1.6.0 putaran 2-3)
+    if not lewat_run and (PATH_TERLINDUNG.search(kode) or re.search(
+            r"(AGENTS|CLAUDE|GEMINI)\.md|settings(\.local)?\.json|default-branch|git-hooks|guard_\w+\.py|hooks\.json|"
+            r"rules\.json|stop_\w+\.py|perintah-cek|run_hook\.sh|\.git[/\\]|\.mcp\.json|\.claude\.json",
+            kode)):  # `.git/`, konfigurasi MCP (review R2 T5, S3)
+        KUMPULAN.append(Keputusan("ask", "Skrip satu baris menyebut berkas aturan/pagar, isi `.git`, atau konfigurasi MCP; "
+                                         "pastikan tidak mengubah atau menghapusnya (butuh ACC)."))
+    if rmtree_berbahaya(kode):
+        KUMPULAN.append(Keputusan("ask", "`rmtree` ini menghapus `.git`, folder pagar, atau folder lebar (folder kerja, rumah, "
+                                         "akar drive) dan tidak bisa dibatalkan; butuh ACC User (AGENTS.md 11 butir 3 dan 7)."))
+    if not lewat_run and re.search(
+            r"subprocess|os\.(system|popen|exec\w*|spawn\w*)|child_process|execSync|spawnSync|Deno\.(run|Command)|"
+            r"\bsystem\s*\(|\bexec\s*\(", kode) or (c in ("ruby", "perl", "php") and re.search(r"`[^`]+`", kode)):
         # Skrip satu baris yang menjalankan perintah shell: isi perintahnya tidak diperiksa pagar (review R3)
         KUMPULAN.append(Keputusan("ask", "Skrip satu baris menjalankan perintah shell (subprocess/system/exec); "
                                          "jalankan perintahnya langsung agar diperiksa pagar."))
-    if re.search(r"dotenv", kode) and re.search(r"print|console\.log|echo|puts|dump", kode) or \
+    if re.search(r"dotenv_values" if lewat_run else r"dotenv", kode) and re.search(r"print|console\.log|echo|puts|dump", kode) or \
             re.search(r"print\s*\(\s*(dict\()?os\.environ\s*\)?\s*\)|console\.log\(\s*process\.env\s*\)", kode) or \
             (c == "node" and "-p" in args and re.search(r"process\.env\s*$", kode)):
         tolak("Skrip mencetak isi `.env`/seluruh environment (AGENTS.md 19C butir 8).")
@@ -2675,7 +2788,8 @@ def cek_rahasia_shell(tok: list[str]):
                         and not re.search(r"system|popen|subprocess|shell|exec|spawn|pty|getoutput|getattr|__import__|"
                                           r"importlib|eval|vars|globals|locals|__dict__|__builtins__|ctypes|attrgetter|methodcaller|"
                                           r"glob|listdir|scandir|walk|iterdir|argv|fnmatch|pathlib|Path",
-                                          kode, re.IGNORECASE)):
+                                          kode, re.IGNORECASE)
+                        and not pola_memilih_rahasia(kode)):  # review 1.6.0 putaran 4
                     kode_aman, idx_kode = kode, i_arg + 1
                 break
     bagian_aman: set[str] = set()

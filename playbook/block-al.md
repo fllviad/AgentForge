@@ -15,7 +15,7 @@ Kualitas kerja agent turun bila konteksnya penuh aturan yang tidak relevan, riwa
 7. **Satu ruang chat = satu tugas** (preferensi User): pekerjaan lain dibuka di sesi terpisah, bukan dicampur.
 
 ## AL.3 Pemetaan tingkat model
-Tabel tingkat model di `AGENTS.md` 43 (murah/sedang/kuat) tetap berlaku. Contoh pemetaan untuk Claude Code (dicatat per proyek di `docs/PROJECT.md`, nama model dapat berubah): murah = `haiku`, sedang = `sonnet`, kuat = `opus` (atau `fable` bila tersedia dan diizinkan). Effort: `medium` untuk pencari/pekerja LOW–MEDIUM, `high` untuk pekerja HIGH/CRITICAL, Specialist Security, dan Independent Reviewer. Keamanan, database, payment, dan deploy tidak pernah di bawah `high`.
+Tabel tingkat model di `AGENTS.md` 43 (murah/sedang/kuat) tetap berlaku. Contoh pemetaan untuk Claude Code (dicatat per proyek di `docs/PROJECT.md`, nama model dapat berubah): murah = `haiku`, sedang = `sonnet`, kuat = `opus`; `fable` hanya diusulkan ke User bila `opus` gagal 3 kali pada masalah yang sama. Effort: `medium` untuk pencari/pekerja LOW–MEDIUM, `high` untuk pekerja HIGH/CRITICAL, Specialist Security, dan Independent Reviewer. Keamanan, database, payment, dan deploy tidak pernah di bawah `high`.
 
 ## AL.4 Peta "control plane" agen (BARU 24 Nov 2026)
 *Dipindah dari `RESOURCES.md` BLOK A0. Referensi konsep: pola penyusunan instruksi agen modular (Claude Code 101 #02 / HackProduct).*

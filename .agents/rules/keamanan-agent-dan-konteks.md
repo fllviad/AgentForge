@@ -39,7 +39,8 @@ tepercaya, (3) punya saluran keluar (web fetch, HTTP, email, komentar publik).
    audit Specialist Security, `ASAL-PEMASANGAN.txt`.
 2. Deskripsi tool MCP masuk ke konteks model dan dapat memuat instruksi tersembunyi (tool poisoning).
    Specialist Security membaca definisi tool sebelum dipakai.
-3. Upgrade versi = tinjau ulang (perilaku bisa berubah diam-diam).
+3. Upgrade versi = tinjau ulang (perilaku bisa berubah diam-diam). Plugin marketplace resmi boleh memperbarui diri lalu
+   ditinjau sesudahnya (`ESSENTIAL_STACK.md` 0B butir 2).
 4. Token MCP bercakupan minimum (read-only bila cukup), tidak disimpan di berkas yang di-commit.
 5. Konfigurasi MCP proyek (mis. `.mcp.json`) adalah konfigurasi agent: mengubahnya risiko HIGH, ACC User.
 6. **Alat MCP tidak dijaga pagar kit** (sejak AgentForge 1.5.0). Hook `guard_bash`/`guard_files` hanya memeriksa

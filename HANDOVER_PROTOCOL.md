@@ -75,11 +75,10 @@ akuntabilitas, dan keamanan pekerjaan:
 ### 1.4 Prinsip Koordinasi & Skalabilitas
 - Hanya ada **SATU Main Agent** dan **SATU Independent Reviewer** yang aktif
   pada satu waktu.
-- Pengerjaan serial adalah default jika paralelisasi tidak memberikan keuntungan
-  nyata.
-- Paralelisasi hanya dijalankan jika task benar-benar independen dan file tidak
-  beririsan.
-- Jangan memaksakan paralelisasi hanya karena beberapa agent tersedia.
+- Beberapa task READY yang tidak bentrok dikerjakan PARALEL sebagai bawaan
+  (syarat tidak bentrok dan batas jumlahnya: modul `delegasi-dan-subagen.md` 43).
+- Task yang saling bergantung atau berkasnya beririsan dikerjakan berurutan.
+- Jangan memecah satu task kecil hanya karena beberapa agent tersedia.
 
 ---
 
@@ -188,7 +187,8 @@ jalankan urutan verifikasi berikut:
     yang ada, dan langkah kerja berikutnya. Cek juga alat wajib di
     `ESSENTIAL_STACK.md` bagian 1-2 (inti + bersyarat sesuai jenis proyek); yang belum terpasang langsung dipasang
     (daftar sudah di-ACC User) dan dilaporkan di langkah 12. Mingguan: `python tools/cek_pembaruan.py
-    --jika-jatuh-tempo` melaporkan alat yang punya versi baru (baca-saja; memperbarui = ACC).
+    --jika-jatuh-tempo` melaporkan alat yang punya versi baru (baca-saja; aturan memperbarui:
+    `ESSENTIAL_STACK.md` 0B butir 2).
 
 11. **Buka Session Log & Cek Audit Kembali**: Buat berkas session log baru
     untuk sesi ini (bagian 3.3). Jika sesi ini berjalan di platform utama yang

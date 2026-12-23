@@ -381,8 +381,9 @@ tanya User.
    lokal yang sudah digabung dan skrip sekali-pakai yang tertinggal (skrip
    untuk satu pekerjaan sementara, mis. perbaikan data sekali jalan atau
    pemeriksa buatan agent). Penghapusan kode/berkas/skrip mengikuti bagian 18
-   (tabel + ACC User + tes); worktree/cabang yang tertinggal didaftar di
-   laporan lalu dibersihkan menurut bagian 33 dan 35.
+   (tabel bukti + tes; yang "Aman 100%" dihapus lalu dilaporkan, yang ragu
+   menunggu ACC User); worktree/cabang yang tertinggal didaftar di laporan
+   lalu dibersihkan menurut bagian 33 dan 35.
 3. **Hardening & Go Live**: audit besar kode usang (kode mati, dependensi tak
    terpakai, berkas tak dirujuk) sebelum Go Live, masuk cakupan Hardening
    bagian D.

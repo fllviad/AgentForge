@@ -32,12 +32,12 @@ Fakta dari dokumentasi resmi Claude Code (code.claude.com/docs; cek ulang saat p
 | `hooks/guard_files.py` | Pagar Read/Edit/Write/Grep/Glob: berkas rahasia ditolak; ubah `AGENTS.md`/modul/konfigurasi agent = ask | 11, 19C, HANDOVER 4.4 |
 | `hooks/stop_check.py` | Hook Stop: menjalankan perintah di `tools/perintah-cek` (bila ada) setiap agent mau mengakhiri giliran; gagal = agent kembali bekerja dengan keluaran error. Berkas tidak ada = diam. Isi berkas = perintah CEPAT (typecheck/lint/tes unit pengunci), dibuat dari `tools/perintah-cek.contoh` di gerbang Sprint 0 atau task pertama Sprint 1, ubah = ACC User | 23, 23B (bukti, bukan klaim) |
 | `hooks/run_hook.sh` | Peluncur lintas OS: pilih python3/python/py, tahan perintah bila Python tidak ada | 19C (pagar tidak boleh gagal-terbuka diam-diam) |
-| (dari `ESSENTIAL_STACK.md`) hook plugin pihak ketiga | Superpowers dan I Have ADHD memasang hook `SessionStart`; Graphify (bila dipakai) memasang hook sebelum pencarian/baca berkas dan git hook pembangun graf. Berdampingan dengan hook kit, tidak menggantinya. Memasang/mengubahnya = konfigurasi agent (ACC). Graphify `--strict` DILARANG. Plugin yang MENULIS pengaturan agent (mis. TokenEconomizer menulis `.claude/settings.local.json`) atau menulis ulang/menyetujui pemanggilan alat (hook PreToolUse pihak ketiga, mis. rtk, context-mode) = ACC (bagian 11 butir 7) dan wajib lolos uji urutan hook di bawah sebelum dipakai bersama pagar kit | 14B, 47 C |
+| (dari `ESSENTIAL_STACK.md`) hook plugin pihak ketiga | Superpowers dan I Have ADHD memasang hook `SessionStart`; Graphify (bila dipakai) memasang hook sebelum pencarian/baca berkas dan git hook pembangun graf. Berdampingan dengan hook kit, tidak menggantinya. Memasang/mengubahnya = konfigurasi agent (ACC, kecuali alat dan pembaruan yang sudah di-ACC lewat `ESSENTIAL_STACK.md`, 0B). Graphify `--strict` DILARANG. Plugin yang MENULIS pengaturan agent (mis. TokenEconomizer menulis `.claude/settings.local.json`) atau menulis ulang/menyetujui pemanggilan alat (hook PreToolUse pihak ketiga, mis. rtk, context-mode) = ACC (bagian 11 butir 7) dan wajib lolos uji urutan hook di bawah sebelum dipakai bersama pagar kit | 14B, 47 C |
 | `hooks/test_guards.py` | Uji pagar: daftar HARUS DITOLAK / HARUS DITANYA / HARUS LOLOS, lewat peluncur yang sama | T014, HANDOVER 4.4 |
-| `agents/independent-reviewer.md` | Reviewer baca-saja tanpa shell, model kuat, effort high | 43 (reviewer baru tiap review), 44 butir 2b |
+| `agents/independent-reviewer.md` | Reviewer baca-saja tanpa shell, model sedang, effort high | 43 (reviewer baru tiap review), 44 butir 2b |
 | `agents/worker-ringan.md` | Pekerja satu sub-task LOW dengan brief lengkap, model murah + effort high; "PERLU NAIK" bila di luar kemampuannya | 43 (tabel model, uji coba), 44 |
 | `agents/worker.md` | Pekerja satu task LOW/MEDIUM, model sedang, Blok Aturan Keras Baku bawaan | 43, 44 |
-| `agents/worker-kuat.md` | Pekerja satu task HIGH/CRITICAL, model kuat + effort high, rencana + analisis dampak dulu | 43 (tabel model), 44 butir 3, bagian 8 |
+| `agents/worker-kuat.md` | Pekerja satu task HIGH/CRITICAL, model sedang + effort high, rencana + analisis dampak dulu | 43 (tabel model), 44 butir 3, bagian 8 |
 | `agents/specialist-security.md` | Audit keamanan baca-saja + pemindai lokal, model kuat | 43, 14B, 19B-19F |
 | `agents/pencari.md` | Pencari/perangkum murah, kembalikan `berkas:baris`; `omitClaudeMd` (konteks kecil, pagar tetap aktif) | 43 (tabel model), 47B |
 | `hooks/catat_delegasi.py` | Hook PreToolUse Agent: catat subagen + model ke `logs/delegasi.jsonl`; tidak pernah memblokir. Ringkasan: `tools/ringkas_delegasi.py` | 43 |
@@ -48,10 +48,14 @@ bila 19C berubah, berkas ini diubah di task yang sama, lalu kedua uji dijalankan
 `tools/daftar_rahasia_proyek.py` (hanya menambah; dibaca sebagai data, bukan dijalankan).
 
 ### Pemetaan tingkat model (bagian 43) ke Claude Code
-Contoh bawaan yang dicatat proyek di tabel Platform `docs/PROJECT.md` (nama model dapat berubah):
-murah = `haiku`, sedang = `sonnet`, kuat = `opus` (atau `fable` bila tersedia dan diizinkan User).
-Subagen kit sudah mematok `model` + `effort` di frontmatter. Jangan mengganti model SEMUA subagen
-sekaligus (reviewer ikut melemah); ubah per peran.
+murah = `haiku`, sedang = `sonnet`, kuat = `opus`; dicatat di tabel Platform `docs/PROJECT.md`. Subagen bawaan
+(mis. general-purpose) ikut model sesi: sebutkan modelnya. Jangan mengganti model SEMUA subagen kit sekaligus
+(reviewer ikut melemah); ubah per peran.
+- Nama keluarga saja, tanpa nomor versi (keputusan User 22 Des 2026; `cek_kit.py`): selalu versi terbaru yang dikenal
+  Claude Code terpasang. Mematok versi lama = ACC User, alasan dan tanggal cek ulang di `docs/PROJECT.md`. Model baru
+  rilis: modul siklus-hidup-proyek 50 D4.
+- `fable` hanya diusulkan ke User bila `opus` gagal 3 kali pada masalah yang sama (inti 25).
+- Agent teams dibiarkan mati (bawaan). Worker tidak mengirim pesan ke reviewernya.
 
 # ============================================================
 # 48B. CARA PAKAI SEHARI-HARI

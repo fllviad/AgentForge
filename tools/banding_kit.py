@@ -177,7 +177,7 @@ def temuan_warisan(proyek: Path, kit: Path | None = None) -> list[str]:
     # = perintah PowerShell TIDAK terjaga. Perbaiki SEGERA walau bagian lain kit ditunda (KIT_UPDATE.md 3).
     if st.is_file():
         try:
-            cfg = json.loads(st.read_text(encoding="utf-8"))
+            cfg = json.loads(st.read_text(encoding="utf-8-sig"))
             m = [e.get("matcher", "") for e in cfg.get("hooks", {}).get("PreToolUse", [])
                  if any("guard_bash" in (h.get("command", "") + " ".join(h.get("args", []))) for h in e.get("hooks", []))]
             if m and not any("PowerShell" in x for x in m):
@@ -188,7 +188,7 @@ def temuan_warisan(proyek: Path, kit: Path | None = None) -> list[str]:
                     and "Read(**/.env.*)" not in deny:
                 t.append("Daftar deny `.env.*` di `.claude/settings.json` belum lengkap (lapis kedua); penjamin utama tetap "
                          "guard_files.py. Gabungkan entri deny `.env` dari kit.")
-        except (ValueError, AttributeError):
+        except (ValueError, AttributeError, TypeError):
             t.append("`.claude/settings.json` tidak bisa dibaca sebagai JSON; periksa manual.")
     gb = proyek / ".claude" / "hooks" / "guard_bash.py"
     isi_gb = gb.read_text(encoding="utf-8", errors="replace") if gb.is_file() else ""
@@ -260,7 +260,8 @@ def temuan_isi(proyek: Path, kit: Path, b: dict[str, tuple[str, str]]) -> list[s
     sp, sk = proyek / ".claude" / "settings.json", kit / ".claude" / "settings.json"
     if st(".claude/settings.json") == "BEDA-ISI" and sp.is_file() and sk.is_file():
         try:
-            ip = json.loads(sp.read_text(encoding="utf-8")).get("permissions", {})
+            cp = json.loads(sp.read_text(encoding="utf-8-sig"))
+            ip = cp.get("permissions", {})
             ik = json.loads(sk.read_text(encoding="utf-8")).get("permissions", {})
             tambah = {k: sorted(set(ip.get(k, [])) - set(ik.get(k, []))) for k in ("deny", "ask", "allow")}
             # Entri yang ada di kit versi proyek tetapi dihapus di kit baru bukan "izin milik proyek" (temuan Databeat
@@ -284,8 +285,18 @@ def temuan_isi(proyek: Path, kit: Path, b: dict[str, tuple[str, str]]) -> list[s
                 t.append("`.claude/settings.json`: ambil versi kit lalu tambahkan kembali izin milik proyek: "
                          + "; ".join(f"{k}: {', '.join(v)}" for k, v in tambah.items())
                          + ". Izin `allow` tambahan proyek perlu alasan tercatat.")
-        except (ValueError, AttributeError):
-            pass
+            # Hook proyek hilang diam-diam bila versi kit diambil (temuan Spectrack). `pagar.py` lama: lihat temuan_warisan.
+            # Hanya nama skripnya yang dicetak: perintah hook bisa memuat URL webhook atau token (19C butir 8).
+            skrip_kit = {f.name for f in (kit / ".claude" / "hooks").glob("*.py")} | {"pagar.py"}
+            nama = lambda h: re.findall(r"[\w.-]+\.(?:py|mjs|cjs|js|ts|sh|ps1)\b", json.dumps(h))
+            milik = [f"{acara} ({e.get('matcher', 'semua')}): {', '.join(nama(h)) or h.get('type', '?') + ' tanpa nama skrip'}"
+                     for acara, daftar in cp.get("hooks", {}).items()
+                     for e in daftar for h in e.get("hooks", []) if not skrip_kit & set(nama(h))]
+            if milik:
+                t.append("`.claude/settings.json`: HOOK MILIK PROYEK, tidak ada di kit dan hilang bila versi kit diambil "
+                         "begitu saja; tambahkan kembali: " + "; ".join(milik) + ".")
+        except (ValueError, AttributeError, TypeError):
+            pass  # temuan_warisan sudah melaporkan settings.json yang tidak terbaca
     return t
 
 
@@ -595,6 +606,46 @@ def _uji_settings_dihapus_kit() -> bool:
         return ok
 
 
+def _uji_hook_proyek() -> bool:
+    """Hook milik proyek di settings.json disebut; hook kit (bentuk apa pun) dan pagar.py lama tidak (temuan Spectrack)."""
+    with tempfile.TemporaryDirectory() as t:
+        k, p = Path(t) / "kit", Path(t) / "proyek"
+        h = lambda cocok, **x: {"matcher": cocok, "hooks": [{"type": "command", **x}]}
+        for d, hook in ((k, {"PreToolUse": [h("Bash", command="sh run_hook.sh guard_bash.py")]}),
+                        (p, {"PreToolUse": [h("Bash", command="python", args=[".claude/hooks/guard_bash.py"]),
+                                            h("Bash", command="python .claude/hooks/pagar.py"),
+                                            h(".*", command="node", args=[".claude/hooks/pagar.mjs"], onFailure="block"),
+                                            h("Edit", command="python cek_guard_bash.py --url https://contoh.uji/kait/RAHASIA")],
+                             "Stop": [{"hooks": [{"type": "command", "command": "sh catat-proyek.sh"}]}]})):
+            (d / ".claude" / "hooks").mkdir(parents=True)
+            (d / ".claude" / "settings.json").write_text(json.dumps({"hooks": hook}), encoding="utf-8")
+        (k / ".claude" / "hooks" / "guard_bash.py").write_text("x\n", encoding="utf-8")
+        def temuan(kata: str) -> list[str]:
+            return [x for x in temuan_isi(p, k, {".claude/settings.json": ("BANDING", "BEDA-ISI")}) if kata in x]
+        w = temuan("HOOK MILIK PROYEK")
+        ok = len(w) == 1 and "pagar.mjs" in w[0] and "PreToolUse" in w[0] and "catat-proyek.sh" in w[0] \
+            and " guard_bash.py" not in w[0] and "pagar.py" not in w[0] \
+            and "cek_guard_bash.py" in w[0] and "RAHASIA" not in w[0]  # nama skrip utuh; isi perintah tidak dicetak
+        sp = p / ".claude" / "settings.json"
+        sp.write_text(sp.read_text(encoding="utf-8"), encoding="utf-8-sig")  # PowerShell 5 menulis BOM
+        ok = ok and temuan("HOOK MILIK PROYEK") == w
+        sp.write_text("{rusak", encoding="utf-8")
+        return ok and any("tidak bisa dibaca sebagai JSON" in x for x in temuan_warisan(p))
+
+
+def _uji_skrip_peringatan() -> bool:
+    """Peringatan "jangan sebagian" ada di atas perintah salin pertama, hanya bila ada berkas yang dikomentari."""
+    with tempfile.TemporaryDirectory() as t:
+        k, p = Path(t) / "kit", Path(t) / "proyek"
+        for d, isi in ((k, "# 1. Aturan\nbaru\n"), (p, "# 1. Aturan\nlama\n")):
+            d.mkdir()
+            (d / "AGENTS.md").write_text(isi, encoding="utf-8")
+        (k / "CLAUDE.md").write_text("x\n", encoding="utf-8")
+        beda = skrip_powershell(k, p, [("CLAUDE.md", "TIMPA", "BARU", ""), ("AGENTS.md", "TIMPA", "BEDA-ISI", "")])
+        biasa = skrip_powershell(k, p, [("CLAUDE.md", "TIMPA", "BARU", "")])
+        return -1 < beda.find("JANGAN dijalankan sebagian") < beda.find("Copy-Item") and "sebagian" not in biasa
+
+
 def _uji_bagian_baru() -> bool:
     with tempfile.TemporaryDirectory() as t:
         p = Path(t)
@@ -772,6 +823,9 @@ def skrip_powershell(kit: Path, proyek: Path, baris) -> str:
             ganti.append(f'# Rename-Item -LiteralPath "$proyek\\.agents\\rules\\{f.name}" -NewName "proyek-{f.name}"')
     if ganti:
         out += ["", "# Ganti nama modul proyek (hapus tanda # bila setuju; perbarui juga rujukan import di proyek-identitas.md):"] + ganti
+    if nk:
+        out[3:3] = ["# JANGAN dijalankan sebagian: berkas yang dikomentari di bawah (terutama AGENTS.md, CLAUDE.md, modul aturan) dan",
+                    "# .claude/settings.json harus beres di langkah yang sama, sebelum sesi agent dibuka lagi (KIT_UPDATE.md bagian 3)."]
     out += ["", f"# {n} berkas disalin, {nk} berkas dikomentari (tinjau alasannya di atas). Setelah ini beri tahu agent: ia mencocokkan dengan cmp lalu menjalankan uji."]
     return "\n".join(out) + "\n"
 
@@ -880,6 +934,8 @@ def uji() -> int:
             ("templat dokumen 1.3.0 belum ada di proyek -> temuan DOKUMEN BARU", _uji_templat_docs()),
             ("bagian baru Daftar Risiko belum ada di docs/PROJECT.md -> temuan BAGIAN BARU", _uji_bagian_baru()),
             ("settings.json: entri yang dihapus kit -> DIHAPUS KIT, bukan izin milik proyek", _uji_settings_dihapus_kit()),
+            ("settings.json: hook milik proyek disebut, hook kit tidak", _uji_hook_proyek()),
+            ("skrip salin: peringatan jangan sebagian di atas", _uji_skrip_peringatan()),
             ("alat sama -> SAMA", b.get("tools/cek_gerbang_push.py") == ("TIMPA", "SAMA")),
             ("skill kit belum ada -> TIMPA/BARU", b.get(".agents/skills/a/SKILL.md") == ("TIMPA", "BARU")),
             ("ESSENTIAL_STACK dipetakan ke docs/standards", b.get("docs/standards/ESSENTIAL_STACK.md") == ("TIMPA", "BARU")),
@@ -934,6 +990,9 @@ def uji_salin() -> int:
                 r = subprocess.run([sys.executable] + args, cwd=pr, capture_output=True, text=True, timeout=batas)
                 ok = r.returncode == 0
                 ringkas = next((x for x in reversed(r.stdout.splitlines()) if "RINGKASAN" in x), r.stdout[-200:])
+                if not ok:  # nama kasus yang gagal, bukan hanya jumlahnya (uji 1.5.1 dan 1.6.0: penyebab tidak terlacak)
+                    rinci = [x for x in r.stdout.splitlines() if re.match(r"\s*(GAGAL|TIMEOUT|TENGGAT)", x)]
+                    print("\n".join(f"GAGAL  rincian {label}: {x.strip()[:300]}" for x in rinci[:20]))
             except subprocess.TimeoutExpired:
                 ok, ringkas = False, "waktu habis"
             hasil.append((f"proyek hasil salin: {label} -> {ringkas.strip()}", ok))

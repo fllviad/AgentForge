@@ -16,6 +16,8 @@ lalu Anti-Slop (filter), lalu ui-ux-pro-max (data gaya, palet, font), lalu Emil 
 preset animasi ui-ux-pro-max tidak dipakai). UI baru: ui-ux-pro-max + Anti-Slop; UI yang sudah ada (perbaikan,
 polish, audit): Impeccable. Verifikasi UI oleh agent memakai Playwright CLI (agent-browser hanya cadangan). Modern Web Guidance untuk API web; Avoid AI Writing (wajib bersyarat sendiri: proyek yang
 menerbitkan tulisan panjang) untuk tulisan panjang yang dipublikasikan. Skill tidak boleh menimpa keputusan di `DESIGN_SYSTEM.md`.
+Laporan task yang mengubah tampilan menyebut skill UI yang dipakai, atau alasan tidak dipakai (`templates/laporan.md`; di
+proyek: `docs/standards/laporan.md`).
 
 Ketika spesifikasi proyek mengidentifikasi mockup atau file HTML yang ada
 sebagai sumber kebenaran visual, gunakan referensi tersebut.
@@ -45,8 +47,8 @@ di cabang terpisah supaya bisa dilepas bila bermasalah.
 2. Alat desain kanvas (catat nama alat dan berkas metadatanya di `docs/PROJECT.md`;
    mis. Claude Design): (a) buat cadangan penuh (zip kanvas dari alat
    + zip lokal) SEBELUM menghapus apa pun; (b) penghapusan memakai tabel
-   `Nama | Alasan | Aman 100%? | Menunggu ACC` mengikuti bagian 18 (`AGENTS.md`) dan
-   menunggu ACC User; (c) hitung ulang jumlah berkas dan papan dari berkas metadata
+   bagian 18 (`AGENTS.md`) dan SELALU menunggu ACC User, lebih ketat dari kode, karena
+   isi kanvas tidak ada di Git; (c) hitung ulang jumlah berkas dan papan dari berkas metadata
    kanvas alih-alih memercayai klaim alat atau desainer;
    (d) pengaman pra-perintah memakai ukuran/jumlah berkas metadata, bukan nomor
    versi (versi bisa berubah tanpa isi berubah).

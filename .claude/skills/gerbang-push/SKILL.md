@@ -27,7 +27,7 @@ Baca modul `.agents/rules/git-dan-push.md` bagian 36B utuh lebih dulu. Skill ini
    - Semua lengkap: tawarkan push dan tunggu kata "push" dari User.
 7. Setelah User mengetik "push": `git push <remote> <sprint-branch>` (tanpa `--force`), lalu langkah 36B
    butir 4-6 dan 9: buat `logs/buka_pr_<id>.html` berisi tautan compare dengan judul (maks 72 karakter)
-   dan deskripsi terisi, buka di browser bawaan User dengan `python tools/buka_tautan.py logs/pr_url_<id>.txt`
+   dan deskripsi terisi (gaya tulisan: 36B butir 4), buka di browser bawaan User dengan `python tools/buka_tautan.py logs/pr_url_<id>.txt`
    (bila ditolak/gagal: jangan coba ulang, beri jalur berkas HTML + tautan polos), dan tulis di chat: judul, deskripsi, TAUTAN compare,
    nama cabang, SHA, jumlah commit/berkas, serta 3 langkah User (cek Able to merge, Create pull request,
    Merge pull request). Agent tidak membuat/me-merge PR lewat CLI.

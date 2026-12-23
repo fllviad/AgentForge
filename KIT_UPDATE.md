@@ -258,7 +258,8 @@ lokasinya dicatat di `docs/PROJECT.md`), `PROMPT_PROYEK_BARU.txt`, `CHANGELOG.md
      sebagai folder awal (`find build -delete`, bukan `cd build` lalu `find . -delete`). Tulis penyaringnya sebelum penghapusnya. Dengan `-L`, `-H`,
      atau `-follow`, perintah yang bersaring pun DITANYA: buang opsi itu bila tautan tidak perlu diikuti.
   2. Cari skrip dan dokumen proyek yang memakai bentuk lama (`git grep -n -e "-delete" -e "-exec rm" -e "xargs rm"`) dan tambahkan penyaring.
-     `xargs rm -rf` ditolak walau bersaring: pakai `xargs rm` untuk berkas, atau `-exec rm -rf {} +` yang bersaring untuk folder.
+     `xargs rm -rf` ditolak walau bersaring: pakai `xargs rm` untuk berkas. Untuk folder, `-exec rm -rf {} +` yang bersaring
+     hanya lolos bila namanya artefak build (mis. `__pycache__`); folder lain, mis. `*.egg-info`, ditolak dan perlu ACC User.
   3. Regex di `sed 's/../../'` di dalam `$(..)` dan di `re.<fungsi>(` pada kode Python kini umumnya lolos. Bila masih
      ditahan, cara 1.5.0 butir 8 tetap berlaku.
   4. `docs/TASKS.md` dan `PRD.md` proyek tidak ditimpa. Bila proyek belum Go Live, salin butir UAT (fase Hardening, E) dan
@@ -267,6 +268,39 @@ lokasinya dicatat di `docs/PROJECT.md`), `PROMPT_PROYEK_BARU.txt`, `CHANGELOG.md
      `rollback`), dan `npm publish`. Skrip atau perintah harian yang memakainya perlu jawaban User tiap kali.
   6. Setel `NO_UPDATE_NOTIFIER=1` (Playwright CLI) dan `AGENT_BROWSER_NO_VERSION_CHECK=1` (agent-browser) bila alatnya
      terpasang (`ESSENTIAL_STACK.md` 0B butir 5 dan 3C).
+
+- **Pembaruan ke 1.6.0.** Dari 1.5.1 cukup prosedur biasa, lalu:
+  1. `docs/PROJECT.md`: tambah baris `Versi minimum Claude Code: <x.y.z>` (dari catatan rilis resmi model yang dipakai) dan
+     samakan tabel model dengan modul `platform-claude-code.md`. Nomor versi model di agen, skill, atau settings proyek
+     diganti nama keluarga, kecuali User sengaja mematoknya.
+  2. Samakan aturan lama di `docs/` dan modul `proyek-*`: worktree hanya untuk kerja paralel, library proyek dan CI yang
+     hanya menguji tanpa ACC. Aturan proyek yang memang sengaja lebih ketat dipertahankan.
+  3. `docs/standards/laporan.md` memuat kartu ACC dan baris Skill UI; salin dari templat.
+  4. Jalankan `python tools/cek_pembaruan.py` sekali. Skill global tanpa catatan dibuatkan `ASAL-PEMASANGAN.txt`; versi
+     yang tidak diketahui ditulis "tidak diketahui", bukan ditebak.
+  5. Proyek ber-UI: matikan telemetri Modern Web Guidance (`ESSENTIAL_STACK.md` blok E, Catatan).
+  6. Superpowers cukup terpasang satu kali (plugin resmi). Bila ada juga salinan manual di `~/.claude/skills/` atau hook
+     pemuatnya, laporkan ke User; menghapus atau mengarsipkannya butuh ACC User.
+  7. Kini DITANYA: `npm unpublish`, `vercel rm`/`remove`/`del`/`delete`/`delete-store`, `pnpx`, dan kode Python (`rmtree`) atau Node (`rmSync`) yang
+     menghapus folder lebar atau folder pagar. Kini DITOLAK: unduhan yang dijalankan di baris sesudah unduhan lain yang hanya
+     dibaca. Bila skrip biasa ikut tertahan: baca data unduhan dengan `jq`, atau simpan ke `logs/` lalu baca di
+     perintah terpisah. Juga DITOLAK: mencetak seluruh environment lewat `uv run python -c`; cetak satu nilai yang bukan rahasia.
+  8. Pakai 1.6.0 secepatnya bila proyek sudah di 1.5.1: 1.5.1 punya celah baca berkas rahasia lewat kode Python yang tidak ada
+     di 1.5.0. 1.6.0 menutup sebagian besarnya; sisanya ditulis di Batas `CHANGELOG.md` 1.6.0. Penutupnya ikut menahan beberapa pola teks biasa di `python -c` dan heredoc
+     Python: yang diawali titik (`\.(.*)`, `\.[^.]*$`) dan yang berisi potongan nama rahasia (`(.*)key(.*)`, `(.*)s$`).
+     Untuk akhiran berkas pakai `os.path.splitext`, untuk akhiran kata `str.removesuffix`.
+
+- **Naik dari DevAgentCore 1.7 atau 1.8 (temuan Spectrack, 23 Des 2026).** Butir "sekali jalan" 1.4.0, 1.4.2, 1.5.0, lalu
+  1.5.1 dan 1.6.0 di atas berlaku semua, berurutan. Tambahannya:
+  1. Skrip salin mengomentari berkas yang tidak bisa dipastikan, termasuk `AGENTS.md`, `CLAUDE.md`, dan modul lama. Jangan
+     jalankan skrip itu sebagian: modul baru akan bercampur dengan `AGENTS.md` lama, dan hook baru belum terdaftar. Tinjau
+     dulu semua baris berkomentar, lalu salin semuanya bersama `.claude/settings.json` di satu langkah, tanpa sesi agent
+     yang terbuka di proyek itu. Kecuali perbaikan "KEAMANAN SEGERA" di bawah, yang boleh didahulukan.
+  2. Kit tidak punya pembanding untuk 1.7 maupun 1.8, jadi label "ISI PROYEK" bisa keliru: isinya mungkin aturan kit lama yang sudah
+     pindah modul. Bandingkan dengan salinan kit lama bila ada; pindahkan ke `proyek-*.md` hanya yang memang dibuat proyek.
+  3. Hook milik proyek di `.claude/settings.json` disebut `banding_kit.py` sebagai "HOOK MILIK PROYEK". Tambahkan kembali
+     setelah versi kit diambil, lalu uji bahwa hook itu masih menolak.
+  4. Bila pagar lama proyek menolak perubahan di `.claude/`, User yang menyalin `settings.json` lewat PowerShell.
 
 - **KEAMANAN SEGERA: perintah PowerShell tidak terjaga.** Proyek dari DevAgentCore 1.8 atau lebih lama
   (terbukti di dua proyek pertama) memakai matcher hook `Bash` saja dan/atau `guard_bash.py` yang hanya memeriksa
@@ -340,6 +374,8 @@ lokasinya dicatat di `docs/PROJECT.md`), `PROMPT_PROYEK_BARU.txt`, `CHANGELOG.md
    dan commit hanya di sana. PEMELIHARA yang push cabang rilis ke repo AgentForge setelah User mengetik "push";
    agent proyek tidak lagi menjadi pengirim rilis. Putaran uji: agent proyek penguji mengambil cabang dari GitHub
    (`git fetch origin rilis/<versi>`) ke folder uji terpisah, menjalankan semua uji kit di Windows, lalu melapor.
+   Uji boleh dilakukan sebelum push: penguji mengambil cabang dari repo lokal pemelihara (`git fetch "<folder kit>"
+   rilis/<versi>`), sehingga perbaikan selesai sebelum cabang terlihat di GitHub.
    Perbaikan dari putaran uji = komit baru di cabang yang sama lalu push lagi (tanpa force push). Setelah putaran
    lulus: tag `v<versi>`, push tag, buka tautan PR (`tools/buka_tautan.py`); User membuat PR dan merge dengan
    "Create a merge commit" (bukan squash, supaya tag tetap di riwayat `main`). Lalu pull di folder acuan dan

@@ -187,6 +187,16 @@ def cek_templat_docs(root: Path, h: Hasil) -> None:
         if n:
             h.peringatan.append(f"PROYEK: docs/{nama} masih memuat {n} isian templat (`[mis.` / `[...]`); isi dari kode nyata "
                                 "atau tulis \"Tidak berlaku: <alasan>\"")
+    # Dokumen spesifikasi (audit R-4, 22 Des 2026): isian miring `*[...]*` dan tanggal/nama contoh yang belum diganti.
+    # Kode sebaris dan blok kode dilewati (label status `[PLANNED]` ditulis berkutip balik), tautan `[x](y)` bukan isian.
+    slot = re.compile(r"(?<!\*)\*\[[^\]\n]+\](?!\()|\[(?:YYYY-MM-DD|X hari[^\]\n]*|Nama [^\]\n]+|NAMA [^\]\n]+)\](?!\()")
+    for nama in ("PRD.md", "ARCHITECTURE.md", "TASKS.md"):
+        for f in (root / nama, root / "docs" / nama):
+            if f.is_file():
+                n = len(slot.findall(re.sub(r"`[^`\n]*`", "", _tanpa_kode(f.read_text(encoding="utf-8", errors="replace")))))
+                if n:
+                    h.peringatan.append(f"PROYEK: {f.relative_to(root).as_posix()} masih memuat {n} isian templat kosong; isi, "
+                                        "hapus, atau tulis \"Tidak berlaku: <alasan>\"")
 
 
 def cek_versi_di_project(root: Path, h: Hasil) -> None:
@@ -453,7 +463,7 @@ def cek_proyek(root: Path, h: Hasil) -> None:
     h.lulus.append("PROYEK: identitas, versi, perintah-cek, git hook, status pengaturan")
 
 
-def cek_model_paksa(root: Path, h: Hasil, lingkungan: dict | None = None) -> None:
+def cek_model_paksa(root: Path, h: Hasil, lingkungan: dict | None = None, mode_kit: bool = False) -> None:
     """Model per subagen (tabel bagian 43) tidak boleh ditimpa massal. CLAUDE_CODE_SUBAGENT_MODEL_FORCE di
     `.claude/settings.json` menimpa `model:` setiap subagen -> GAGAL; dari lingkungan mesin atau tanpa FORCE ->
     PERINGATAN (AgentForge 1.4.0)."""
@@ -470,6 +480,16 @@ def cek_model_paksa(root: Path, h: Hasil, lingkungan: dict | None = None) -> Non
     elif env.get("CLAUDE_CODE_SUBAGENT_MODEL"):
         h.peringatan.append("MODEL: .claude/settings.json memasang CLAUDE_CODE_SUBAGENT_MODEL; subagen tanpa `model:` "
                             "dan subagen bawaan ikut model ini. Pastikan disengaja.")
+    # Nama keluarga saja (keputusan User 22 Des 2026): nomor versi tidak ditulis di settings, agen, atau skill, supaya
+    # selalu memakai versi terbaru yang dikenal Claude Code. Di proyek hanya PERINGATAN: ACC User boleh mematok sementara.
+    patok = [f".claude/settings.json ({k})" for k in env if re.fullmatch(r"ANTHROPIC_DEFAULT_\w+_MODEL", k)]
+    for p in [f, *sorted((root / ".claude").glob("agents/*.md")), *sorted((root / ".claude").glob("skills/**/*.md"))]:
+        if p.is_file() and re.search(r"\bclaude-(?:(?:opus|sonnet|haiku|fable)-)?\d", p.read_text(encoding="utf-8", errors="replace")):
+            patok.append(p.relative_to(root).as_posix())
+    if patok:
+        (h.gagal if mode_kit else h.peringatan).append(
+            f"MODEL-VERSI: versi model dipatok di {', '.join(patok)}; tulis nama keluarga saja (modul platform-claude-code, "
+            "Pemetaan tingkat model) kecuali ada ACC User yang dicatat di docs/PROJECT.md")
     lingkungan = os.environ if lingkungan is None else lingkungan
     ada = [v for v in VAR_MODEL_SUBAGEN if lingkungan.get(v)]
     if ada:
@@ -479,7 +499,7 @@ def cek_model_paksa(root: Path, h: Hasil, lingkungan: dict | None = None) -> Non
 
 def jalankan(root: Path, mode_kit: bool, lingkungan: dict | None = None) -> Hasil:
     h = Hasil()
-    cek_model_paksa(root, h, LINGKUNGAN_UJI if lingkungan is None else lingkungan)
+    cek_model_paksa(root, h, LINGKUNGAN_UJI if lingkungan is None else lingkungan, mode_kit)
     cek_ukuran(root, h, mode_kit)
     if mode_kit:
         cek_rujukan(root, h)
@@ -526,6 +546,18 @@ def uji() -> int:
         kasus.append(("variabel lingkungan FORCE di mesin -> PERINGATAN, bukan GAGAL",
                       any("variabel lingkungan" in x for x in jalankan(r, True, {"CLAUDE_CODE_SUBAGENT_MODEL_FORCE": "1"}).peringatan)
                       and not any("MODEL" in x for x in jalankan(r, True, {"CLAUDE_CODE_SUBAGENT_MODEL_FORCE": "1"}).gagal)))
+        (r / ".claude" / "settings.json").write_text(json.dumps({"env": {"ANTHROPIC_DEFAULT_OPUS_MODEL": "x"}}), encoding="utf-8")
+        versi_patok = lambda kit: jalankan(r, kit).gagal if kit else jalankan(r, kit).peringatan
+        kasus.append(("versi model dipatok di settings.json -> GAGAL di kit, PERINGATAN di proyek",
+                      any("MODEL-VERSI" in x for x in versi_patok(True)) and any("MODEL-VERSI" in x for x in versi_patok(False))))
+        (r / ".claude" / "settings.json").write_text("{}", encoding="utf-8")
+        (r / ".claude" / "skills" / "x").mkdir(parents=True)
+        (r / ".claude" / "skills" / "x" / "SKILL.md").write_text("Pakai claude-opus-5-5.\n", encoding="utf-8")
+        kasus.append(("versi model dipatok di skill -> GAGAL di kit", any("skills/x/SKILL.md" in x for x in versi_patok(True))))
+        (r / ".claude" / "skills" / "x" / "SKILL.md").write_text("Pakai claude-3-5-sonnet-latest.\n", encoding="utf-8")
+        kasus.append(("penamaan model lama (claude-3-..) -> GAGAL di kit", any("skills/x/SKILL.md" in x for x in versi_patok(True))))
+        (r / ".claude" / "skills" / "x" / "SKILL.md").write_text("Pakai `opus`; pola claude-opus-* bukan versi.\n", encoding="utf-8")
+        kasus.append(("nama keluarga di skill -> lolos", not any("MODEL-VERSI" in x for x in versi_patok(True))))
         (r / ".claude" / "settings.json").unlink()
         (r / "AGENTS.md").write_text("Lihat `tools/hilang.py`.\n", encoding="utf-8")
         kasus.append(("rujukan rusak -> GAGAL", any("RUJUKAN" in x for x in jalankan(r, True).gagal)))
@@ -751,6 +783,21 @@ def uji() -> int:
         (r / "PRD.md").unlink()
         kasus.append(("F6: penanda di dalam kode sebaris (penjelasan) tidak dihitung",
                       not any("PENANDA" in x for x in penanda().peringatan)))
+
+        def isian(nama: str, isi: str) -> list[str]:
+            (r / nama).write_text(isi, encoding="utf-8")
+            hx = Hasil()
+            cek_templat_docs(r, hx)
+            (r / nama).unlink()
+            return [x for x in hx.peringatan if nama in x and not hx.gagal]
+
+        kasus.append(("isian kosong di PRD/ARCHITECTURE/TASKS -> PERINGATAN, bukan GAGAL (root maupun docs/)",
+                      "3 isian" in " ".join(isian("PRD.md", "*[Tuliskan masalah]*\n- *[Contoh: a]*\nMulai [YYYY-MM-DD]\n"))
+                      and bool(isian("docs/ARCHITECTURE.md", "| DB | *[Misal: SQLite]* | `[PLANNED]` |\n"))
+                      and bool(isian("docs/TASKS.md", "**Sprint**: Sprint 1 - [Nama Sprint]\n"))))
+        kasus.append(("dokumen terisi: label status, kotak centang, tautan, contoh dalam kode -> tanpa peringatan",
+                      not isian("PRD.md", "**[P1]** Login\n- [ ] Simpan\n- [x] Masuk\n| DB | SQLite | `[PLANNED]` |\n[Nama berkas](a.md)\n"
+                                          "Isian ditulis `*[Misal: ..]*`.\n```\n[YYYY-MM-DD]\n```\n*[tautan miring](b.md)*\n")))
 
         def env_terlacak() -> Hasil:
             hx = Hasil()

@@ -11,12 +11,18 @@ Ringkasan:
 - <hasil 3> (maks 5 baris)
 
 Butuh ACC: tidak
-  (atau) Butuh ACC: ya -> <apa persisnya, satu kalimat; kenapa masuk daftar AGENTS.md bagian 11>
+  (atau) Butuh ACC: ya, satu kartu per keputusan:
+  - Apa: <tindakan persisnya, satu kalimat; kenapa masuk daftar AGENTS.md bagian 11>
+  - Kalau ya: <akibatnya>. Kalau tidak: <akibatnya>
+  - Bisa dibatalkan: <ya, caranya / tidak>
+  - Biaya: <angka atau perkiraan / tidak ada>
+  - Saran: <ya atau tidak, dan alasannya>
 
 Link: <commit / compare / PR / berkas laporan di logs/>
 
 Yang dipasang/diputuskan sendiri: <dependensi, alat Essential Stack, keputusan teknis> (atau "tidak ada")
 Belum selesai / menunggu: <hal + alasan> (atau "tidak ada")
+Skill UI (hanya bila tampilan berubah): <skill yang dipakai> (atau alasan tidak dipakai)
 
 Detail:
 <rincian teknis, hasil uji mentah singkat, berkas yang diubah>
@@ -27,6 +33,7 @@ Aturan:
 2. Bila tidak ada ACC yang dibutuhkan, tulis "Butuh ACC: tidak" dan lanjutkan kerja; jangan menunggu jawaban.
 3. Hasil uji ditulis dengan angka (mis. "577/577 lulus"), bukan "semua aman".
 4. Pertanyaan yang tidak menghalangi kerja dikumpulkan di sini, bukan dikirim di tengah pekerjaan.
+5. Kartu ACC dipakai juga saat meminta ACC di tengah kerja, bukan hanya di laporan akhir.
 
 ## Laporan pembaruan kit (ke pemelihara AgentForge)
 

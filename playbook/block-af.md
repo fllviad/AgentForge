@@ -3,7 +3,7 @@
 # BLOCK AF — AI AGENT OPERATING PROTOCOL & VIBECODING GOVERNANCE
 
 ## AF.1 Arsitektur peran dinamis (AgentForge Standard)
-1. **User (Decision Maker & Project Owner):** pemegang otoritas final atas seluruh keputusan bisnis, persetujuan tindakan berisiko tinggi/kritis, eksekusi migrasi produksi, merge ke default branch, dan pemicu push remote.
+1. **User (Decision Maker & Project Owner):** pemegang otoritas final atas seluruh keputusan bisnis, persetujuan tindakan di daftar `AGENTS.md` bagian 11, eksekusi migrasi produksi, merge ke default branch, dan pemicu push remote.
 2. **Main Agent (Orchestrator Tunggal):**
    - Satu-satunya pusat orkestrasi dan interaksi langsung dengan User dalam satu sesi aktif.
    - Mengelola `docs/TASKS.md`, menentukan strategi eksekusi (serial mandiri atau delegasi), memverifikasi hasil sub-agent, memelihara dokumen pelacak, dan melaporkan kemajuan berbasis bukti.
@@ -20,9 +20,9 @@
 
 ## AF.2 Model tiers & Thinking effort per peran
 - **Tingkat Murah / Ringan (Effort: Medium):** Pencarian berkas, pemindaian kata kunci, perangkuman dokumen panjang.
-- **Tingkat Sedang (Effort: Medium):** Eksekutor task risiko LOW dan MEDIUM.
-- **Tingkat Kuat / Tinggi (Effort: High):** Eksekutor task risiko HIGH dan CRITICAL, Specialist Security, serta Independent Reviewer.
-- *Aturan Khusus:* Penanganan keamanan, arsitektur database, payment logic, dan deployment DILARANG menggunakan model di bawah tingkat kuat atau effort di bawah high.
+- **Tingkat Sedang:** Eksekutor task risiko LOW dan MEDIUM (effort medium); eksekutor task HIGH dan CRITICAL serta Independent Reviewer (effort high).
+- **Tingkat Kuat / Tinggi (Effort: High):** Specialist Security, serta review dan pekerjaan yang menyentuh keamanan.
+- *Sumber tunggal:* tabel model di `AGENTS.md` 43 (modul `delegasi-dan-subagen.md`). Keamanan, database, payment, dan deployment tidak pernah memakai effort di bawah high.
 
 ## AF.3 Format visual laporan & Prompt (Aturan Copy-Paste Block)
 Setiap kali AI Agent menyajikan draf laporan resmi, prompt delegasi untuk sub-agent, instruksi serah terima (*handover*), atau blok teks yang ditujukan untuk disalin oleh User:
@@ -55,7 +55,7 @@ AI Agent MUST segera berhenti dan meminta arahan User ketika:
 *Dipindah dari `RESOURCES.md` BLOK A 2 (butir 1 sampai 15 utuh, termasuk tabel pola Omega) dan ditambah unggahan komunitas. Bila ada beda dengan `AGENTS.md`, `AGENTS.md` yang berlaku.*
 
 1. **Aturan "Report First, Act Later"**:
-   Agen tidak boleh langsung merombak struktur besar, skema database, atau konfigurasi rilis tanpa menjelaskan temuan, risiko, dan meminta persetujuan User.
+   Untuk perubahan CRITICAL dan daftar `AGENTS.md` bagian 11 (mis. migrasi database aktif, arsitektur inti, konfigurasi rilis), agen menjelaskan temuan dan risiko lalu meminta persetujuan User sebelum mengubah apa pun.
 2. **Kejujuran Status Kosong (Honest Empty States)**:
    Dilarang keras mengarang data statistik atau testimoni palsu. Jika database belum berisi data, tampilkan status kosong jujur: *"Belum ada data"*.
 3. **Pemisahan Branch & Worktree**:
@@ -91,7 +91,7 @@ AI Agent MUST segera berhenti dan meminta arahan User ketika:
 
     | Aspek | Aturan kit (`AGENTS.md`) | Pola Omega (menurut halaman) | Lebih baik |
     |---|---|---|---|
-    | Biaya per token untuk kerja massal | Pekerja tingkat sedang untuk risiko LOW/MEDIUM, tingkat kuat untuk HIGH/CRITICAL | Semua pekerja model termurah (halaman memuat tabel harga; angkanya belum diverifikasi) | Omega, untuk tugas rutin yang spesifikasinya jelas |
+    | Biaya per token untuk kerja massal | Pekerja tingkat sedang untuk risiko LOW/MEDIUM dan HIGH/CRITICAL (effort high), tingkat kuat hanya untuk keamanan | Semua pekerja model termurah (halaman memuat tabel harga; angkanya belum diverifikasi) | Omega, untuk tugas rutin yang spesifikasinya jelas |
     | Biaya total termasuk kerja ulang dan risiko | Gerbang ACC, bukti, dan peninjau independen mencegah kesalahan mahal (data, biaya API, rahasia). Contoh proyek produksi: regresi penuh dan tinjauan menangkap masalah nyata, mis. 46 tes merah pada 9 Nov | Tidak menyebut gerbang persetujuan untuk DB, push, atau API berbayar | Kit, untuk proyek bernilai nyata |
     | Biaya tetap membaca aturan | Berkas aturan besar (±109 KB, kira-kira puluhan ribu token, perkiraan kasar) dibaca tiap sesi dan tiap subagen yang diwajibkan membacanya | `CLAUDE.md` kecil + tiga dokumen | Omega |
     | Keamanan dan pengendalian | Klasifikasi risiko, persetujuan eksplisit, daftar rahasia, pagar perintah | Hanya "tampilkan berkas sebelum ditulis" dan persetujuan perubahan skill | Kit |
@@ -140,7 +140,7 @@ AI Agent MUST segera berhenti dan meminta arahan User ketika:
 3. **Prompt Temukan Celah Keamanan**: Menginstruksikan AI melakukan audit keamanan statis (lihat I.9).
 4. **Prompt Debug Error Presisi**: AI dilarang menulis fix sebelum mereproduksi error, menyebut 3–5 kemungkinan akar masalah terkecil, menyarankan 1 cara pembuktian tercepat, dan BERHENTI menunggu hasil sebelum menulis perbaikan terkecil.
 5. **Prompt E2E Testing Playwright**: AI menyusun daftar perjalanan pengguna kritis, data fixture login, skenario kegagalan realistis, dan selector tangguh (`data-testid`).
-6. **Prompt Pembersihan Dead Code**: Fase 1 audit saja (tabel bukti pemanggil + tingkat risiko); Fase 2 eksekusi hanya setelah disetujui User dengan pengujian regresi.
+6. **Prompt Pembersihan Dead Code**: Fase 1 audit saja (tabel bukti pemanggil + tingkat risiko); Fase 2 hapus yang terbukti "Aman 100%" lalu laporkan, yang ragu menunggu ACC User (`AGENTS.md` 18), dengan pengujian regresi.
 7. **Prompt Conventional Commits**: Mengelompokkan perubahan menjadi satu maksud logis: `type(scope): ringkasan`, dengan body menjelaskan alasan (*MENGAPA*).
 8. **Prompt Ubah Task Jadi Skill**: Setelah satu tugas selesai, instruksikan AI membuat skill terstruktur: nama, pemicu presisi, instruksi bernomor, batasan, contoh output, dan failure states.
 
@@ -210,8 +210,8 @@ Ide / Kebutuhan Klien
 
 #### FASE 4: EXECUTION & SAFEGUARDS (Work Layer)
 1. **Klasifikasi Risiko & Approval Gate**:
-   - *LOW / MEDIUM*: Dikerjakan secara otonom dalam batasan scope task yang disetujui.
-   - *HIGH / CRITICAL* (skema DB, hapus data, secret, konfigurasi deploy): Wajib berhenti (*Report First*), jelaskan risiko dan mitigasi, serta tunggu approval User.
+   - *LOW / MEDIUM / HIGH*: Dikerjakan secara otonom dalam batasan scope task; HIGH disertai analisis dampak dan review independen.
+   - *CRITICAL* dan daftar `AGENTS.md` bagian 11 (migrasi DB aktif, hapus data, secret, konfigurasi deploy): Wajib berhenti (*Report First*), jelaskan risiko dan mitigasi, serta tunggu approval User.
 2. **Hybrid Git Workflow**:
    - Sprint Branch (`sprint/<nomor>`) sebagai cabang kerja utama.
    - Task serial dikerjakan langsung di Sprint Branch dengan checkpoint commit lokal terverifikasi (`git add <file>`).

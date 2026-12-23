@@ -4,6 +4,76 @@ Berkas ini adalah sumber resmi nomor versi kit. Proyek mencatat versi kit yang d
 
 ---
 
+## AgentForge 1.6.0 — 23 Desember 2026
+
+Status: **Uji cabang lulus (23 Desember 2026); diterima User lewat merge PR rilis ini.** Pochi, Databeat, dan Spectrack
+menguji f60c9fe; sesudahnya hanya `tools/banding_kit.py`, `KIT_UPDATE.md`, dan CHANGELOG yang berubah. Dasar banding: v1.5.1.
+Keputusan di bawah di-ACC User 22 Desember 2026.
+
+- **Pagar (`guard_bash.py`)**, 168 kasus uji baru:
+  - Sebagian besar celah 1.5.1 ditutup (laporan Pochi, 22 Des 2026): kode Python yang menyaring nama berkas dengan pola
+    `re` lalu membukanya bisa membaca berkas rahasia; di 1.5.0 ditolak. Kini pola yang juga terbaca sebagai glob berkas rahasia diuji: yang
+    cocok dengan nama berkas rahasia tetapi tidak dengan nama biasa yang bentuknya sama DITOLAK. Pola teks biasa tetap
+    lolos, kecuali beberapa yang diawali titik atau berisi potongan nama rahasia (`KIT_UPDATE.md`, pembaruan ke 1.6.0).
+    Batas (`AGENTS.md` 19C butir 9): sebagian pola lolos sejak 1.5.0, pola nama rahasia tambahan proyek tidak ikut diuji,
+    dan kode yang memilih berkas tanpa pola `re` tidak terlihat pagar. Beberapa bentuk yang memakai pola sebagai
+    pengecualian, dan pola yang menyebut nama folder tertentu, ditolak di 1.5.0 tetapi lolos di 1.5.1 dan tetap lolos di
+    sini; diusulkan untuk 1.7.0 (uji Pochi dan review independen, 23 Des 2026). Pola menurut akhiran umum seperti `.json`
+    memang lolos walau bisa mengenai berkas kredensial.
+  - Batas: kode Python lewat `uv run` dan sejenisnya diperiksa lebih ringan daripada `python -c` langsung.
+  - Salah tangkap yang hilang (laporan Databeat, 22 Des 2026): `git commit` berkas pagar dengan alamat surel di `-m` kedua
+    atau di kutip tunggal.
+  - Kini DITANYA: `unpublish` lewat npm, pnpm, yarn, dan bun (kecuali `--dry-run`); perintah Vercel yang menghapus
+    (`rm`, `remove`, `del`, `delete`, `delete-store`); `pnpx`, sama seperti `npx`; dan kode Python (`rmtree`) atau Node (`rmSync`) yang
+    menghapus folder pagar, folder kerja, folder rumah dan isinya satu tingkat (mis. Documents), atau akar drive.
+  - Kini DITOLAK: mencetak seluruh environment lewat `uv run python -c` (juga poetry, pipenv, pdm), dan lewat `python -c`
+    yang sekaligus menyebut berkas pagar (sebelumnya hanya DITANYA).
+  - Salah tangkap yang hilang: data unduhan yang hanya dibaca `python -c` atau `python -m json.tool` di dalam
+    `for .. done` atau `if .. fi`.
+  - Kini DITOLAK: unduhan yang dijalankan di baris sesudah unduhan lain yang hanya dibaca. Sebelumnya hanya pipa pertama
+    yang diperiksa (sudah ada di 1.5.1).
+  - Batas: penghapusan folder dari Python hanya dinilai bila jalurnya tertulis langsung (bukan variabel atau gabungan
+    jalur), dan folder proyek biasa seperti `src` tidak ditanya. Folder kerja hanya dikenali dari bentuk relatifnya, belum
+    dari jalur lengkap atau namanya, dan nilai sesudah `--dry-run` tidak dibaca (uji Databeat; diusulkan untuk 1.7.0).
+    Data unduhan yang ditulis ke berkas lalu dijalankan terpisah tetap lolos, seperti di 1.5.1. Sesudah unduhan yang dibaca, baris `done | python ..` DITOLAK walau
+    perulangannya tidak mengunduh. Sebagian bentuk `changeset publish` dibaca berbeda antar-manajer paket.
+- **Model AI**: agen, skill, dan settings menulis nama keluarga model saja, sehingga selalu memakai versi terbaru yang
+  dikenal Claude Code. `cek_kit.py` menandai nomor versi yang dipatok (GAGAL di kit, PERINGATAN di proyek). `fable` hanya
+  diusulkan bila Opus gagal tiga kali, dan agent teams tetap mati. Langkah saat model baru rilis: modul `siklus-hidup-proyek.md` 50 D4.
+- **Pembaruan alat** (`ESSENTIAL_STACK.md` 0B butir 2): plugin marketplace resmi boleh memperbarui diri, alat lain
+  menunggu 3-7 hari dan diuji di satu proyek dulu. `cek_pembaruan.py` kini membaca catatan skill global, menyebut skill
+  tanpa catatan, dan melaporkan plugin yang versinya berubah. Modern Web Guidance dipakai dengan versi tetap dan
+  telemetrinya dimatikan.
+- **Aturan yang saling bertentangan diselaraskan**:
+  - Worktree hanya untuk kerja paralel dan task yang didelegasikan; task yang berjalan sendiri langsung di Sprint Branch
+    (menggantikan keputusan 25 Nov 2026).
+  - Library di folder proyek dan task HIGH tidak butuh ACC di playbook dan prompt proyek baru, sama dengan `AGENTS.md` 11.
+  - Kode mati yang terbukti aman dihapus lalu dilaporkan; yang ragu menunggu ACC.
+  - CI yang hanya menguji dipasang tanpa ACC; yang men-deploy, memakai rahasia, berbayar, memakai
+    action pihak ketiga, `pull_request_target`, atau `permissions` tulis tetap ACC.
+  - Mode otonom berhenti pada daftar `AGENTS.md` 11 dan perubahan CRITICAL, tidak lagi pada setiap task HIGH.
+  - Playbook: 9 gerbang push (sebelumnya tertulis 8), pengaturan `nodeIntegration` Electron, dan gaya badge.
+  - Tingkat risiko di `TASKS.md` dan modul siklus task: dependensi biasa MEDIUM, sama dengan `AGENTS.md` 7. Tingkat model di
+    playbook dan modul Claude Code disamakan dengan tabel bagian 43 dan berkas agen (reviewer dan `worker-kuat` = sonnet; task
+    keamanan memanggil `worker-kuat` dengan `model: opus`).
+  - Playbook AG.5, gerbang rilis: tanda tangan artefak hanya wajib bila artefaknya dibagikan ke pihak lain, dan error
+    budget alerting hanya bila proyek punya SLO (sebelumnya wajib untuk semua proyek).
+- **Laporan dan PR**: permintaan ACC memakai kartu (apa, akibat, bisa dibatalkan atau tidak, biaya, saran). Laporan
+  task tampilan menyebut skill UI yang dipakai. Judul dan deskripsi PR ditulis dengan kalimat biasa dan ringkas. `/mulai-sesi` menyebut model
+  aktif dan versi Claude Code.
+- **Superpowers** tetap terpasang utuh, tetapi dipanggil saat tugas membutuhkannya, bukan sebelum setiap jawaban
+  (`CLAUDE.md`).
+- **`test_guards.py`**: uji waktu yang lewat 10 detik di laptop lambat dilaporkan LAMBAT beserta waktunya, bukan GAGAL, asalkan
+  pagar tetap menolak perintahnya dan selesai di bawah 13 detik (laporan Pochi dan Databeat). LAMBAT tetap perlu dilaporkan.
+- **`banding_kit.py --uji-salin`** menyebut nama kasus yang gagal, bukan hanya jumlahnya.
+- **`banding_kit.py`** menyebut hook milik proyek di `.claude/settings.json` yang tidak ada di kit; sebelumnya hilang tanpa
+  peringatan bila versi kit diambil. Skrip salinnya memperingatkan agar tidak dijalankan sebagian, dan `KIT_UPDATE.md` punya
+  langkah untuk proyek yang naik dari 1.7 atau 1.8 (laporan Spectrack, 23 Des 2026).
+- **`cek_kit.py`** memberi PERINGATAN untuk isian templat yang masih kosong di PRD, ARCHITECTURE, dan TASKS.
+- **Koreksi dokumen 1.5.x**: saran penghapusan folder bersaring, jumlah salah tangkap yang hilang di 1.5.1, dan satu
+  contoh sintaks batas pagar yang diganti uraian umum.
+- **Untuk pemelihara**: uji cabang boleh dari repo lokal sebelum push (`KIT_UPDATE.md` bagian 4 butir 3).
+
 ## AgentForge 1.5.1 — 22 Desember 2026
 
 Status: **Uji cabang lulus (22 Desember 2026); diterima User lewat merge PR rilis ini.** Pochi dan Databeat menguji
@@ -28,8 +98,9 @@ penyaring dan membuang sebagian besar salah tangkap dari uji cabang 1.5.0. Kode 
     (`.CLAUDE`) dianggap folder yang sama.
   - `find .. | xargs rm` (juga `unlink`, `shred`, `parallel`) dinilai sama dengan `find .. -delete`. `sort`, `uniq`, `cat`,
     `tr`, `tee`, dan `grep -v` di antaranya ditembus; tahap lain dianggap menyaring, begitu juga `find -exec` tanpa
-    `-print`. `xargs rm -rf` tetap DITOLAK walau bersaring (seperti di 1.5.0): pakai `xargs rm` untuk berkas, atau
-    `-exec rm -rf {} +` yang bersaring untuk folder.
+    `-print`. `xargs rm -rf` tetap DITOLAK walau bersaring (seperti di 1.5.0): pakai `xargs rm` untuk berkas.
+    Untuk folder, `-exec rm -rf {} +` yang bersaring hanya lolos bila namanya artefak build (mis. `__pycache__`); folder
+    lain (mis. `*.egg-info`) DITOLAK dan perlu ACC User.
 - **Pagar, tindakan yang sulit dibatalkan kini DITANYA** (keputusan User 22 Des 2026): menghapus volume container
   (`docker volume rm`/`prune`, `docker compose down -v`, `docker system prune --volumes`; juga podman dan
   podman-compose), mengubah produksi Vercel (`--prod`, `--target=production`, `promote`, `rollback`), dan `publish` lewat
@@ -67,8 +138,7 @@ penyaring dan membuang sebagian besar salah tangkap dari uji cabang 1.5.0. Kode 
   selain `| xargs rm` (shell lain, `while read`, `$(find ..)`, atau perintah selain `rm {}`) dan `find` bersaring sesudah
   `cd` ke folder pagar masih seperti di 1.5.0; opsi xargs gabungan bernilai terpisah (`xargs -0n 1`) tidak dikenali;
   perintah Vercel lain (`env rm`, `alias set`, `remove`) dan `npm unpublish` tidak ditanya;
-  backtick di heredoc Python yang hasilnya dijalankan secara tidak lazim (`| make -f -`, ditulis ke berkas lalu
-  dijalankan) lolos; ribuan `-delete` dalam satu perintah melewati tenggat 10 detik dan ditahan; di proyek yang berada di
+  backtick di heredoc Python yang hasilnya dijalankan secara tidak lazim lolos; ribuan `-delete` dalam satu perintah melewati tenggat 10 detik dan ditahan; di proyek yang berada di
   bawah folder bernama `.claude`, `find -L` bersaring DITOLAK, bukan DITANYA.
 - **Templat dan modul (permintaan User)**: `TASKS.md` fase Hardening dan modul `sprint-dan-siklus-task.md` 43B D
   memuat UAT sebelum rilis; `PRD.md` bagian 3 memuat batas anggaran.
@@ -276,7 +346,7 @@ substitusi yang kini dibuka; tulis perintahnya langsung).
     pengecualian `-not -path` ke folder pagar.)
   - Pada 3125 perintah nyata Databeat, 152 putusan 1.5.0 berbeda dari 1.4.2 sebelum perbaikan. 18 salah tangkap di
     atas sudah hilang; sekitar 14 masih salah tangkap (pola regex di dalam `$(..)` atau heredoc dikira nama berkas
-    rahasia; cara menghindarinya di KIT_UPDATE 1.5.0 butir 8; 10 di antaranya hilang di 1.5.1); sisanya aturan 1.5.0 yang disengaja.
+    rahasia; cara menghindarinya di KIT_UPDATE 1.5.0 butir 8; 11 di antaranya tidak lagi ditolak di 1.5.1); sisanya aturan 1.5.0 yang disengaja.
   - Modul UI 26 dan `ESSENTIAL_STACK.md`: agent boleh menyambung ke WebView aplikasi desktop uji yang ia luncurkan
     sendiri dengan data contoh (salinan database asli hanya atas izin User). Tiga sebutan nama proyek di modul aturan disamarkan.
   - PITFALLS P-018 sampai P-022 dan `OPERATIONS.md` 6A: dugaan ditulis sebagai dugaan; tambah kemungkinan VM tertahan

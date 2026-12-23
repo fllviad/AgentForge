@@ -16,12 +16,14 @@ Task: (teks yang User tulis setelah /delegasi; kosong bila tidak ada)
    `Selesai bila:` yang bisa dijalankan -> subagen `worker-ringan` (uji coba; naik ke `worker` bila gagal 2x atau
    lapor PERLU NAIK); task LOW/MEDIUM lain -> subagen `worker`;
    task HIGH/CRITICAL (keamanan, database, payment, deploy) -> subagen `worker-kuat` (Sonnet, effort high), SATU task per eksekusi;
+   bila task itu menyentuh keamanan (auth/otorisasi, rahasia, payment, konfigurasi keamanan, data pribadi), panggil
+   `worker-kuat` dengan parameter `model: opus` (tabel model modul 43);
    HIGH dengan analisis dampak di rencana + review independen wajib, CRITICAL setelah ACC User (AGENTS.md 7, 11).
    Maksimal 5 task per prompt (satu rantai berkas sama maksimal 3).
    PARALEL bawaan: petakan semua task READY yang tidak bentrok, lalu jalankan BERSAMAAN (Main Agent 1 task,
    sisanya 1 subagen per task; plafon mutlak 10 subagen, jumlah dipilih agent (umumnya jauh di bawah 10) menimbang
    bentrok, beban review/penggabungan, sumber daya komputer, dan batas kecepatan; sebut jumlah dan alasannya).
-2. Setiap task (termasuk task Main Agent) di worktree terisolasi
+2. Setiap task yang didelegasikan atau berjalan bersamaan (termasuk task Main Agent) di worktree terisolasi
    `git worktree add --no-track -b task/<id>-<deskripsi> <folder-worktree> <sprint-branch>`.
 3. Isi templat `.agents/prompts/delegasi-worker.md` lengkap: TARGET, basis (ujung cabang + SHA leluhur
    wajib), daftar BACA DULU (jalur persis, bila bisa bagian) dan JANGAN BACA (44 butir 2d), daftar berkas
@@ -31,6 +33,6 @@ Task: (teks yang User tulis setelah /delegasi; kosong bila tidak ada)
 5. Setelah laporan akhir (bukan notifikasi "menunggu"): jalankan ulang cek `Selesai bila:` yang menentukan
    sendiri (laporan subagen bukan bukti), periksa `git merge-tree`, `merge-base --is-ancestor`, diff, lalu
    integrasi `git merge --no-ff` ke sprint branch satu per satu, tes terkait di pohon gabungan, lalu regression
-   penuh di worktree regresi (`git worktree add --detach <folder-regresi> <sprint-branch>`), bersihkan worktree yang
-   bersih dan sudah digabung (hapus cabang tetap ACC).
+   penuh (di worktree regresi `git worktree add --detach <folder-regresi> <sprint-branch>` bila task lain masih
+   berjalan), bersihkan worktree yang bersih dan sudah digabung (cabang yang belum digabung: ACC User).
 6. Perbarui `docs/TASKS.md` dan laporkan dalam format multi-task (HANDOVER_PROTOCOL 5.4), tanpa emoji.
