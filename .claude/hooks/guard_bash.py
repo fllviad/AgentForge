@@ -73,8 +73,8 @@ PEMBUNGKUS = {
 }
 PEMBACA_AMAN_RAHASIA = {"ls", "dir", "test", "[", "stat", "file", "git-check-ignore", "git-ls-files", "git-status"}
 TARGET_TERLINDUNG = re.compile(
-    r"(^|[/\\])(default-branch|perintah-cek|sinkron_adapter\.py|guard_\w+\.py|pagar_proyek\w*\.\w+|run_hook\.sh|daftar_rahasia(_proyek)?\.py|"
-    r"pre-commit|pre-push|AGENTS\.md|CLAUDE\.md)$", re.IGNORECASE)
+    r"(^|[/\\])(default-branch|perintah-cek|sinkron_adapter\.py|guard_\w+\.py|pagar_proyek\w*\.(py|sh|js|mjs)|run_hook\.sh|daftar_rahasia(_proyek)?\.py|"
+    r"pre-commit|pre-push|AGENTS\.md|CLAUDE\.md)$", re.IGNORECASE)  # log `pagar_proyek.txt` bukan pagar (1.7.0)
 
 
 PATH_TERLINDUNG = re.compile(
@@ -1113,6 +1113,23 @@ OPSI_GIT_BENDERA = ("-p", "--paginate", "-P", "--no-pager", "--bare", "--no-repl
                     "--info-path", "--exec-path")
 
 
+KUNCI_KEDALUWARSA = re.compile(r"^gc\.(?:.*\.)?(?:reflogexpire(?:unreachable)?|pruneexpire)$")
+
+
+def buang_jalan_pulang(sub: str, args: list[str]) -> bool:
+    """True bila `git reflog expire/delete`, `git gc --prune=<baru>`, atau `git prune` membuang jalan pemulihan.
+    `gc --prune=<n>.weeks/months/years.ago` (bawaan git: 2 minggu) dan uji kering lolos."""
+    if sub in ("reflog", "prune") and any(opsi(a, "--dry-run") or "n" in kluster_pendek(a) for a in args):
+        return False
+    if sub == "reflog":
+        return bool(args) and args[0] in ("expire", "delete")
+    if sub == "prune":
+        return not any(a in ("-h", "--help") for a in args)
+    return any(opsi(a, "--prune") and "=" in a
+               and not re.fullmatch(r"(?:[2-9]|[1-9]\d+)[. ]weeks?[. ]ago|[1-9]\d*[. ](?:month|year)s?[. ]ago",
+                                    a.split("=", 1)[1].lower()) for a in args)
+
+
 def cek_git(tok: list[str], cwd: str, dari_xargs: bool):
     lokasi_lain = False
     cwd_git = cwd  # folder repo yang dituju git setelah semua `-C` (diterapkan berurutan seperti git)
@@ -1125,6 +1142,9 @@ def cek_git(tok: list[str], cwd: str, dari_xargs: bool):
             if KUNCI_CONFIG_TERLARANG.match(kunci):
                 tolak(f"`git -c {kunci}=...` dapat mematikan git hook, membuat alias pengakal, atau mengalihkan "
                       "tujuan push (AGENTS.md 34, 36; HANDOVER_PROTOCOL 4.4).")
+            if KUNCI_KEDALUWARSA.match(kunci):
+                coba(tanya, f"`git -c {kunci}=...` dapat membuang riwayat pemulihan (reflog/objek lepas) secara permanen; "
+                            "butuh ACC User (AGENTS.md 35).")
             i += 2 if t in ("-c", "--config-env") else 1
         elif t in ("-C", "--git-dir", "--work-tree", "--namespace") or t.startswith(("--git-dir=", "--work-tree=")):
             lokasi_lain = True
@@ -1418,6 +1438,11 @@ def cek_git(tok: list[str], cwd: str, dari_xargs: bool):
 
     elif sub in ("filter-branch", "filter-repo", "replace"):
         tanya("Penulisan ulang histori Git butuh ACC eksplisit User (AGENTS.md 35).")
+
+    # 1.7.0: reflog dan objek lepas adalah jalan pulang terakhir sesudah reset/hapus cabang; membuangnya tidak bisa dibatalkan.
+    elif sub in ("reflog", "gc", "prune") and buang_jalan_pulang(sub, args):
+        tanya(f"`git {sub}` ini membuang riwayat pemulihan (reflog/objek lepas) secara permanen; butuh ACC User "
+              "(AGENTS.md 35). `git gc` biasa boleh.")
 
     elif sub == "update-index" and (any(a.startswith("--chmod=-") for a in args) or
                                     any(opsi(a, "--assume-unchanged", "--skip-worktree") for a in args)):
@@ -1719,13 +1744,44 @@ _KEMBARAN = {
     "id_ed25519": "ab_te36417", "server.pem": "sarana.tes", "server.key": "sarana.tes", "credentials.json": "matahariesa.json",
     "service-account.json": "mataris-harinya.json", ".npmrc": ".tesan", ".pypirc": ".tesani", "app.p12": "tas.t34",
     "app.pfx": "tas.tes", "app.jks": "tas.tes", "release.keystore": "katalog.matahari", ".netrc": ".tesan",
-    ".git-credentials": ".tas-matahariesa"}
+    ".git-credentials": ".tas-matahariesa", ".htpasswd": ".tesaniku", "kredensial.txt": "matahariku.txt"}
+_EKSTENSI_UMUM = (".json", ".txt", ".yaml", ".yml", ".toml", ".md", ".csv", ".ini", ".cfg", ".conf", ".xml")
+
+
+def kembaran(nama: str) -> str:
+    """Kembaran contoh rahasia; untuk pola milik proyek dibuat otomatis: huruf dan angka diganti, bentuk tetap (1.7.0)."""
+    if nama in _KEMBARAN:
+        return _KEMBARAN[nama]
+    ujung = next((e for e in _EKSTENSI_UMUM if nama.endswith(e)), "")
+    hasil, n = "", 0
+    for ch in nama[:len(nama) - len(ujung)]:
+        if ch.isdigit():
+            ch = str((int(ch) + 3) % 10)
+        elif ch.isalpha():
+            calon = "matahariku"[n % 10]
+            ch, n = (calon if calon != ch else "e"), n + 1
+        hasil += ch
+    return hasil + ujung
+
+
+def awalan_rahasia(kode: str) -> list[str]:
+    """Contoh nama rahasia yang dipilih pola berawalan harfiah (`re.match('id_.*', nama)`) di kode yang membuka berkas dari
+    variabel. Hanya `match`/`fullmatch` atau pola berawalan `^`; pola untuk mencari teks tidak dinilai (1.7.0)."""
+    if not re.search(r"\bopen\(\s*[A-Za-z_]|read_(?:text|bytes)", kode):
+        return []
+    hasil = []
+    for m in _POLA_RE_LITERAL.finditer(kode):
+        p = m.group(1)[1:-1]
+        awal = re.match(r"\^?((?:\\[.-]|[\w-]){3,})\.[*+]", p)
+        if awal and (p[0] == "^" or re.match(r"re\.(?:full)?match\(", m.group(0))):
+            hasil += [r for r in DR._CONTOH_NAMA_RAHASIA if r.startswith(awal.group(1).replace("\\", "").lower())]
+    return hasil
 
 
 def pola_memilih_rahasia(kode: str) -> bool:
     """True bila sebuah teks di kode Python ini, dibaca sebagai regex, cocok dengan nama berkas rahasia tetapi tidak dengan
     kembarannya (_KEMBARAN), atau hanya cocok dengan nama yang diawali titik: `.*nv$` memilih `.env`; `.*` dan `## (.*)` tidak
-    memilih apa pun (celah 1.5.1, laporan Pochi 22 Des 2026). Contoh rahasia tanpa kembaran = memilih.
+    memilih apa pun (celah 1.5.1, laporan Pochi 22 Des 2026).
     Hanya untuk teks yang juga terbaca sebagai glob rahasia, seperti 1.5.0. Kode yang tidak terurai = True.
     Batas: pemilihan tanpa pola (`endswith`, daftar nama) tidak terlihat pagar teks (19C butir 9)."""
     with warnings.catch_warnings():
@@ -1739,16 +1795,21 @@ def pola_memilih_rahasia(kode: str) -> bool:
             bagian = {c for b in re.split(r"[\s;|&<>()=,'\"`]+", t.replace("$", "")) for c in (b, b.rsplit(":", 1)[-1]) if c}
             if not any(DR.adalah_berkas_rahasia(b) or DR.glob_menyasar_rahasia(b) for b in bagian):
                 continue
-            for bendera in (0, re.IGNORECASE):
+            # 1.7.0: pola ber-folder (`docs/.*nv$`) dinilai juga dari bagian sesudah `/` terakhir, karena nama foldernya
+            # tidak ada di contoh. Kurung yang terpotong dibuang.
+            ujung = t.rsplit("/", 1)[-1]
+            if ujung.count(")") > ujung.count("("):
+                ujung = ujung.replace("(", "").replace(")", "")
+            for isi, bendera in [(x, b) for x in dict.fromkeys((t, ujung)) if x for b in (0, re.IGNORECASE)]:
                 try:
-                    pola = re.compile(t, bendera)
+                    pola = re.compile(isi, bendera)
                 except (re.error, OverflowError, RecursionError):
-                    break
+                    continue
                 for awal in ("", "./", "a/"):  # daftar berkas bisa berisi nama saja atau jalur
                     cocok = [r for r in DR._CONTOH_NAMA_RAHASIA if pola.match(awal + r)]
-                    if any(r not in _KEMBARAN or not pola.match(awal + _KEMBARAN[r]) for r in cocok):
+                    if any(not pola.match(awal + kembaran(r)) for r in cocok):
                         return True
-                    if any(r[0] == "." and not pola.match(f"{awal}catatan{_KEMBARAN[r]}") for r in cocok):
+                    if any(r[0] == "." and not pola.match(f"{awal}catatan{kembaran(r)}") for r in cocok):
                         return True  # hanya nama yang diawali titik
     return False
 
@@ -1757,6 +1818,9 @@ def pisah_pola_re(kode: str) -> tuple[str, list[str]]:
     """Bentuk aman UTUH (sesudah 1.5.0, B3/B4): kode Python ASCII tanpa substitusi shell, tanpa pendaftar berkas,
     tanpa pelaksana perintah, dan tanpa pola yang memilih berkas rahasia. Hasil: (kode dengan pola re dikosongkan, daftar
     pola). Pola tetap diperiksa terhadap NAMA berkas rahasia oleh pemanggil; selain bentuk ini kode dikembalikan apa adanya."""
+    awal = awalan_rahasia(kode)
+    if awal:
+        return kode, awal
     if "$(" in kode or "${" in kode or "`" in kode or not kode.isascii() or _PYTHON_DAFTAR_ATAU_JALAN.search(kode) \
             or not _POLA_RE_LITERAL.search(kode) or pola_memilih_rahasia(kode):
         return kode, []
@@ -2130,6 +2194,14 @@ _BUKAN_TERBIT = {"run", "run-script", "install", "i", "ci", "add", "remove", "rm
                  "search", "help"}
 
 
+def uji_kering(args: list[str]) -> bool:
+    """True bila `--dry-run` benar-benar aktif: `--dry-run false`, `--dry-run=false`, dan `--no-dry-run` mematikannya (1.7.0)."""
+    if any(a == "--no-dry-run" or (a.startswith("--dry-run=") and a.lower() != "--dry-run=true") for a in args):
+        return False
+    return "--dry-run" in args and not any(
+        a == "--dry-run" and b.lower() in ("false", "0", "no", "null") for a, b in zip(args, args[1:]))
+
+
 def cek_terbit(tok: list[str]):
     """Deploy produksi Vercel dan penerbitan paket npm DITANYA (AGENTS.md 11 butir 5; keputusan User 22 Des 2026).
     Condong bertanya (review R5-R6 1.5.1): kata `publish`/`vercel` di mana pun dihitung kecuali jelas nama skrip/paket,
@@ -2146,10 +2218,11 @@ def cek_terbit(tok: list[str]):
                       and not (j and rest[j - 1] in sebelum_nama)), len(rest))
         kata = {j: nama_alat(a).split("@", 1)[0] for j, a in enumerate(rest[:batas])
                 if not (j and rest[j - 1] in _OPSI_NAMA_BEBAS)}
-        if "publish" in kata.values() and "--dry-run" not in rest:
+        kering = uji_kering(rest)
+        if "publish" in kata.values() and not kering:
             tanya(f"`{c} publish` menerbitkan paket ke publik dan sulit ditarik kembali; butuh ACC User (AGENTS.md 11 "
                   "butir 5).")
-        if "unpublish" in kata.values() and "--dry-run" not in rest:
+        if "unpublish" in kata.values() and not kering:
             tanya(f"`{c} unpublish` menghapus paket dari registri dan tidak bisa dibatalkan; butuh ACC User (AGENTS.md 11 "
                   "butir 5).")
         i = next((j for j, k in kata.items() if k in ("vercel", "vc")), None)
@@ -2526,9 +2599,46 @@ def cek_kontainer(tok: list[str]):
 
 
 _RMTREE = re.compile(
-    r"\b(?:rmtree|rmSync)\s*\(\s*(?:path\s*=\s*)?(?:(?P<jalur>(?:pathlib\.)?Path)\s*\(\s*)?(?:[rRuU]?(?P<q>['\"])(?P<teks>[^'\"\n]*)(?P=q)"
-    r"|(?P<luas>(?:pathlib\.)?Path\.(?:cwd|home)\s*\(\s*\)|os\.getcwd\s*\(\s*\)|(?:os\.path\.)?expanduser\s*\(\s*['\"]~['\"]\s*\)))"
+    r"\b(?:rmtree|rmSync|rmdirSync|(?:fs|fsp|promises)\.rm)\s*\(\s*(?:path\s*=\s*)?(?:(?P<jalur>(?:pathlib\.)?Path)\s*\(\s*)?(?:[rRuU]?(?P<q>['\"])(?P<teks>[^'\"\n]*)(?P=q)"
+    r"|(?P<luas>(?:pathlib\.)?Path\.(?:cwd|home)\s*\(\s*\)|os\.getcwd\s*\(\s*\)|process\.cwd\s*\(\s*\)|(?:os\.path\.)?expanduser\s*\(\s*['\"]~['\"]\s*\)))"
     r"\s*(?(jalur)\)\s*)[,)]")
+
+
+def _jalur_banding(t: str, base: str) -> str:
+    """Jalur mutlak untuk dibandingkan: `/`, tanpa peka huruf, `~` dan `/c/x` (Git Bash) diselesaikan."""
+    t = os.path.expanduser(t).replace("\\", "/")
+    if os.name == "nt" and re.match(r"^/[A-Za-z](/|$)", t):
+        t = f"{t[1]}:{t[2:] or '/'}"
+    if not t.startswith("/") and not re.match(r"^[A-Za-z]:", t):
+        t = posixpath.join(_jalur_banding(base, "/"), t)
+    return posixpath.normpath(t).rstrip("/").lower()
+
+
+def akar_repo() -> set[str]:
+    """Akar repo yang sedang dikerjakan: ROOT, repo tempat folder kerja berada, dan repo utama bila itu worktree."""
+    hasil = {_jalur_banding(ROOT, "/")}
+    for base in [ROOT, *CWD_KANDIDAT]:
+        p = Path(_jalur_banding(base, "/") if os.name == "nt" else base)
+        for f in (p, *p.parents):
+            if not (f / ".git").exists():
+                continue
+            hasil.add(_jalur_banding(str(f), "/"))
+            if (f / ".git").is_file():
+                try:
+                    m = re.match(r"gitdir:\s*(.+?)/\.git/worktrees/", (f / ".git").read_text(encoding="utf-8").replace("\\", "/"))
+                except (OSError, UnicodeDecodeError):
+                    m = None
+                if m:
+                    hasil.add(_jalur_banding(m.group(1), str(f)))
+            break
+    return hasil
+
+
+def menghapus_repo(t: str) -> bool:
+    """True bila jalur `t` adalah folder proyek, folder yang memuatnya, atau folder `<proyek>-workspace` (1.7.0)."""
+    akar = akar_repo()
+    sasaran = {_jalur_banding(t, base) for base in (CWD_KANDIDAT or [ROOT])}
+    return any(s == a or a.startswith(s + "/") or s == a + "-workspace" for s in sasaran for a in akar)
 
 
 def rmtree_berbahaya(kode: str) -> bool:
@@ -2541,7 +2651,7 @@ def rmtree_berbahaya(kode: str) -> bool:
         t = re.sub(r"^(\./)+(?=.)", "", t).rstrip("/") or ("/" if t.startswith("/") else ".")
         if re.fullmatch(r"\.|~|(\.\./)*\.\.", t) or re.search(r"(^|/)\.(git|claude|agents|gemini)$", t, re.I) \
                 or re.fullmatch(r"/|(/?[A-Za-z]:|/[A-Za-z])?(/(Users|home)(/[^/]+){0,2}|/[^/]+)?|~/[^/]+", t, re.I) \
-                or PATH_TERLINDUNG.search(t):
+                or PATH_TERLINDUNG.search(t) or menghapus_repo(t):
             return True  # bentuk ketiga: akar drive, `/x`, `C:/x`, folder rumah, dan satu tingkat di bawahnya (Documents)
     return False
 
@@ -2628,6 +2738,28 @@ def argumen_untuk_cek_rahasia(tok: list[str]) -> list[str]:
                 if m_berkas:
                     a = m_berkas.group(1)  # `-F.env`, `-sF.env`, `-t.env` (kluster pendek, review 1.4.2)
                 hasil.append(a)
+            return hasil
+        if sub == "grep":
+            # 1.7.0: argumen POLA `git grep` dilewati hanya bila memuat spasi (pasti berkutip, bukan glob yang diperluas
+            # shell) dan tanpa substitusi/brace/pengalihan. Jalur, `<rev>:<path>`, dan nilai `-f` tetap diperiksa.
+            hasil, pola_diambil, jenis = [], False, ""
+            for j, a in enumerate(args[1:], 1):
+                if not jenis and a == "--":
+                    hasil.extend(args[j:])
+                    break
+                k = kluster_pendek(a) if not jenis else ""
+                if k[-1:] in ("e", "f"):  # `-e <pola>`, `-f <berkas>`, `-ne <pola>`
+                    jenis, pola_diambil = k[-1], True
+                    hasil.append(a)
+                    continue
+                if not jenis and (a.startswith("-") or (a.isdigit() and re.fullmatch(
+                        r"-[ABCm]|--(?:max-depth|max-count|threads|(?:after-|before-)?context)", args[j - 1]))):
+                    hasil.append(a)  # opsi, atau nilai angkanya (`-A 3`)
+                    continue
+                pola =jenis == "e" or (not jenis and not pola_diambil)
+                jenis, pola_diambil = "", True
+                if not (pola and re.search(r"\s", a) and not re.search(r"[$`{}<>]", a)):
+                    hasil.append(a)
             return hasil
         if sub in ("log", "shortlog", "rev-list", "whatchanged"):
             # 1.4.1 butir 6: nilai --grep/--author/--committer adalah pola pesan/nama komit, bukan berkas.
@@ -3787,6 +3919,8 @@ def main() -> int:
         sys.stdout.reconfigure(encoding="utf-8")
         sys.stderr.reconfigure(encoding="utf-8")
     data = json.loads(sys.stdin.buffer.read().decode("utf-8"))  # UTF-8 eksplisit (Windows: bukan cp1252)
+    if data.get("tool_name") == "Monitor":  # 1.7.0: Monitor menjalankan perintah shell; dinilai seperti Bash
+        data["tool_name"] = "Bash"
     if data.get("tool_name") not in (None, "Bash", "PowerShell"):  # PowerShell: matcher `Bash|PowerShell`
         return 0
     cmd = (data.get("tool_input") or {}).get("command") or ""

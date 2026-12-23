@@ -278,10 +278,14 @@ def _rahasia_mentah(path: str) -> bool:
 
 _CONTOH_NAMA_RAHASIA = [".env", ".env.local", ".env.production", "id_rsa", "id_ed25519", "server.pem",
                         "server.key", "credentials.json", "service-account.json", ".npmrc", ".pypirc",
-                        "app.p12", "app.pfx", "app.jks", "release.keystore", ".netrc", ".git-credentials"]
+                        "app.p12", "app.pfx", "app.jks", "release.keystore", ".netrc", ".git-credentials",
+                        ".htpasswd", "kredensial.txt"]
+# Pola nama milik proyek ikut punya contoh (1.7.0): `*.kunci` -> `data.kunci`. Pola ber-`?`/`[` tidak dibuatkan contoh.
+_CONTOH_NAMA_RAHASIA += [p.replace("*", "data") for p in POLA_BERKAS_RAHASIA if not re.search(r"[?\[]", p)
+                         and not any(fnmatch.fnmatchcase(n, p) for n in _CONTOH_NAMA_RAHASIA)]
 _CONTOH_NAMA_BIASA = ["readme.md", "main.py", "index.js", "app.ts", "notes.txt", "package.json", "config.yaml",
                       "data.csv", "index.html", "style.css", "makefile", "a", "x.md", "app.log", "main.go", "lib.rs",
-                      "ci.yml", "foto.png", "build"]
+                      "ci.yml", "foto.png", "build", "kontrak.txt"]
 _PETUNJUK_GLOB = ("env", "key", "pem", "rsa", "ed25519", "cred", "secret", "netrc", "npmrc", "pypirc",
                   "p12", "pfx", "jks", "keystore", "service-account")
 
