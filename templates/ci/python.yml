@@ -1,7 +1,8 @@
 # CI minimum proyek Python (modul siklus-hidup-proyek 50 C.1). HANYA menguji: tanpa deploy, tanpa rahasia.
 # Salin ke .github/workflows/ci.yml lalu sesuaikan setiap baris bertanda SESUAIKAN. Action hanya `actions/*`, dipatok
 # SHA commit penuh. Deploy, rahasia, `permissions` tulis, `pull_request_target`, atau action pihak lain = ACC User.
-# Menit runner di repo privat bisa berbayar.
+# Menit runner di repo privat bisa berbayar. Cabang yang sedang punya PR diuji dua kali per push; hitung menitnya.
+# Tes yang butuh database perlu layanan database tes sendiri; contohnya belum ada di sini.
 name: CI
 
 on:

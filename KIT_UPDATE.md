@@ -296,19 +296,26 @@ lokasinya dicatat di `docs/PROJECT.md`), `PROMPT_PROYEK_BARU.txt`, `CHANGELOG.md
      catatan rilis model yang dipakai. Catatan rilis tidak menyebut versi = tulis 2.1.314.
   2. Salin dulu entri hook dan izin milik proyek dari `.claude/settings.json` lama SEBELUM ditimpa. Ambil versi kit (ada
      `onFailure` baru), tambahkan kembali entri proyek, lalu uji hook proyek masih menolak. `test_guards.py` tidak lagi menuntut tepat
-     lima hook, jadi hook proyek tidak membuatnya gagal.
+     lima hook, jadi hook proyek tidak membuatnya gagal. Bila pagar proyek melarang agent mengubah `.claude/`, agent menyiapkan isi
+     gabungannya dan User yang menyalinnya lewat PowerShell.
   3. Pagar proyek bernama `pagar_*` yang dijalankan lewat `run_hook.sh` kini MENAHAN perintah bila skripnya rusak (dulu lolos).
      Jalankan `test_pagar_proyek.py` sebelum memakainya.
   4. `docs/PROJECT.md`: isi `Tujuan produk:` dan `Bentuk produk:` (modul siklus-hidup-proyek 50 B2). Tanyakan ke User, jangan
      ditebak. Tambahan kelompoknya yang belum ada menjadi task.
-  5. CI: proyek yang sudah punya workflow membandingkannya dengan modul 50 C.1 butir 2 dan menambah yang kurang; workflow lama tidak
-     ditimpa. Yang belum punya memakai `templates/ci/` dari folder kit. Akun GitHub dengan metode bayar: minta ACC sekali.
+  5. CI: proyek yang sudah punya workflow membandingkannya dengan modul 50 C.1 butir 1 (pemicu) dan butir 2 (langkah), lalu menambah yang
+     kurang; workflow lama tidak ditimpa. Pindai rahasia di CI memakai `--range` seperti di templat. Yang belum punya memakai `templates/ci/` dari folder kit. Akun GitHub dengan metode bayar: minta ACC sekali.
   6. Bukti regresi untuk gerbang G3 dibuat dengan `python tools/jalankan_regresi.py -- <perintah>`; log buatan tangan tidak diterima lagi.
+     Variabel lingkungan ditulis lewat `env`: `-- env NAMA=nilai <perintah>`. Tes yang berjalan di worktree lain: jalankan alatnya dari
+     DALAM worktree itu, lalu beri `--hasil-tes` ke berkas buktinya, supaya SHA yang tercatat adalah pohon yang dites. Gerbang G9
+     tetap menuntut SHA yang persis sama, jadi catat hasil tes di dokumen SEBELUM review, bukan sesudahnya. Selesaikan push yang
+     regresinya sudah berjalan sebelum memasang 1.7.0; kalau tidak, regresinya diulang.
   7. `docs/arsip/` yang sudah ada: pindahkan ke `<repo>-workspace/arsip/dokumen/` lewat alur 29 E (banyak berkas = usulkan dulu).
   8. Kini DITANYA: menghapus folder proyek, induknya, atau `<proyek>-workspace` dari kode Python/Node; `git reflog expire`/`delete`,
      `git prune`, dan `git gc --prune=now`; `publish`/`unpublish` dengan `--dry-run` yang dimatikan. `git gc` biasa dan
      `--prune=never` tetap lolos. Pola `re` ber-folder yang ujungnya longgar (`src/.*s$`) di kode Python bisa ikut ditolak; akhiri
-     dengan ekstensi (`src/.*\.ts$`).
+     dengan ekstensi (`src/.*\.ts$`). Pola berawalan `id_` (mis. nama kolom) juga ditolak bila kodenya membuka berkas dari variabel:
+     tulis nama berkasnya langsung di `open(..)`, atau pakai `str.startswith`. Aturan sementara 22 Des 2026 (kode Python tidak membuka
+     berkas yang namanya dari stdin, argumen, atau isi berkas) tetap berlaku.
   9. Skrip `--skrip-powershell` tidak memuat berkas BANDING dan PROYEK (`.claude/settings.json`, `.gitattributes`, `pagar_proyek*`):
      `settings.json` lewat butir 2, `.gitattributes` digabung dengan entri proyek, dan `pagar_proyek*` milik proyek dibiarkan. Berkas BARU yang disalin di Windows kehilangan bit executable di Git, jadi stage dengan
      `git add --chmod=+x <berkas>` untuk `.claude/hooks/run_hook.sh`, `tools/git-hooks/pre-commit`, dan `tools/git-hooks/pre-push`.
@@ -317,7 +324,7 @@ lokasinya dicatat di `docs/PROJECT.md`), `PROMPT_PROYEK_BARU.txt`, `CHANGELOG.md
       diedit: pakai versi tetap dari `ESSENTIAL_STACK.md` blok E saat memanggilnya. Salinan Superpowers di `.agents/skills/` untuk
       Antigravity bukan pemasangan ganda di Claude Code.
   11. Dokumen proyek tidak ditimpa, jadi salin bagian barunya dari templat di folder kit: butir fase Hardening di `TASKS.md` (semua
-      proyek yang belum rilis); untuk produk komersial juga tabel biaya di `PRD.md` dan bagian 3B keadaan langganan di `APP_FLOW.md`.
+      proyek yang belum rilis); bagian MENJALANKAN APLIKASI di `README.md` (semua proyek); untuk produk komersial juga tabel biaya di `PRD.md` dan bagian 3B keadaan langganan di `APP_FLOW.md`.
 
 - **Naik dari DevAgentCore 1.7 atau 1.8 (temuan Spectrack, 23 Des 2026).** Butir "sekali jalan" 1.4.0, 1.4.2, 1.5.0, lalu
   1.5.1, 1.6.0, dan 1.7.0 di atas berlaku semua, berurutan. Tambahannya:
