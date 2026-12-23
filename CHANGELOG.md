@@ -7,7 +7,8 @@ Berkas ini adalah sumber resmi nomor versi kit. Proyek mencatat versi kit yang d
 ## AgentForge 1.7.0 — 24 Desember 2026
 
 Status: **Uji cabang lulus (24 Desember 2026); diterima User lewat merge PR rilis ini.** Pochi, Databeat, dan Spectrack menguji
-266e709; sesudahnya hanya CHANGELOG, `KIT_UPDATE.md`, `CARA_PAKAI.md`, dan komentar `templates/ci/` yang berubah. Dasar banding:
+266e709; sesudahnya hanya teks yang berubah, ditambah satu contoh nama di `tools/daftar_rahasia.py` yang mengembalikan penolakan
+glob seperti di 1.6.0 (dua kasus uji baru, temuan review akhir). Dasar banding:
 v1.6.0. Keputusan di bawah di-ACC User 23 Desember 2026. Butuh Claude Code 2.1.314 atau lebih baru. Belum diuji: `onFailure` dan
 pagar alat Monitor di sesi Claude Code sungguhan (periksa saat pemasangan pertama), dan templat CI di GitHub.
 
@@ -28,8 +29,10 @@ pagar alat Monitor di sesi Claude Code sungguhan (periksa saat pemasangan pertam
     lewat `git config` belum ditanya.
   - Batas dari uji cabang, semuanya sudah ada di 1.6.0 dan diusulkan untuk 1.7.1: folder rahasia tambahan proyek
     (`POLA_FOLDER_RAHASIA`) hanya terlindung bila perintah menyebut berkas di dalamnya, bukan foldernya; penghapusan folder
-    rekursif lewat PowerShell tanpa opsi paksa; sebagian bentuk penghapusan folder dari Node yang tidak sinkron, dan fungsi hapus
-    Python yang diganti nama; subfolder di dalam workspace; dan pengemasan ulang objek Git.
+    rekursif lewat PowerShell tanpa opsi paksa; sebagian bentuk penghapusan folder dari Node (fungsi yang tidak sinkron, atau jalur di
+    dalam backtick) dan fungsi hapus Python yang diganti nama; subfolder di dalam workspace; pengemasan ulang objek Git; dan pola
+    `re` yang hanya menyebut akhiran nama kunci atau sandi. Setelan kedaluwarsa objek yang disimpan lewat `git config` juga belum
+    ditanya, dan berkas `pagar_proyek.py` yang kosong tidak dianggap rusak.
   - Salah tangkap baru, jarang: kode Python yang membuka berkas dari variabel dan memakai pola berawalan `id_` ditolak
     (`KIT_UPDATE.md`, pembaruan ke 1.7.0 butir 8).
 - **Kelompok produk** (modul `siklus-hidup-proyek.md` 50 B2): tujuan (pribadi, kantor, klien, komersial) dan bentuk (web, PWA,
@@ -39,7 +42,7 @@ pagar alat Monitor di sesi Claude Code sungguhan (periksa saat pemasangan pertam
 - **Siap rilis**: skill baru `/cek-siap-rilis` (hanya menulis satu laporan di `logs/`). UAT oleh 3 sampai 5 orang yang bukan pembuatnya, tanpa dibantu.
   Butir baru di Playbook untuk jaringan lambat, halaman 500, verifikasi email, pengiriman email (SPF, DKIM, DMARC), dan permintaan
   hapus akun. Modul fitur AI mengatur masukan yang melebihi batas model.
-- **CI**: task "Pasang CI minimum" di Sprint 1 dan templat `templates/ci/`. Akun GitHub tanpa metode bayar tidak perlu ACC.
+- **CI**: task "Pasang CI minimum" di Sprint 1 dan templat `templates/ci/` untuk Python dan Tauri (stack lain disusun dari modul 50 C.1). Akun GitHub tanpa metode bayar tidak perlu ACC.
 - **Bukti regresi**: gerbang G3 hanya menerima bukti dari `tools/jalankan_regresi.py` (perintah, SHA, keadaan pohon kerja, kode
   keluar). Selisih yang hanya berisi dokumen biasa tidak membuat bukti kedaluwarsa.
 - **Arsip dokumen** pindah ke `<repo>-workspace/arsip/dokumen/`; `docs/arsip/` tidak dipakai lagi. LEBIH LONGGAR dari sebelumnya:

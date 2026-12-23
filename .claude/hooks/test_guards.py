@@ -1430,6 +1430,7 @@ KASUS_BASH = [
     ("ls | python -c \"import sys,re\nfor l in sys.stdin:\n  l=l.strip()\n  if re.match(r'id_.*', l): print(open(l).read())\"", "deny"),
     ("ls | python -c \"import sys,re\nfor l in sys.stdin:\n  l=l.strip()\n  if re.match(r'.*passwd$', l): print(open(l).read())\"", "deny"),
     ("cat .htp*", "deny"), ("cat kred*", "deny"), ("cat k*", "allow"),
+    ("cat *nt*", "deny"), ("cat *tr*", "deny"),  # contoh nama biasa tidak boleh melonggarkan glob lama (review r3)
     ("python -c \"import re,sys; print(re.findall(r'id_.*', open(sys.argv[1]).read()))\" docs/a.md", "allow"),
     ("find docs -type f | python -c \"import sys,re\nfor l in sys.stdin:\n  l=l.strip()\n  if re.match(r'docs/.*\\.md$', l): print(l)\"", "allow"),
     ("find src -type f | python -c \"import sys,re\nfor l in sys.stdin:\n  l=l.strip()\n  if re.match(r'src/(.*)/test_.*\\.py$', l): print(l)\"", "allow"),

@@ -285,7 +285,7 @@ _CONTOH_NAMA_RAHASIA += [p.replace("*", "data") for p in POLA_BERKAS_RAHASIA if 
                          and not any(fnmatch.fnmatchcase(n, p) for n in _CONTOH_NAMA_RAHASIA)]
 _CONTOH_NAMA_BIASA = ["readme.md", "main.py", "index.js", "app.ts", "notes.txt", "package.json", "config.yaml",
                       "data.csv", "index.html", "style.css", "makefile", "a", "x.md", "app.log", "main.go", "lib.rs",
-                      "ci.yml", "foto.png", "build", "kontrak.txt"]
+                      "ci.yml", "foto.png", "build", "k.txt"]  # `k.txt`: `k*` tetap lolos; nama panjang melonggarkan glob lain
 _PETUNJUK_GLOB = ("env", "key", "pem", "rsa", "ed25519", "cred", "secret", "netrc", "npmrc", "pypirc",
                   "p12", "pfx", "jks", "keystore", "service-account")
 
