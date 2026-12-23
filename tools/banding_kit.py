@@ -229,6 +229,43 @@ def temuan_warisan(proyek: Path, kit: Path | None = None) -> list[str]:
     return t
 
 
+def samar(entri: str) -> str:
+    """Entri izin yang dicetak: URL tinggal skema + host (userinfo, jalur, query bisa memuat token; 19C butir 8). Sisa
+    entri sesudah URL ikut dibuang."""
+    m = re.search(r"([A-Za-z][A-Za-z0-9+.-]*)://([^/?#\s\"'`()]*)", entri)
+    if not m:
+        return entri
+    host = m.group(2).rsplit("@", 1)[-1]
+    if not re.fullmatch(r"(\[[0-9A-Fa-f:.]+\]|[\w.*-]*)(:(\d+|\*))?", host):
+        host = "***"  # bukan bentuk host[:port]: bisa jadi userinfo yang memuat `/`
+    return f"{entri[:m.start()]}{m.group(1)}://{host}/..." + (")" if entri.endswith(")") else "")
+
+
+def matcher_tambahan(cp: dict, ck: dict, skrip_kit: set[str]) -> list[str]:
+    """Matcher yang ada di settings proyek untuk skrip hook KIT tetapi tidak di settings kit (hilang bila ditimpa)."""
+    def per_skrip(cfg: dict) -> dict[tuple[str, str], set[str]]:
+        hasil: dict[tuple[str, str], set[str]] = {}
+        for acara, daftar in cfg.get("hooks", {}).items():
+            for e in daftar:
+                token = {x.strip() for x in str(e.get("matcher") or "*").split("|") if x.strip()}
+                if token & {"*", ".*"}:
+                    token = {"*"}
+                for h in e.get("hooks", []):
+                    for skrip in skrip_kit & set(re.findall(r"[\w.-]+\.py\b", json.dumps(h))):
+                        hasil.setdefault((acara, skrip), set()).update(token)
+        return hasil
+
+    kit_, proyek_ = per_skrip(ck), per_skrip(cp)
+    dipakai = {skrip for _, skrip in kit_}  # skrip yang didaftarkan settings kit (bukan pagar.py lama)
+    hasil = []
+    for (acara, skrip), token in sorted(proyek_.items()):
+        punya = kit_.get((acara, skrip), set())
+        lebih = sorted(token - punya)
+        if skrip in dipakai and "*" not in punya and lebih:
+            hasil.append(f"{acara} {skrip}: {', '.join('semua alat' if x == '*' else x for x in lebih)}")
+    return hasil
+
+
 def temuan_isi(proyek: Path, kit: Path, b: dict[str, tuple[str, str]]) -> list[str]:
     """Saran pemindahan isi khusus proyek untuk berkas yang beda isi (agar bisa ditimpa)."""
     t = []
@@ -262,7 +299,8 @@ def temuan_isi(proyek: Path, kit: Path, b: dict[str, tuple[str, str]]) -> list[s
         try:
             cp = json.loads(sp.read_text(encoding="utf-8-sig"))
             ip = cp.get("permissions", {})
-            ik = json.loads(sk.read_text(encoding="utf-8")).get("permissions", {})
+            ck = json.loads(sk.read_text(encoding="utf-8"))
+            ik = ck.get("permissions", {})
             tambah = {k: sorted(set(ip.get(k, [])) - set(ik.get(k, []))) for k in ("deny", "ask", "allow")}
             # Entri yang ada di kit versi proyek tetapi dihapus di kit baru bukan "izin milik proyek" (temuan Databeat
             # 1.3.2: ask git push dihapus kit 1.3.2 lalu disarankan dikembalikan).
@@ -280,10 +318,10 @@ def temuan_isi(proyek: Path, kit: Path, b: dict[str, tuple[str, str]]) -> list[s
             tambah = {k: v for k, v in tambah.items() if v}
             for di, isi in sorted(dihapus.items()):
                 t.append(f"`.claude/settings.json`: DIPERTAHANKAN PROYEK, dihapus kit di {di} (sah bila disengaja; ikuti "
-                         "kit bila setuju dengan perubahannya, lihat CHANGELOG): " + ", ".join(isi) + ".")
+                         "kit bila setuju dengan perubahannya, lihat CHANGELOG): " + ", ".join(map(samar, isi)) + ".")
             if tambah:
                 t.append("`.claude/settings.json`: ambil versi kit lalu tambahkan kembali izin milik proyek: "
-                         + "; ".join(f"{k}: {', '.join(v)}" for k, v in tambah.items())
+                         + "; ".join(f"{k}: {', '.join(map(samar, v))}" for k, v in tambah.items())
                          + ". Izin `allow` tambahan proyek perlu alasan tercatat.")
             # Hook proyek hilang diam-diam bila versi kit diambil (temuan Spectrack). `pagar.py` lama: lihat temuan_warisan.
             # Hanya nama skripnya yang dicetak: perintah hook bisa memuat URL webhook atau token (19C butir 8).
@@ -295,6 +333,10 @@ def temuan_isi(proyek: Path, kit: Path, b: dict[str, tuple[str, str]]) -> list[s
             if milik:
                 t.append("`.claude/settings.json`: HOOK MILIK PROYEK, tidak ada di kit dan hilang bila versi kit diambil "
                          "begitu saja; tambahkan kembali: " + "; ".join(milik) + ".")
+            lebih = matcher_tambahan(cp, ck, {f.name for f in (kit / ".claude" / "hooks").glob("*.py")})
+            if lebih:
+                t.append("`.claude/settings.json`: MATCHER TAMBAHAN PROYEK pada skrip hook kit, hilang bila versi kit "
+                         "diambil begitu saja; tambahkan kembali: " + "; ".join(lebih) + ".")
         except (ValueError, AttributeError, TypeError):
             pass  # temuan_warisan sudah melaporkan settings.json yang tidak terbaca
     return t
@@ -558,7 +600,10 @@ def banding(kit: Path, proyek: Path) -> tuple[list[tuple[str, str, str, str]], l
             baris.append((jalur, kelas, "GANTI-NAMA", f"nama lama juga ada: {', '.join(lama)}; {SARAN_GANTI_NAMA}"))
         saran = SARAN.get((kelas, status), "-")
         if status == "BEDA-ISI" and kelas in ("TIMPA", "BANDING"):
-            saran += keterangan_versi(proyek, kit, jalur, kelas, sumber)
+            ket = keterangan_versi(proyek, kit, jalur, kelas, sumber)
+            if ket.startswith(" [TERTINGGAL VERSI"):  # aman ditimpa: jangan diawali "TINJAU"
+                saran = "timpa dari kit (setelah ACC)"
+            saran += ket
         baris.append((jalur, kelas, status, saran))
     # Berkas proyek di folder kelolaan kit yang tidak ada di kit (mis. modul tambahan, subagen bernama lain).
     for folder in (".claude/hooks", ".claude/agents", ".claude/skills", ".agents/rules", ".agents/hooks",
@@ -633,6 +678,43 @@ def _uji_hook_proyek() -> bool:
         return ok and any("tidak bisa dibaca sebagai JSON" in x for x in temuan_warisan(p))
 
 
+def _temuan_settings(kit_set: dict, proyek_set: dict) -> str:
+    with tempfile.TemporaryDirectory() as t:
+        k, p = Path(t) / "kit", Path(t) / "proyek"
+        for d, isi in ((k, kit_set), (p, proyek_set)):
+            (d / ".claude" / "hooks").mkdir(parents=True)
+            (d / ".claude" / "settings.json").write_text(json.dumps(isi), encoding="utf-8")
+        for n in ("guard_bash.py", "guard_files.py", "stop_check.py"):
+            (k / ".claude" / "hooks" / n).write_text("x\n", encoding="utf-8")
+        return "\n".join(temuan_isi(p, k, {".claude/settings.json": ("BANDING", "BEDA-ISI")}))
+
+
+def _uji_samar_url() -> bool:
+    izin = ["Bash(curl https://pemakai:sandi-uji@contoh.uji:8443/kait/jalur-uji?k=nilai-uji)",  # data palsu uji penyamaran; pindai-rahasia: abaikan
+            "WebFetch(https://contoh.uji/a/jalur-uji:*)", "Bash(git ls-remote ssh://nama-uji@[::1]/repo-uji.git)",
+            "Bash(curl https://nama-uji:san/di-uji@contoh.uji/x)", "Read(docs/**)"]
+    teks = _temuan_settings({"permissions": {}}, {"permissions": {"allow": izin}})
+    return ("Bash(curl https://contoh.uji:8443/...)" in teks and "WebFetch(https://contoh.uji/...)" in teks
+            and "Bash(git ls-remote ssh://[::1]/...)" in teks and "Bash(curl https://***/...)" in teks
+            and "Read(docs/**)" in teks
+            and not any(x in teks for x in ("sandi-uji", "jalur-uji", "nilai-uji", "nama-uji", "repo-uji", "di-uji", "pemakai")))
+
+
+def _uji_matcher_proyek() -> bool:
+    h = lambda cocok, skrip: {"matcher": cocok, "hooks": [{"type": "command", "command": f"sh run_hook.sh {skrip}"}]}
+    kit = {"hooks": {"PreToolUse": [h("Bash|PowerShell", "guard_bash.py"), h("Read|Edit", "guard_files.py")],
+                     "Stop": [{"hooks": [{"type": "command", "command": "sh run_hook.sh stop_check.py"}]}]}}
+    sama = _temuan_settings(kit, kit)
+    sempit = _temuan_settings(kit, {"hooks": {"PreToolUse": [h("Bash", "guard_bash.py")]}})
+    lebar = _temuan_settings(kit, {"hooks": {
+        "PreToolUse": [h("Bash|PowerShell|Monitor", "guard_bash.py"), h("Read|Edit", "guard_files.py"),
+                       h("mcp__berkas__baca", "guard_files.py"), h("Bash", "pagar_milik_proyek.py")],
+        "PostToolUse": [h(".*", "guard_bash.py")]}})
+    return ("MATCHER TAMBAHAN" not in sama and "MATCHER TAMBAHAN" not in sempit
+            and "PreToolUse guard_bash.py: Monitor;" in lebar and "PreToolUse guard_files.py: mcp__berkas__baca." in lebar
+            and "PostToolUse guard_bash.py: semua alat" in lebar and "pagar_milik_proyek.py: " not in lebar)
+
+
 def _uji_skrip_peringatan() -> bool:
     """Peringatan "jangan sebagian" ada di atas perintah salin pertama, hanya bila ada berkas yang dikomentari."""
     with tempfile.TemporaryDirectory() as t:
@@ -702,6 +784,9 @@ def _uji_keterangan_versi() -> bool:
         kb = keterangan_versi(p, k, "tools/b.py", "TIMPA", k / "tools" / "b.py")
         kg = keterangan_versi(p, k, ".gitattributes", "BANDING", k / ".gitattributes")
         ok = "TERTINGGAL VERSI" in ka and "DIUBAH LOKAL" in kb and "KIT TIDAK BERUBAH" in kg
+        kolom = {j: sr for j, _, _, sr in banding(k, p)[0]}  # kolom Saran (1.7.0)
+        ok = ok and kolom["tools/a.py"].startswith("timpa dari kit") and "TERTINGGAL VERSI" in kolom["tools/a.py"] \
+            and kolom["tools/b.py"].startswith("TINJAU")
         # skrip PowerShell: tertinggal disalin, diubah lokal dikomentari
         baris = [("tools/a.py", "TIMPA", "BEDA-ISI", ""), ("tools/b.py", "TIMPA", "BEDA-ISI", "")]
         sk = skrip_powershell(k, p, baris).splitlines()
@@ -936,6 +1021,9 @@ def uji() -> int:
             ("settings.json: entri yang dihapus kit -> DIHAPUS KIT, bukan izin milik proyek", _uji_settings_dihapus_kit()),
             ("settings.json: hook milik proyek disebut, hook kit tidak", _uji_hook_proyek()),
             ("skrip salin: peringatan jangan sebagian di atas", _uji_skrip_peringatan()),
+            ("settings.json: URL di entri izin yang dicetak tinggal skema + host", _uji_samar_url()),
+            ("settings.json: matcher tambahan proyek pada skrip hook kit disebut; sama/lebih sempit tidak",
+             _uji_matcher_proyek()),
             ("alat sama -> SAMA", b.get("tools/cek_gerbang_push.py") == ("TIMPA", "SAMA")),
             ("skill kit belum ada -> TIMPA/BARU", b.get(".agents/skills/a/SKILL.md") == ("TIMPA", "BARU")),
             ("ESSENTIAL_STACK dipetakan ke docs/standards", b.get("docs/standards/ESSENTIAL_STACK.md") == ("TIMPA", "BARU")),

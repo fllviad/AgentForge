@@ -1,0 +1,67 @@
+# CI minimum proyek Python (modul siklus-hidup-proyek 50 C.1). HANYA menguji: tanpa deploy, tanpa rahasia.
+# Salin ke .github/workflows/ci.yml lalu sesuaikan setiap baris bertanda SESUAIKAN. Action hanya `actions/*`, dipatok
+# SHA commit penuh. Deploy, rahasia, `permissions` tulis, `pull_request_target`, atau action pihak lain = ACC User.
+# Menit runner di repo privat bisa berbayar.
+name: CI
+
+on:
+  push:
+    branches:
+      - "sprint/**"
+      - "task/**"
+      - "maint/**"
+      - "hotfix/**"
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  uji:
+    runs-on: ubuntu-latest # SESUAIKAN: windows-latest bila aplikasinya hanya jalan di Windows
+    timeout-minutes: 30 # SESUAIKAN
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Ambil kode (riwayat penuh untuk pindai rahasia)
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Siapkan Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12" # SESUAIKAN: sama dengan produksi
+
+      # Lockfile ber-hash. Alat uji (pytest, ruff, mypy, pip-audit) ikut dipatok di lockfile pengembangan.
+      - name: Pasang dari lockfile
+        run: python -m pip install --require-hashes -r requirements.lock -r requirements-dev.lock # SESUAIKAN
+
+      - name: Lint dan format
+        run: | # SESUAIKAN: linter proyek
+          ruff check .
+          ruff format --check .
+
+      - name: Type check
+        run: mypy . # SESUAIKAN: folder kode; tanpa type checker, hapus langkah ini dengan alasan
+
+      - name: Tes
+        run: python -m pytest # SESUAIKAN: pembungkus tes proyek; tes database memakai database tes, bukan yang asli
+
+      # Setiap komit yang belum ada di default branch dipindai, termasuk rahasia yang ditambah lalu dihapus lagi.
+      - name: Pindai rahasia
+        env:
+          BASIS: ${{ github.event.repository.default_branch }}
+        run: python tools/pindai_rahasia.py --range "origin/${BASIS}..HEAD"
+
+      - name: Audit dependensi
+        run: pip-audit -r requirements.lock --disable-pip --require-hashes --strict # SESUAIKAN
+
+      - name: Build
+        run: python -m build --no-isolation # SESUAIKAN: aplikasi tanpa paket menggantinya (mis. docker build)

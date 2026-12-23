@@ -30,7 +30,8 @@ SUBFOLDER = {
     "alat": "alat bantu, alat pihak ketiga, skrip satu kali yang tidak masuk repo",
     "worktree": "worktree uji (pindah/hapus HANYA lewat git worktree move/remove)",
     "rilis": "PDF dokumen untuk manusia per versi: rilis/v<x.y.z>/ (tools/buat_pdf.py)",
-    "arsip": "yang sudah tidak aktif tetapi masih disimpan (termasuk arsip/rilis/ versi lama)",
+    "arsip": "yang sudah tidak aktif tetapi masih disimpan (arsip/dokumen/ dokumen lama hasil konsolidasi, "
+             "arsip/rilis/ versi lama)",
     "tmp": "berkas sementara; boleh dihapus kapan saja",
 }
 
@@ -98,6 +99,8 @@ def _uji() -> int:
         k3 = ("--buat membuat semua subfolder + README", all((ws / k).is_dir() for k in SUBFOLDER)
               and (ws / "README.md").is_file() and len(dibuat) == len(SUBFOLDER) + 1)
         k4 = ("--buat kedua kali tidak mengubah apa pun", buat(r) == [])
+        k7 = ("README menyebut arsip/dokumen/ untuk dokumen lama hasil konsolidasi",
+              "arsip/dokumen/" in (ws / "README.md").read_text(encoding="utf-8"))
         k5 = ("skrip PowerShell memuat New-Item per subfolder", skrip_powershell(r).count("New-Item") == len(SUBFOLDER))
         sp = dict(capture_output=True, text=True)
         subprocess.run(["git", "-C", str(r), "init", "-q"], **sp)
@@ -107,7 +110,7 @@ def _uji() -> int:
         subprocess.run(["git", "-C", str(r), "worktree", "add", "-q", str(wt)], **sp)
         k6 = ("dari worktree: workspace milik repo utama, bukan task-1-workspace",
               folder_workspace(wt).resolve() == ws.resolve())
-    kasus = [k1, k2, k3, k4, k5, k6]
+    kasus = [k1, k2, k3, k4, k5, k6, k7]
     for nama, ok in kasus:
         print(("LULUS " if ok else "GAGAL ") + nama)
     lulus = sum(ok for _, ok in kasus)

@@ -46,6 +46,11 @@ def ambil_json(url: str):
         return json.loads(r.read(2_000_000).decode("utf-8"))
 
 
+def bersih(teks: str, batas: int = 80) -> str:
+    """Nama dari data luar (19F) sebelum dicetak: karakter kendali/tak tercetak jadi `?`, panjang dibatasi."""
+    return "".join(c if c.isprintable() else "?" for c in teks)[:batas]
+
+
 def baca_blok(teks: str) -> list[dict]:
     """Blok alat: nama, sumber (jenis, id), terpasang (versi atau sha)."""
     blok, kini = [], []
@@ -80,7 +85,7 @@ def baca_blok(teks: str) -> list[dict]:
             continue
         m = re.match(r"^\s*(?:\d+\.\s*|(?:Alat|Nama)\s*:\s*)(.+)$", b[0])
         nama = (m.group(1) if m else sumber[1]).strip()
-        hasil.append({"nama": nama[:60], "sumber": sumber, "terpasang": terpasang})
+        hasil.append({"nama": bersih(nama, 60), "sumber": sumber, "terpasang": terpasang})
     return hasil
 
 
@@ -139,7 +144,7 @@ def tanpa_kembar(alat: list[dict]) -> list[dict]:
 
 def skill_tanpa_catatan(rumah: Path, teks_catatan: str) -> list[str]:
     """Skill global tanpa berkas catatan dan namanya tidak disebut catatan mana pun (mis. satu catatan untuk 6 skill)."""
-    return [d.name for d in sorted((rumah / ".claude" / "skills").glob("*"))
+    return [bersih(d.name) for d in sorted((rumah / ".claude" / "skills").glob("*"))
             if (d / "SKILL.md").is_file() and not (d / "ASAL-PEMASANGAN.txt").is_file()
             and not re.search(rf"(?<![\w-]){re.escape(d.name)}(?![\w-])", teks_catatan)]
 
@@ -168,14 +173,17 @@ def plugin_berubah(kini: dict[str, str] | None, penanda: Path) -> list[str]:
     if not penanda.is_file():
         return []
     try:
-        bentuk = r"(?:[0-9A-Za-z._+?-]{1,60} (?:[0-9a-f]{1,12}|[?-])|\?)"  # "<versi> <commit>" per scope, seperti tulisan baca_plugin
+        # "<versi> <commit>" per scope, persis seperti tulisan baca_plugin. Commit bukan heksadesimal ("unknown") juga
+        # sah: kalau ditolak di sini, plugin itu dilaporkan "berubah" di setiap cek.
+        bentuk = r"(?:[0-9A-Za-z._+?-]{1,60} [0-9A-Za-z._+?-]{1,12}|\?)"
         lalu = {str(n): v if re.fullmatch(rf"{bentuk}(?: \+ {bentuk})*", str(v)) else "?" for n, v in json.loads(penanda.read_text(encoding="utf-8")).items()}
     except (OSError, ValueError, AttributeError):
         return ["catatan cek sebelumnya rusak; perubahan sejak cek itu tidak diketahui, cek manual lewat `/plugin`"]
     def mayor(a: str, b: str) -> str:
         x, y = (sorted(int(v.split(".")[0]) for v in VERSI.findall(s)) for s in (a, b))  # semua scope
         return " (MAYOR)" if x and y and (set(y) - set(x) or (len(x) == len(y) and x != y)) else ""
-    return [f"{n}: {lalu.get(n, 'baru dipasang')} -> {v}{mayor(lalu.get(n, ''), v)}" for n, v in kini.items() if lalu.get(n) != v]
+    return [f"{bersih(n)}: {lalu.get(n, 'baru dipasang')} -> {v}{mayor(lalu.get(n, ''), v)}"
+            for n, v in kini.items() if lalu.get(n) != v]
 
 
 def catat_plugin(kini: dict[str, str] | None, penanda: Path) -> None:
@@ -297,6 +305,14 @@ def uji() -> int:
                                                                                   for p in cat), []))] == ["o/r"]))
         kasus.append(("skill global tanpa catatan disebut; yang tercantum di catatan lain tidak",
                       skill_tanpa_catatan(rumah, teks) == ["a-tiga"]))
+        aneh = Path(t) / "rumah-aneh"
+        (aneh / ".claude" / "skills" / ("z\u202e" + "n" * 100)).mkdir(parents=True)
+        (aneh / ".claude" / "skills" / ("z\u202e" + "n" * 100) / "SKILL.md").write_text("x", encoding="utf-8")
+        kasus.append(("nama folder skill: karakter kendali dibuang, panjang dibatasi 80",
+                      skill_tanpa_catatan(aneh, "") == ["z?" + "n" * 78]))
+        nama_alat = baca_blok("Alat: jahat\x1b[31m\x07merah\u202e\nURL: https://github.com/a/b\nVersi: 1.0.0\n")
+        kasus.append(("nama alat: karakter kendali (ESC, BEL, pembalik arah) tidak ikut dicetak",
+                      [a["nama"] for a in nama_alat] == ["jahat?[31m?merah?"]))
         (rumah / ".claude" / "plugins").mkdir()
         plug, tanda = rumah / ".claude" / "plugins" / "installed_plugins.json", Path(t) / "log" / "plugin.json"
         def _pasang(v):
@@ -327,6 +343,23 @@ def uji() -> int:
         tanda.write_text(json.dumps({"s@resmi": "10.0.0 - + 8.0.0 -"}), encoding="utf-8")
         kasus.append(("plugin: scope lama yang menyusul naik juga MAYOR",
                       _cek() == ["s@resmi: 10.0.0 - + 8.0.0 - -> 9.0.0 - + 10.0.0 - (MAYOR)"]))
+        def _dua_kali(versi, sha, nama="s@resmi"):
+            plug.write_text(json.dumps({"plugins": {nama: [{"version": versi, "gitCommitSha": sha}]}}), encoding="utf-8")
+            tanda.unlink()
+            return [_cek(), _cek(), _cek()]
+        tanda.write_text("{}", encoding="utf-8")
+        kasus.append(("plugin: commit bukan heksadesimal (\"unknown\", huruf besar) yang sama -> tidak dilaporkan lagi",
+                      _dua_kali("1.0.0", "unknown") == [[], [], []] and _dua_kali("1.0.0", "ABCDEF0123456789") == [[], [], []]))
+        plug.write_text(json.dumps({"plugins": {"s@resmi": [{"version": "2.0.0", "gitCommitSha": "unknown"}]}}),
+                        encoding="utf-8")
+        kasus.append(("plugin: commit bukan heksadesimal, versi berubah -> tetap dilaporkan beserta MAYOR",
+                      _cek() == ["s@resmi: 1.0.0 ABCDEF012345 -> 2.0.0 unknown (MAYOR)"]))
+        tanda.write_text(json.dumps({}), encoding="utf-8")
+        plug.write_text(json.dumps({"plugins": {"a" * 70 + "@" + "b" * 70: [{"version": "1.0.0"}]}}), encoding="utf-8")
+        kasus.append(("plugin: nama panjang dipotong 80 saat dicetak",
+                      _cek() == ["a" * 70 + "@" + "b" * 9 + ": baru dipasang -> 1.0.0 -"]))
+        plug.write_text(json.dumps({"plugins": {"s@resmi": [{"version": "9.0.0"}, {"version": "10.0.0"}]}}), encoding="utf-8")
+        _cek()
         tanda.write_text("{rusak", encoding="utf-8")
         kasus.append(("plugin: penanda rusak -> dilaporkan, lalu ditulis ulang", len(_cek()) == 1 and _cek() == []))
         plug.write_text("{rusak", encoding="utf-8")

@@ -13,7 +13,8 @@ Pemeriksaan:
   PROYEK   (proyek)  identitas proyek terisi, git hook aktif, perintah-cek ada, status pengaturan kit tercatat;
                      `.env*` selain templat terlacak git = GAGAL. PERINGATAN (1.5.0): jalur usang di PROJECT.md,
                      ARCHITECTURE.md, modul proyek-* (JALUR/TAUTAN), penanda [PERLU KLARIFIKASI/ASUMSI/
-                     DIKECUALIKAN] (PENANDA), OPERATIONS.md bagian 5/6A belum diisi atau LIVE tanpa OPERATIONS (PULIH).
+                     DIKECUALIKAN] (PENANDA), OPERATIONS.md bagian 5/6A belum diisi atau LIVE tanpa OPERATIONS (PULIH),
+             ada manifest kode tetapi belum ada CI (CI, 1.7.0; kecuali PROJECT.md `CI: Tidak berlaku: <alasan>`).
 Exit 0 = lulus (peringatan boleh ada), 1 = ada GAGAL. Hanya pustaka standar.
 """
 from __future__ import annotations
@@ -268,6 +269,25 @@ OPSIONAL_PROYEK = {".claude/hooks/pagar_proyek.py", ".claude/hooks/test_pagar_pr
                    "tools/perintah-cek"}
 
 
+AWALAN_CABANG = re.compile(r"(?:sprint|task|maint|hotfix|rilis)/")  # awalan cabang baku kit (modul git-dan-push)
+
+
+def nama_cabang(root: Path) -> set[str]:
+    """Nama cabang lokal dan remote-tracking (dengan dan tanpa nama remote); kosong bila git tidak bisa ditanya."""
+    try:
+        r = subprocess.run(["git", "-C", str(root), "for-each-ref", "--format=%(refname)", "refs/heads", "refs/remotes"],
+                           capture_output=True, encoding="utf-8", errors="replace", timeout=20)
+    except (OSError, subprocess.TimeoutExpired):
+        return set()
+    hasil = set()
+    for ref in r.stdout.splitlines() if r.returncode == 0 else []:
+        _, jenis, nama = ref.split("/", 2)
+        hasil.add(nama)
+        if jenis == "remotes" and "/" in nama:
+            hasil.add(nama.split("/", 1)[1])
+    return hasil
+
+
 def cek_jalur_konteks(root: Path, h: Hasil) -> None:
     """PERINGATAN (1.5.0 B, P7d) untuk jalur usang di berkas konteks proyek: kode sebaris berisi `/` yang segmen
     pertamanya folder/berkas repo (nama cabang `origin/main`, paket, URL dilewati), dan tautan Markdown relatif.
@@ -291,6 +311,7 @@ def cek_jalur_konteks(root: Path, h: Hasil) -> None:
             return False
         return r.returncode == 0
 
+    cabang = nama_cabang(root)
     for p in _berkas_konteks(root):
         rel = p.relative_to(root).as_posix()
         isi = _tanpa_kode(p.read_text(encoding="utf-8", errors="replace"))
@@ -302,6 +323,9 @@ def cek_jalur_konteks(root: Path, h: Hasil) -> None:
                     or re.match(r"^[A-Za-z]:", t):
                 continue
             t = t[2:] if t.startswith("./") else t
+            # Nama cabang, bukan jalur: ada di git, atau berawalan cabang baku tanpa ekstensi berkas (`rilis/1.7.0` sah)
+            if t in cabang or (AWALAN_CABANG.match(t) and not re.search(r"\.[A-Za-z]\w{0,7}$", t)):
+                continue
             if t in OPSIONAL_PROYEK or not (root / t.split("/", 1)[0]).exists() or t in usang:
                 continue
             if not ada(t) and not diabaikan(t):
@@ -402,12 +426,34 @@ def cek_kesiapan_pulih(root: Path, h: Hasil) -> None:
                                 "tidak ada); proyek dengan produksi wajib punya RTO/RPO, daftar backup, dan runbook server down")
 
 
+MANIFEST_KODE = ("package.json", "pyproject.toml", "requirements.txt", "Cargo.toml", "composer.json", "go.mod")
+BERKAS_CI = (".github/workflows/*.yml", ".github/workflows/*.yaml", ".gitlab-ci.yml", "azure-pipelines.yml",
+             "bitbucket-pipelines.yml", ".circleci/config.yml")
+
+
+def cek_ci(root: Path, h: Hasil) -> None:
+    """PERINGATAN (1.7.0) bila ada manifest kode (root atau satu tingkat di bawahnya) tetapi tidak ada berkas CI."""
+    folder = [root] + sorted(d for d in root.iterdir()
+                             if d.is_dir() and not d.name.startswith(".") and d.name not in ("node_modules", "venv"))
+    manifest = [(d / n).relative_to(root).as_posix() for d in folder for n in MANIFEST_KODE if (d / n).is_file()]
+    if not manifest or any(f.is_file() for pola in BERKAS_CI for f in root.glob(pola)):
+        return
+    pj = root / "docs" / "PROJECT.md"
+    bebas = r"(?im)^\s*(?:[-*]\s+|\|\s*)?(?:\*\*)?CI(?:\*\*)?\s*[:|]\s*(?:\*\*)?\s*tidak berlaku\s*:[ \t]*[^\s<\[]"
+    if pj.is_file() and re.search(bebas, _tanpa_kode(pj.read_text(encoding="utf-8", errors="replace"))):
+        return
+    h.peringatan.append(f"CI: ada manifest kode ({', '.join(manifest[:3])}{' ...' if len(manifest) > 3 else ''}) tetapi "
+                        "belum ada berkas CI. Pasang CI yang hanya menguji (modul siklus-hidup-proyek 50 C.1; contoh di "
+                        "`templates/ci` folder kit acuan) atau tulis baris `CI: Tidak berlaku: <alasan>` di docs/PROJECT.md")
+
+
 def cek_proyek(root: Path, h: Hasil) -> None:
     cek_templat_docs(root, h)
     cek_jalur_konteks(root, h)
     cek_penanda_dokumen(root, h)
     cek_env_terlacak(root, h)
     cek_kesiapan_pulih(root, h)
+    cek_ci(root, h)
     cek_versi_di_project(root, h)
     cek_workspace_dan_versi_aplikasi(root, h)
     ident = root / ".agents" / "rules" / "proyek-identitas.md"
@@ -767,6 +813,30 @@ def uji() -> int:
                       sum("TAUTAN" in x for x in hx.peringatan) == 1 and not any("rute.py" in x for x in hx.peringatan)))
         (r / ".agents" / "rules" / "proyek-api.md").unlink()
 
+        def jalur_bersih(isi: str) -> list[str]:
+            (r / "docs" / "PROJECT.md").write_text(isi, encoding="utf-8")
+            return [x for x in jalur().peringatan if "JALUR" in x]
+
+        for folder in ("sprint", "task", "rilis"):  # folder bernama sama dengan awalan cabang, supaya benar-benar diuji
+            (r / folder).mkdir()
+        kasus.append(("B: nama cabang berawalan baku (sprint/, task/, rilis/) bukan jalur usang",
+                      not jalur_bersih("Cabang `sprint/sprint-4`, `task/T1-x`, `rilis/1.7.0`.\n")))
+        kasus.append(("B: berkas usang di folder berawalan cabang (ada ekstensi) tetap dilaporkan",
+                      "2 jalur" in " ".join(jalur_bersih("`task/lama.py` dan `docs/lama.md`\n"))))
+        kasus.append(("B: nama tidak berawalan baku dan bukan cabang git -> tetap dilaporkan",
+                      bool(jalur_bersih("Cabang `docs/setup-awal`.\n"))))
+        sp_git = dict(cwd=r, capture_output=True, text=True)
+        pohon = subprocess.run(["git", "write-tree"], **sp_git).stdout.strip()
+        komit = subprocess.run(["git", "-c", "user.name=u", "-c", "user.email=u@x", "commit-tree", "-m", "a", pohon],
+                               **sp_git).stdout.strip()
+        subprocess.run(["git", "update-ref", "refs/heads/docs/setup-awal", komit], **sp_git)
+        subprocess.run(["git", "update-ref", "refs/remotes/origin/docs/dari-remote", komit], **sp_git)
+        kasus.append(("B: cabang yang ada di git (lokal atau remote) bukan jalur usang",
+                      not jalur_bersih("`docs/setup-awal`, `docs/dari-remote`\n")))
+        (r / "docs" / "PROJECT.md").write_text("ok\n", encoding="utf-8")
+        for folder in ("sprint", "task", "rilis"):
+            (r / folder).rmdir()
+
         def penanda() -> Hasil:
             hx = Hasil()
             cek_penanda_dokumen(r, hx)
@@ -888,6 +958,41 @@ def uji() -> int:
         hx = pulih()
         kasus.append(("I6: OPERATIONS ada (produksi) walau belum LIVE, bagian 6A belum ada -> PERINGATAN 6A saja",
                       any("bagian 6A" in x for x in hx.peringatan) and not any("bagian 5" in x for x in hx.peringatan)))
+    with tempfile.TemporaryDirectory() as t4:  # 1.7.0: manifest kode tanpa CI
+        r = Path(t4)
+
+        def ci() -> list[str]:
+            hx = Hasil()
+            cek_ci(r, hx)
+            return [x for x in hx.peringatan if x.startswith("CI:") and not hx.gagal]
+
+        def tulis(nama: str, isi: str = "x\n") -> None:
+            (r / nama).parent.mkdir(parents=True, exist_ok=True)
+            (r / nama).write_text(isi, encoding="utf-8")
+
+        for d in ("node_modules", "venv", ".alat"):
+            tulis(f"{d}/package.json")
+        tulis("a/dalam/go.mod")
+        kasus.append(("CI: tanpa manifest (node_modules/venv/folder tersembunyi/dua tingkat diabaikan) -> diam", not ci()))
+        tulis("src-tauri/Cargo.toml")
+        satu = ci()
+        kasus.append(("CI: manifest satu tingkat di bawah root tanpa CI -> PERINGATAN, merujuk 50 C.1 dan templates/ci",
+                      len(satu) == 1 and all(x in satu[0] for x in ("src-tauri/Cargo.toml", "50 C.1", "templates/ci"))))
+        hasil_ci = []
+        for berkas in (".github/workflows/ci.yml", ".github/workflows/u.yaml", ".gitlab-ci.yml", "azure-pipelines.yml",
+                       "bitbucket-pipelines.yml", ".circleci/config.yml"):
+            tulis(berkas)
+            hasil_ci.append(not ci())
+            (r / berkas).unlink()
+        kasus.append(("CI: keenam bentuk berkas CI dikenali -> diam", all(hasil_ci) and len(ci()) == 1))
+        tulis("docs/PROJECT.md", "- CI: Tidak berlaku: prototipe lokal\n")
+        kasus.append(("CI: baris `CI: Tidak berlaku: <alasan>` di PROJECT.md -> diam", not ci()))
+        tulis("docs/PROJECT.md", "CI: Tidak berlaku: <alasan>\nCI: Tidak berlaku:\n```\nCI: Tidak berlaku: contoh\n```\n")
+        kasus.append(("CI: alasan kosong, placeholder, atau di dalam blok kode -> tetap PERINGATAN", len(ci()) == 1))
+        (r / "docs" / "PROJECT.md").unlink()
+        kasus.append(("CI: hanya mode proyek, tidak di mode --kit",
+                      any(x.startswith("CI:") for x in jalankan(r, False).peringatan)
+                      and not any(x.startswith("CI:") for x in jalankan(r, True).peringatan)))
     gagal = 0
     for label, ok in kasus:
         gagal += not ok
