@@ -36,6 +36,15 @@ Status: **Menunggu uji cabang.** Dasar banding: v1.6.0. Keputusan di bawah di-AC
 - **Aturan yang diselaraskan**: task HIGH/CRITICAL selalu memakai task branch walau berjalan sendiri; installer desktop wajib
   ditandatangani hanya bila dibagikan; `worker-kuat` mengikuti aturan proyek yang lebih ketat; salinan Antigravity menyebut
   `model: pro`, bukan `opus`.
+- **Alat**:
+  - `jalankan_regresi.py` (baru) memeriksakan perintahnya ke pagar lebih dulu; yang ditolak atau ditanyakan pagar tidak dijalankan.
+    `cek_gerbang_push.py --hasil-tes` boleh diulang untuk beberapa bukti, dan semuanya harus lolos.
+  - `cek_kit.py` memperingatkan proyek berkode yang belum punya CI (`CI: Tidak berlaku: <alasan>` di `docs/PROJECT.md`
+    mematikannya) dan tidak lagi mengira nama cabang sebagai jalur berkas yang usang.
+  - `banding_kit.py` menyebut matcher tambahan proyek pada hook kit, menyamarkan URL di entri izin yang dicetak, dan menulis "timpa"
+    (bukan "TINJAU") untuk berkas yang hanya tertinggal versi.
+  - `cek_pembaruan.py` tidak lagi melaporkan plugin yang sama sebagai "berubah" di setiap cek bila commit-nya bukan heksadesimal,
+    dan membersihkan nama yang dicetak.
 
 ## AgentForge 1.6.0 — 23 Desember 2026
 
