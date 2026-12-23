@@ -1118,7 +1118,7 @@ KUNCI_KEDALUWARSA = re.compile(r"^gc\.(?:.*\.)?(?:reflogexpire(?:unreachable)?|p
 
 def buang_jalan_pulang(sub: str, args: list[str]) -> bool:
     """True bila `git reflog expire/delete`, `git gc --prune=<baru>`, atau `git prune` membuang jalan pemulihan.
-    `gc --prune=<n>.weeks/months/years.ago` (bawaan git: 2 minggu) dan uji kering lolos."""
+    `gc --prune=never`, `--prune=<n>.days/weeks/months/years.ago` mulai 2 minggu (bawaan git), dan uji kering lolos."""
     if sub in ("reflog", "prune") and any(opsi(a, "--dry-run") or "n" in kluster_pendek(a) for a in args):
         return False
     if sub == "reflog":
@@ -1126,8 +1126,8 @@ def buang_jalan_pulang(sub: str, args: list[str]) -> bool:
     if sub == "prune":
         return not any(a in ("-h", "--help") for a in args)
     return any(opsi(a, "--prune") and "=" in a
-               and not re.fullmatch(r"(?:[2-9]|[1-9]\d+)[. ]weeks?[. ]ago|[1-9]\d*[. ](?:month|year)s?[. ]ago",
-                                    a.split("=", 1)[1].lower()) for a in args)
+               and not re.fullmatch(r"never|(?:1[4-9]|[2-9]\d|[1-9]\d{2,})[. ]days?[. ]ago|(?:[2-9]|[1-9]\d+)[. ]weeks?[. ]ago|"
+                                    r"[1-9]\d*[. ](?:month|year)s?[. ]ago", a.split("=", 1)[1].lower()) for a in args)
 
 
 def cek_git(tok: list[str], cwd: str, dari_xargs: bool):
@@ -1142,7 +1142,7 @@ def cek_git(tok: list[str], cwd: str, dari_xargs: bool):
             if KUNCI_CONFIG_TERLARANG.match(kunci):
                 tolak(f"`git -c {kunci}=...` dapat mematikan git hook, membuat alias pengakal, atau mengalihkan "
                       "tujuan push (AGENTS.md 34, 36; HANDOVER_PROTOCOL 4.4).")
-            if KUNCI_KEDALUWARSA.match(kunci):
+            if KUNCI_KEDALUWARSA.match(kunci) and not (t == "-c" and nilai.lower().endswith("=never")):
                 coba(tanya, f"`git -c {kunci}=...` dapat membuang riwayat pemulihan (reflog/objek lepas) secara permanen; "
                             "butuh ACC User (AGENTS.md 35).")
             i += 2 if t in ("-c", "--config-env") else 1
@@ -1765,8 +1765,8 @@ def kembaran(nama: str) -> str:
 
 
 def awalan_rahasia(kode: str) -> list[str]:
-    """Contoh nama rahasia yang dipilih pola berawalan harfiah (`re.match('id_.*', nama)`) di kode yang membuka berkas dari
-    variabel. Hanya `match`/`fullmatch` atau pola berawalan `^`; pola untuk mencari teks tidak dinilai (1.7.0)."""
+    """Contoh nama kunci ssh yang dipilih pola berawalan harfiah (`re.match('id_.*', nama)`) di kode yang membuka berkas dari
+    variabel. Nama lain (`app`, `server`, `release`) kata umum di kode, jadi tidak dinilai. Hanya `match`/`fullmatch` atau pola berawalan `^`; pola untuk mencari teks tidak dinilai (1.7.0)."""
     if not re.search(r"\bopen\(\s*[A-Za-z_]|read_(?:text|bytes)", kode):
         return []
     hasil = []
@@ -1774,7 +1774,8 @@ def awalan_rahasia(kode: str) -> list[str]:
         p = m.group(1)[1:-1]
         awal = re.match(r"\^?((?:\\[.-]|[\w-]){3,})\.[*+]", p)
         if awal and (p[0] == "^" or re.match(r"re\.(?:full)?match\(", m.group(0))):
-            hasil += [r for r in DR._CONTOH_NAMA_RAHASIA if r.startswith(awal.group(1).replace("\\", "").lower())]
+            hasil += [r for r in DR._CONTOH_NAMA_RAHASIA
+                      if r.startswith("id_") and r.startswith(awal.group(1).replace("\\", "").lower())]
     return hasil
 
 
@@ -2742,7 +2743,10 @@ def argumen_untuk_cek_rahasia(tok: list[str]) -> list[str]:
         if sub == "grep":
             # 1.7.0: argumen POLA `git grep` dilewati hanya bila memuat spasi (pasti berkutip, bukan glob yang diperluas
             # shell) dan tanpa substitusi/brace/pengalihan. Jalur, `<rev>:<path>`, dan nilai `-f` tetap diperiksa.
-            hasil, pola_diambil, jenis = [], False, ""
+            # Ada `-e`/`-f` di mana pun sebelum `--` = tidak ada pola posisi; semua argumen posisi adalah jalur.
+            opsi_grep = args[1:args.index("--")] if "--" in args else args[1:]
+            hasil, jenis = [], ""
+            pola_diambil = any(re.match(r"-[A-Za-z0-9]*[ef]", a) for a in opsi_grep)
             for j, a in enumerate(args[1:], 1):
                 if not jenis and a == "--":
                     hasil.extend(args[j:])
@@ -2756,7 +2760,7 @@ def argumen_untuk_cek_rahasia(tok: list[str]) -> list[str]:
                         r"-[ABCm]|--(?:max-depth|max-count|threads|(?:after-|before-)?context)", args[j - 1]))):
                     hasil.append(a)  # opsi, atau nilai angkanya (`-A 3`)
                     continue
-                pola =jenis == "e" or (not jenis and not pola_diambil)
+                pola = jenis == "e" or (not jenis and not pola_diambil)
                 jenis, pola_diambil = "", True
                 if not (pola and re.search(r"\s", a) and not re.search(r"[$`{}<>]", a)):
                     hasil.append(a)

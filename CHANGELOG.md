@@ -12,7 +12,7 @@ Status: **Menunggu uji cabang.** Dasar banding: v1.6.0. Keputusan di bawah di-AC
 - **Pagar**:
   - Kini DITANYA karena tidak bisa dibatalkan: kode Python atau Node yang menghapus folder proyek, folder yang memuatnya, atau
     `<proyek>-workspace`, juga bila ditulis dengan jalur lengkap atau nama foldernya sendiri; `git reflog expire`/`delete`,
-    `git prune`, dan `git gc` yang langsung membuang objek lepas; `publish`/`unpublish` dengan `--dry-run` yang dimatikan.
+    `git prune`, dan `git gc` yang membuang objek lepas berumur di bawah 2 minggu; `publish`/`unpublish` dengan `--dry-run` yang dimatikan.
   - Pola `re` yang menyebut nama folder kini dinilai dari nama berkasnya, dan pola berawalan nama kunci ssh ditolak bila kodenya
     membuka berkas. Pola nama rahasia tambahan proyek ikut diuji.
   - Hook pagar memakai `"onFailure": "block"`: bila hook gagal mulai atau melewati batas waktu, perintah ditahan, bukan diloloskan.
@@ -22,6 +22,8 @@ Status: **Menunggu uji cabang.** Dasar banding: v1.6.0. Keputusan di bawah di-AC
   - `test_guards.py` menerima hook milik proyek di samping lima hook kit; hook kit yang hilang tetap gagal.
   - Batas (`AGENTS.md` 19C butir 9): pola yang mencocokkan potongan di tengah nama, dibalik, atau dirakit dari beberapa teks;
     penghapusan folder yang jalurnya dari variabel; dan Monitor yang membaca WebSocket tidak terlihat pagar.
+    Untuk 1.7.1: mode `git grep` yang ikut membaca berkas terabaikan belum ditanya, dan setelan kedaluwarsa reflog yang disimpan
+    lewat `git config` belum ditanya.
 - **Kelompok produk** (modul `siklus-hidup-proyek.md` 50 B2): tujuan (pribadi, kantor, klien, komersial) dan bentuk (web, PWA,
   desktop, toko) menambah syarat di atas inti yang sama. Prompt proyek baru menanyakan keduanya dan lima pertanyaan sebelum PRD.
 - **Produk komersial**: Playbook R.4 dari ide sampai terjual, tabel biaya per paket di `PRD.md`, dan tabel keadaan langganan di

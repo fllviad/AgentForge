@@ -1445,6 +1445,18 @@ KASUS_BASH = [
     ("git grep -n -e 'a .*' .env", "deny"), ("git grep --no-index 'a .*' .e*", "deny"), ("git grep -n .* .", "deny"),
     ("git grep -f .env src", "deny"), ("git grep -n \"$(cat .env) x\" src", "deny"), ("git grep 'a .*' HEAD:.env", "deny"),
     ("git grep -nf '.env ' src", "deny"),
+    # Review 1.7.0: jalur berspasi tetap diperiksa bila polanya datang dari `-e` (di belakang atau menempel)
+    ("git grep -n 'data lama/.env' -e KUNCI", "deny"), ("git grep -eKUNCI 'data lama/.env'", "deny"),
+    ("git grep -n 'def .*invoice' -- -e", "allow"),
+    # Review 1.7.0: awalan kata biasa bukan nama kunci ssh; nilai gc yang menunda pembuangan tidak ditanya
+    ("python -c \"import re; f='src/main.py'; t=open(f).read(); print(re.findall(r'^app\\..*', t, re.M))\"", "allow"),
+    ("python -c \"import re; f='nginx.conf'; t=open(f).read(); print(re.findall(r'^server.*', t, re.M))\"", "allow"),
+    ("python -c \"import re\nfor b in open('docker-compose.yml'):\n  if re.match(r'service.*', b): print(b)\nf='a'; open(f)\"", "allow"),
+    ("python -c \"import re; f='CHANGELOG.md'; t=open(f).read(); print(re.findall(r'^release.*', t, re.M|re.I))\"", "allow"),
+    ("git gc --prune=never", "allow"), ("git gc --prune=14.days.ago", "allow"), ("git gc --prune=30.days.ago", "allow"),
+    ("git gc --prune=3.days.ago", "ask"), ("git -c gc.pruneExpire=never gc", "allow"),
+    ("git -c gc.reflogExpire=never gc", "allow"), ("git -c gc.reflogExpire=14.days.ago gc", "ask"),
+    ("git --config-env=gc.reflogExpire=never gc", "ask"),
     # `find .. | xargs rm` dinilai sama dengan `find .. -delete` (keputusan User 22 Des 2026)
     ("find . | xargs rm -rf", "deny"), ("find . -type f -print0 | xargs -0 rm -f", "deny"),
     ("find .. -type f | sort | xargs rm", "deny"), ("find . -print0 -name '*.tmp' | xargs -0 rm", "deny"),
