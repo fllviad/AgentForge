@@ -10,17 +10,22 @@ Status: **Belum diuji cabang.** Isi di-ACC User 24 Desember 2026, dari laporan p
 Dasar banding: v1.7.0. Butuh Claude Code 2.1.314 atau lebih baru.
 
 - **Pagar, celah ditutup**:
-  - Perintah yang hasilnya disimpan ke variabel PowerShell (juga `return` dan pemanggilan dengan titik) kini dinilai seperti perintah biasa.
+  - Perintah yang hasilnya disimpan ke variabel PowerShell (juga `return`, pemanggilan dengan titik, dan di dalam blok
+    `try`/`if`/`foreach`) kini dinilai seperti perintah biasa.
     Sebelumnya push ke default branch, push paksa, dan reset keras lolos dalam bentuk itu.
   - Folder rahasia milik proyek (`POLA_FOLDER_RAHASIA`) terlindung juga bila yang disebut hanya foldernya, di shell maupun alat Grep.
   - Skrip pagar yang kosong atau terpotong, dan `pagar_proyek.py` yang kosong, menahan perintah.
   - Kini DITANYA: hapus folder rekursif tanpa paksa di PowerShell dan Bash, dan dari Node lewat fungsi yang tidak sinkron, bila sasarannya folder
-    proyek, induknya, workspace, atau folder pagar; berkas aturan/pagar yang dihapus atau ditimpa lewat perulangan atau pipa; program penampil dan
-    mode baca berkas terabaikan di `git grep`; umur riwayat pemulihan yang dipendekkan lewat `git config`.
-- **Pagar, dilonggarkan**: uji coba `npm publish` dengan `--dry-run=true`, dan pola `re` berawalan `id_` bila berkas yang dibuka bernama tetap.
+    proyek, induknya, workspace, folder rumah, atau folder pagar; berkas aturan/pagar yang dihapus atau ditimpa lewat perulangan atau pipa; program penampil dan
+    mode baca berkas terabaikan di `git grep`; umur riwayat pemulihan yang dipendekkan lewat `git config`;
+    `yarn publish` walau diberi `--dry-run` (yarn 1 mengabaikannya).
+- **Pagar, dilonggarkan**: uji coba `npm publish` dengan `--dry-run=true`, dan pola `re` berawalan `id_` bila berkas yang dibuka bernama tetap dan
+  kodenya hanya memakai modul teks biasa.
 - **Batas** (langka atau terpulihkan lewat git, sengaja tidak dikejar): pola `re` yang hanya menyebut akhiran nama kunci atau sandi, atau awalannya
   tanpa `.*`; fungsi hapus yang diganti nama; penghapusan isi folder berkas demi berkas dari Python; pengemasan ulang objek Git; subfolder di dalam
-  workspace; nama berkas pagar yang dibaca dari berkas lain. Berkas `guard_bash.py`/`guard_files.py` yang HILANG ditahan `run_hook.sh`, tetapi
+  workspace; nama berkas pagar atau folder lebar yang datang dari berkas lain atau variabel yang diisi lebih dulu; folder INDUK dari folder rahasia
+  proyek; perintah yang dirakit saat berjalan (`Invoke-Expression`, `Start-Process`). Isi berkas skrip pagar yang dipotong hanya dikenali bila
+  bagian akhirnya hilang. Berkas `guard_bash.py`/`guard_files.py` yang HILANG ditahan `run_hook.sh`, tetapi
   `pagar_proyek.py` yang hilang tidak bisa dibedakan dari proyek yang memang tidak memakainya.
 - **Alat**:
   - `pindai_rahasia.py`: teks yang meniru penanda komit, atau pemisah baris tidak biasa di isi berkas, tidak lagi menyembunyikan sisa baris dari

@@ -1747,6 +1747,34 @@ _k171("Bash", "deny", *(f"python - <<'EOF'\nimport re, os, sys\n{badan}\nEOF" fo
     "for f in sys.argv[1:]:\n    if re.match('id_r.*', f): print(open(f).read())",
     "f='daftar.txt'\nfor b in open(f):\n    if re.match(r'id_.*', b): print(open(b.strip()).read())",
     "f='daftar.txt'\nfor b in open(f):\n    f = b.strip()\n    if re.match(r'id_.*', b): print(open(f).read())")))
+# Audit keamanan 1.7.1: bentuk aman `id_` yang utuh, penugasan di dalam blok, folder kerja/rumah lewat variabel, penyalin/penulis
+_k171("Bash", "deny", *(f"python - <<'EOF'\nimport re, sys{lain}\n{badan}\nEOF" for lain, badan in (
+    ("", "d='./'\nfor n in sys.argv[1:]:\n    if re.match(r'id_.*', n): print(open(d + n).read())"),
+    ("", "for n in sys.argv[2:]:\n    if re.match(r'id_.*', n): print(open(sys.argv[1] + '/' + n).read())"),
+    (", shutil", "f='a.txt'\nopen(f)\nfor n in sys.argv[1:]:\n    if re.match(r'id_.*', n): shutil.copy(n, 'x')"),
+    ("\nfrom pathlib import Path", "f='a.txt'\nopen(f)\nfor p in Path('.').iterdir():\n    if re.match(r'id_.*', p.name): print(p.open().read())"))))
+_k171("Bash", "allow", "python - <<'EOF'\nimport re, sys\nf='src/a.py'\nwith open(f, encoding='utf-8') as h:\n    for b in h:\n"
+      "        if re.match(r'id_.*', b): print(b)\nEOF")
+_k171("PowerShell", "deny", *(a.replace("%", c) for c in ("git push origin main", "git reset --hard HEAD~1") for a in (
+    "try { $r = % } catch { }", "if ($x) { 1 } else { $r = % }", "foreach ($f in $a) { $r = % }", "1..3 | ForEach-Object { $r = % }",
+    "& { $r = % }", "while ($x) { $r=% }", "switch ($x) { 'a' { $r = % } }", "try { $a = 1; $r = % } catch { }", "if (($r = %)) { 1 }")))
+_k171("PowerShell", "allow", "git commit -m 'contoh { $r = git push origin main }' -- a.md", "try { $r = git status } catch { }",
+      "Get-ChildItem src | % { $n = $_.Name; $n }", "if ($r = git status --short) { $r }")
+_k171("Bash", "ask", "rm -r *", "rm -r ../*", "rm -r $PWD", "rm -r $HOME", "node -pe \"require('fs').rmSync('..',{recursive:true})\"",
+      "node --eval=\"require('fs').rmSync('..',{recursive:true})\"", "for f in AGENTS.md; do cp x $f; done",
+      "for f in AGENTS.md; do echo x | tee $f; done", "find .agents -name '*.md' | xargs sed -i 's/a/b/'", "for f in AGENTS.md; do git rm $f; done",
+      "yarn publish --dry-run")
+_k171("PowerShell", "ask", "Remove-Item -Recurse *", "Remove-Item -Recurse $PWD", "Remove-Item -Recurse $env:USERPROFILE",
+      "Remove-Item -Recurse (Get-Location)", "$x = Get-ChildItem .. | Remove-Item -Recurse", "Get-ChildItem -Recurse | Remove-Item",
+      "foreach ($f in (Get-ChildItem .claude/hooks)) { Remove-Item $f }", "foreach ($f in @('AGENTS.md','CLAUDE.md')) { Remove-Item $f }",
+      "Get-ChildItem .claude/hooks | % { 'x' | Set-Content $_ }", "Get-ChildItem .claude/hooks | Move-Item -Destination x")
+_k171("Bash", "allow", "rm -r dist/*", "for f in AGENTS.md CLAUDE.md; do cp $f ../backup/$f; done", "for f in .claude/hooks/*.py; do grep rm $f; done",
+      "for f in AGENTS.md; do wc -c $f | tee logs/$f.txt; done", "find . -path ./.git -prune -o -name '*.py' -print | xargs sed -i 's/a/b/'",
+      "python -c \"import os; os.rmdir('.')\"", "tar czf x.tgz --exclude=deploy/secrets src",
+      "find . -path ./deploy/secrets -prune -o -name '*.md' -print", "find . -name '*.md' -not -path './deploy/secrets/*'")
+_k171("Bash", "deny", "tar czf x.tgz --exclude=deploy/secrets deploy/secrets")
+_k171("PowerShell", "allow", "Remove-Item -Recurse $PWD/dist", "Get-ChildItem . -Include *.tmp -Recurse | Remove-Item -Recurse",
+      "Get-ChildItem -Recurse -Filter *.log | Remove-Item", "foreach ($f in 'AGENTS.md') { Copy-Item $f ../backup }")
 KASUS_171_FILES = [
     ({"tool_name": "Grep", "tool_input": {"pattern": "KEY", "path": "deploy/secrets", "output_mode": "content"}}, "deny"),
     ({"tool_name": "Glob", "tool_input": {"pattern": "*", "path": "deploy/secrets"}}, "allow"),
