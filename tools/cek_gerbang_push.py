@@ -21,7 +21,7 @@ Gerbang yang butuh bukti dari agent (dilaporkan sebagai PERLU-BUKTI, bukan LULUS
   G9 review AI seluruh diff cabang (sejak 1.4.0) -> beri --review <berkas> hasil subagen independent-reviewer untuk
      rentang <default>...<cabang>; berkas harus memuat SHA ujung cabang dan baris "VERDICT: LULUS" atau
      "VERDICT: LULUS DENGAN CATATAN". SHA lain (ditulis penuh) diterima bila ia komit cabang ini dan sesudahnya hanya
-     dokumen biasa (aturan G3) selain KIT_UPDATE.md yang berubah (1.7.1).
+     dokumen biasa (aturan G3) yang berubah, di luar docs/standards/ dan berkas aturan kit di akar repo kit (1.7.1).
      Praktik tim besar: setiap PR direview AI sebelum User me-merge.
 
 Pemakaian:
@@ -168,7 +168,9 @@ def _review_lama(isi: str, ujung: str, basis: str) -> tuple[str, str]:
         if ubah is None:
             continue
         dibaca = dokumen_dibaca_kode(lama, ujung)
-        lain = [f for f in ubah if not _hanya_dokumen(f, dibaca) or f.lower().rsplit("/", 1)[-1] == "kit_update.md"]
+        # Aturan kit di luar daftar G3 (docs/standards/ di proyek; berkas akar di kit) tetap butuh review
+        lain = [f for f in ubah if not _hanya_dokumen(f, dibaca) or f.lower().startswith("docs/standards/")
+                or f.lower() in ("kit_update.md", "handover_protocol.md", "essential_stack.md")]
         if not lain:
             return lama, ""
         alasan = f" (berubah sesudah {lama[:12]}: {_sebut(lain)})"
@@ -459,7 +461,7 @@ def _uji() -> int:
         tinjau("sama, tetapi VERDICT TIDAK LULUS -> GAGAL", False, "TIDAK LULUS", lama, "TIDAK LULUS")
         tinjau("SHA tidak dikenal -> GAGAL", False, "bukan untuk ujung", "a" * 40)
         komit("app2.py"); tinjau("kode berubah sesudah review -> GAGAL", False, "app2.py", lama)
-        for berkas in ("AGENTS.md", "docs/CLAUDE.md", "GEMINI.md", "KIT_UPDATE.md", "docs/standards/KIT_UPDATE.md",
+        for berkas in ("AGENTS.md", "docs/CLAUDE.md", "GEMINI.md", "KIT_UPDATE.md", "docs/standards/ESSENTIAL_STACK.md", "HANDOVER_PROTOCOL.md",
                        ".agents/rules/proyek-x.md", ".claude/agents/a.md"):
             mulai(); lama = ujung(); komit(berkas)
             tinjau(f"berkas aturan {berkas} berubah sesudah review -> GAGAL", False, berkas, lama)

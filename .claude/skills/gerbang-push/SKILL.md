@@ -15,8 +15,9 @@ Baca modul `.agents/rules/git-dan-push.md` bagian 36B utuh lebih dulu. Skill ini
    bisa ditulis di skrip proyek). Perintah yang ditahan alat ini karena pagar: jangan diakali; lapor ke User.
    Tes berjalan di worktree lain: jalankan alat ini dari DALAM worktree itu dan beri `--hasil-tes` ke berkas di sana.
    Variabel lingkungan: `-- env NAMA=nilai <perintah>` (di Windows: dari Git Bash).
-   Sesudah tes hanya perubahan `.md` biasa yang tidak membatalkan bukti; perubahan lain, termasuk `AGENTS.md`,
-   `CLAUDE.md`, `GEMINI.md`, `.agents/`, atau `.claude/`, = ulangi tes. Jangan membaca exit code lewat pipa
+   Sesudah tes hanya perubahan `.md` biasa (di akar repo atau `docs/`) yang tidak membatalkan bukti; perubahan lain, termasuk
+   `AGENTS.md`, `CLAUDE.md`, `GEMINI.md`, `.agents/`, `.claude/`, dan `.md` yang tercatat di `docs/PROJECT.md` baris
+   `Dokumen yang dibaca kode:`, = ulangi tes. Hal yang sama berlaku untuk review di langkah 3. Jangan membaca exit code lewat pipa
    `tee`/`tail` (23B butir 1).
 3. Review AI seluruh diff cabang (G9): `python tools/bukti_review.py --id sprint --basis <remote>/<default>
    --ujung <cabang> --default <default>`, lalu panggil subagen `independent-reviewer` BARU dengan templat

@@ -175,7 +175,7 @@ data serta memicu panggilan API berbayar.
    `tools/daftar_rahasia_proyek.py` (data saja, hanya menambah; AgentForge 1.2). Daftar bawaan:
    - `.env` dan `.env.*`, kecuali `.env.example` (dan templat sejenis tanpa nilai asli)
    - kunci privat dan sertifikat: `*.pem`, `*.key`, `id_rsa*`, `id_ed25519*`
-   - berkas kredensial layanan: mis. `credentials.json`, `service-account*.json`
+   - berkas kredensial layanan: mis. `credentials.json`, `service-account*.json`, `.htpasswd*`, `*kredensial*`
    - berkas konfigurasi yang memuat token: mis. `.npmrc`, `.pypirc` bila berisi token
    - keystore dan kredensial mesin (sejak DevAgentCore 1.8, ACC User 23 Nov 2026): `*.p12`, `*.pfx`, `*.jks`,
      `*.keystore`, `.netrc`

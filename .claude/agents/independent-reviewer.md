@@ -40,7 +40,7 @@ Aturan peran:
 Format keluaran: SATU blok kode Markdown, baris pertama `UNTUK MAIN AGENT`, lalu:
 ```
 VERDICT: LULUS | LULUS DENGAN CATATAN | TIDAK LULUS | TIDAK DAPAT DIVERIFIKASI
-Lingkup yang diperiksa: <task, SHA basis..ujung, berkas bukti yang dibaca>
+Lingkup yang diperiksa: <task, SHA basis..ujung (masing-masing 40 karakter penuh), berkas bukti yang dibaca>
 Temuan (urut dari paling berat):
   [TINGGI|SEDANG|RENDAH] <berkas:baris> - <masalah> - <dampak> - <saran perbaikan>
 Gate DoD (HANDOVER_PROTOCOL 5.3): Gate 1 Implementasi | Gate 2 Tes | Gate 3 Review | Gate 4 Dokumen -> status + alasan

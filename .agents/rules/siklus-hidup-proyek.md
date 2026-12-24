@@ -87,6 +87,9 @@ tambahan yang belum ada sebelum produk dibagikan. Dicatat di `docs/PROJECT.md`: 
    yang kurang.
 7. Repo privat memakai jatah gratis akun GitHub. Akun tanpa metode bayar: tidak perlu ACC, karena pemakaian berhenti
    saat jatah habis. Akun dengan metode bayar: agent menyebut perkiraan menit per bulan dan meminta ACC sekali.
+8. CI atau hook Git yang belum bisa dipasang (mis. repo belum punya remote) boleh ditunda dengan syarat yang bisa dicek, ditulis di
+   `docs/PROJECT.md`: `CI: ditunda sampai <syarat>` atau `Hook Git: ditunda sampai <syarat>`. `/mulai-sesi` memeriksa syaratnya; sudah
+   terpenuhi = dipasang di sesi itu. Tanpa syarat = dianggap belum dipasang.
 
 **C.2 Server / infrastruktur minimum (Sprint Hardening)** — Playbook K, M, J, W, S:
 1. Bawaan disarankan untuk tim kecil: PaaS terkelola, ATAU satu VPS + Docker Compose + reverse proxy
@@ -138,6 +141,9 @@ tambahan yang belum ada sebelum produk dibagikan. Dicatat di `docs/PROJECT.md`: 
 4. Akhir siklus: catatan singkat di `docs/SPRINT_LOG.md` (apa yang selesai, perawatan yang dilakukan + bukti,
    yang tertunda), task yang belum selesai dibawa ke siklus berikutnya.
 5. README status: `LIVE - Maintenance (siklus M-YYYY-MM)`.
+6. **Aplikasi pribadi** (`Tujuan produk: pribadi`) dianggap LIVE sejak dipakai dengan data asli, walau tanpa rilis publik dan target Go Live belum
+   ditentukan (ACC User 24 Des 2026). Agent menyebutkannya ke User, mengubah status README, lalu memastikan data asli itu punya backup yang pernah
+   dicoba pulih. Sesudah itu permintaan kecil dan temuan review masuk siklus bulanan (butir 1-3), bukan sprint baru.
 
 **C.4 Insiden & hotfix** — Playbook T, `AGENTS.md` 19D:
 1. Insiden produksi: utamakan pemulihan (rollback/maintenance mode sesuai `OPERATIONS.md`; server down: urutan

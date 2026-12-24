@@ -304,7 +304,7 @@ lokasinya dicatat di `docs/PROJECT.md`), `PROMPT_PROYEK_BARU.txt`, `CHANGELOG.md
   4. `docs/PROJECT.md`: isi `Tujuan produk:` dan `Bentuk produk:` (modul siklus-hidup-proyek 50 B2). Tanyakan ke User, jangan
      ditebak. Tambahan kelompoknya yang belum ada menjadi task.
   5. CI: proyek yang sudah punya workflow membandingkannya dengan modul 50 C.1 butir 1 (pemicu) dan butir 2 (langkah), lalu menambah yang
-     kurang; workflow lama tidak ditimpa. Pindai rahasia di CI memakai `--range` seperti di templat. Yang belum punya memakai `templates/ci/` dari folder kit (Python dan Tauri; stack lain disusun dari 50 C.1 butir 1-3). Akun GitHub dengan metode bayar: minta ACC sekali.
+     kurang; workflow lama tidak ditimpa. Pindai rahasia di CI memakai `--range` seperti di templat. Yang belum punya memakai `templates/ci/` dari folder kit (Python, Node/Next.js, dan Tauri; stack lain disusun dari 50 C.1 butir 1-3). Akun GitHub dengan metode bayar: minta ACC sekali.
   6. Bukti regresi untuk gerbang G3 dibuat dengan `python tools/jalankan_regresi.py -- <perintah>`; log buatan tangan tidak diterima lagi.
      Variabel lingkungan ditulis lewat `env`: `-- env NAMA=nilai <perintah>` (di Windows: dari Git Bash). Tes yang berjalan di worktree lain: jalankan alatnya dari
      DALAM worktree itu, lalu beri `--hasil-tes` ke berkas buktinya, supaya SHA yang tercatat adalah pohon yang dites. Gerbang G9
@@ -320,7 +320,9 @@ lokasinya dicatat di `docs/PROJECT.md`), `PROMPT_PROYEK_BARU.txt`, `CHANGELOG.md
      di baris perintah atau heredoc tidak membuka berkas yang namanya diambil dari stdin, argumen, atau isi berkas lain.
   9. Skrip `--skrip-powershell` tidak memuat berkas BANDING dan PROYEK (`.claude/settings.json`, `.gitattributes`, `pagar_proyek*`):
      `settings.json` lewat butir 2, `.gitattributes` digabung dengan entri proyek, dan `pagar_proyek*` milik proyek dibiarkan. Berkas BARU yang disalin di Windows kehilangan bit executable di Git, jadi stage dengan
-     `git add --chmod=+x <berkas>` untuk `.claude/hooks/run_hook.sh`, `tools/git-hooks/pre-commit`, dan `tools/git-hooks/pre-push`.
+     `git add --chmod=+x <berkas>` untuk `tools/git-hooks/pre-commit` dan `tools/git-hooks/pre-push`, lalu periksa dengan
+     `git ls-files -s tools/git-hooks`. Di Windows, komit ber-pathspec (`AGENTS.md` 34) bisa mengembalikannya ke 100644. Itu tidak masalah di
+     Windows dan untuk `run_hook.sh` (selalu dipanggil lewat `sh`); proyek yang juga dibuka di macOS/Linux memperbaikinya dari sana.
   10. Alat global: skill global yang dipakai beberapa proyek dicatat SEKALI, di folder skill itu (`ASAL-PEMASANGAN.txt`), oleh proyek yang
       memasang atau memperbaruinya; proyek lain cukup membacanya. Perintah `@latest` di berkas milik plugin Modern Web Guidance tidak
       diedit: pakai versi tetap dari `ESSENTIAL_STACK.md` blok E saat memanggilnya. Salinan Superpowers di `.agents/skills/` untuk
@@ -328,8 +330,30 @@ lokasinya dicatat di `docs/PROJECT.md`), `PROMPT_PROYEK_BARU.txt`, `CHANGELOG.md
   11. Dokumen proyek tidak ditimpa, jadi salin bagian barunya dari templat di folder kit: butir fase Hardening di `TASKS.md` (semua
       proyek yang belum rilis); bagian MENJALANKAN APLIKASI di `README.md` (semua proyek); untuk produk komersial juga tabel biaya di `PRD.md` dan bagian 3B keadaan langganan di `APP_FLOW.md`.
 
+- **Pembaruan ke 1.7.1.** Dari 1.7.0 cukup prosedur biasa, lalu:
+  1. Kini DITOLAK: perintah git berbahaya yang hasilnya disimpan ke variabel PowerShell, dan menyalin atau membaca folder di
+     `POLA_FOLDER_RAHASIA` lewat nama foldernya (`ls`, `test`, dan `git grep` tetap lolos). Penutup sementara untuk ini di `pagar_proyek.py` boleh
+     dihapus sesudah kasus ujinya lulus dengan pagar kit.
+  2. Kini DITANYA: `Remove-Item -Recurse` tanpa paksa dan `rm -r` pada folder proyek, induknya, workspace, atau folder pagar; berkas aturan/pagar
+     yang dihapus atau ditimpa lewat perulangan atau pipa; `git grep` dengan program penampil atau yang ikut membaca berkas terabaikan;
+     `git config` yang memendekkan umur riwayat pemulihan.
+  3. Kini LOLOS: `npm publish --dry-run=true`; pola `re` berawalan `id_` bila berkas yang dibuka bernama tetap.
+  4. Skrip pagar yang kosong atau terpotong menahan semua perintah. Cara pulih untuk User: `CARA_PAKAI.md` "Pagar menahan semua perintah".
+     Beritahu User bagian itu ada.
+  5. `docs/PROJECT.md`: isi `Dokumen yang dibaca kode:` bila aplikasi atau tes membaca `.md` (prompt AI, konten, golden file); cari dengan
+     `git grep -nE "\.md['\"]"`. Tidak ada = tidak perlu ditulis.
+  6. CI atau hook Git yang memang belum bisa dipasang: tulis `CI: ditunda sampai <syarat>` atau `Hook Git: ditunda sampai <syarat>`
+     (modul `siklus-hidup-proyek.md` 50 C.1 butir 8).
+  7. Aplikasi pribadi yang sudah dipakai dengan data asli: sampaikan ke User bahwa statusnya menjadi LIVE, lalu pindahkan permintaan kecil ke siklus
+     `maint/YYYY-MM` sesudah sprint yang berjalan selesai (50 C.3 butir 6).
+  8. `docs/arsip/` yang dirujuk kode, tes, atau tampilan boleh tetap di repo (29 E butir 5).
+  9. `.md` di luar akar repo dan `docs/` kini membatalkan bukti G3 bila berubah sesudah tes. `jalankan_regresi.py --keluar` menolak menimpa log lama yang
+     bukan buatannya: pakai nama baru.
+  10. CI yang sudah ada: bandingkan dengan templat Node/Next.js baru dan contoh database tes di `templates/ci/`. Tauri: `RUSTUP_TOOLCHAIN` di
+     workflow mengalahkan `rust-toolchain.toml`, jadi isinya harus sama.
+
 - **Naik dari DevAgentCore 1.7 atau 1.8 (temuan Spectrack, 23 Des 2026).** Butir "sekali jalan" 1.4.0, 1.4.2, 1.5.0, lalu
-  1.5.1, 1.6.0, dan 1.7.0 di atas berlaku semua, berurutan. Tambahannya:
+  1.5.1, 1.6.0, 1.7.0, dan 1.7.1 di atas berlaku semua, berurutan. Tambahannya:
   1. Skrip salin mengomentari berkas yang tidak bisa dipastikan, termasuk `AGENTS.md`, `CLAUDE.md`, dan modul lama. Jangan
      jalankan skrip itu sebagian: modul baru akan bercampur dengan `AGENTS.md` lama, dan hook baru belum terdaftar. Tinjau
      dulu semua baris berkomentar, lalu salin semuanya bersama `.claude/settings.json` di satu langkah, tanpa sesi agent

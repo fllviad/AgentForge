@@ -59,7 +59,7 @@ AI Agent MUST segera berhenti dan meminta arahan User ketika:
 2. **Kejujuran Status Kosong (Honest Empty States)**:
    Dilarang keras mengarang data statistik atau testimoni palsu. Jika database belum berisi data, tampilkan status kosong jujur: *"Belum ada data"*.
 3. **Pemisahan Branch & Worktree**:
-   Hindari pengerjaan paralel pada satu branch. Gunakan Sprint Branch untuk pengerjaan serial dan task branch terpisah (`task/<id>-<deskripsi>`) untuk task paralel independen.
+   Hindari pengerjaan paralel pada satu branch. Gunakan Sprint Branch untuk pengerjaan serial dan task branch terpisah (`task/<id>-<deskripsi>`) untuk task paralel independen dan untuk SEMUA task HIGH/CRITICAL.
 4. **Isolasi Tugas (Task Isolation)**:
    Jangan mencampur tugas refactoring dan penambahan fitur baru dalam satu sesi atau prompt.
 5. **Kebersihan Port & Proses (Process Hygiene)**:
@@ -178,7 +178,7 @@ Ide / Kebutuhan Klien
         ↓
 [Fase 3] Standardisasi & Guardrails: Universal Rules (.agents/) & Hook Keamanan
         ↓
-[Fase 4] Eksekusi Bertahap (Hybrid Git): Sprint Branch (serial) atau Task Branch (paralel)
+[Fase 4] Eksekusi Bertahap (Hybrid Git): Sprint Branch (serial) atau Task Branch (paralel, dan semua task HIGH/CRITICAL)
         ↓
 [Fase 5] Verifikasi Berbasis Bukti: Test Runner + Review Independen → Done & Handover
 ```
@@ -198,7 +198,7 @@ Ide / Kebutuhan Klien
 1. **Main Agent sebagai Pusat Koordinasi**:
    Main Agent bertindak sebagai satu-satunya orchestrator utama yang memetakan spesifikasi ke dalam antrean tugas di `TASKS.md`.
 2. **Peran Dinamis & Skalabilitas**:
-   - Pengerjaan serial langsung ditangani oleh Main Agent di Sprint Branch.
+   - Pengerjaan serial langsung ditangani oleh Main Agent di Sprint Branch, kecuali task HIGH/CRITICAL: selalu di Task Branch.
    - Delegasi ke sub-agent (Worker untuk coding terisolasi, Specialist untuk keamanan/QA) hanya dilakukan jika pekerjaan bersifat paralel independen.
    - Independent Reviewer dilibatkan pada chat/sesi terpisah untuk mengevaluasi diff fisik secara obyektif.
 

@@ -4,6 +4,49 @@ Berkas ini adalah sumber resmi nomor versi kit. Proyek mencatat versi kit yang d
 
 ---
 
+## AgentForge 1.7.1 — 24 Desember 2026
+
+Status: **Belum diuji cabang.** Isi di-ACC User 24 Desember 2026, dari laporan pemasangan dan uji 1.7.0 di Pochi, Databeat, dan Spectrack.
+Dasar banding: v1.7.0. Butuh Claude Code 2.1.314 atau lebih baru.
+
+- **Pagar, celah ditutup**:
+  - Perintah yang hasilnya disimpan ke variabel PowerShell (juga `return` dan pemanggilan dengan titik) kini dinilai seperti perintah biasa.
+    Sebelumnya push ke default branch, push paksa, dan reset keras lolos dalam bentuk itu.
+  - Folder rahasia milik proyek (`POLA_FOLDER_RAHASIA`) terlindung juga bila yang disebut hanya foldernya, di shell maupun alat Grep.
+  - Skrip pagar yang kosong atau terpotong, dan `pagar_proyek.py` yang kosong, menahan perintah.
+  - Kini DITANYA: hapus folder rekursif tanpa paksa di PowerShell dan Bash, dan dari Node lewat fungsi yang tidak sinkron, bila sasarannya folder
+    proyek, induknya, workspace, atau folder pagar; berkas aturan/pagar yang dihapus atau ditimpa lewat perulangan atau pipa; program penampil dan
+    mode baca berkas terabaikan di `git grep`; umur riwayat pemulihan yang dipendekkan lewat `git config`.
+- **Pagar, dilonggarkan**: uji coba `npm publish` dengan `--dry-run=true`, dan pola `re` berawalan `id_` bila berkas yang dibuka bernama tetap.
+- **Batas** (langka atau terpulihkan lewat git, sengaja tidak dikejar): pola `re` yang hanya menyebut akhiran nama kunci atau sandi, atau awalannya
+  tanpa `.*`; fungsi hapus yang diganti nama; penghapusan isi folder berkas demi berkas dari Python; pengemasan ulang objek Git; subfolder di dalam
+  workspace; nama berkas pagar yang dibaca dari berkas lain. Berkas `guard_bash.py`/`guard_files.py` yang HILANG ditahan `run_hook.sh`, tetapi
+  `pagar_proyek.py` yang hilang tidak bisa dibedakan dari proyek yang memang tidak memakainya.
+- **Alat**:
+  - `pindai_rahasia.py`: teks yang meniru penanda komit, atau pemisah baris tidak biasa di isi berkas, tidak lagi menyembunyikan sisa baris dari
+    pemindaian. Berlaku juga di pre-commit. Uji mandiri baru: `--uji`.
+  - `jalankan_regresi.py`: pola nama berkas dan daftar berkas di argumen tidak lagi dikembangkan diam-diam oleh program Git Bash di Windows, dan yang
+    dinilai pagar sama dengan yang dijalankan. `--keluar` tidak menimpa berkas yang bukan bukti buatan alat ini, termasuk di `logs/`.
+  - `cek_gerbang_push.py`: G3 hanya menganggap `.md` di akar repo dan `docs/` sebagai dokumen biasa, dan membaca `Dokumen yang dibaca kode:`. G9
+    menerima review untuk SHA sebelumnya bila sesudahnya hanya dokumen biasa di luar `docs/standards/`.
+  - `banding_kit.py`: nilai mirip token atau sandi di entri izin yang dicetak kini disamarkan, juga di luar URL. Sandi yang ditulis tanpa nama
+    (`mysql -psandi`) tidak dikenali.
+  - `cek_kit.py`: mengenali `ditunda sampai <syarat>`, dan mengingatkan bila aplikasi pribadi selesai Go Live tetapi README belum LIVE.
+- **Aturan** (ACC User 24 Desember 2026):
+  - Aplikasi pribadi dianggap LIVE sejak dipakai dengan data asli; sesudah LIVE permintaan kecil masuk siklus `maint/YYYY-MM`, bukan sprint baru.
+  - CI dan hook Git boleh `ditunda sampai <syarat>` di `docs/PROJECT.md`.
+  - `.md` yang dibaca aplikasi atau tes didaftarkan di `Dokumen yang dibaca kode:` dan mewajibkan tes ulang. Komit `.md` biasa sesudah review tidak
+    lagi mewajibkan review ulang (G9).
+  - `docs/arsip/` lama boleh tetap bila dirujuk kode, tes, atau tampilan. `AGENTS.md` 19C menyebut `.htpasswd*` dan `*kredensial*`, yang sudah dijaga
+    pagar sejak 1.7.0.
+- **Panduan**: `CARA_PAKAI.md` "Pagar menahan semua perintah" (langkah PowerShell untuk User). Playbook P.2 dan AF menyebut task HIGH/CRITICAL selalu di
+  task branch. Koreksi `KIT_UPDATE.md` 1.7.0 butir 9: bit executable bisa hilang saat komit ber-pathspec di Windows, dan `run_hook.sh` tidak membutuhkannya.
+- **Templat CI**: `templates/ci/node.yml` (Node.js/Next.js), contoh database tes PostgreSQL di Python dan Node, cache Rust di Tauri. Belum pernah
+  dijalankan di GitHub.
+- **RESOURCES**: RustXNG dicatat sebagai "pantau", tidak dipasang.
+
+---
+
 ## AgentForge 1.7.0 — 24 Desember 2026
 
 Status: **Uji cabang lulus (24 Desember 2026); diterima User lewat merge PR rilis ini.** Pochi, Databeat, dan Spectrack menguji

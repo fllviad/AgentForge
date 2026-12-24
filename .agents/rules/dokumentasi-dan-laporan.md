@@ -158,6 +158,8 @@ laporan, aturan khusus platform), KECUALI session log di
    tetap menyimpannya. Sampaikan daftar berkas dan alasannya di laporan.
 4. Banyak berkas sekaligus: usulkan dulu dan tunggu ACC User. Berkas di arsip tidak dihapus tanpa ACC User. Session
    log tidak ikut dipindah.
+5. `docs/arsip/` lama boleh tetap di repo bila kode, tes, atau tampilan aplikasi merujuk isinya. Tulis alasannya satu baris di
+   `docs/PROJECT.md`; berkas arsip BARU tetap ke workspace.
 
 
 ### F. Dokumen untuk Manusia: Developer & Engineer (sejak AgentForge 1.4.0)
