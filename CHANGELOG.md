@@ -21,7 +21,7 @@ pagar alat Monitor di sesi Claude Code sungguhan (periksa saat pemasangan pertam
   - Hook pagar memakai `"onFailure": "block"`: bila hook gagal mulai atau melewati batas waktu, perintah ditahan, bukan diloloskan.
   - Pagar proyek (`pagar_*`) yang rusak kini menahan perintah, sama seperti pagar kit. Perintah alat Monitor dinilai seperti Bash.
   - Salah tangkap yang hilang: keluaran `.txt`, `.log`, atau `.json` bernama mirip pagar proyek di folder bernama `logs`, dan pola `git grep`
-    berspasi seperti `'def .*invoice'` (tanpa garis miring).
+    berspasi seperti `'def .*invoice'`, selama teksnya tidak bisa mengenai nama berkas rahasia.
   - `test_guards.py` menerima hook milik proyek di samping lima hook kit; hook kit yang hilang tetap gagal.
   - Batas (`AGENTS.md` 19C butir 9): pola yang mencocokkan potongan di tengah nama, dibalik, atau dirakit dari beberapa teks;
     penghapusan folder yang jalurnya dari variabel; dan Monitor yang membaca WebSocket tidak terlihat pagar.
@@ -35,7 +35,8 @@ pagar alat Monitor di sesi Claude Code sungguhan (periksa saat pemasangan pertam
     ditanya, dan berkas `pagar_proyek.py` yang kosong tidak dianggap rusak. Berkas pagar yang namanya diambil perintah hapus dari
     putaran atau keluaran perintah lain juga tidak terlihat; bentuk langsungnya tetap ditolak.
   - Salah tangkap baru, jarang: kode Python yang memakai pola `re` berawalan `id_`, atau pola longgar yang memuat potongan nama
-    `.htpasswd` dan `kredensial`, bisa ditolak (`KIT_UPDATE.md`, pembaruan ke 1.7.0 butir 8).
+    `.htpasswd` dan `kredensial`, bisa ditolak (`KIT_UPDATE.md`, pembaruan ke 1.7.0 butir 8). Hal yang sama berlaku untuk glob di
+    shell dan di alat Glob/Grep, mis. `*passw*`.
 - **Kelompok produk** (modul `siklus-hidup-proyek.md` 50 B2): tujuan (pribadi, kantor, klien, komersial) dan bentuk (web, PWA,
   desktop, toko) menambah syarat di atas inti yang sama. Prompt proyek baru menanyakan keduanya dan lima pertanyaan sebelum PRD.
 - **Produk komersial**: Playbook R.4 dari ide sampai terjual, tabel biaya per paket di `PRD.md`, dan tabel keadaan langganan di
@@ -45,7 +46,8 @@ pagar alat Monitor di sesi Claude Code sungguhan (periksa saat pemasangan pertam
   hapus akun. Modul fitur AI mengatur masukan yang melebihi batas model.
 - **CI**: task "Pasang CI minimum" di Sprint 1 dan templat `templates/ci/` untuk Python dan Tauri (stack lain disusun dari modul 50 C.1). Akun GitHub tanpa metode bayar tidak perlu ACC.
 - **Bukti regresi**: gerbang G3 hanya menerima bukti dari `tools/jalankan_regresi.py` (perintah, SHA, keadaan pohon kerja, kode
-  keluar). Selisih yang hanya berisi dokumen biasa tidak membuat bukti kedaluwarsa.
+  keluar). Selisih yang hanya berisi dokumen biasa tidak membuat bukti kedaluwarsa. Batas: `.md` yang dipakai kode
+  (prompt AI, data tes) ikut dianggap dokumen biasa; ulangi tesnya bila berkas seperti itu berubah.
 - **Arsip dokumen** pindah ke `<repo>-workspace/arsip/dokumen/`; `docs/arsip/` tidak dipakai lagi. LEBIH LONGGAR dari sebelumnya:
   dokumen lama yang sudah dikomit dan disalin ke arsip boleh dihapus dari repo tanpa ACC, lalu dilaporkan. Banyak berkas sekaligus
   dan penghapusan dari arsip tetap butuh ACC.

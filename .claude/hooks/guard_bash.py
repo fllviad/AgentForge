@@ -2716,6 +2716,20 @@ def cek_grep_rekursif(tok: list[str]):
               "atau pakai `rg` (AGENTS.md 19C).")
 
 
+def _bukan_nama_rahasia(a: str) -> bool:
+    """Teks `git grep` seperti `def .*invoice`: berspasi SEBELUM karakter glob pertama, dan ujung harfiahnya bukan ujung nama
+    rahasia. Dibaca sebagai apa pun (pola, jalur, atau glob yang diperluas shell) ia tidak mengenai berkas rahasia, jadi
+    letak argumen dan kutipnya tidak perlu ditebak (1.7.0; review r6 dan uji Pochi). Ragu = False (tetap diperiksa)."""
+    bagian = re.split(r"[*?\[\]]", a.lower())
+    awal, ujung = bagian[0], bagian[-1].rstrip(" .")  # Windows membuang titik dan spasi di ujung nama
+    if DR is None or len(bagian) < 2 or not re.search(r"\s", awal) or not ujung or re.search(r"[$`{}<>/\\]", a):
+        return False
+    if any(DR.adalah_berkas_rahasia(k) for k in (awal.strip(), *awal.split(), *ujung.split())):
+        return False
+    akhiran = {e for c in DR._CONTOH_NAMA_RAHASIA for e in (c, os.path.splitext(c)[1]) if e}
+    return not any(e in ujung or e.endswith(ujung) for e in akhiran)
+
+
 def argumen_untuk_cek_rahasia(tok: list[str]) -> list[str]:
     """Buang argumen yang berupa teks/nilai, bukan berkas yang dibaca (mengurangi false positive)."""
     c = tok[0]
@@ -2743,32 +2757,7 @@ def argumen_untuk_cek_rahasia(tok: list[str]) -> list[str]:
                 hasil.append(a)
             return hasil
         if sub == "grep":
-            # 1.7.0: argumen POLA `git grep` dilewati hanya bila memuat spasi (pasti berkutip, bukan glob yang diperluas
-            # shell) dan karakter glob, tanpa garis miring dan tanpa substitusi/brace/pengalihan: yang berbentuk jalur
-            # tetap diperiksa walau letaknya salah dibaca (review r6). `<rev>:<path>` dan nilai `-f` juga.
-            # Ada `-e`/`-f` di mana pun sebelum `--` = tidak ada pola posisi; semua argumen posisi adalah jalur.
-            opsi_grep = args[1:args.index("--")] if "--" in args else args[1:]
-            hasil, jenis = [], ""
-            pola_diambil = any(re.match(r"-[A-Za-z0-9]*[ef]", a) for a in opsi_grep)
-            for j, a in enumerate(args[1:], 1):
-                if not jenis and a == "--":
-                    hasil.extend(args[j:])
-                    break
-                # `-e <pola>`, `-f <berkas>`, `-ne <pola>`; bukan `-eprofile` atau `-Omore`, yang nilainya sudah menempel
-                k = re.fullmatch(r"-[^ABCOefm-]*([ef])", a) if not jenis else None
-                if k:
-                    jenis, pola_diambil = k.group(1), True
-                    hasil.append(a)
-                    continue
-                if not jenis and (a.startswith("-") or (a.isdigit() and re.fullmatch(
-                        r"-[ABCm]|--(?:max-depth|max-count|threads|(?:after-|before-)?context)", args[j - 1]))):
-                    hasil.append(a)  # opsi, atau nilai angkanya (`-A 3`)
-                    continue
-                pola = jenis == "e" or (not jenis and not pola_diambil)
-                jenis, pola_diambil = "", True
-                if not (pola and re.search(r"\s", a) and re.search(r"[*?\[]", a) and not re.search(r"[$`{}<>/\\]", a)):
-                    hasil.append(a)
-            return hasil
+            return [a for a in args[1:] if not _bukan_nama_rahasia(a)]
         if sub in ("log", "shortlog", "rev-list", "whatchanged"):
             # 1.4.1 butir 6: nilai --grep/--author/--committer adalah pola pesan/nama komit, bukan berkas.
             # Review 1.4.1 (dua putaran): HANYA bentuk menempel `--grep=<nilai>` tanpa `$`, backtick, `{`, `}` yang

@@ -1462,6 +1462,9 @@ KASUS_BASH = [
     # ..juga bila nilai yang menempel kebetulan berakhir e atau f, atau jalurnya berupa glob (review r6)
     ("git grep --no-index -eprofile 'data lama/.env'", "deny"), ("git grep -neKUNCI_file 'a b/.env'", "deny"),
     ("git grep -e x -Omore 'a b/.env'", "deny"), ("git grep -eprofile 'data lama/.e*'", "deny"),
+    # ..dan di mana pun letaknya atau bagaimanapun kutipnya (uji Pochi): yang dinilai teksnya, bukan posisinya
+    ("git grep --end-of-options -x \"kunci s*.pem\"", "deny"), ("git grep --not -e kunci\\ s*.pem", "deny"),
+    ("git grep -v \"kunci \"*.pem", "deny"), ("git grep -n 'kunci s*.pem.'", "deny"),
     ("git grep -ne 'def .*invoice' -- src", "allow"), ("echo x > tools/jalankan_regre?i.py", "ask"),
     ("node -e \"require('fs').rmdirSync('@CWD@', {recursive: true})\"", "ask"),
     ("node -e \"fs.rm('@CWD@', {recursive: true}, () => {})\"", "ask"),
@@ -2335,10 +2338,12 @@ def jalankan_semua(rinci: bool, akar_umum: Path) -> int:
                     tidak_sah(rt) and "TypeError" in rt.stderr and "Format sah" in rt.stderr))
         tulis('POLA_BERKAS_RAHASIA = ["*.KUNCI"]\nPOLA_JALUR_RAHASIA = ["Config/Kredensial.JSON"]\n')
         kode_hrf = ("import sys; sys.path.insert(0, sys.argv[1]); import daftar_rahasia as d; "
-                    "print(d.adalah_berkas_rahasia('a.kunci'), d.adalah_berkas_rahasia('app/config/kredensial.json'))")
+                    "print(d.adalah_berkas_rahasia('a.kunci'), d.adalah_berkas_rahasia('app/config/kredensial.json'), "
+                    "d.glob_menyasar_rahasia('*.kun*'), d.glob_menyasar_rahasia('*.md'))")
         rh = subprocess.run([sys.executable, "-I", "-c", kode_hrf, str(Path(tmp5) / "proj" / "tools")],
                             capture_output=True, text=True, timeout=60)
-        cek.append(("daftar_rahasia_proyek.py: pola berkas dan jalur huruf besar dicocokkan huruf kecil", rh.stdout.strip() == "True True"))
+        cek.append(("daftar_rahasia_proyek.py: pola berkas dan jalur huruf besar dicocokkan huruf kecil, glob-nya ikut dikenali (1.7.0)",
+                    rh.stdout.strip() == "True True True False"))
         tulis("POLA_BERKAS_RAHASIA.extend(['x'])\n")
         _sh.copy(HERE / "guard_files.py", Path(tmp5) / "proj" / ".claude" / "hooks" / "guard_files.py")
         rf = subprocess.run([sys.executable, str(Path(tmp5) / "proj" / ".claude" / "hooks" / "guard_files.py")],
