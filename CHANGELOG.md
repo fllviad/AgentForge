@@ -7,9 +7,9 @@ Berkas ini adalah sumber resmi nomor versi kit. Proyek mencatat versi kit yang d
 ## AgentForge 1.7.0 — 24 Desember 2026
 
 Status: **Uji cabang lulus (24 Desember 2026); diterima User lewat merge PR rilis ini.** Pochi, Databeat, dan Spectrack menguji
-266e709. Sesudahnya, dari review akhir: contoh nama rahasia baru dan pengecualian keluaran `pagar_proyek*` tidak lagi melonggarkan yang
-ditolak 1.6.0, dua pengetatan kecil di pagar (`tools/jalankan_regresi.py` terlindung, `git reflog drop` ditanya), dan teks. Hasil uji ulang sesudah 266e709 ditulis di deskripsi PR. Dasar banding:
-v1.6.0. Keputusan di bawah di-ACC User 23 Desember 2026. Butuh Claude Code 2.1.314 atau lebih baru. Belum diuji: `onFailure` dan
+266e709. Sesudahnya, dari review akhir: contoh nama rahasia baru, pengecualian keluaran `pagar_proyek*`, dan pola `git grep` tidak lagi
+melonggarkan yang ditolak 1.6.0; dua pengetatan kecil di pagar (`tools/jalankan_regresi.py` terlindung, `git reflog drop` ditanya); dan
+teks. Hasil uji ulang sesudah 266e709 ditulis di deskripsi PR. Dasar banding: v1.6.0. Keputusan di bawah di-ACC User 23 Desember 2026. Butuh Claude Code 2.1.314 atau lebih baru. Belum diuji: `onFailure` dan
 pagar alat Monitor di sesi Claude Code sungguhan (periksa saat pemasangan pertama), dan templat CI di GitHub.
 
 - **Pagar**:
@@ -20,8 +20,8 @@ pagar alat Monitor di sesi Claude Code sungguhan (periksa saat pemasangan pertam
     membuka berkas. Pola nama rahasia tambahan proyek ikut diuji.
   - Hook pagar memakai `"onFailure": "block"`: bila hook gagal mulai atau melewati batas waktu, perintah ditahan, bukan diloloskan.
   - Pagar proyek (`pagar_*`) yang rusak kini menahan perintah, sama seperti pagar kit. Perintah alat Monitor dinilai seperti Bash.
-  - Salah tangkap yang hilang: keluaran `.txt`, `.log`, atau `.json` bernama mirip pagar proyek di dalam `logs/`, dan pola `git grep`
-    berspasi seperti `'def .*invoice'`.
+  - Salah tangkap yang hilang: keluaran `.txt`, `.log`, atau `.json` bernama mirip pagar proyek di folder bernama `logs`, dan pola `git grep`
+    berspasi seperti `'def .*invoice'` (tanpa garis miring).
   - `test_guards.py` menerima hook milik proyek di samping lima hook kit; hook kit yang hilang tetap gagal.
   - Batas (`AGENTS.md` 19C butir 9): pola yang mencocokkan potongan di tengah nama, dibalik, atau dirakit dari beberapa teks;
     penghapusan folder yang jalurnya dari variabel; dan Monitor yang membaca WebSocket tidak terlihat pagar.
@@ -32,9 +32,10 @@ pagar alat Monitor di sesi Claude Code sungguhan (periksa saat pemasangan pertam
     rekursif lewat PowerShell tanpa opsi paksa; sebagian bentuk penghapusan folder dari Node (fungsi yang tidak sinkron, atau jalur di
     dalam backtick) dan fungsi hapus Python yang diganti nama; subfolder di dalam workspace; pengemasan ulang objek Git; dan pola
     `re` yang hanya menyebut akhiran nama kunci atau sandi. Setelan kedaluwarsa objek yang disimpan lewat `git config` juga belum
-    ditanya, dan berkas `pagar_proyek.py` yang kosong tidak dianggap rusak.
-  - Salah tangkap baru, jarang: kode Python yang membuka berkas dari variabel dan memakai pola berawalan `id_` ditolak
-    (`KIT_UPDATE.md`, pembaruan ke 1.7.0 butir 8).
+    ditanya, dan berkas `pagar_proyek.py` yang kosong tidak dianggap rusak. Berkas pagar yang namanya diambil perintah hapus dari
+    putaran atau keluaran perintah lain juga tidak terlihat; bentuk langsungnya tetap ditolak.
+  - Salah tangkap baru, jarang: kode Python yang memakai pola `re` berawalan `id_`, atau pola longgar yang memuat potongan nama
+    `.htpasswd` dan `kredensial`, bisa ditolak (`KIT_UPDATE.md`, pembaruan ke 1.7.0 butir 8).
 - **Kelompok produk** (modul `siklus-hidup-proyek.md` 50 B2): tujuan (pribadi, kantor, klien, komersial) dan bentuk (web, PWA,
   desktop, toko) menambah syarat di atas inti yang sama. Prompt proyek baru menanyakan keduanya dan lima pertanyaan sebelum PRD.
 - **Produk komersial**: Playbook R.4 dari ide sampai terjual, tabel biaya per paket di `PRD.md`, dan tabel keadaan langganan di

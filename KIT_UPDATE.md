@@ -315,7 +315,8 @@ lokasinya dicatat di `docs/PROJECT.md`), `PROMPT_PROYEK_BARU.txt`, `CHANGELOG.md
      `git prune`, dan `git gc --prune=now`; `publish`/`unpublish` dengan `--dry-run` yang dimatikan. `git gc` biasa dan
      `--prune=never` tetap lolos. Pola `re` ber-folder yang ujungnya longgar (`src/.*s$`) di kode Python bisa ikut ditolak; akhiri
      dengan ekstensi (`src/.*\.ts$`). Pola berawalan `id_` (mis. nama kolom) juga ditolak bila kodenya membuka berkas dari variabel:
-     pakai `str.startswith`, atau tulis nama berkasnya langsung di `open('..')`. Kebiasaan yang diminta sejak 1.5.1 tetap dipakai: kode Python
+     pakai `str.startswith`, atau tulis nama berkasnya langsung di `open('..')`. Pola longgar yang memuat potongan nama `.htpasswd`
+     atau `kredensial` (mis. `(.*)ass`) juga bisa ditolak: perjelas polanya. Kebiasaan yang diminta sejak 1.5.1 tetap dipakai: kode Python
      di baris perintah atau heredoc tidak membuka berkas yang namanya diambil dari stdin, argumen, atau isi berkas lain.
   9. Skrip `--skrip-powershell` tidak memuat berkas BANDING dan PROYEK (`.claude/settings.json`, `.gitattributes`, `pagar_proyek*`):
      `settings.json` lewat butir 2, `.gitattributes` digabung dengan entri proyek, dan `pagar_proyek*` milik proyek dibiarkan. Berkas BARU yang disalin di Windows kehilangan bit executable di Git, jadi stage dengan

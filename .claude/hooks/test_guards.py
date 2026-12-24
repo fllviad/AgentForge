@@ -1459,6 +1459,15 @@ KASUS_BASH = [
     # Review 1.7.0: jalur berspasi tetap diperiksa bila polanya datang dari `-e` (di belakang atau menempel)
     ("git grep -n 'data lama/.env' -e KUNCI", "deny"), ("git grep -eKUNCI 'data lama/.env'", "deny"),
     ("git grep -n 'def .*invoice' -- -e", "allow"),
+    # ..juga bila nilai yang menempel kebetulan berakhir e atau f, atau jalurnya berupa glob (review r6)
+    ("git grep --no-index -eprofile 'data lama/.env'", "deny"), ("git grep -neKUNCI_file 'a b/.env'", "deny"),
+    ("git grep -e x -Omore 'a b/.env'", "deny"), ("git grep -eprofile 'data lama/.e*'", "deny"),
+    ("git grep -ne 'def .*invoice' -- src", "allow"), ("echo x > tools/jalankan_regre?i.py", "ask"),
+    ("node -e \"require('fs').rmdirSync('@CWD@', {recursive: true})\"", "ask"),
+    ("node -e \"fs.rm('@CWD@', {recursive: true}, () => {})\"", "ask"),
+    ("node -e \"fsp.rm('@CWD@', {recursive: true})\"", "ask"),
+    ("node -e \"require('fs').promises.rm('@CWD@', {recursive: true})\"", "ask"),
+    ("cat *kredensial.txt", "deny"), ("cat *sial.txt", "deny"),
     # Review 1.7.0: awalan kata biasa bukan nama kunci ssh; nilai gc yang menunda pembuangan tidak ditanya
     ("python -c \"import re; f='src/main.py'; t=open(f).read(); print(re.findall(r'^app\\..*', t, re.M))\"", "allow"),
     ("python -c \"import re; f='nginx.conf'; t=open(f).read(); print(re.findall(r'^server.*', t, re.M))\"", "allow"),

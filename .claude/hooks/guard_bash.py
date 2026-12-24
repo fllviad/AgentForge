@@ -75,7 +75,7 @@ PEMBACA_AMAN_RAHASIA = {"ls", "dir", "test", "[", "stat", "file", "git-check-ign
 TARGET_TERLINDUNG = re.compile(
     r"(^|[/\\])(default-branch|perintah-cek|sinkron_adapter\.py|guard_\w+\.py|pagar_proyek\w*\.\w+|run_hook\.sh|daftar_rahasia(_proyek)?\.py|"
     r"pre-commit|pre-push|AGENTS\.md|CLAUDE\.md)$", re.IGNORECASE)
-# Keluaran bernama mirip pagar proyek bukan pagar HANYA bila jalurnya tertulis utuh di dalam `logs/` (1.7.0; review r5).
+# Keluaran bernama mirip pagar proyek bukan pagar HANYA di folder bernama `logs`, dan sesudah `logs/` jalurnya tertulis utuh (1.7.0).
 KELUARAN_LOG = re.compile(r"(^|[/\\])logs[/\\](?:[\w-][\w.-]*[/\\])*pagar_proyek\w*\.(?:txt|log|json)$", re.IGNORECASE)
 
 
@@ -163,7 +163,7 @@ SAMPEL_PAGAR = ("AGENTS.md", "CLAUDE.md", "GEMINI.md", ".claude/settings.json", 
                 ".gemini/settings.json", ".gemini/x", "tools/default-branch", "tools/perintah-cek",
                 "tools/daftar_rahasia.py", "tools/daftar_rahasia_proyek.py", "tools/sinkron_adapter.py",
                 "tools/git-hooks/pre-commit", "tools/git-hooks/pre-push", "tools/cek_kit.py", "tools/pindai_rahasia.py",
-                "tools/bukti_review.py", "pre-commit", "pre-push", "guard_bash.py", "run_hook.sh", "settings.json",
+                "tools/bukti_review.py", "tools/jalankan_regresi.py", "pre-commit", "pre-push", "guard_bash.py", "run_hook.sh", "settings.json",
                 "settings.local.json", "hooks.json", "rules.json")
 
 
@@ -2744,7 +2744,8 @@ def argumen_untuk_cek_rahasia(tok: list[str]) -> list[str]:
             return hasil
         if sub == "grep":
             # 1.7.0: argumen POLA `git grep` dilewati hanya bila memuat spasi (pasti berkutip, bukan glob yang diperluas
-            # shell) dan tanpa substitusi/brace/pengalihan. Jalur, `<rev>:<path>`, dan nilai `-f` tetap diperiksa.
+            # shell) dan karakter glob, tanpa garis miring dan tanpa substitusi/brace/pengalihan: yang berbentuk jalur
+            # tetap diperiksa walau letaknya salah dibaca (review r6). `<rev>:<path>` dan nilai `-f` juga.
             # Ada `-e`/`-f` di mana pun sebelum `--` = tidak ada pola posisi; semua argumen posisi adalah jalur.
             opsi_grep = args[1:args.index("--")] if "--" in args else args[1:]
             hasil, jenis = [], ""
@@ -2753,9 +2754,10 @@ def argumen_untuk_cek_rahasia(tok: list[str]) -> list[str]:
                 if not jenis and a == "--":
                     hasil.extend(args[j:])
                     break
-                k = kluster_pendek(a) if not jenis else ""
-                if k[-1:] in ("e", "f"):  # `-e <pola>`, `-f <berkas>`, `-ne <pola>`
-                    jenis, pola_diambil = k[-1], True
+                # `-e <pola>`, `-f <berkas>`, `-ne <pola>`; bukan `-eprofile` atau `-Omore`, yang nilainya sudah menempel
+                k = re.fullmatch(r"-[^ABCOefm-]*([ef])", a) if not jenis else None
+                if k:
+                    jenis, pola_diambil = k.group(1), True
                     hasil.append(a)
                     continue
                 if not jenis and (a.startswith("-") or (a.isdigit() and re.fullmatch(
@@ -2764,7 +2766,7 @@ def argumen_untuk_cek_rahasia(tok: list[str]) -> list[str]:
                     continue
                 pola = jenis == "e" or (not jenis and not pola_diambil)
                 jenis, pola_diambil = "", True
-                if not (pola and re.search(r"\s", a) and not re.search(r"[$`{}<>]", a)):
+                if not (pola and re.search(r"\s", a) and re.search(r"[*?\[]", a) and not re.search(r"[$`{}<>/\\]", a)):
                     hasil.append(a)
             return hasil
         if sub in ("log", "shortlog", "rev-list", "whatchanged"):

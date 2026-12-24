@@ -338,9 +338,9 @@ def _glob_menyasar(token: str) -> bool:
     if any(fnmatch.fnmatchcase(contoh, nama) for contoh in _CONTOH_RAHASIA_AWAL):
         return True
     # Contoh baru hanya MENAMBAH penolakan. `k*` dan `ko*` tetap biasa; menaruh `kontrak.txt` di daftar nama biasa akan
-    # melonggarkan glob lama seperti `*nt*` (review 1.7.0 r3 dan r4). Potongan harfiah di bawah 4 huruf (`*si*`, `*l.txt`)
-    # tidak dihitung untuk contoh baru: terlalu sering mengenai berkas biasa (uji susulan Spectrack dan Pochi).
-    return (max(map(len, re.split(r"\[[^\]]*\]|[*?]", nama))) >= 4 and not fnmatch.fnmatchcase("kontrak.txt", nama)
+    # melonggarkan glob lama seperti `*nt*` (review 1.7.0 r3 dan r4). Potongan harfiah di bawah 4 huruf (`*si*`, `*l.txt`;
+    # akhiran `.txt` tidak ikut dihitung) dilewati untuk contoh baru: terlalu sering mengenai berkas biasa (uji susulan).
+    return (max(map(len, re.split(r"\[[^\]]*\]|[*?]", re.sub(r"\.txt$", "", nama)))) >= 4 and not fnmatch.fnmatchcase("kontrak.txt", nama)
             and any(fnmatch.fnmatchcase(contoh, nama) for contoh in _CONTOH_NAMA_RAHASIA))
 
 
