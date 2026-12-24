@@ -45,6 +45,8 @@ def jalankan_guard(root: Path, skrip: str, data: dict, cwd_tidak_pasti: bool = F
     path = root / ".claude" / "hooks" / skrip
     if not path.is_file():
         return "deny", f"Mesin pagar `.claude/hooks/{skrip}` tidak ditemukan; alat ditahan (salin `.claude/hooks/` ke proyek)."
+    if b"__main__" not in path.read_bytes():  # kosong/terpotong = berjalan tanpa galat dan meloloskan semua (sama dengan run_hook.sh)
+        return "deny", f"Mesin pagar `.claude/hooks/{skrip}` kosong atau terpotong; alat ditahan (pulihkan dari Git: CARA_PAKAI.md)."
     env = dict(os.environ, CLAUDE_PROJECT_DIR=str(root), PYTHONIOENCODING="utf-8", DEVAGENT_PLATFORM="antigravity")
     if cwd_tidak_pasti:
         env["DEVAGENT_CWD_TIDAK_PASTI"] = "1"  # nama berkas pagar polos dianggap terlindung (review 5, N4)

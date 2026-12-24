@@ -229,7 +229,7 @@ def temuan_warisan(proyek: Path, kit: Path | None = None) -> list[str]:
     return t
 
 
-_NAMA_NILAI = (r"[\w.-]*(?:TOKEN|KEYS?|SECRETS?|PASS(?:W(?:OR)?D)?|PASSPHRASE|SANDI|CREDENTIALS?)(?![A-Za-z])[\w.-]*")
+_NAMA_NILAI = (r"[\w.-]*(?:TOKEN|KEYS?|SECRETS?|PASS(?:W(?:OR)?D)?|(?<=_)PWD|PASSPHRASE|SANDI|CREDENTIALS?)(?![A-Za-z])[\w.-]*")
 _NILAI = r"""(?!["']?[$*<%])(?:"[^"]*"?|'[^']*'?|(?!:\*)[^\s"'\\|;&])+"""  # variabel, `*`, dan akhiran izin `:*` dibiarkan
 SAMAR = [(re.compile(p, re.IGNORECASE), g) for p, g in (
     (r"(\bAuthorization\s*:\s*)[^\"'\\]+", r"\1***"),
@@ -723,6 +723,7 @@ def _uji_samar_token() -> bool:
     t40 = "Ab1" * 14
     harus = {f"Bash(GH_TOKEN={n} gh pr list:*)": "Bash(GH_TOKEN=*** gh pr list:*)",
              f"Bash(export API_KEY='{n} x' && npm test)": "Bash(export API_KEY=*** && npm test)",
+             f"Bash(MYSQL_PWD={n} mysql -u x)": "Bash(MYSQL_PWD=*** mysql -u x)",
              f"Bash(psql --password={n}:*)": "Bash(psql --password=***:*)",
              f"Bash(vercel --token {n} deploy)": "Bash(vercel --token *** deploy)",
              f"Bash(env DB_PASSWORD=a({n})b npm test)": "Bash(env DB_PASSWORD=*** npm test)",

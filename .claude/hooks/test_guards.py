@@ -1775,6 +1775,26 @@ _k171("Bash", "allow", "rm -r dist/*", "for f in AGENTS.md CLAUDE.md; do cp $f .
 _k171("Bash", "deny", "tar czf x.tgz --exclude=deploy/secrets deploy/secrets")
 _k171("PowerShell", "allow", "Remove-Item -Recurse $PWD/dist", "Get-ChildItem . -Include *.tmp -Recurse | Remove-Item -Recurse",
       "Get-ChildItem -Recurse -Filter *.log | Remove-Item", "foreach ($f in 'AGENTS.md') { Copy-Item $f ../backup }")
+# Audit ulang 1.7.1: nama yang dicocokkan bukan nama tetap; hapus folder lewat blok/daftar koma/perulangan; positif palsu; waktu
+_k171("Bash", "deny",
+      "for f in *; do python -c \"import re,sys; print(open(sys.argv[1]).read()) if re.match('id_.*', sys.argv[1]) else 0\" \"$f\"; done",
+      *(f"python - <<'EOF'\nimport re, sys\nf='a.txt'\n{badan}\nEOF" for badan in (
+          "for (f) in sys.argv[1:]:\n    if re.match(r'id_.*', f): print(open(f).read())",
+          "for f, i in zip(sys.argv[1:], range(9)):\n    if re.match(r'id_.*', f): print(open(f).read())",
+          "def baca(f): return open(f).read()\nfor n in sys.argv[1:]:\n    if re.match(r'id_.*', n): print(baca(n))")),
+      "node -pe \"process.env\"", "node --print=\"process.env\"", "find deploy/secrets -path ./deploy/secrets -prune -o -type f -exec cat {} +")
+_k171("PowerShell", "ask", "Get-ChildItem | ForEach-Object { Remove-Item $_.FullName -Recurse }", "Get-ChildItem .. | % { ri $_ -r }",
+      "foreach ($f in Get-ChildItem) { Remove-Item $f -Recurse }", "Remove-Item -Recurse -Path ..,dist", "Remove-Item -Recurse '..','dist'",
+      "Get-ChildItem .claude/hooks | % { Set-Content -Path $_ -Value x }")
+_k171("Bash", "ask", "for f in *; do rm -r \"$f\"; done", "for d in */; do rm -r \"$d\"; done", "rm -r \"$(git rev-parse --show-toplevel)\"",
+      "for f in AGENTS.md; do sed -i.bak s/a/b/ $f; done", "for f in AGENTS.md; do sed --in-place s/a/b/ $f; done")
+_k171("PowerShell", "allow", "Get-ChildItem logs | ForEach-Object { Remove-Item $_.FullName -Recurse }",
+      "Get-ChildItem -Filter *.tmp | % { Remove-Item $_ -Recurse }", "Get-ChildItem | ForEach-Object { Remove-Item \"$($_.FullName)/dist\" -Recurse }",
+      "Remove-Item -Recurse dist,build", "Get-Content AGENTS.md | ForEach-Object { Add-Content logs/x.md $_ }",
+      " ".join(f"{'else' if i else ''}if ($x -eq {i}) {{ $y = git log }}" for i in range(40)))
+_k171("Bash", "allow", "for d in dist build; do rm -r \"$d\"; done", "for d in */; do rm -r \"$d/dist\"; done",
+      "find . \\( -path ./node_modules -o -path ./deploy/secrets \\) -prune -o -type f -print", "du -sh deploy/secrets",
+      "chmod 700 deploy/secrets", "yarn npm publish --dry-run")
 KASUS_171_FILES = [
     ({"tool_name": "Grep", "tool_input": {"pattern": "KEY", "path": "deploy/secrets", "output_mode": "content"}}, "deny"),
     ({"tool_name": "Glob", "tool_input": {"pattern": "*", "path": "deploy/secrets"}}, "allow"),

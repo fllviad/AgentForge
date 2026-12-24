@@ -142,8 +142,8 @@ tambahan yang belum ada sebelum produk dibagikan. Dicatat di `docs/PROJECT.md`: 
    yang tertunda), task yang belum selesai dibawa ke siklus berikutnya.
 5. README status: `LIVE - Maintenance (siklus M-YYYY-MM)`.
 6. **Aplikasi pribadi** (`Tujuan produk: pribadi`) dianggap LIVE sejak dipakai dengan data asli, walau tanpa rilis publik dan target Go Live belum
-   ditentukan (ACC User 24 Des 2026). Agent menyebutkannya ke User, mengubah status README, lalu memastikan data asli itu punya backup yang pernah
-   dicoba pulih. Sesudah itu permintaan kecil dan temuan review masuk siklus bulanan (butir 1-3), bukan sprint baru.
+   ditentukan (ACC User 24 Des 2026). Agent menyebutkannya ke User dan memastikan data asli itu punya backup yang pernah dicoba pulih. Sprint yang
+   sedang berjalan diselesaikan dulu, baru status README diubah. Sesudah itu permintaan kecil dan temuan review masuk siklus bulanan (butir 1-3), bukan sprint baru.
 
 **C.4 Insiden & hotfix** — Playbook T, `AGENTS.md` 19D:
 1. Insiden produksi: utamakan pemulihan (rollback/maintenance mode sesuai `OPERATIONS.md`; server down: urutan

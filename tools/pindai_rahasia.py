@@ -37,6 +37,7 @@ except ValueError as _e:  # tools/daftar_rahasia_proyek.py tidak sah: tolak (fai
     sys.exit(2)
 
 PENANDA_ABAIKAN = "pindai-rahasia: abaikan"
+BINER: list[str] = []  # berkas yang isinya tidak ditampilkan Git: gambar, juga teks UTF-16 dari PowerShell 5.1
 PEMBATAS_KOMIT = f"@@KOMIT-{secrets.token_hex(8)} "  # acak per jalan: nama atau isi berkas tidak bisa menirunya
 
 
@@ -97,6 +98,8 @@ def pindai(nama_berkas: list[str], diff: str) -> list[str]:
             if baris.startswith("+++ "):
                 berkas_kini = baris[6:] if baris.startswith("+++ b/") else baris[4:]
                 continue
+            if baris.startswith("Binary files ") and baris.endswith(" differ"):
+                BINER.append(baris[:-len(" differ")].rpartition(" and ")[2].removeprefix("b/"))
             if not baris.startswith("@@"):
                 continue  # ---, index, new file mode, dst.
             dalam_header = False
@@ -160,6 +163,11 @@ def uji() -> int:
         kasus.append(("nama berkas yang meniru penanda -> berkas rahasia sesudahnya ditemukan dengan SHA yang benar",
                       k == 1 and "BERKAS-RAHASIA  contoh.pem" in keluar
                       and subprocess.run(["git", "rev-parse", "HEAD"], **sp).stdout[:12] in keluar))
+        (Path(t) / "utf16.txt").write_bytes(kunci.encode("utf-16"))
+        subprocess.run(["git", "add", "--", "utf16.txt"], **sp)
+        k, keluar = pindai_akhir("--staged")
+        kasus.append(("berkas yang dianggap biner disebut namanya", "tidak dipindai: utf16.txt" in keluar and kunci not in keluar))
+        subprocess.run(["git", "rm", "-q", "--cached", "--", "utf16.txt"], **sp)
         k, keluar = pindai_akhir("--range", "HEAD~3..HEAD")
         kasus.append(("tiap temuan memuat SHA komitnya", k == 1 and len(set(re.findall(r"komit=([0-9a-f]{12})", keluar))) == 3))
     s1, s2 = "1" * 40, "2" * 64
@@ -191,6 +199,10 @@ def main() -> int:
     else:
         nama, diff = ambil_diff(mode, nilai)
         jumlah, temuan = len(nama), pindai(nama, diff)
+    if BINER:
+        nama_biner = list(dict.fromkeys(BINER))
+        print(f"CATATAN: isi {len(nama_biner)} berkas biner tidak dipindai: {', '.join(nama_biner[:10])}"
+              + (" ..." if len(nama_biner) > 10 else ""))
     if temuan:
         print(f"PINDAI RAHASIA: {len(temuan)} temuan")
         for t in temuan:

@@ -14,26 +14,33 @@ Dasar banding: v1.7.0. Butuh Claude Code 2.1.314 atau lebih baru.
     `try`/`if`/`foreach`) kini dinilai seperti perintah biasa.
     Sebelumnya push ke default branch, push paksa, dan reset keras lolos dalam bentuk itu.
   - Folder rahasia milik proyek (`POLA_FOLDER_RAHASIA`) terlindung juga bila yang disebut hanya foldernya, di shell maupun alat Grep.
-  - Skrip pagar yang kosong atau terpotong, dan `pagar_proyek.py` yang kosong, menahan perintah.
-  - Kini DITANYA: hapus folder rekursif tanpa paksa di PowerShell dan Bash, dan dari Node lewat fungsi yang tidak sinkron, bila sasarannya folder
+  - Skrip pagar yang kosong atau terpotong, dan `pagar_proyek.py` yang kosong, menahan perintah. Berlaku juga di adapter Antigravity dan di
+    `jalankan_regresi.py`.
+  - Kini DITANYA: hapus folder rekursif tanpa paksa di PowerShell dan Bash, juga lewat pipa, blok, daftar
+    koma, dan perulangan, dan dari Node lewat fungsi yang tidak sinkron, bila sasarannya folder
     proyek, induknya, workspace, folder rumah, atau folder pagar; berkas aturan/pagar yang dihapus atau ditimpa lewat perulangan atau pipa; program penampil dan
     mode baca berkas terabaikan di `git grep`; umur riwayat pemulihan yang dipendekkan lewat `git config`;
-    `yarn publish` walau diberi `--dry-run` (yarn 1 mengabaikannya).
+    `yarn publish` walau diberi `--dry-run` (yarn 1 mengabaikannya; `yarn npm publish` tidak).
+  - Kini DITOLAK: `node -pe`/`--print` yang mencetak seluruh environment, sama dengan `node -p`.
 - **Pagar, dilonggarkan**: uji coba `npm publish` dengan `--dry-run=true`, dan pola `re` berawalan `id_` bila berkas yang dibuka bernama tetap dan
   kodenya hanya memakai modul teks biasa.
 - **Batas** (langka atau terpulihkan lewat git, sengaja tidak dikejar): pola `re` yang hanya menyebut akhiran nama kunci atau sandi, atau awalannya
   tanpa `.*`; fungsi hapus yang diganti nama; penghapusan isi folder berkas demi berkas dari Python; pengemasan ulang objek Git; subfolder di dalam
   workspace; nama berkas pagar atau folder lebar yang datang dari berkas lain atau variabel yang diisi lebih dulu; folder INDUK dari folder rahasia
-  proyek; perintah yang dirakit saat berjalan (`Invoke-Expression`, `Start-Process`). Isi berkas skrip pagar yang dipotong hanya dikenali bila
+  proyek; perintah yang dirakit saat berjalan (`Invoke-Expression`, `Start-Process`); berkas pagar yang ditimpa salinan ber-awalan `./` atau lewat
+  masukan `< <(..)` di perulangan; push sesudah `param(..)` di baris yang sama. Folder rahasia proyek yang namanya satu kata biasa bisa ikut menolak
+  argumen bernama sama. Isi berkas skrip pagar yang dipotong hanya dikenali bila
   bagian akhirnya hilang. Berkas `guard_bash.py`/`guard_files.py` yang HILANG ditahan `run_hook.sh`, tetapi
   `pagar_proyek.py` yang hilang tidak bisa dibedakan dari proyek yang memang tidak memakainya.
 - **Alat**:
   - `pindai_rahasia.py`: teks yang meniru penanda komit, atau pemisah baris tidak biasa di isi berkas, tidak lagi menyembunyikan sisa baris dari
-    pemindaian. Berlaku juga di pre-commit. Uji mandiri baru: `--uji`.
+    pemindaian. Berlaku juga di pre-commit. Berkas yang dianggap biner oleh Git (termasuk teks UTF-16 dari PowerShell 5.1) disebut namanya, karena
+    isinya tidak bisa dipindai. Uji mandiri baru: `--uji`.
   - `jalankan_regresi.py`: pola nama berkas dan daftar berkas di argumen tidak lagi dikembangkan diam-diam oleh program Git Bash di Windows, dan yang
     dinilai pagar sama dengan yang dijalankan. `--keluar` tidak menimpa berkas yang bukan bukti buatan alat ini, termasuk di `logs/`.
   - `cek_gerbang_push.py`: G3 hanya menganggap `.md` di akar repo dan `docs/` sebagai dokumen biasa, dan membaca `Dokumen yang dibaca kode:`. G9
-    menerima review untuk SHA sebelumnya bila sesudahnya hanya dokumen biasa di luar `docs/standards/`.
+    menerima review untuk SHA sebelumnya bila sesudahnya hanya dokumen biasa di luar `docs/standards/`; SHA itu dibaca dari baris lingkup
+    hasil review. Entri daftar yang tidak cocok berkas mana pun membuat gerbang GAGAL, bukan diabaikan.
   - `banding_kit.py`: nilai mirip token atau sandi di entri izin yang dicetak kini disamarkan, juga di luar URL. Sandi yang ditulis tanpa nama
     (`mysql -psandi`) tidak dikenali.
   - `cek_kit.py`: mengenali `ditunda sampai <syarat>`, dan mengingatkan bila aplikasi pribadi selesai Go Live tetapi README belum LIVE.

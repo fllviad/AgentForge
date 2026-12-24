@@ -63,12 +63,13 @@ def git(*args: str, boleh_gagal: bool = False) -> tuple[int, str]:
 
 
 def _pola_dokumen(isi: str) -> list[str]:
-    """Entri baris `Dokumen yang dibaca kode: <jalur atau glob, dipisah koma>` (butir, tebal, atau baris tabel)."""
+    """Entri `Dokumen yang dibaca kode: <jalur atau glob, dipisah koma>` (butir, tebal, backtick, baris tabel, atau butir di bawahnya)."""
     pola = []
-    for nilai in re.findall(r"(?im)^\s*(?:[-*]\s+|\|\s*)?(?:\*\*)?Dokumen yang dibaca kode(?:\*\*)?\s*[:|]\s*(?:\*\*\s+)?(.*)$", isi):
-        for p in nilai.strip().rstrip("|").split(","):
+    for nilai, butir in re.findall(r"(?im)^\s*(?:[-*]\s+|\|\s*)?(?:\*\*|`)?Dokumen yang dibaca kode(?:\*\*|`)?\s*[:|][ \t]*(?:(?:\*\*|`)[ \t]+)?(.*)$"
+                                   r"((?:\n\s*[-*]\s+(?!\*\*)[^\n:]*$)*)", isi):
+        for p in [*nilai.strip().split("|")[0].split(","), *([] if nilai.strip() else re.split(r"\n\s*[-*]\s+", butir))]:
             p = re.sub(r"\s+\(.*", "", p.strip()).strip("` ").replace("\\", "/")  # catatan `(..)` sesudah jalur dibuang
-            if p and not {"<", ">"} & set(p):
+            if p and not {"<", ">"} & set(p) and p.lower() not in ("-", "tidak ada", "belum ada"):
                 pola.append((p[2:] if p.startswith("./") else p).lower())
     return pola
 
@@ -79,15 +80,27 @@ def dokumen_dibaca_kode(*rev: str) -> list[str]:
     return [p for kode, isi in hasil if kode == 0 for p in _pola_dokumen(isi)]
 
 
+def _cocok(j: str, p: str) -> bool:
+    return (j.startswith(p.rstrip("/") + "/") or fnmatch.fnmatchcase(j, p) or j == p or fnmatch.fnmatchcase(j, p.replace("**/", ""))
+            or ("/" not in p and fnmatch.fnmatchcase(j.split("/")[-1], p)))
+
+
+def daftar_salah(ujung: str) -> str:
+    """Pesan bila entri daftar di komit `ujung` tidak cocok berkas mana pun: salah tulis berarti dokumennya tidak terjaga."""
+    kode, isi = git("ls-tree", "-r", "-z", "--name-only", ujung, boleh_gagal=True)
+    berkas = isi.lower().split("\0") if kode == 0 else []
+    salah = [p for p in dokumen_dibaca_kode(ujung) if not any(_cocok(b, p) for b in berkas)]
+    return (f"entri `Dokumen yang dibaca kode:` di docs/PROJECT.md tidak cocok berkas mana pun: {_sebut(salah)}; "
+            "tulis jalur atau glob dipisah koma") if salah else ""
+
+
 def _hanya_dokumen(jalur: str, dibaca_kode: list[str]) -> bool:
     """.md biasa (akar repo atau docs/): perubahannya tidak mengubah yang dites atau aturan agent."""
     j = jalur.lower()
     bagian = j.split("/")
     return (bagian[-1].endswith(".md") and bagian[-1] not in ("agents.md", "claude.md", "gemini.md")
             and not {".agents", ".claude"} & set(bagian) and (len(bagian) == 1 or bagian[0] == "docs")
-            and not any(j.startswith(p.rstrip("/") + "/") or fnmatch.fnmatchcase(j, p) or j == p
-                        or fnmatch.fnmatchcase(j, p.replace("**/", "")) or ("/" not in p and fnmatch.fnmatchcase(bagian[-1], p))
-                        for p in dibaca_kode))
+            and not any(_cocok(j, p) for p in dibaca_kode))
 
 
 def berubah_sejak(lama: str, ujung: str) -> list[str] | None:
@@ -144,6 +157,8 @@ def periksa_regresi(berkas: list[str], ujung: str) -> tuple[str, str, str]:
                 masalah.append(f"SHA tes {tes[:12]} bukan leluhur ujung cabang {ujung[:12]}")
             elif lain:
                 masalah.append(f"dites di {tes[:12]}, ujung {ujung[:12]}; berubah sesudah tes: {_sebut(lain)}")
+            elif daftar_salah(ujung):
+                masalah.append(daftar_salah(ujung))
             else:
                 sama = (f"SHA tes {tes[:12]} leluhur ujung {ujung[:12]}; sesudahnya hanya dokumen biasa "
                         f"({len(ubah)} berkas), dihitung pohon yang sama")
@@ -160,7 +175,9 @@ def periksa_regresi(berkas: list[str], ujung: str) -> tuple[str, str, str]:
 def _review_lama(isi: str, ujung: str, basis: str) -> tuple[str, str]:
     """(SHA yang direview, "") bila sesudahnya hanya dokumen biasa yang bukan aturan agent; selain itu ("", alasan)."""
     alasan = ""
-    for lama in dict.fromkeys(re.findall(r"(?<![0-9a-f])(?:[0-9a-f]{64}|[0-9a-f]{40})(?![0-9a-f])", isi)):
+    # Hanya SHA di baris lingkup: SHA lain di laporan (mis. "komit x tidak diperiksa") bukan yang direview
+    lingkup = "\n".join(re.findall(r"(?im)^\W*(?:Lingkup|SHA|Rentang)\b.*$", isi))
+    for lama in dict.fromkeys(re.findall(r"(?<![0-9a-f])(?:[0-9a-f]{64}|[0-9a-f]{40})(?![0-9a-f])", lingkup)):
         # Harus komit milik cabang ini: SHA basis rentang juga tertulis di hasil review, tetapi bukan yang direview
         if git("merge-base", "--is-ancestor", lama, basis, boleh_gagal=True)[0] != 1:
             continue
@@ -172,7 +189,8 @@ def _review_lama(isi: str, ujung: str, basis: str) -> tuple[str, str]:
         lain = [f for f in ubah if not _hanya_dokumen(f, dibaca) or f.lower().startswith("docs/standards/")
                 or f.lower() in ("kit_update.md", "handover_protocol.md", "essential_stack.md")]
         if not lain:
-            return lama, ""
+            salah = daftar_salah(ujung)
+            return ("", f" ({salah})") if salah else (lama, "")
         alasan = f" (berubah sesudah {lama[:12]}: {_sebut(lain)})"
     return "", alasan
 
@@ -441,14 +459,19 @@ def _uji() -> int:
         for berkas in ("docs/prompt/a.md", "docs/emas.md", "docs/tes/dalam/b.md"):
             mulai(); daftar(baris_daftar); tes(); komit(berkas)
             cek(f"dokumen terdaftar sebagai dibaca kode berubah ({berkas}) -> GAGAL", False, berkas)
-        mulai(); daftar(baris_daftar); tes(); komit("docs/lain.md")
+        ada = ("docs/prompt/a.md", "docs/emas.md", "docs/tes/b.md")
+        mulai(); komit(*ada); daftar(baris_daftar); tes(); komit("docs/lain.md")
         cek("dokumen yang tidak terdaftar berubah -> tetap LULUS", True, "pohon yang sama")
+        mulai(); komit(*ada); daftar("Dokumen yang dibaca kode:\n- `docs/emas.md`\n- docs/tes/ (golden)\n- **Lain:** x\n"); tes(); komit("docs/tes/baru.md")
+        cek("daftar ditulis sebagai butir di bawah label -> tetap berlaku, GAGAL", False, "docs/tes/baru.md")
+        mulai(); komit(*ada); daftar("`Dokumen yang dibaca kode:` docs/emas.md dan docs/tes/\n"); tes(); komit("docs/lain.md")
+        cek("entri daftar salah tulis -> GAGAL, entrinya disebut", False, "tidak cocok berkas mana pun: docs/emas.md dan docs/tes/")
         mulai(); daftar(baris_daftar); tes(); daftar("# Proyek\n"); komit("docs/emas.md")
         cek("daftar dihapus sesudah tes -> daftar saat tes tetap berlaku, GAGAL", False, "docs/emas.md")
 
         # G9: review untuk SHA lama hanya sah bila sesudahnya cuma dokumen biasa dan bukan aturan agent (1.7.1)
-        def tinjau(label: str, lulus: bool, harus: str, sha: str, verdict: str = "LULUS") -> None:
-            tulis("logs/HASIL.md", f"VERDICT: {verdict}\nLingkup yang diperiksa: {sh('rev-parse', 'main')}..{sha}\n")
+        def tinjau(label: str, lulus: bool, harus: str, sha: str, verdict: str = "LULUS", ekor: str = "") -> None:
+            tulis("logs/HASIL.md", f"VERDICT: {verdict}\nLingkup yang diperiksa: {sh('rev-parse', 'main')}..{sha}\n{ekor}")
             p = subprocess.run([sys.executable, str(SKRIP), "--default", "main", "--offline", "--cabang", "sprint/x",
                                 "--review", "logs/HASIL.md"], **sp)
             baris = next((ln for ln in p.stdout.splitlines() if " G9 " in ln), p.stderr[-300:])
@@ -461,6 +484,8 @@ def _uji() -> int:
         tinjau("sama, tetapi VERDICT TIDAK LULUS -> GAGAL", False, "TIDAK LULUS", lama, "TIDAK LULUS")
         tinjau("SHA tidak dikenal -> GAGAL", False, "bukan untuk ujung", "a" * 40)
         komit("app2.py"); tinjau("kode berubah sesudah review -> GAGAL", False, "app2.py", lama)
+        kode = ujung(); komit("docs/sesudah.md")
+        tinjau("SHA kode hanya disebut sebagai tidak diperiksa -> GAGAL", False, "app2.py", lama, ekor=f"Yang tidak diperiksa: komit {kode}\n")
         for berkas in ("AGENTS.md", "docs/CLAUDE.md", "GEMINI.md", "KIT_UPDATE.md", "docs/standards/ESSENTIAL_STACK.md", "HANDOVER_PROTOCOL.md",
                        ".agents/rules/proyek-x.md", ".claude/agents/a.md"):
             mulai(); lama = ujung(); komit(berkas)

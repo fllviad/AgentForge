@@ -118,6 +118,8 @@ def periksa_pagar(perintah: list[str]) -> str:
     """Alasan pagar menolak/menanyakan perintah ini, atau "" bila boleh. Tanpa `.claude/hooks/guard_bash.py` = ""."""
     if not PAGAR.is_file():
         return ""
+    if b"__main__" not in PAGAR.read_bytes():  # berjalan tanpa galat dan meloloskan semua (sama dengan run_hook.sh)
+        return "pagar `.claude/hooks/guard_bash.py` kosong atau terpotong; pulihkan dari Git"
     data = {"tool_name": "Bash", "tool_input": {"command": shlex.join(perintah)}, "cwd": os.getcwd()}
     try:
         r = subprocess.run([sys.executable, str(PAGAR)], input=json.dumps(data).encode("utf-8"), capture_output=True,
@@ -298,6 +300,11 @@ def uji() -> int:
         if (r / "hasil.txt").is_file():
             (r / "hasil.txt").unlink()
 
+        global PAGAR
+        asli, PAGAR = PAGAR, r / "logs" / "pagar_kosong.py"
+        PAGAR.write_bytes(b"")
+        kasus.append(("pagar: berkas pagar kosong menahan perintah", "kosong" in periksa_pagar(["echo", "x"])))
+        PAGAR = asli
         (r / "sisip.txt").write_text("x", encoding="utf-8")
         k, layar = alat("git", "add", ".")
         kasus.append(("pagar: `git add .` di balik pembungkus ditahan (tidak dijalankan), exit 2",
