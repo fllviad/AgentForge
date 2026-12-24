@@ -1116,7 +1116,7 @@ def uji_salin() -> int:
         (pr / ".agents" / "skills" / "pihak-ketiga-uji" / "SKILL.md").write_text("---\nname: p\n---\nx\n", encoding="utf-8")
         subprocess.run(["git", "init", "-q", "-b", "sprint/uji"], cwd=pr, capture_output=True)
         for label, args, batas in [
-            ("test_guards.py", [".claude/hooks/test_guards.py"], 1500),
+            ("test_guards.py", [".claude/hooks/test_guards.py"], 2700),  # sekitar 22 menit di laptop yang sibuk
             ("test_git_hooks.py", ["tools/git-hooks/test_git_hooks.py"], 600),
             ("sinkron_adapter.py --cek (dengan skill pihak ketiga)", ["tools/sinkron_adapter.py", "--cek"], 120),
             ("test_antigravity.py", [".agents/hooks/test_antigravity.py"], 1500),

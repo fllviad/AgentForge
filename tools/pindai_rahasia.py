@@ -166,7 +166,8 @@ def uji() -> int:
         (Path(t) / "utf16.txt").write_bytes(kunci.encode("utf-16"))
         subprocess.run(["git", "add", "--", "utf16.txt"], **sp)
         k, keluar = pindai_akhir("--staged")
-        kasus.append(("berkas yang dianggap biner disebut namanya", "tidak dipindai: utf16.txt" in keluar and kunci not in keluar))
+        kasus.append(("berkas yang dianggap biner disebut namanya, di baris hasil",
+                      keluar.startswith("PINDAI RAHASIA:") and "tidak dipindai: utf16.txt" in keluar.splitlines()[0] and kunci not in keluar))
         subprocess.run(["git", "rm", "-q", "--cached", "--", "utf16.txt"], **sp)
         k, keluar = pindai_akhir("--range", "HEAD~3..HEAD")
         kasus.append(("tiap temuan memuat SHA komitnya", k == 1 and len(set(re.findall(r"komit=([0-9a-f]{12})", keluar))) == 3))
@@ -199,17 +200,17 @@ def main() -> int:
     else:
         nama, diff = ambil_diff(mode, nilai)
         jumlah, temuan = len(nama), pindai(nama, diff)
-    if BINER:
-        nama_biner = list(dict.fromkeys(BINER))
-        print(f"CATATAN: isi {len(nama_biner)} berkas biner tidak dipindai: {', '.join(nama_biner[:10])}"
-              + (" ..." if len(nama_biner) > 10 else ""))
+    nama_biner = list(dict.fromkeys(BINER))
+    # Baris pertama = hasil (dibaca gerbang G4), jadi catatan biner menempel di baris itu
+    biner = (f"; isi {len(nama_biner)} berkas biner tidak dipindai: {', '.join(nama_biner[:10])}"
+             + (" ..." if len(nama_biner) > 10 else "")) if nama_biner else ""
     if temuan:
-        print(f"PINDAI RAHASIA: {len(temuan)} temuan")
+        print(f"PINDAI RAHASIA: {len(temuan)} temuan{biner}")
         for t in temuan:
             print("  " + t)
         print("Tindakan: jangan commit/push. Contain -> Protect -> Analyze -> Report ke User (AGENTS.md 19D).")
         return 1
-    print(f"PINDAI RAHASIA: bersih ({jumlah} berkas diperiksa, mode={mode}{' ' + nilai if nilai else ''})")
+    print(f"PINDAI RAHASIA: bersih ({jumlah} berkas diperiksa, mode={mode}{' ' + nilai if nilai else ''}){biner}")
     return 0
 
 

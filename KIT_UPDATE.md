@@ -330,13 +330,15 @@ lokasinya dicatat di `docs/PROJECT.md`), `PROMPT_PROYEK_BARU.txt`, `CHANGELOG.md
   11. Dokumen proyek tidak ditimpa, jadi salin bagian barunya dari templat di folder kit: butir fase Hardening di `TASKS.md` (semua
       proyek yang belum rilis); bagian MENJALANKAN APLIKASI di `README.md` (semua proyek); untuk produk komersial juga tabel biaya di `PRD.md` dan bagian 3B keadaan langganan di `APP_FLOW.md`.
 
-- **Pembaruan ke 1.7.1.** Dari 1.7.0 cukup prosedur biasa, lalu:
+- **Pembaruan ke 1.7.1.** SEBELUM menyalin: `.claude/hooks/guard_bash.py`, `guard_files.py`, dan `tools/daftar_rahasia.py` harus disalin
+  BERSAMAAN, karena pagar baru memakai fungsi baru di daftar itu; dengan daftar lama, perintah yang diperiksa ditahan. Bila `daftar_rahasia.py`
+  berstatus DIUBAH LOKAL, pindahkan dulu tambahan proyek ke `tools/daftar_rahasia_proyek.py`. Selebihnya dari 1.7.0 cukup prosedur biasa, lalu:
   1. Kini DITOLAK: perintah git berbahaya yang hasilnya disimpan ke variabel PowerShell, dan menyalin atau membaca folder di
-     `POLA_FOLDER_RAHASIA` lewat nama foldernya (`ls`, `test`, dan `git grep` tetap lolos). Penutup sementara untuk ini di `pagar_proyek.py` boleh
+     `POLA_FOLDER_RAHASIA` lewat nama foldernya (`ls`, `test`, `du`, dan `git grep` tetap lolos), dan `node -pe`/`--print` yang mencetak seluruh environment. Penutup sementara untuk ini di `pagar_proyek.py` boleh
      dihapus sesudah kasus ujinya lulus dengan pagar kit.
   2. Kini DITANYA: `Remove-Item -Recurse` tanpa paksa dan `rm -r` pada folder proyek, induknya, workspace, atau folder pagar; berkas aturan/pagar
      yang dihapus atau ditimpa lewat perulangan atau pipa; `git grep` dengan program penampil atau yang ikut membaca berkas terabaikan;
-     `git config` yang memendekkan umur riwayat pemulihan.
+     `git config` yang memendekkan umur riwayat pemulihan; `yarn publish` walau diberi `--dry-run`.
   3. Kini LOLOS: `npm publish --dry-run=true`; pola `re` berawalan `id_` bila berkas yang dibuka bernama tetap.
   4. Skrip pagar yang kosong atau terpotong menahan semua perintah. Cara pulih untuk User: `CARA_PAKAI.md` "Pagar menahan semua perintah".
      Beritahu User bagian itu ada.
@@ -352,9 +354,6 @@ lokasinya dicatat di `docs/PROJECT.md`), `PROMPT_PROYEK_BARU.txt`, `CHANGELOG.md
      atau `docs/standards/`) dan hasil review menulis SHA yang diperiksa lengkap 40 karakter di baris `Lingkup yang diperiksa:` atau `SHA yang diperiksa:`.
   10. CI yang sudah ada: bandingkan dengan templat Node/Next.js baru dan contoh database tes di `templates/ci/`. Tauri: `RUSTUP_TOOLCHAIN` di
      workflow mengalahkan `rust-toolchain.toml`, jadi isinya harus sama.
-  11. Salin `.claude/hooks/guard_bash.py`, `guard_files.py`, dan `tools/daftar_rahasia.py` BERSAMAAN. Pagar baru memakai fungsi baru di daftar
-     itu; daftar lama membuat perintah yang diperiksa ditahan. `daftar_rahasia.py` berstatus DIUBAH LOKAL: pindahkan tambahan proyek ke
-     `tools/daftar_rahasia_proyek.py` dulu, lalu salin.
 
 - **Naik dari DevAgentCore 1.7 atau 1.8 (temuan Spectrack, 23 Des 2026).** Butir "sekali jalan" 1.4.0, 1.4.2, 1.5.0, lalu
   1.5.1, 1.6.0, 1.7.0, dan 1.7.1 di atas berlaku semua, berurutan. Tambahannya:

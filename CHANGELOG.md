@@ -28,9 +28,10 @@ Dasar banding: v1.7.0. Butuh Claude Code 2.1.314 atau lebih baru.
   tanpa `.*`; fungsi hapus yang diganti nama; penghapusan isi folder berkas demi berkas dari Python; pengemasan ulang objek Git; subfolder di dalam
   workspace; nama berkas pagar atau folder lebar yang datang dari berkas lain atau variabel yang diisi lebih dulu; folder INDUK dari folder rahasia
   proyek; perintah yang dirakit saat berjalan (`Invoke-Expression`, `Start-Process`); berkas pagar yang ditimpa salinan ber-awalan `./` atau lewat
-  masukan `< <(..)` di perulangan; push sesudah `param(..)` di baris yang sama. Folder rahasia proyek yang namanya satu kata biasa bisa ikut menolak
+  masukan `< <(..)` di perulangan; push sesudah `param(..)` di baris yang sama, atau di dalam penugasan variabel yang menjadi argumen perintah
+  lain; perulangan atas semua subfolder yang memotong nama variabelnya. Folder rahasia proyek yang namanya satu kata biasa bisa ikut menolak
   argumen bernama sama. Isi berkas skrip pagar yang dipotong hanya dikenali bila
-  bagian akhirnya hilang. Berkas `guard_bash.py`/`guard_files.py` yang HILANG ditahan `run_hook.sh`, tetapi
+  bagian akhirnya hilang. Peluncurnya sendiri (`run_hook.sh`, `guard_antigravity.py`) tidak terjaga bila dikosongkan. Berkas `guard_bash.py`/`guard_files.py` yang HILANG ditahan `run_hook.sh`, tetapi
   `pagar_proyek.py` yang hilang tidak bisa dibedakan dari proyek yang memang tidak memakainya.
 - **Alat**:
   - `pindai_rahasia.py`: teks yang meniru penanda komit, atau pemisah baris tidak biasa di isi berkas, tidak lagi menyembunyikan sisa baris dari

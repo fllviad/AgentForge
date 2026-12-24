@@ -1739,7 +1739,7 @@ def _isi_menghapus(isi: str, nama: list[str]) -> bool:
     dihitung hanya di posisi perintah (`grep rm $f` bukan penghapus); penulis dan penyalin hanya bila tujuannya persis variabel itu."""
     var = r"[\"']?\$\{?(?:" + "|".join(map(re.escape, nama)) + r")\b"
     utuh = var + r"\}?[\"']?\s*(?:$|[;\n|&})])"
-    return bool(re.search(_AWAL_PERINTAH + rf"(?:(?:{_PENGHAPUS_SAJA})|(?:sed|perl)\s[^;|&\n]{{0,60}}?(?:-\w{{0,9}}i[\w.]{{0,20}}|--in-place\S{{0,20}}))\s[^;|&\n]{{0,300}}?" + var, isi, re.I)
+    return bool(re.search(_AWAL_PERINTAH + rf"(?:(?:{_PENGHAPUS_SAJA})|(?:sed|perl)\s[^;|&\n]{{0,60}}?(?<![^\s'\"])(?:-\w{{0,9}}i[\w.]{{0,20}}|--in-place\S{{0,20}}))\s[^;|&\n]{{0,300}}?" + var, isi, re.I)
                 or re.search(_AWAL_PERINTAH + rf"(?:{'|'.join(_PENULIS)})\s(?:[^;|&\n]{{0,300}}?\s)?" + var + r"\}?[\"']?(?=$|[\s;|&})])", isi, re.I)
                 or re.search(_AWAL_PERINTAH + r"(?:cp|copy-item|cpi|copy)\s(?![^;|&\n]{0,300}?-(?:t|-target-directory)\b)[^;|&\n]{0,300}?\s" + utuh, isi, re.I)
                 or re.search(r">\s*" + utuh, isi))
@@ -1753,7 +1753,10 @@ def _find_dari_pagar(t: list[str]) -> bool:
 
 
 _PENGHAPUS_FOLDER = ("remove-item", "ri", "rm", "del", "erase", "rd", "rmdir")
-_ITEM_PIPA = re.compile(r"\$_(?:\.(?:FullName|Name|PSPath))?", re.IGNORECASE)
+# Nama dari pipa seutuhnya: `$_`, `$PSItem.FullName`, `$($_.Name)`, `./$_`
+_ITEM_PIPA = re.compile(r"(?:(?:\.|\$PWD)/)?(?:\$\()?\$(?:_|PSItem)\b(?:\.(?:FullName|Name|PSPath))?\)?", re.IGNORECASE)
+_AMBIL_DAFTAR = ("get-childitem", "gci", "ls", "dir", "get-item", "gi")
+_BLOK_PIPA = ("foreach-object", "%", "foreach")
 
 
 def _isi_menghapus_folder(isi: str, nama: str) -> bool:
@@ -1768,7 +1771,7 @@ def _isi_menghapus_folder(isi: str, nama: str) -> bool:
 
 def _daftar_lebar(tok: list[str]) -> bool:
     """`Get-ChildItem` tanpa penyaring nama atas folder lebar (atau folder kerja)."""
-    if tok[0] not in ("get-childitem", "gci", "ls", "dir", "get-item", "gi") or any(
+    if tok[0] not in _AMBIL_DAFTAR or any(
             a.lower() in ("-filter", "-include") and b.strip("*?.") for a, b in zip(tok, tok[1:])):
         return False
     awal = _argumen_pipa(tok)
@@ -1802,8 +1805,13 @@ def cek_hapus_lewat_alur(cmd: str, segmen: list[str]):
             if _isi_menghapus(m.group(3), [m.group(1)]) and _menyebut_pagar(m.group(2)):
                 tanya(pesan)
             if _isi_menghapus_folder(m.group(3), m.group(1)):  # `for d in */; do rm -r "$d"; done`, `foreach ($f in Get-ChildItem ..) {..}`
-                daftar = m.group(2).strip(" ()").split()
-                if daftar and (_daftar_lebar([daftar[0].lower(), *daftar[1:]]) or any(map(folder_lebar, daftar))):
+                daftar = [k for k in (k.strip("'\"@()") for k in re.split(r"[\s,]+", m.group(2).split("|")[0])) if k]
+                if daftar and daftar[0].lower() in _AMBIL_DAFTAR:  # yang disaring (`Where-Object`, `if`) tidak dihitung
+                    lebar = _daftar_lebar([daftar[0].lower(), *daftar[1:]]) and not re.search(
+                        r"\|\s*(?:where-object|where|\?)(?=[\s{])", m.group(2), re.I) and not re.search(r"\bif\b", m.group(3), re.I)
+                else:
+                    lebar = any(map(folder_lebar, daftar))
+                if lebar:
                     tanya(PESAN_HAPUS_LEBAR)
     for m in _LOOP_WHILE.finditer(cmd):
         kiri = re.split(r"[;\n]", cmd[:m.start()])[-1]
@@ -1815,15 +1823,22 @@ def cek_hapus_lewat_alur(cmd: str, segmen: list[str]):
     for rantai, tok, pembungkus in _tahap_pipa(cmd, segmen):
         if not rantai:
             continue
-        blok = tok[0] in ("foreach-object", "%", "foreach")
+        nama_blok, kurung, isi_blok = tok[0].partition("{")
+        if kurung and nama_blok in _BLOK_PIPA:  # `%{Remove-Item $_}`
+            tok = [nama_blok, "{" + isi_blok, *tok[1:]]
+        blok = tok[0] in _BLOK_PIPA
         kata = [t.strip("{}();").lower() for t in tok]
+        # Di dalam blok, nama dihitung hanya di posisi perintah (`Select-String -Pattern rm $_` bukan penghapus)
+        perintah = {j: re.split(r"[{(;]", t.lower().rstrip("{}();"))[-1] for j, t in enumerate(tok)
+                    if blok and j and (re.search(r"[{(;]", t) or tok[j - 1][-1:] in ("{", "(", ";"))}
         # cmdlet yang membaca nama dari pipa
         ps_kosong = "-" in tok[0] or tok[0] in ("ri", "del", "erase", "rm", "clc", "ac", *_PEMINDAH)
         lewat_xargs = any(p in ("xargs", "parallel") for p in pembungkus)
-        di_blok = (bool(_ITEM_PIPA.fullmatch(_tujuan_penulis(tok, 0))) if tok[0] in _PENULIS else any("$_" in a for a in tok[1:])) and any(
-            t[0] in ("foreach-object", "%", "foreach") for t in rantai)  # rantai ditelusuri terakhir (waktu)
-        hapus = (blok and (bool((_PENGHAPUS - _PENULIS) & set(kata)) or any(
-            k in _PENULIS and _ITEM_PIPA.fullmatch(_tujuan_penulis(tok, j)) for j, k in enumerate(kata)))) or (
+        di_blok = (bool(_ITEM_PIPA.fullmatch(_tujuan_penulis(tok, 0))) if tok[0] in _PENULIS else any(
+            re.search(r"\$(?:_|psitem)\b", a, re.I) for a in tok[1:])) and any(
+            t[0].partition("{")[0] in _BLOK_PIPA for t in rantai)  # rantai ditelusuri terakhir (waktu)
+        hapus = any(k in _PENGHAPUS and (k not in _PENULIS or _ITEM_PIPA.fullmatch(_tujuan_penulis(tok, j)))
+                    for j, k in perintah.items()) or (
             (lewat_xargs or di_blok or (ps_kosong and not _argumen_pipa(tok))) and (
                 tok[0] in _PENGHAPUS or (tok[0] in ("sed", "perl") and any("i" in kluster_pendek(a) for a in tok[1:]))))
         if not hapus:
@@ -1835,9 +1850,10 @@ def cek_hapus_lewat_alur(cmd: str, segmen: list[str]):
                 not rm_find and any(t[0] == "find" and _find_dari_pagar(t) for t in rantai)):
             tanya(pesan)
         # `Get-ChildItem .. | Remove-Item -Recurse` dan `Get-ChildItem -Recurse | Remove-Item` tanpa penyaring nama
-        if (tok[0] in _PENGHAPUS_FOLDER or (blok and set(_PENGHAPUS_FOLDER) & set(kata) and any(map(_ITEM_PIPA.fullmatch, kata)))) and any(
+        if (tok[0] in _PENGHAPUS_FOLDER or (set(_PENGHAPUS_FOLDER) & set(perintah.values()) and any(map(_ITEM_PIPA.fullmatch, kata)))) and any(
                 _REKURSIF_PS.fullmatch(a) for a in kata[1:] + rantai[0][1:]) and _daftar_lebar(rantai[0]) and not any(
-                t[0] in ("where-object", "where", "?") for t in rantai):
+                t[0] in ("where-object", "where", "?") or (t[0].partition("{")[0] in _BLOK_PIPA and any(
+                    re.search(r"(?:^|[{;])if\b", a, re.I) for a in t)) for t in [*rantai, tok]):  # sudah disaring
             tanya(PESAN_HAPUS_LEBAR)
 
 
@@ -1956,7 +1972,8 @@ def awalan_rahasia(kode: str) -> list[str]:
             and all(n.split()[0] in ("re", "sys", "json", "collections", "itertools", "datetime", "csv")
                     for a, b in impor for n in (a or b).split(",") if n.strip()) \
             and not _PYTHON_DAFTAR_ATAU_JALAN.search(kode) and "modules" not in kode \
-            and not re.search(r"sys\.argv(?:\[[^\]\n]*\])?\s*(?:[-+*]?=(?!=)|\.)", kode) and not any(
+            and not re.search(r"sys\.argv(?:\[[^\]\n]*\])?\s*(?:[-+*]?=(?!=)|\.)", kode) \
+            and not ("argv" in tanpa_buka and any(n.startswith("sys.") for n in dibuka)) and not any(  # argumen itu juga dipakai di luar `open`
                 re.search(rf"(?:\b(?:for|def|lambda|as|del|global)\b[^\n:]*|\.(?:match|fullmatch|search|find\w+|split|subn?)\([^\n]*)(?<!\w){re.escape(n)}(?!\w)",
                           tanpa_buka) for n in dibuka) and all(
             re.fullmatch(r"sys\.argv\[\d+\]", n) or (
@@ -2413,7 +2430,7 @@ def cek_terbit(tok: list[str]):
                       and not (j and rest[j - 1] in sebelum_nama)), len(rest))
         kata = {j: nama_alat(a).split("@", 1)[0] for j, a in enumerate(rest[:batas])
                 if not (j and rest[j - 1] in _OPSI_NAMA_BEBAS)}
-        kering = uji_kering(rest) and (c != "yarn" or "npm" in rest)  # yarn 1 mengabaikan `--dry-run`; `yarn npm publish` (2+) tidak
+        kering = uji_kering(rest) and (c != "yarn" or rest[:1] == ["npm"])  # yarn 1 mengabaikan `--dry-run`; `yarn npm publish` (2+) tidak
         if "publish" in kata.values() and not kering:
             tanya(f"`{c} publish` menerbitkan paket ke publik dan sulit ditarik kembali; butuh ACC User (AGENTS.md 11 "
                   "butir 5).")
@@ -3150,6 +3167,8 @@ def cek_rahasia_shell(tok: list[str]):
                 r"(?:(?:-o|-or) -(?:path|name|wholename|type) \S+ )*(?:\\?\) )?-prune (?:\\?\) )?(?:-o|-or) ", " ".join(tok[j + 2:])))] + [
         s for a, b, s in zip(tok, tok[1:], tok[2:]) if a in ("-not", "!") and b in ("-path", "-wholename", "-name")]
     dilewati = {x for x in lewat if semua_bagian.count(x) == lewat.count(x)}
+    bukan_pembaca = perintah in ("git-grep", "mkdir", "md", "du", "tree", "chmod") or (  # `gh repo create --source` mengunggah foldernya
+        perintah == "gh" and not any(a == "-s" or a.startswith("--source") for a in tok))
     for bagian in dict.fromkeys(semua_bagian):  # bagian sama diperiksa sekali (waktu; 1.5.0 A)
         if not bagian:
             continue
@@ -3164,7 +3183,7 @@ def cek_rahasia_shell(tok: list[str]):
             kandidat.append(bagian.replace("$", ""))
         for k in kandidat:
             if DR.adalah_berkas_rahasia(k) or DR.glob_menyasar_rahasia(k) or (
-                    perintah not in ("git-grep", "mkdir", "md", "du", "tree", "chmod", "gh") and DR.adalah_folder_rahasia(k) and (
+                    not bukan_pembaca and DR.adalah_folder_rahasia(k) and (
                         "/" in k or "\\" in k or any(os.path.isdir(os.path.join(b, k)) for b in CWD_KANDIDAT or [ROOT]))):
                 # Folder rahasia proyek disebut tanpa berkasnya (`cp -r deploy/secrets x`; 1.7.1, laporan Databeat). Nama satu
                 # kata (`kubectl get secrets`) hanya dihitung bila foldernya memang ada. `ls`/`test` tetap lolos di atas.

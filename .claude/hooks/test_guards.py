@@ -1795,6 +1795,19 @@ _k171("PowerShell", "allow", "Get-ChildItem logs | ForEach-Object { Remove-Item 
 _k171("Bash", "allow", "for d in dist build; do rm -r \"$d\"; done", "for d in */; do rm -r \"$d/dist\"; done",
       "find . \\( -path ./node_modules -o -path ./deploy/secrets \\) -prune -o -type f -print", "du -sh deploy/secrets",
       "chmod 700 deploy/secrets", "yarn npm publish --dry-run")
+# Audit akhir 1.7.1: daftar yang disaring tidak ditanya, penghapus di blok hanya di posisi perintah, bentuk lain nama dari pipa
+_k171("PowerShell", "allow", "foreach ($d in Get-ChildItem . -Recurse -Directory -Filter __pycache__) { Remove-Item $d.FullName -Recurse }",
+      "foreach ($d in Get-ChildItem . -Directory | Where-Object { $_.Name -like 'tmp*' }) { Remove-Item $d -Recurse }",
+      "Get-ChildItem -Recurse -File | ForEach-Object { if ($_.Length -eq 0) { Remove-Item $_.FullName } }",
+      "Get-ChildItem .claude/hooks | % { Select-String -Pattern rm $_ }", "foreach ($d in 'dist','build') { Remove-Item $d -Recurse }")
+_k171("PowerShell", "ask", "Get-ChildItem .claude/hooks | ForEach-Object { Set-Content \"$($_.FullName)\" x }",
+      "'AGENTS.md','CLAUDE.md' | % { Set-Content \"./$_\" x }", "Get-ChildItem .claude/hooks | % { Set-Content $PSItem x }",
+      "Get-ChildItem .claude/hooks | % { if ($_.Length) { Remove-Item $_ } }", "Get-ChildItem .claude/hooks | %{Remove-Item $_}",
+      "foreach ($d in '..','dist') { Remove-Item $d -Recurse }", "foreach ($d in Get-ChildItem . -Directory) { Remove-Item $d -Recurse }")
+_k171("Bash", "allow", "for f in AGENTS.md CLAUDE.md; do sed --quiet '1,5p' \"$f\"; done", "for f in AGENTS.md; do sed -n '/pre-commit hook/p' $f; done")
+_k171("Bash", "ask", "yarn publish --dry-run --tag npm", "yarn --cwd npm publish --dry-run", "for f in AGENTS.md; do sed -n -i p $f; done")
+_k171("Bash", "deny", "gh repo create x --source=deploy/secrets --private --push",
+      "python -c \"import re,sys\na=sys.argv[1]\nif re.match('id_.*', a): print(open(sys.argv[1]).read())\" *")
 KASUS_171_FILES = [
     ({"tool_name": "Grep", "tool_input": {"pattern": "KEY", "path": "deploy/secrets", "output_mode": "content"}}, "deny"),
     ({"tool_name": "Glob", "tool_input": {"pattern": "*", "path": "deploy/secrets"}}, "allow"),

@@ -63,14 +63,26 @@ def git(*args: str, boleh_gagal: bool = False) -> tuple[int, str]:
 
 
 def _pola_dokumen(isi: str) -> list[str]:
-    """Entri `Dokumen yang dibaca kode: <jalur atau glob, dipisah koma>` (butir, tebal, backtick, baris tabel, atau butir di bawahnya)."""
+    """Entri `Dokumen yang dibaca kode: <jalur atau glob, dipisah koma>` (butir, tebal, backtick, baris tabel, atau butir di bawahnya).
+    Label tanpa entri menghasilkan `(kosong)`, yang tidak cocok berkas mana pun, supaya `daftar_salah` menyebutnya."""
     pola = []
-    for nilai, butir in re.findall(r"(?im)^\s*(?:[-*]\s+|\|\s*)?(?:\*\*|`)?Dokumen yang dibaca kode(?:\*\*|`)?\s*[:|][ \t]*(?:(?:\*\*|`)[ \t]+)?(.*)$"
-                                   r"((?:\n\s*[-*]\s+(?!\*\*)[^\n:]*$)*)", isi):
-        for p in [*nilai.strip().split("|")[0].split(","), *([] if nilai.strip() else re.split(r"\n\s*[-*]\s+", butir))]:
-            p = re.sub(r"\s+\(.*", "", p.strip()).strip("` ").replace("\\", "/")  # catatan `(..)` sesudah jalur dibuang
-            if p and not {"<", ">"} & set(p) and p.lower() not in ("-", "tidak ada", "belum ada"):
-                pola.append((p[2:] if p.startswith("./") else p).lower())
+    baris = isi.splitlines()
+    for i, b in enumerate(baris):
+        # Penutup tebal/backtick hanya dibuang bila berdiri sendiri: `**/emas.md` tetap glob
+        m = re.match(r"\s*(?:[-*]\s+|\|\s*)?(?:\*\*|`)?Dokumen yang dibaca kode(?:\*\*|`)?\s*(:?)\s*(?:(?:\*\*|`)(?=\s|\||$))?\s*(\|?)(.*)$", b, re.I)
+        if not m or not (m[1] or m[2]):
+            continue
+        nilai = [re.sub(r"\s\([^)]*\)?", "", m[3]).split("|")[0]]
+        if not nilai[0].strip():  # butir di bawahnya, sampai butir yang bukan jalur (mis. `- **CI:** ada`)
+            for bawah in baris[i + 1:]:
+                butir = re.match(r"\s*[-*]\s+(?!\*\*\w)`?([^\s`,:]*[./*][^\s`,:]*)", bawah)
+                if butir:
+                    nilai.append(butir[1])
+                elif bawah.strip():
+                    break
+        entri = [p.strip().strip("` ").rstrip(".").replace("\\", "/").lower() for n in nilai for p in n.split(",")]
+        entri = [p[2:] if p.startswith("./") else p for p in entri if p]
+        pola += [p for p in entri if not {"<", ">"} & set(p) and p not in ("-", "tidak ada", "belum ada")] if entri else ["(kosong)"]
     return pola
 
 
@@ -91,7 +103,7 @@ def daftar_salah(ujung: str) -> str:
     berkas = isi.lower().split("\0") if kode == 0 else []
     salah = [p for p in dokumen_dibaca_kode(ujung) if not any(_cocok(b, p) for b in berkas)]
     return (f"entri `Dokumen yang dibaca kode:` di docs/PROJECT.md tidak cocok berkas mana pun: {_sebut(salah)}; "
-            "tulis jalur atau glob dipisah koma") if salah else ""
+            "tulis jalur atau glob dipisah koma, atau `tidak ada`") if salah else ""
 
 
 def _hanya_dokumen(jalur: str, dibaca_kode: list[str]) -> bool:
@@ -502,6 +514,16 @@ def _uji() -> int:
                   pola == ["docs/**/emas.md", "prompt.md"] and not _hanya_dokumen("docs/emas.md", pola)
                   and not _hanya_dokumen("docs/x/Emas.md", pola) and not _hanya_dokumen("docs/a/prompt.md", pola)
                   and _hanya_dokumen("docs/biasa.md", pola)))
+    L, e = "Dokumen yang dibaca kode", ["docs/emas.md", "docs/tes/"]
+    bentuk = {f"| {L}: | docs/emas.md, docs/tes/ | catatan |": e, f"| **{L}** | docs/emas.md, docs/tes/ |": e,
+              f"`{L}:`\n- docs/emas.md\n- docs/tes/": e, f"- **{L}:**\n  - `docs/emas.md`: dipakai test_x\n  - docs/tes/ (golden)\n- **CI:** ada": e,
+              f"{L}:\n\n- docs/emas.md: dipakai test_x\n- ./docs/tes/\nLain": e, f"**{L}:** docs/emas.md (golden, dibaca test_x), docs/tes/": e,
+              f"`{L}: docs/emas.md, docs/tes/`": e, f"{L}: **/emas.md": ["**/emas.md"], f"{L}: Tidak ada.": [], f"- **{L}:**\n- **CI:** ada": ["(kosong)"],
+              f"Baris `{L}` di dokumen lain": [], f"{L} dicatat di sini.": []}
+    beda = {k: _pola_dokumen(k) for k, v in bentuk.items() if _pola_dokumen(k) != v}
+    for k, v in beda.items():
+        print(f"  bentuk: {k!r} -> {v}")
+    kasus.append(("daftar: bentuk penulisan yang wajar terbaca sama; label tanpa entri tidak diabaikan", not beda))
     gagal = 0
     for label, ok in kasus:
         gagal += not ok
