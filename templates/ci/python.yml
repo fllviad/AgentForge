@@ -2,7 +2,8 @@
 # Salin ke .github/workflows/ci.yml lalu sesuaikan setiap baris bertanda SESUAIKAN. Action hanya `actions/*`, dipatok
 # SHA commit penuh. Deploy, rahasia, `permissions` tulis, `pull_request_target`, atau action pihak lain = ACC User.
 # Menit runner di repo privat bisa berbayar. Cabang yang sedang punya PR diuji dua kali per push; hitung menitnya.
-# Tes yang butuh database perlu layanan database tes sendiri; contohnya belum ada di sini.
+# Rentang pindai rahasia kosong bila workflow ini berjalan di default branch. Pemicu di bawah memang tidak memuatnya; proyek
+# yang menambahkannya memindai rentang push (`${{ github.event.before }}..HEAD`).
 name: CI
 
 on:
@@ -28,6 +29,24 @@ jobs:
     defaults:
       run:
         shell: bash
+    # SESUAIKAN: tes yang memakai database membuka blok ini (hanya runner ubuntu). Isinya database kosong yang hilang sesudah
+    # tes. Nama database harus lolos penjaga database tes proyek (AGENTS.md 16 butir 6). Jangan pernah mengisi alamat asli.
+    # services:
+    #   postgres:
+    #     image: postgres:17 # versi mayor sama dengan produksi
+    #     env:
+    #       POSTGRES_USER: uji
+    #       POSTGRES_DB: aplikasi_test
+    #       POSTGRES_HOST_AUTH_METHOD: trust # tanpa sandi: hanya hidup di runner ini
+    #     ports:
+    #       - 5432:5432
+    #     options: >-
+    #       --health-cmd "pg_isready -U uji -d aplikasi_test"
+    #       --health-interval 5s
+    #       --health-timeout 5s
+    #       --health-retries 10
+    # env:
+    #   DATABASE_URL: postgresql://uji@localhost:5432/aplikasi_test # nama variabel yang dibaca tes proyek
     steps:
       - name: Ambil kode (riwayat penuh untuk pindai rahasia)
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
