@@ -338,7 +338,8 @@ lokasinya dicatat di `docs/PROJECT.md`), `PROMPT_PROYEK_BARU.txt`, `CHANGELOG.md
      dihapus sesudah kasus ujinya lulus dengan pagar kit.
   2. Kini DITANYA: `Remove-Item -Recurse` tanpa paksa dan `rm -r` pada folder proyek, induknya, workspace, folder rumah, atau folder pagar; berkas aturan/pagar
      yang dihapus atau ditimpa lewat perulangan atau pipa; `git grep` dengan program penampil atau yang ikut membaca berkas terabaikan;
-     `git config` yang memendekkan umur riwayat pemulihan; `yarn publish` walau diberi `--dry-run`.
+     `git config` yang memendekkan umur riwayat pemulihan; `yarn publish` walau diberi `--dry-run`; di PowerShell, `rm -Recurse -Force` dan alias
+     sejenisnya di luar folder sementara atau artefak build.
   3. Kini LOLOS: `npm publish --dry-run=true`; pola `re` berawalan `id_` bila berkas yang dibuka bernama tetap.
   4. Skrip pagar yang kosong atau terpotong menahan semua perintah. Cara pulih untuk User: `CARA_PAKAI.md` "Pagar menahan semua perintah".
      Beritahu User bagian itu ada.

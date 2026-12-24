@@ -1580,18 +1580,18 @@ def cek_rm(tok: list[str]):
         else:
             target.append(a)
     if rekursif and paksa:
-        aman = target and all(
-            ".." not in t and (
-                re.match(r"^(/tmp/|/var/tmp/|\$TMPDIR|\$\{TMPDIR|%TEMP%|\$env:TEMP|.*[/\\]tmp[/\\])", t)
-                or re.search(r"(^|[/\\])(node_modules|dist|build|\.pytest_cache|__pycache__|\.next|coverage|\.venv|venv|\.tox|\.mypy_cache|\.ruff_cache)/?$", t)
-                # subfolder logs/<sub> (diabaikan Git; bukti review, skrip sekali-pakai). Dari Databeat, 24 Nov 2026:
-                # fullmatch + karakter ekspansi dilarang di SELURUH token; `logs` sendiri tetap ditolak.
-                or (re.fullmatch(r"(\./)?logs[/\\][^$`%~*?{}()\[\]]+", t) and not re.search(r"[$`%~{}]", t)))
-            for t in target
-        )
-        if not aman:
+        if not target or not all(map(_sementara_atau_artefak, target)):
             tolak("`rm -rf` di luar folder sementara/artefak build dilarang (HANDOVER_PROTOCOL 4.4). "
                   "Hapus per berkas, atau sajikan tabel penghapusan dan minta ACC (AGENTS.md 18).")
+
+
+def _sementara_atau_artefak(t: str) -> bool:
+    return ".." not in t and bool(
+        re.match(r"^(/tmp/|/var/tmp/|\$TMPDIR|\$\{TMPDIR|%TEMP%|\$env:TEMP|.*[/\\]tmp[/\\])", t)
+        or re.search(r"(^|[/\\])(node_modules|dist|build|\.pytest_cache|__pycache__|\.next|coverage|\.venv|venv|\.tox|\.mypy_cache|\.ruff_cache)/?$", t)
+        # subfolder logs/<sub> (diabaikan Git; bukti review, skrip sekali-pakai). Dari Databeat, 24 Nov 2026:
+        # fullmatch + karakter ekspansi dilarang di SELURUH token; `logs` sendiri tetap ditolak.
+        or (re.fullmatch(r"(\./)?logs[/\\][^$`%~*?{}()\[\]]+", t) and not re.search(r"[$`%~{}]", t)))
 
 
 # `-r` sampai `-Recurse`, juga `-Recurse:$true` (1.7.1, laporan Spectrack)
@@ -1603,13 +1603,48 @@ PESAN_HAPUS_LEBAR = ("Perintah ini menghapus folder proyek, induknya, workspace,
 
 
 def cek_hapus_rekursif(tok: list[str]):
-    """Penghapusan folder rekursif TANPA paksa: DITANYA bila sasarannya folder lebar. Bentuk paksa sudah ditolak (1.7.1)."""
-    if tok[0] not in ("rm", "remove-item", "ri", "del", "erase", "rd", "rmdir") or not any(
-            _REKURSIF_PS.fullmatch(a) or a == "--recursive" or (tok[0] == "rm" and set(kluster_pendek(a)) & set("rR")) for a in tok[1:]):
+    """Penghapusan folder rekursif tanpa paksa: DITANYA bila sasarannya folder lebar (1.7.1)."""
+    if tok[0] not in _PENGHAPUS_FOLDER:
         return
-    pisah = "," if ALAT["nama"] == "PowerShell" else "\0"  # `Remove-Item -Recurse dist,..` = dua sasaran
-    if any(folder_lebar(b.strip("'\"")) for a in tok[1:] if not a.startswith("-") for b in a.split(pisah) if b):
+    ps = ALAT["nama"] == "PowerShell"
+    pisah = "," if ps else "\0"  # `Remove-Item -Recurse dist,..` = dua sasaran
+    if ps:  # `.. } else { cd .. }` = perintah lain
+        tok = _gabung_join_path(_pecah_blok(tok)[0])
+    if any(_REKURSIF_PS.fullmatch(a) or a == "--recursive" or (tok[0] == "rm" and set(kluster_pendek(a)) & set("rR")) for a in tok[1:]) and any(
+            folder_lebar(b.strip("'\"")) for a in tok[1:] if not a.startswith("-") for b in a.split(pisah) if b):
         tanya(PESAN_HAPUS_LEBAR)
+
+
+def _gabung_join_path(tok: list[str]) -> list[str]:
+    """`(Join-Path $PWD 'dist')` menjadi `$PWD/dist`. Anak yang kosong, `..`, `*`, atau dari variabel tidak digabung: induknya yang dinilai."""
+    tok = list(tok)
+    for j in range(len(tok) - 1, -1, -1):
+        if tok[j].lstrip("(").lower() != "join-path":
+            continue
+        nilai = [k for k in range(j + 1, len(tok)) if tok[k].lower() not in ("-path", "-childpath")][:2]
+        anak = tok[nilai[1]].strip("()'\"") if len(nilai) == 2 else ""
+        if anak.strip("./\\*") and anak[0] not in "$-" and ".." not in anak:
+            tok[j:nilai[1] + 1] = [f"{tok[nilai[0]].rstrip(')')}/{anak}"]
+    return tok
+
+
+def cek_hapus_paksa_ps(cmd: str):
+    """`rm -Recurse -Force src`, `Remove-Item src -r -fo` (alias atau opsi singkat; bentuk penuhnya ditolak `cek_teks_mentah`): DITANYA
+    kecuali folder sementara/artefak. Nama dari pipa dinilai `cek_hapus_lewat_alur` (1.7.1)."""
+    if not re.search(r"(?<!\S)-fo(?:r|rc|rce)?(?::\$true)?(?![\w-])", cmd, re.I):
+        return
+    for seg in pecah_segmen(cmd.replace("\\", "/")):  # `\` di sini pemisah folder, bukan escape
+        tok = buang_pembungkus(token_dari(_PENUGASAN_PS.sub("", seg)))[0]
+        for t in _pecah_blok(tok) if tok else []:
+            if t[0].lower() not in _PENGHAPUS_FOLDER or not any(map(_REKURSIF_PS.fullmatch, t)) or not any(
+                    re.fullmatch(r"-fo(?:r|rc|rce)?(?::\$true)?", a, re.I) for a in t):
+                continue
+            for b in ",".join(_argumen_pipa(_gabung_join_path(t))).split(","):
+                b = re.sub(r"/\*?$", "", b.strip("{}();'\""))
+                if b and not _ITEM_PIPA.fullmatch(b) and not _sementara_atau_artefak(b) and not (
+                        ".." not in b and re.search(r"^\$\{?env:te?mp\}?/|/AppData/Local/Temp/[^/]", b, re.I)):
+                    tanya("Hapus folder paksa di luar folder sementara/artefak build tidak bisa dibatalkan; butuh ACC User (AGENTS.md 11 "
+                          "butir 3 dan 18).")
 
 
 _UJI_NAMA_FIND = ("-name", "-iname", "-path", "-ipath", "-wholename")
@@ -4311,6 +4346,7 @@ def periksa_semua(cmd: str, cwd: str, kedalaman: int = 0, lapisan: int = 0):
     segmen = pecah_segmen(cmd)
     coba(cek_find_xargs_rm, cmd, segmen)
     coba(cek_hapus_lewat_alur, cmd, segmen)
+    coba(cek_hapus_paksa_ps, cmd)
     for seg in segmen:
         tok = token_dari(seg)
         sudah.add((tuple(tok), False))

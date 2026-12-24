@@ -21,6 +21,8 @@ Dasar banding: v1.7.0. Butuh Claude Code 2.1.314 atau lebih baru.
     proyek, induknya, workspace, folder rumah, atau folder pagar; berkas aturan/pagar yang dihapus atau ditimpa lewat perulangan atau pipa; program penampil dan
     mode baca berkas terabaikan di `git grep`; umur riwayat pemulihan yang dipendekkan lewat `git config`;
     `yarn publish` walau diberi `--dry-run` (yarn 1 mengabaikannya; `yarn npm publish` tidak).
+  - Kini DITANYA juga: hapus folder paksa di PowerShell lewat alias atau opsi singkat (`rm -Recurse -Force src`), kecuali folder sementara dan
+    artefak build. Sebelumnya hanya bentuk `Remove-Item -Recurse -Force` yang ditahan.
   - Kini DITOLAK: `node -pe`/`--print` yang mencetak seluruh environment, sama dengan `node -p`.
 - **Pagar, dilonggarkan**: uji coba `npm publish` dengan `--dry-run=true`, dan pola `re` berawalan `id_` bila berkas yang dibuka bernama tetap dan
   kodenya hanya memakai modul teks biasa.

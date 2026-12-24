@@ -1861,6 +1861,14 @@ _k171("PowerShell", "ask", "Get-ChildItem . -Directory | ForEach-Object { Remove
       "Get-ChildItem packages -Recurse -Filter AGENTS.md | Remove-Item", "Get-ChildItem .claude/hooks -Exclude x.py | Remove-Item",
       "Get-ChildItem . -Directory | ForEach-Object { Get-ChildItem $_ -Recurse -File | Remove-Item }")
 _k171("Bash", "allow", "ls | grep '^tmp-' | xargs rm -r", "ls | head -3 | xargs rm -r")
+# Hapus paksa lewat alias atau opsi singkat (lolos di 1.7.0); perintah di `else` dan induk `Join-Path` bukan sasaran hapus
+_k171("PowerShell", "ask", "rm -Recurse -Force src", "ri src -Recurse -fo", "Remove-Item src -r -Force", "rm -Recurse -Force ..\\lain",
+      "if (Test-Path src) { rm src -Recurse -Force }", "rm dist, src -Recurse -Force", "rm (Join-Path $PWD 'src') -Recurse -Force",
+      "Remove-Item (Join-Path $PWD '..') -Recurse", "if ($a) { 1 } else { Remove-Item .. -Recurse }")
+_k171("PowerShell", "allow", "rm -Recurse -Force .\\dist", "rm C:\\proyek\\web\\node_modules -Recurse -Force", "rm logs\\uji -Recurse -Force",
+      "rm -r -Force .next, dist -ea SilentlyContinue", "rm \"$env:TEMP\\uji a\" -Recurse -Force", "rm a.txt -Force",
+      "if (Test-Path dist) { Remove-Item dist -Recurse } else { Set-Location .. }", "Remove-Item (Join-Path $PWD 'dist') -Recurse")
+_k171("Bash", "ask", "powershell -Command \"rm -Recurse -Force src\"")
 _k171("Bash", "ask", "ls | grep -v src | xargs rm -r")
 _k171("Bash", "deny", "gh repo create x --source=deploy/secrets --private --push", "gh repo create x -s deploy/secrets --push",
       "python -c \"import re,sys\na=sys.argv[1]\nif re.match('id_.*', a): print(open(sys.argv[1]).read())\" *")
