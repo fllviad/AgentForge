@@ -9,6 +9,7 @@ Pemakaian (dari root repositori):
   python tools/pindai_rahasia.py --staged              # berkas yang sudah di-stage (pre-commit)
   python tools/pindai_rahasia.py --diff main            # diff main...HEAD (gerbang push)
   python tools/pindai_rahasia.py --range A..B           # SETIAP komit di rentang (patch per komit, AUD-02b)
+  python tools/pindai_rahasia.py --uji                  # uji mandiri di repo git sementara
 Mode --range memindai patch tiap komit, bukan hanya diff ujung-ke-ujung, supaya rahasia yang ditambah lalu dihapus di
 dalam rentang tetap terlihat. "A...B" diperlakukan sebagai "A..B" (komit di B yang belum ada di A). Komit merge dipindai
 terhadap induk pertamanya (tidak ada isi yang lolos tanpa dipindai; sisinya mungkin terlapor dua kali). Temuan memuat SHA komit.
@@ -20,8 +21,12 @@ Pengecualian baris: tambahkan komentar `pindai-rahasia: abaikan` pada baris yang
 from __future__ import annotations
 
 import argparse
+import os
+import re
+import secrets
 import subprocess
 import sys
+import tempfile
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -32,26 +37,27 @@ except ValueError as _e:  # tools/daftar_rahasia_proyek.py tidak sah: tolak (fai
     sys.exit(2)
 
 PENANDA_ABAIKAN = "pindai-rahasia: abaikan"
-PEMBATAS_KOMIT = "@@KOMIT "
+PEMBATAS_KOMIT = f"@@KOMIT-{secrets.token_hex(8)} "  # acak per jalan: nama atau isi berkas tidak bisa menirunya
 
 
 def git(*args: str) -> str:
-    r = subprocess.run(["git", "-c", "core.quotePath=false", *args], capture_output=True, text=True, encoding="utf-8", errors="replace")
+    r = subprocess.run(["git", "-c", "core.quotePath=false", *args], capture_output=True)
     if r.returncode != 0:
-        print(f"galat git {' '.join(args)}: {r.stderr.strip()}", file=sys.stderr)
+        print(f"galat git {' '.join(args)}: {r.stderr.decode('utf-8', 'replace').strip()}", file=sys.stderr)
         sys.exit(2)
-    return r.stdout
+    # Didekode sendiri: mode teks Python mengubah CR tunggal di isi berkas menjadi baris baru tanpa awalan "+".
+    # Alasan yang sama untuk `split("\n")` di bawah: splitlines() juga memecah di form feed, U+2028, dst.
+    return r.stdout.decode("utf-8", "replace")
 
 
 def ambil_diff(mode: str, nilai: str | None) -> tuple[list[str], str]:
-    if mode == "staged":
-        nama = git("diff", "--cached", "--name-only", "--diff-filter=ACMR").splitlines()
-        diff = git("diff", "--cached", "--unified=0", "--no-color", "--diff-filter=ACMR")
-    elif mode == "diff":
-        rng = f"{nilai}...HEAD"
-        nama = git("diff", "--name-only", "--diff-filter=ACMR", rng).splitlines()
-        diff = git("diff", "--unified=0", "--no-color", "--diff-filter=ACMR", rng)
-    return nama, diff
+    rng = ["--cached"] if mode == "staged" else [f"{nilai}...HEAD"]
+    nama = _baris_nama(git("diff", "--name-only", "--diff-filter=ACMR", *rng))
+    return nama, git("diff", "--unified=0", "--no-color", "--diff-filter=ACMR", *rng)
+
+
+def _baris_nama(teks: str) -> list[str]:
+    return [n for n in teks.split("\n") if n]
 
 
 def pindai_rentang(nilai: str) -> tuple[int, list[str]]:
@@ -63,19 +69,16 @@ def pindai_rentang(nilai: str) -> tuple[int, list[str]]:
     jumlah = 0
     temuan: list[str] = []
     for sha, diff in diff_per_komit:
-        nama = [n for n in nama_per_komit.get(sha, "").splitlines() if n.strip()]
+        nama = _baris_nama(nama_per_komit.get(sha, ""))
         jumlah += len(nama)
         temuan += [f"{t}  komit={sha[:12]}" for t in pindai(nama, diff)]
     return jumlah, temuan
 
 
 def _bagi_komit(keluaran: str):
-    """Pecah keluaran git log menjadi [(sha, isi)]."""
-    hasil: list[tuple[str, str]] = []
-    for blok in keluaran.split(PEMBATAS_KOMIT)[1:]:
-        sha, _, isi = blok.partition(chr(10))
-        hasil.append((sha.strip(), isi))
-    return hasil
+    """Pecah keluaran git log menjadi [(sha, isi)]. Penanda hanya sah di awal baris dan diikuti SHA sampai akhir baris."""
+    bagian = re.split(f"(?m)^{re.escape(PEMBATAS_KOMIT)}([0-9a-f]{{40}}|[0-9a-f]{{64}})$", keluaran)
+    return list(zip(bagian[1::2], bagian[2::2]))
 
 
 def pindai(nama_berkas: list[str], diff: str) -> list[str]:
@@ -86,7 +89,7 @@ def pindai(nama_berkas: list[str], diff: str) -> list[str]:
     berkas_kini = "?"
     baris_kini = 0
     dalam_header = False  # baris "+++ b/..." hanya header SELAMA belum ada "@@"; sesudahnya "+++" = isi yang diawali "++"
-    for baris in diff.splitlines():
+    for baris in diff.split("\n"):
         if baris.startswith("diff --git "):
             dalam_header = True
             continue
@@ -113,13 +116,75 @@ def pindai(nama_berkas: list[str], diff: str) -> list[str]:
     return temuan
 
 
+def uji() -> int:
+    """Isi berkas, nama berkas, dan pesan komit yang meniru penanda atau pemisah baris tidak menyembunyikan temuan."""
+    kasus = []
+    palsu = "@@KOMIT " + "a" * 40
+    kunci = "AKIA" + "Q" * 16  # data palsu, dirakit supaya baris ini sendiri tidak terdeteksi
+    with tempfile.TemporaryDirectory() as t:
+        env = dict(os.environ, GIT_CONFIG_GLOBAL=os.devnull, GIT_CONFIG_NOSYSTEM="1", GIT_AUTHOR_NAME="u",
+                   GIT_AUTHOR_EMAIL="u@x", GIT_COMMITTER_NAME="u", GIT_COMMITTER_EMAIL="u@x")
+        sp = dict(cwd=t, env=env, capture_output=True, encoding="utf-8", errors="replace", timeout=120)
+
+        def komit(nama: str, isi: str, pesan: str = "ubah") -> None:
+            (Path(t) / nama).write_bytes(isi.encode("utf-8"))
+            subprocess.run(["git", "add", "-f", "--", nama], **sp)
+            subprocess.run(["git", "commit", "-q", "-m", pesan], **sp)
+
+        def pindai_akhir(*mode: str) -> tuple[int, str]:
+            p = subprocess.run([sys.executable, str(Path(__file__).resolve()), *(mode or ("--range", "HEAD~1..HEAD"))], **sp)
+            return p.returncode, p.stdout + p.stderr
+
+        subprocess.run(["git", "init", "-q"], **sp)
+        komit("awal.txt", "x\n")
+        komit("biasa.txt", f"contoh {palsu}\nakhir\n", pesan=f"judul\n\n{palsu}")
+        kasus.append(("teks penanda di isi dan pesan komit tanpa rahasia -> bersih", pindai_akhir()[0] == 0))
+        for n, (label, isi) in enumerate((
+                           ("penanda di tengah baris", f"x @@KOMIT y {kunci}\n"),
+                           ("penanda + SHA di tengah baris", f"x {palsu} {kunci}\n"),
+                           ("penanda + SHA sesudah CR tunggal", f"x\r{palsu}\r{kunci}\n"),
+                           ("rahasia sesudah form feed", f"x\f{kunci}\n"),
+                           ("rahasia sesudah U+2028", f"x\u2028{kunci}\n"),
+                           ("kepala diff palsu sesudah U+2028", f"x\u2028diff --git a/x b/x\n{kunci}\n"),
+                           ("berkas CRLF", f"x\r\n{kunci}\r\n"))):
+            komit(f"isi{n}.txt", isi)
+            k, keluar = pindai_akhir()
+            kasus.append((f"isi: {label} -> tetap ditemukan, nilai tidak dicetak",
+                          k == 1 and "aws-access-key-id" in keluar and f"isi{n}.txt:" in keluar and kunci not in keluar))
+            k, keluar = pindai_akhir("--diff", "HEAD~1")
+            kasus.append((f"--diff, isi: {label} -> tetap ditemukan", k == 1 and f"isi{n}.txt:" in keluar))
+        (Path(t) / palsu).write_text("x\n", encoding="utf-8")
+        subprocess.run(["git", "add", "--", palsu], **sp)
+        komit("contoh.pem", "contoh demo, bukan kunci\n")
+        k, keluar = pindai_akhir()
+        kasus.append(("nama berkas yang meniru penanda -> berkas rahasia sesudahnya ditemukan dengan SHA yang benar",
+                      k == 1 and "BERKAS-RAHASIA  contoh.pem" in keluar
+                      and subprocess.run(["git", "rev-parse", "HEAD"], **sp).stdout[:12] in keluar))
+        k, keluar = pindai_akhir("--range", "HEAD~3..HEAD")
+        kasus.append(("tiap temuan memuat SHA komitnya", k == 1 and len(set(re.findall(r"komit=([0-9a-f]{12})", keluar))) == 3))
+    s1, s2 = "1" * 40, "2" * 64
+    kasus.append(("_bagi_komit: penanda hanya di awal baris, diikuti SHA 40/64 sampai akhir baris",
+                  [(s, i.strip()) for s, i in _bagi_komit(f"{PEMBATAS_KOMIT}{s1}\n+{PEMBATAS_KOMIT}{s2}\n{PEMBATAS_KOMIT}bukan\n"
+                                                          f"{PEMBATAS_KOMIT}{s2} x\n{PEMBATAS_KOMIT}{s2}\nb\n")]
+                  == [(s1, f"+{PEMBATAS_KOMIT}{s2}\n{PEMBATAS_KOMIT}bukan\n{PEMBATAS_KOMIT}{s2} x"), (s2, "b")]))
+    gagal = 0
+    for label, ok in kasus:
+        gagal += not ok
+        print(f"{'LULUS' if ok else 'GAGAL'}  {label}")
+    print(f"\nRINGKASAN: {len(kasus) - gagal}/{len(kasus)} kasus sesuai harapan.")
+    return 1 if gagal else 0
+
+
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     g = ap.add_mutually_exclusive_group(required=True)
     g.add_argument("--staged", action="store_true")
     g.add_argument("--diff", metavar="BASIS")
     g.add_argument("--range", metavar="A..B")
+    g.add_argument("--uji", action="store_true", help="uji mandiri di repo git sementara")
     a = ap.parse_args()
+    if a.uji:
+        return uji()
     mode, nilai = ("staged", None) if a.staged else ("diff", a.diff) if a.diff else ("range", a.range)
     if mode == "range":
         jumlah, temuan = pindai_rentang(nilai)

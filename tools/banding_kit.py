@@ -229,16 +229,33 @@ def temuan_warisan(proyek: Path, kit: Path | None = None) -> list[str]:
     return t
 
 
+_NAMA_NILAI = (r"[\w.-]*(?:TOKEN|KEYS?|SECRETS?|PASS(?:W(?:OR)?D)?|PASSPHRASE|SANDI|CREDENTIALS?)(?![A-Za-z])[\w.-]*")
+_NILAI = r"""(?!["']?[$*<%])(?:"[^"]*"?|'[^']*'?|(?!:\*)[^\s"'\\|;&])+"""  # variabel, `*`, dan akhiran izin `:*` dibiarkan
+SAMAR = [(re.compile(p, re.IGNORECASE), g) for p, g in (
+    (r"(\bAuthorization\s*:\s*)[^\"'\\]+", r"\1***"),
+    (r"\b(Bearer\s+)(?![$*<])[^\s\"'\\]+", r"\1***"),
+    (rf"({_NAMA_NILAI}=){_NILAI}", r"\1***"),
+    (rf"((?:(?<=[\"']){_NAMA_NILAI}\s*:\s*|{_NAMA_NILAI}\s*:\s+)){_NILAI}", r"\1***"),
+    (rf"(--{_NAMA_NILAI}\s+)(?!-){_NILAI}", r"\1***"),
+    (r"(\s(?:-u|--user)[\s=]?[\"']?(?!\d+:)[^\s:\"']+:)(?![$*])[^\s\"'\\]+", r"\1***"))]
+SAMAR.append((re.compile(r"\b(?:gh[pousr]_|github_pat_|glpat-|xox[abprs]-|sk-|[sr]k_(?:live|test)_|AKIA|ASIA|AIza|pypi-|eyJ)[\w.-]{12,}"
+                         r"|\b(?:npm|hf)_[A-Za-z0-9]{20,}|\b\d{8,10}:AA[\w-]{20,}"), "***"))
+
+
 def samar(entri: str) -> str:
-    """Entri izin yang dicetak: URL tinggal skema + host (userinfo, jalur, query bisa memuat token; 19C butir 8). Sisa
-    entri sesudah URL ikut dibuang."""
-    m = re.search(r"([A-Za-z][A-Za-z0-9+.-]*)://([^/?#\s\"'`()]*)", entri)
-    if not m:
-        return entri
-    host = m.group(2).rsplit("@", 1)[-1]
-    if not re.fullmatch(r"(\[[0-9A-Fa-f:.]+\]|[\w.*-]*)(:(\d+|\*))?", host):
-        host = "***"  # bukan bentuk host[:port]: bisa jadi userinfo yang memuat `/`
-    return f"{entri[:m.start()]}{m.group(1)}://{host}/..." + (")" if entri.endswith(")") else "")
+    """Entri izin yang dicetak: URL tinggal skema + host (userinfo, jalur, query bisa memuat token; 19C butir 8), sisa
+    entri sesudah URL ikut dibuang; di luar URL, nilai yang bentuknya seperti token/sandi menjadi `***` (1.7.1)."""
+    akhir = ")" if entri.endswith(")") else ""
+    isi = entri[:-1] if akhir else entri
+    m = re.search(r"([A-Za-z][A-Za-z0-9+.-]*)://([^/?#\s\"'`()]*)", isi)
+    if m:
+        host = m.group(2).rsplit("@", 1)[-1]
+        if not re.fullmatch(r"(\[[0-9A-Fa-f:.]+\]|[\w.*-]*)(:(\d+|\*))?", host):
+            host = "***"  # bukan bentuk host[:port]: bisa jadi userinfo yang memuat `/`
+        isi = f"{isi[:m.start()]}{m.group(1)}://{host}/..."
+    for pola, ganti in SAMAR:
+        isi = pola.sub(ganti, isi)
+    return isi + akhir
 
 
 def matcher_tambahan(cp: dict, ck: dict, skrip_kit: set[str]) -> list[str]:
@@ -700,6 +717,34 @@ def _uji_samar_url() -> bool:
             and not any(x in teks for x in ("sandi-uji", "jalur-uji", "nilai-uji", "nama-uji", "repo-uji", "di-uji", "pemakai")))
 
 
+def _uji_samar_token() -> bool:
+    """Nilai mirip token/sandi di luar URL disamarkan; entri izin biasa dicetak apa adanya."""
+    n = "nilai-uji7"
+    t40 = "Ab1" * 14
+    harus = {f"Bash(GH_TOKEN={n} gh pr list:*)": "Bash(GH_TOKEN=*** gh pr list:*)",
+             f"Bash(export API_KEY='{n} x' && npm test)": "Bash(export API_KEY=*** && npm test)",
+             f"Bash(psql --password={n}:*)": "Bash(psql --password=***:*)",
+             f"Bash(vercel --token {n} deploy)": "Bash(vercel --token *** deploy)",
+             f"Bash(env DB_PASSWORD=a({n})b npm test)": "Bash(env DB_PASSWORD=*** npm test)",
+             f'Bash(curl -H "Authorization: Bearer {n}" x)': 'Bash(curl -H "Authorization: ***" x)',
+             f'Bash(curl -H \\"X-Api-Key:{n}\\" x)': 'Bash(curl -H \\"X-Api-Key:***\\" x)',
+             f"Bash(cek Bearer {n})": "Bash(cek Bearer ***)",
+             f"Bash(curl -u nama:{n} x)": "Bash(curl -u nama:*** x)",
+             f"Bash(login ghp_{t40})": "Bash(login ***)",
+             f"Bash(kirim npm_{t40} glpat-{t40})": "Bash(kirim *** ***)",
+             f"Bash(X_SECRET={n} curl https://contoh.uji/{n})": "Bash(X_SECRET=*** curl https://contoh.uji/...)"}
+    biasa = ["Read(**/*.key)", "Read(**/.env.*)", "Bash(npm run token:*)", "Bash(gh auth token:*)", "Bash(gh secret list:*)",
+             "Bash(TOKEN=$GH_TOKEN npm test)", "Bash(API_KEY=* npm test)", "Bash(ssh -o StrictHostKeyChecking=no x:*)",
+             "Bash(llm --max-tokens=4096:*)", "Bash(npm_config_cache=.cache npm ci)", "Bash(docker run -u 1000:1000 x)",
+             "Bash(pytest -k token:*)", "Bash(task-runner-panjang:*)", "WebFetch(domain:contoh.uji)", "mcp__basis__get_token",
+             "Bash(python -c \"print('a=b')\")", "Bash(NODE_ENV=test npm test)"]
+    salah = {k: samar(k) for k, v in harus.items() if samar(k) != v} | {k: samar(k) for k in biasa if samar(k) != k}
+    for k, v in salah.items():
+        print(f"  samar: {k} -> {v}")
+    teks = _temuan_settings({"permissions": {}}, {"permissions": {"allow": list(harus) + biasa}})
+    return not salah and n not in teks and t40 not in teks
+
+
 def _uji_matcher_proyek() -> bool:
     h = lambda cocok, skrip: {"matcher": cocok, "hooks": [{"type": "command", "command": f"sh run_hook.sh {skrip}"}]}
     kit = {"hooks": {"PreToolUse": [h("Bash|PowerShell", "guard_bash.py"), h("Read|Edit", "guard_files.py")],
@@ -1022,6 +1067,7 @@ def uji() -> int:
             ("settings.json: hook milik proyek disebut, hook kit tidak", _uji_hook_proyek()),
             ("skrip salin: peringatan jangan sebagian di atas", _uji_skrip_peringatan()),
             ("settings.json: URL di entri izin yang dicetak tinggal skema + host", _uji_samar_url()),
+            ("settings.json: nilai mirip token/sandi di luar URL disamarkan, entri biasa utuh", _uji_samar_token()),
             ("settings.json: matcher tambahan proyek pada skrip hook kit disebut; sama/lebih sempit tidak",
              _uji_matcher_proyek()),
             ("alat sama -> SAMA", b.get("tools/cek_gerbang_push.py") == ("TIMPA", "SAMA")),
