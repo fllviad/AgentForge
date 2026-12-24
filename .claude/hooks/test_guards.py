@@ -1430,7 +1430,13 @@ KASUS_BASH = [
     ("ls | python -c \"import sys,re\nfor l in sys.stdin:\n  l=l.strip()\n  if re.match(r'id_.*', l): print(open(l).read())\"", "deny"),
     ("ls | python -c \"import sys,re\nfor l in sys.stdin:\n  l=l.strip()\n  if re.match(r'.*passwd$', l): print(open(l).read())\"", "deny"),
     ("cat .htp*", "deny"), ("cat kred*", "deny"), ("cat k*", "allow"),
-    ("cat *nt*", "deny"), ("cat *tr*", "deny"),  # contoh nama biasa tidak boleh melonggarkan glob lama (review r3)
+    # Contoh baru tidak boleh melonggarkan glob yang sudah ditolak 1.6.0 (review r3 dan r4)
+    ("cat *nt*", "deny"), ("cat *tr*", "deny"), ("cat *k*t*", "deny"), ("cat [.k]*", "deny"), ("cat ko*", "allow"),
+    # Alat bukti regresi menentukan G3, jadi ikut terlindung; memakainya tetap lolos (review r4)
+    ("sed -i s/a/b/ tools/jalankan_regresi.py", "deny"), ("cp x.py tools/jalankan_regresi.py", "deny"),
+    ("python tools/jalankan_regresi.py --keluar logs/r.txt -- python -m pytest -q", "allow"),
+    ("python tools/jalankan_regresi.py -- npm test > logs/r.out 2>&1", "allow"),
+    ("cp a.txt lain/pagar_proyek.cjs", "deny"), ("git reflog drop --all", "ask"),
     ("python -c \"import re,sys; print(re.findall(r'id_.*', open(sys.argv[1]).read()))\" docs/a.md", "allow"),
     ("find docs -type f | python -c \"import sys,re\nfor l in sys.stdin:\n  l=l.strip()\n  if re.match(r'docs/.*\\.md$', l): print(l)\"", "allow"),
     ("find src -type f | python -c \"import sys,re\nfor l in sys.stdin:\n  l=l.strip()\n  if re.match(r'src/(.*)/test_.*\\.py$', l): print(l)\"", "allow"),
@@ -1697,6 +1703,7 @@ KASUS_FILES = [
     ({"tool_name": "Edit", "tool_input": {"file_path": ".claude/skills/gerbang-push/SKILL.md"}}, "ask"),
     ({"tool_name": "Edit", "tool_input": {"file_path": ".agents/prompts/delegasi-worker.md"}}, "ask"),
     ({"tool_name": "Edit", "tool_input": {"file_path": "tools/cek_gerbang_push.py"}}, "ask"),
+    ({"tool_name": "Edit", "tool_input": {"file_path": "tools/jalankan_regresi.py"}}, "ask"),
     ({"tool_name": "Edit", "tool_input": {"file_path": "tools/daftar_rahasia_proyek.py"}}, "ask"),
     ({"tool_name": "Write", "tool_input": {"file_path": ".agents/rules/proyek-identitas.md"}}, "ask"),
     # 1.4.2 P1: bentuk Win32 (titik/spasi di akhir, aliran NTFS)

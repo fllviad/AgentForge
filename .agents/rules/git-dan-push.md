@@ -95,7 +95,8 @@ Aturan ini memfasilitasi integrasi rilis yang aman dan nyaman bagi User:
      keluar. G3 LULUS hanya bila SHA itu sama dengan ujung cabang, pohon kerja bersih saat mulai dan selesai, dan kode
      keluarnya 0. Log buatan tangan tidak diterima. Bila selisih SHA hanya berkas `.md` di luar berkas aturan
      (`AGENTS.md`, `CLAUDE.md`, `GEMINI.md`, `.agents/`, `.claude/`), pohonnya dianggap sama; alat yang memeriksanya, bukan agent.
-     Inilah arti "pohon yang sama" di inti 34. Batas: mencegah lupa atau salah cabang, bukan pemalsuan yang disengaja.
+     Inilah arti "pohon yang sama" di inti 34. Tes yang berjalan di worktree lain: jalankan alatnya dari DALAM worktree itu,
+     supaya SHA yang tercatat adalah pohon yang dites. Batas: mencegah lupa atau salah cabang, bukan pemalsuan yang disengaja.
    - Pemindaian secret pada diff bersih (tidak ada token, key, atau password). Cakupan
      pemindaian: `.env`, kunci API, token, URL webhook, ID chat, string koneksi database,
      dan sandi.

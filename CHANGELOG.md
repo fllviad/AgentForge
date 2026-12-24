@@ -7,14 +7,15 @@ Berkas ini adalah sumber resmi nomor versi kit. Proyek mencatat versi kit yang d
 ## AgentForge 1.7.0 — 24 Desember 2026
 
 Status: **Uji cabang lulus (24 Desember 2026); diterima User lewat merge PR rilis ini.** Pochi, Databeat, dan Spectrack menguji
-266e709; sesudahnya hanya teks yang berubah, ditambah satu contoh nama di `tools/daftar_rahasia.py` yang mengembalikan penolakan
-glob seperti di 1.6.0 (dua kasus uji baru, temuan review akhir). Dasar banding:
+266e709. Sesudahnya, dari review akhir: contoh nama rahasia baru tidak lagi melonggarkan glob yang ditolak 1.6.0, tiga pengetatan kecil
+di pagar (`tools/jalankan_regresi.py` terlindung, `git reflog drop` ditanya, `pagar_proyek*` berekstensi `.cjs`, `.ts`, `.ps1`), dan
+teks. Hasil uji ulang sesudah 266e709 ditulis di deskripsi PR. Dasar banding:
 v1.6.0. Keputusan di bawah di-ACC User 23 Desember 2026. Butuh Claude Code 2.1.314 atau lebih baru. Belum diuji: `onFailure` dan
 pagar alat Monitor di sesi Claude Code sungguhan (periksa saat pemasangan pertama), dan templat CI di GitHub.
 
 - **Pagar**:
   - Kini DITANYA karena tidak bisa dibatalkan: kode Python atau Node yang menghapus folder proyek, folder yang memuatnya, atau
-    `<proyek>-workspace`, juga bila ditulis dengan jalur lengkap atau nama foldernya sendiri; `git reflog expire`/`delete`,
+    `<proyek>-workspace`, juga bila ditulis dengan jalur lengkap atau nama foldernya sendiri; `git reflog expire`/`delete`/`drop`,
     `git prune`, dan `git gc` yang membuang objek lepas berumur di bawah 2 minggu; `publish`/`unpublish` dengan `--dry-run` yang dimatikan.
   - Pola `re` yang menyebut nama folder kini dinilai dari nama berkasnya, dan pola berawalan nama kunci ssh ditolak bila kodenya
     membuka berkas. Pola nama rahasia tambahan proyek ikut diuji.

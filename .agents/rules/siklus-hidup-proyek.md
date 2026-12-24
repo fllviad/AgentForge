@@ -72,7 +72,7 @@ tambahan yang belum ada sebelum produk dibagikan. Dicatat di `docs/PROJECT.md`: 
    branch. Checkout dengan riwayat penuh (mis. `fetch-depth: 0` di GitHub Actions) supaya pemindai yang
    membandingkan dengan default branch bisa jalan.
 2. Langkah: instal dari lockfile -> lint/format -> type check (bila bahasa mendukung) -> tes unit/integrasi ->
-   pemindaian rahasia (`python tools/pindai_rahasia.py --diff origin/<default>` atau alat setara) -> audit
+   pemindaian rahasia (`python tools/pindai_rahasia.py --range "origin/<default>..HEAD"`, tiap komit, atau alat setara) -> audit
    dependensi (mis. `npm audit --omit=dev`, `pip-audit`) -> build.
 3. Action pihak ketiga dipatok SHA commit; `permissions:` minimum (`contents: read`); tanpa secret untuk PR
    dari fork. Kredensial cloud lewat OIDC, bukan kunci statis (Playbook I.5).

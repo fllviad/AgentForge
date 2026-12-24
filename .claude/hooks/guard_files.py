@@ -56,7 +56,7 @@ POLA_KONFIG_AGENT = [
     r"(^|/)\.agents/prompts/",
     r"(^|/)tools/default-branch$",
     r"(^|/)tools/perintah-cek$",
-    r"(^|/)tools/(cek_|pindai_|bukti_review|run_hook|sinkron_adapter)",
+    r"(^|/)tools/(cek_|pindai_|bukti_review|jalankan_regresi|run_hook|sinkron_adapter)",
 ]
 
 

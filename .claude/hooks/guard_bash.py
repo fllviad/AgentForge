@@ -73,13 +73,13 @@ PEMBUNGKUS = {
 }
 PEMBACA_AMAN_RAHASIA = {"ls", "dir", "test", "[", "stat", "file", "git-check-ignore", "git-ls-files", "git-status"}
 TARGET_TERLINDUNG = re.compile(
-    r"(^|[/\\])(default-branch|perintah-cek|sinkron_adapter\.py|guard_\w+\.py|pagar_proyek\w*\.(py|sh|js|mjs)|run_hook\.sh|daftar_rahasia(_proyek)?\.py|"
+    r"(^|[/\\])(default-branch|perintah-cek|sinkron_adapter\.py|guard_\w+\.py|pagar_proyek\w*\.(py|sh|js|mjs|cjs|ts|ps1)|run_hook\.sh|daftar_rahasia(_proyek)?\.py|"
     r"pre-commit|pre-push|AGENTS\.md|CLAUDE\.md)$", re.IGNORECASE)  # log `pagar_proyek.txt` bukan pagar (1.7.0)
 
 
 PATH_TERLINDUNG = re.compile(
     r"(\.git[/\\]hooks|tools[/\\]git-hooks|\.claude[/\\](hooks|agents|skills|settings)|\.agents[/\\](rules|prompts|hooks|agents|skills|workflows)|\.agents[/\\](hooks|rules)\.json|\.gemini[/\\]|GEMINI\.md$|"
-    r"tools[/\\](default-branch|perintah-cek|daftar_rahasia(_proyek)?\.py|cek_|pindai_|bukti_review)|(^|[/\\])(AGENTS|CLAUDE)\.md$)",
+    r"tools[/\\](default-branch|perintah-cek|daftar_rahasia(_proyek)?\.py|cek_|pindai_|bukti_review|jalankan_regresi)|(^|[/\\])(AGENTS|CLAUDE)\.md$)",
     re.IGNORECASE)
 ENV_TERLARANG = re.compile(r"^(DEVAGENT_\w*|GIT_CONFIG\w*|GIT_DIR|GIT_COMMON_DIR|GIT_WORK_TREE|GIT_INDEX_FILE|GIT_EXEC_PATH|"
                            r"GIT_SSH_COMMAND|LD_PRELOAD)$", re.IGNORECASE)
@@ -1122,7 +1122,7 @@ def buang_jalan_pulang(sub: str, args: list[str]) -> bool:
     if sub in ("reflog", "prune") and any(opsi(a, "--dry-run") or "n" in kluster_pendek(a) for a in args):
         return False
     if sub == "reflog":
-        return bool(args) and args[0] in ("expire", "delete")
+        return bool(args) and args[0] in ("expire", "delete", "drop")
     if sub == "prune":
         return not any(a in ("-h", "--help") for a in args)
     return any(opsi(a, "--prune") and "=" in a
