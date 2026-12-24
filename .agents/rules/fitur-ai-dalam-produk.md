@@ -22,6 +22,8 @@ itu modul 47). Rujukan: Playbook Block Y (Y.1-Y.4) dan OWASP Top 10 for LLM Appl
    berbiaya bawaan MATI (19E butir 4). Panggilan API berbayar saat pengembangan/uji tetap butuh ACC
    per panggilan (bagian 17).
 4. Fallback jujur saat model gagal/timeout ("layanan AI sedang tidak tersedia"), bukan jawaban karangan.
+5. Masukan yang melebihi batas konteks model ditangani sengaja: dihitung sebelum dikirim, lalu ditolak, dibagi, atau
+   diringkas dengan pemberitahuan. Jawaban yang terpotong tidak ditampilkan seolah lengkap.
 
 ### B. Keamanan
 1. Masukan pengguna dan dokumen yang diambil (RAG) = data tak tepercaya; pisahkan dengan tegas dari

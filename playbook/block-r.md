@@ -66,5 +66,13 @@ Jalankan prompt audit lebih dulu. Semua tetap tunduk gerbang ACC dan bukti (`AGE
 - Resmi Google: Search Console (https://search.google.com/search-console), Rich Results Test untuk JSON-LD (https://search.google.com/test/rich-results), PageSpeed Insights untuk Core Web Vitals (https://pagespeed.web.dev), Business Profile untuk bisnis lokal (https://business.google.com).
 - Opsional, dipasang lewat ACC (`AGENTS.md` 14B): Claude SEO (https://github.com/AgriciDaniel/claude-seo, skill dan subagen audit SEO), OpenSEO (https://github.com/every-app/open-seo, MIT; datanya dari DataForSEO, berbayar per pemakaian).
 
+## R.4 Dari ide sampai terjual (hanya produk komersial; BARU 1.7.0)
+1. **Sebelum kode.** User bicara dengan beberapa calon pembeli; agent menyiapkan pertanyaan dan merangkum. Tentukan harga awal dan bentuk usaha (memengaruhi pilihan penyedia pembayaran). Keluaran satu halaman: lanjut, ubah, atau berhenti.
+2. **Siap jual**, berurutan: server dan keamanan beres; staging terkunci; kewajiban pendaftaran PSE dicek ke sumber resmi; Kebijakan Privasi, Syarat Layanan, dan aturan refund final; kontak dan cara pengaduan; harga jelas; satu pembelian nyata sampai akses terbuka; aturan soal uang, hak akses, batas paket, dan nasib data disahkan User (tanggalnya di ADR). Baru dibuka untuk pelanggan pertama.
+3. **Pelanggan pertama.** Panduan mulai, catatan keluhan, alasan berhenti, satu metrik utama. Pelanggan masih sedikit = lihat pemakaian per akun, bukan persentase.
+4. **Putuskan.** Sekitar 30 hari sesudah Go Live, metrik PRD bagian 9 dibandingkan dengan kenyataan. User memutuskan lanjut, ubah, atau hentikan.
+
+Bagian ini bukan nasihat hukum. Kewajiban hukum dan pajak dicek ke sumber resmi atau ahli.
+
 ---
 

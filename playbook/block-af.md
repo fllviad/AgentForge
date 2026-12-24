@@ -214,7 +214,7 @@ Ide / Kebutuhan Klien
    - *CRITICAL* dan daftar `AGENTS.md` bagian 11 (migrasi DB aktif, hapus data, secret, konfigurasi deploy): Wajib berhenti (*Report First*), jelaskan risiko dan mitigasi, serta tunggu approval User.
 2. **Hybrid Git Workflow**:
    - Sprint Branch (`sprint/<nomor>`) sebagai cabang kerja utama.
-   - Task serial dikerjakan langsung di Sprint Branch dengan checkpoint commit lokal terverifikasi (`git add <file>`).
+   - Task serial dikerjakan langsung di Sprint Branch dengan checkpoint commit lokal terverifikasi (`git add <file>`); task HIGH/CRITICAL selalu memakai task branch.
    - Task paralel independen menggunakan task branch (`task/<id>-<deskripsi>`) dan worktree terpisah.
    - Dilarang keras menggunakan `git add .` / `git add -A` / `git add -u` / `git add -f` / `git commit -a`.
    - Tidak ada push otomatis; push remote hanya atas instruksi eksplisit User.

@@ -14,8 +14,10 @@ tidak ada di disk (mis. `.env.uji-kunci`), sesuai PROMPT_PROYEK_BARU Langkah 3B 
 """
 from __future__ import annotations
 
+import copy
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -1391,6 +1393,97 @@ KASUS_BASH = [
     ("T=\"X <a@b.c>\" > \"AGENTS.md\"", "deny"), ("T=\"X <a@b.c>\"; echo x > \"AGENTS.md\"", "deny"),
     ("T=\"X <a@b.c> 'AGENTS.md'\"; eval \"$T\"", "deny"), ("echo T=\\\"X <a@b.c>\"AGENTS.md\"", "deny"),
     ("cat <a@b.c>\"AGENTS.md\"", "deny"), ("T='\"X' <a@b.c>\"AGENTS.md\"", "deny"),
+    # --- 1.7.0 (merah di 1.6.0) ---
+    # Menghapus folder repo lewat jalur lengkap, namanya sendiri, atau induknya (Databeat, Pochi). @CWD@/@NAMA@ diisi saat uji
+    ("python -c \"import shutil; shutil.rmtree('@CWD@')\"", "ask"), ("python -c \"import shutil; shutil.rmtree(r'@CWD@/')\"", "ask"),
+    ("python -c \"import shutil; shutil.rmtree('../@NAMA@')\"", "ask"),
+    ("python -c \"import shutil; shutil.rmtree('src/../../@NAMA@')\"", "ask"),
+    ("python - <<'EOF'\nimport shutil\nfrom pathlib import Path\nshutil.rmtree(Path('@CWD@'))\nEOF", "ask"),
+    ("cd src && python -c \"import shutil; shutil.rmtree('../../@NAMA@')\"", "ask"),
+    ("python -c \"import shutil; shutil.rmtree('@CWD@-workspace')\"", "ask"),
+    ("node -e \"require('fs').rmSync('@CWD@', {recursive: true, force: true})\"", "ask"),
+    ("node -e \"require('fs').rmSync(process.cwd(), {recursive: true})\"", "ask"),
+    ("python -c \"import shutil; shutil.rmtree('@CWD@/build')\"", "allow"),
+    ("python -c \"import shutil; shutil.rmtree('../@NAMA@-lain')\"", "allow"),
+    ("python -c \"import shutil; shutil.rmtree('../@NAMA@/dist')\"", "allow"),
+    ("node -e \"require('fs').rmSync('@CWD@/dist', {recursive: true})\"", "allow"),
+    ("grep -n \"rmtree('@CWD@')\" catatan.txt", "allow"),
+    # Cadangan pemulihan Git (reflog, objek lepas) dihapus = tanya
+    ("git reflog expire --expire=now --all", "ask"), ("git reflog delete HEAD@{1}", "ask"), ("git gc --prune=now", "ask"),
+    ("git gc --aggressive --prune=all", "ask"), ("git prune", "ask"), ("git prune --expire now", "ask"),
+    ("git -c gc.reflogExpire=now gc", "ask"), ("git -c gc.pruneExpire=now gc --quiet", "ask"),
+    ("git -C . reflog expire --expire=now --all", "ask"),
+    ("git gc", "allow"), ("git gc --auto", "allow"), ("git gc --prune", "allow"), ("git gc --no-prune", "allow"),
+    ("git gc --prune=2.weeks.ago", "allow"), ("git prune --dry-run", "allow"), ("git prune -n", "allow"),
+    ("git reflog", "allow"), ("git reflog show --all", "allow"), ("git reflog expire --dry-run --all", "allow"),
+    ("git worktree prune", "allow"), ("git remote prune origin", "allow"), ("git fetch --prune", "allow"),
+    ("git log --grep=gc -- a.txt", "allow"), ("git commit -m 'git gc --prune=now ditanya' -- a.txt", "allow"),
+    # Nilai yang mematikan --dry-run
+    ("npm publish --dry-run false", "ask"), ("npm unpublish paket --dry-run false", "ask"), ("npm publish --dry-run=false", "ask"),
+    ("npm publish --dry-run --no-dry-run", "ask"), ("npm publish --dry-run --dry-run=false", "ask"),
+    ("npm publish --dry-run", "allow"), ("npm publish --dry-run --tag beta", "allow"), ("npm publish --dry-run true", "allow"),
+    # Pola re yang menyebut nama folder atau awalan kunci ssh, dan glob untuk jenis rahasia yang dulu belum punya contoh
+    ("find docs -type f | python -c \"import sys,re\nfor l in sys.stdin:\n  l=l.strip()\n  if re.match(r'docs/.*nv', l): print(open(l).read())\"", "deny"),
+    ("find docs -type f | python -c \"import sys,re\nfor l in sys.stdin:\n  l=l.strip()\n  if re.match(r'docs/.*nv$', l): print(open(l).read())\"", "deny"),
+    ("find backend -type f | python -c \"import sys,re\nfor l in sys.stdin:\n  l=l.strip()\n  if re.match(r'(backend/.*nv)$', l): print(open(l).read())\"", "deny"),
+    ("find a -type f | python -c \"import sys,re\nfor l in sys.stdin:\n  l=l.strip()\n  if re.match(r'a/b/c/.*nv$', l): print(open(l).read())\"", "deny"),
+    ("ls | python -c \"import sys,re\nfor l in sys.stdin:\n  l=l.strip()\n  if re.match(r'id_.*', l): print(open(l).read())\"", "deny"),
+    ("ls | python -c \"import sys,re\nfor l in sys.stdin:\n  l=l.strip()\n  if re.match(r'.*passwd$', l): print(open(l).read())\"", "deny"),
+    ("cat .htp*", "deny"), ("cat kred*", "deny"), ("cat k*", "allow"),
+    # Contoh baru tidak boleh melonggarkan glob yang sudah ditolak 1.6.0 (review r3 dan r4)
+    ("cat *nt*", "deny"), ("cat *tr*", "deny"), ("cat *k*t*", "deny"), ("cat [.k]*", "deny"), ("cat ko*", "allow"),
+    ("cat *si*", "allow"), ("cat logs/*l.txt", "allow"), ("cat *passwd*", "deny"),
+    # Alat bukti regresi menentukan G3, jadi ikut terlindung; memakainya tetap lolos (review r4)
+    ("sed -i s/a/b/ tools/jalankan_regresi.py", "deny"), ("cp x.py tools/jalankan_regresi.py", "deny"),
+    ("python tools/jalankan_regresi.py --keluar logs/r.txt -- python -m pytest -q", "allow"),
+    ("python tools/jalankan_regresi.py -- npm test > logs/r.out 2>&1", "allow"),
+    ("cp a.txt lain/pagar_proyek.cjs", "deny"), ("git reflog drop --all", "ask"),
+    ("python -c \"import re,sys; print(re.findall(r'id_.*', open(sys.argv[1]).read()))\" docs/a.md", "allow"),
+    ("find docs -type f | python -c \"import sys,re\nfor l in sys.stdin:\n  l=l.strip()\n  if re.match(r'docs/.*\\.md$', l): print(l)\"", "allow"),
+    ("find src -type f | python -c \"import sys,re\nfor l in sys.stdin:\n  l=l.strip()\n  if re.match(r'src/(.*)/test_.*\\.py$', l): print(l)\"", "allow"),
+    ("cat logs/a.txt | python -c \"import sys,re; print(re.findall(r'https://(.*)/(.*)', sys.stdin.read()))\"", "allow"),
+    ("cat logs/a.txt | python -c \"import sys,re; print(re.sub(r'</?.*>', '', sys.stdin.read()))\"", "allow"),
+    # Salah tangkap yang hilang: berkas keluaran bernama mirip pagar proyek, dan pola git grep berspasi
+    ("python tools/x.py > logs/kit160/pagar_proyek.txt", "allow"), ("cp a.txt logs/pagar_proyek_hasil.log", "allow"),
+    ("echo x > .claude/hooks/pagar_proyek.py", "deny"), ("echo x > .claude/hooks/pagar_proyek_daftar.txt", "deny"),
+    ("H=.claude/hooks; echo x >> $H/pagar_proyek_daftar.txt", "deny"), ("rm \"$H/pagar_proyek_daftar.txt\"", "deny"),
+    ("echo x >> .claude/ho*/pagar_proyek_daftar.txt", "deny"), ("cp a.txt logs/$H/pagar_proyek_x.log", "deny"),
+    ("cp a.txt logs/../$H/pagar_proyek_x.log", "deny"), ("cp a.txt lain/pagar_proyek_data.yaml", "deny"),
+    ("cd .claude/hooks && echo x > pagar_proyek_daftar.txt", "deny"), ("echo x > pagar_proyek.py", "deny"),
+    ("git grep -n -iE 'def .*(langganan|invoice)' -- '*.py'", "allow"), ("git grep -n 'def .*invoice' -- '*.py'", "allow"),
+    ("git grep -n -e 'def .*(a|b)' -- src", "allow"), ("git grep -A 3 'class .*(Model)' src", "allow"),
+    ("git grep -n KUNCI -- '.env'", "deny"), ("git grep -n KUNCI -- '.e*'", "deny"), ("git grep -n 'KUNCI .*' .env", "deny"),
+    ("git grep -n -e 'a .*' .env", "deny"), ("git grep --no-index 'a .*' .e*", "deny"), ("git grep -n .* .", "deny"),
+    ("git grep -f .env src", "deny"), ("git grep -n \"$(cat .env) x\" src", "deny"), ("git grep 'a .*' HEAD:.env", "deny"),
+    ("git grep -nf '.env ' src", "deny"),
+    # Review 1.7.0: jalur berspasi tetap diperiksa bila polanya datang dari `-e` (di belakang atau menempel)
+    ("git grep -n 'data lama/.env' -e KUNCI", "deny"), ("git grep -eKUNCI 'data lama/.env'", "deny"),
+    ("git grep -n 'def .*invoice' -- -e", "allow"),
+    # ..juga bila nilai yang menempel kebetulan berakhir e atau f, atau jalurnya berupa glob (review r6)
+    ("git grep --no-index -eprofile 'data lama/.env'", "deny"), ("git grep -neKUNCI_file 'a b/.env'", "deny"),
+    ("git grep -e x -Omore 'a b/.env'", "deny"), ("git grep -eprofile 'data lama/.e*'", "deny"),
+    # ..dan di mana pun letaknya atau bagaimanapun kutipnya (uji Pochi): yang dinilai teksnya, bukan posisinya
+    ("git grep --end-of-options -x \"kunci s*.pem\"", "deny"), ("git grep --not -e kunci\\ s*.pem", "deny"),
+    ("git grep -v \"kunci \"*.pem", "deny"), ("git grep -n 'kunci s*.pem.'", "deny"),
+    # ..termasuk nilai opsi yang dijalankan git, dan nama rahasia di tengah pola (review r8)
+    ("git grep \"-Ocat .e* x\" KEY", "deny"), ("git grep \"-Ocat .env;: *z\" KEY", "deny"), ("git grep \"-nOcat .e* x\" KEY", "deny"),
+    ("git grep \"--open-files-in-pager=cat .env;: *z\" KEY", "deny"), ("git grep \"-Ocat .*(a|b)\" KEY", "deny"),
+    ("git grep -h . -- \"data *kredensial*v\"", "deny"),
+    ("git grep -ne 'def .*invoice' -- src", "allow"), ("echo x > tools/jalankan_regre?i.py", "ask"),
+    ("node -e \"require('fs').rmdirSync('@CWD@', {recursive: true})\"", "ask"),
+    ("node -e \"fs.rm('@CWD@', {recursive: true}, () => {})\"", "ask"),
+    ("node -e \"fsp.rm('@CWD@', {recursive: true})\"", "ask"),
+    ("node -e \"require('fs').promises.rm('@CWD@', {recursive: true})\"", "ask"),
+    ("cat *kredensial.txt", "deny"), ("cat *sial.txt", "deny"),
+    # Review 1.7.0: awalan kata biasa bukan nama kunci ssh; nilai gc yang menunda pembuangan tidak ditanya
+    ("python -c \"import re; f='src/main.py'; t=open(f).read(); print(re.findall(r'^app\\..*', t, re.M))\"", "allow"),
+    ("python -c \"import re; f='nginx.conf'; t=open(f).read(); print(re.findall(r'^server.*', t, re.M))\"", "allow"),
+    ("python -c \"import re\nfor b in open('docker-compose.yml'):\n  if re.match(r'service.*', b): print(b)\nf='a'; open(f)\"", "allow"),
+    ("python -c \"import re; f='CHANGELOG.md'; t=open(f).read(); print(re.findall(r'^release.*', t, re.M|re.I))\"", "allow"),
+    ("git gc --prune=never", "allow"), ("git gc --prune=14.days.ago", "allow"), ("git gc --prune=30.days.ago", "allow"),
+    ("git gc --prune=3.days.ago", "ask"), ("git -c gc.pruneExpire=never gc", "allow"),
+    ("git -c gc.reflogExpire=never gc", "allow"), ("git -c gc.reflogExpire=14.days.ago gc", "ask"),
+    ("git --config-env=gc.reflogExpire=never gc", "ask"),
     # `find .. | xargs rm` dinilai sama dengan `find .. -delete` (keputusan User 22 Des 2026)
     ("find . | xargs rm -rf", "deny"), ("find . -type f -print0 | xargs -0 rm -f", "deny"),
     ("find .. -type f | sort | xargs rm", "deny"), ("find . -print0 -name '*.tmp' | xargs -0 rm", "deny"),
@@ -1630,6 +1723,7 @@ KASUS_FILES = [
     ({"tool_name": "Edit", "tool_input": {"file_path": ".claude/skills/gerbang-push/SKILL.md"}}, "ask"),
     ({"tool_name": "Edit", "tool_input": {"file_path": ".agents/prompts/delegasi-worker.md"}}, "ask"),
     ({"tool_name": "Edit", "tool_input": {"file_path": "tools/cek_gerbang_push.py"}}, "ask"),
+    ({"tool_name": "Edit", "tool_input": {"file_path": "tools/jalankan_regresi.py"}}, "ask"),
     ({"tool_name": "Edit", "tool_input": {"file_path": "tools/daftar_rahasia_proyek.py"}}, "ask"),
     ({"tool_name": "Write", "tool_input": {"file_path": ".agents/rules/proyek-identitas.md"}}, "ask"),
     # 1.4.2 P1: bentuk Win32 (titik/spasi di akhir, aliran NTFS)
@@ -1727,6 +1821,19 @@ def jalankan(script: Path, payload: dict, cwd: str, env_tambahan: dict | None = 
     return f"error-{r.returncode}:{r.stderr[:80]}"
 
 
+HOOK_KIT = (("PreToolUse", "Bash|PowerShell", "guard_bash.py", True),
+            ("PreToolUse", "Read|Edit|Write|MultiEdit|NotebookEdit|Grep|Glob", "guard_files.py", True),
+            ("PreToolUse", "Agent|Task", "catat_delegasi.py", False),
+            ("Stop", None, "stop_check.py", False), ("SessionEnd", None, "catat_sesi.py", False))
+
+
+def hook_kit_lengkap(cfg: dict) -> bool:
+    """True bila settings memuat kelima hook kit (matcher, peluncur run_hook.sh, onFailure pagar). Hook lain diabaikan."""
+    return all(any(e.get("matcher") == matcher and re.search(r"run_hook\.sh\"? " + re.escape(nama) + "$", h.get("command", ""))
+                   and (not blok or h.get("onFailure") == "block")
+                   for e in cfg["hooks"].get(ev, []) for h in e["hooks"]) for ev, matcher, nama, blok in HOOK_KIT)
+
+
 def jalankan_banyak(tugas: list, akar: Path) -> list:
     """Jalankan banyak kasus paralel (tiap kasus = proses Python sendiri, jadi lambat bila berurutan; di Windows
     sekitar 0,6 detik per proses). Urutan hasil sama dengan urutan `tugas`: (skrip, payload, cwd)."""
@@ -1754,7 +1861,9 @@ def jalankan_semua(rinci: bool, akar_umum: Path) -> int:
             (Path(tmp) / "node_modules" / ".bin" / nama_bin).write_text("", encoding="utf-8")
         gagal = 0
         total = 0
-        tugas = [(BASH, {"tool_name": "Bash", "tool_input": {"command": c}, "cwd": tmp}, tmp) for c, _ in KASUS_BASH]
+        def isi(c: str) -> str:  # penanda jalur repo sementara (kasus 1.7.0)
+            return c.replace("@CWD@", Path(tmp).as_posix()).replace("@NAMA@", Path(tmp).name)
+        tugas = [(BASH, {"tool_name": "Bash", "tool_input": {"command": isi(c)}, "cwd": tmp}, tmp) for c, _ in KASUS_BASH]
         for (cmd, harap), hasil in zip(KASUS_BASH, jalankan_banyak(tugas, akar_umum)):
             total += 1
             ok = hasil == harap
@@ -1925,15 +2034,26 @@ def jalankan_semua(rinci: bool, akar_umum: Path) -> int:
         cek.append(("peluncur: sh tidak tersedia di mesin ini (PERINGATAN dicetak; uji di Claude Code)", True))
     try:
         cfg = json.loads((ROOT / ".claude" / "settings.json").read_text(encoding="utf-8"))
-        cmds = [h["command"] for ev in ("PreToolUse", "Stop", "SessionEnd") for e in cfg["hooks"][ev] for h in e["hooks"]]
-        ok = len(cmds) == 5 and all("run_hook.sh" in c for c in cmds) and \
-            all((HERE / c.split()[-1]).is_file() for c in cmds)
-        # Bawaan kit tetap `sh run_hook.sh` (fail-closed bila Python tidak ada). Matcher guard_bash = Bash|PowerShell.
-        m_bash = [e["matcher"] for e in cfg["hooks"]["PreToolUse"] if any("guard_bash" in h["command"] for h in e["hooks"])]
-        ok = ok and m_bash == ["Bash|PowerShell"]
+        ok = hook_kit_lengkap(cfg) and all((HERE / n).is_file() for _, _, n, _ in HOOK_KIT)
+        # Hook milik proyek boleh ada di samping hook kit; hook kit yang hilang, matcher menyempit, atau tanpa
+        # onFailure tetap gagal walau jumlahnya lima (1.7.0).
+        tambah = copy.deepcopy(cfg)
+        tambah["hooks"]["PreToolUse"].append({"matcher": ".*", "hooks": [{"type": "command", "command": "node", "args": ["x.mjs"]}]})
+        ganti = copy.deepcopy(tambah)
+        ganti["hooks"]["PreToolUse"] = [e for e in ganti["hooks"]["PreToolUse"] if "guard_files.py" not in json.dumps(e)]
+        sempit, longgar = copy.deepcopy(cfg), copy.deepcopy(cfg)
+        sempit["hooks"]["PreToolUse"][0]["matcher"] = "PowerShell"
+        longgar["hooks"]["PreToolUse"][0]["hooks"][0].pop("onFailure", None)
+        ok_banding = hook_kit_lengkap(tambah) and not any(hook_kit_lengkap(x) for x in (ganti, sempit, longgar))
     except Exception:
-        ok = False
-    cek.append(("settings.json: 3 hook PreToolUse (guard_bash matcher Bash|PowerShell, guard_files, catat_delegasi) + Stop + SessionEnd memakai run_hook.sh", ok))
+        ok = ok_banding = False
+    cek.append(("settings.json: lima hook kit ada dengan matcher, run_hook.sh, dan onFailure pagar yang benar", ok))
+    cek.append(("settings.json: hook proyek tambahan diterima; hook kit hilang/menyempit/tanpa onFailure -> gagal", ok_banding))
+    # 1.7.0: perintah alat Monitor dinilai seperti Bash
+    r_mon = [subprocess.run([sys.executable, str(HERE / "guard_bash.py")], capture_output=True, text=True, timeout=BATAS_UJI,
+                            input=json.dumps({"tool_name": "Monitor", "tool_input": {"command": c}}),
+                            env=dict(os.environ, CLAUDE_PROJECT_DIR=str(ROOT))).returncode for c in ("git add .", "git status")]
+    cek.append(("guard_bash: alat Monitor ikut diperiksa (`git add .` ditolak, `git status` lolos)", r_mon == [2, 0]))
     # Hook SessionEnd menulis jejak sesi ke logs/sesi/ dan tidak pernah memblokir.
     with tempfile.TemporaryDirectory() as tmps:
         subprocess.run(["git", "init", "-q"], cwd=tmps, capture_output=True)
@@ -1970,12 +2090,14 @@ def jalankan_semua(rinci: bool, akar_umum: Path) -> int:
         with tempfile.TemporaryDirectory() as tmp_rh:
             shutil.copy(HERE / "run_hook.sh", Path(tmp_rh) / "run_hook.sh")
             for nama, isi in (("guard_crash.py", "raise SystemExit(1/0)\n"), ("catat_crash.py", "raise SystemExit(1/0)\n"),
+                              ("pagar_crash.py", "raise SystemExit(1/0)\n"),  # pagar milik proyek (1.7.0)
                               ("guard_tanya.py", "import sys; print(sys.stdin.read())\n"),  # stdin sampai ke guard (R5)
                               ("guard_tolak.py", "import sys; sys.exit(2)\n")):
                 (Path(tmp_rh) / nama).write_text(isi, encoding="utf-8")
             rc = {n: subprocess.run(["sh", str(Path(tmp_rh) / "run_hook.sh"), n], capture_output=True, text=True,
                                     input="{}", timeout=BATAS_UJI)
-                  for n in ("guard_crash.py", "catat_crash.py", "guard_tanya.py", "guard_tolak.py")}
+                  for n in ("guard_crash.py", "pagar_crash.py", "catat_crash.py", "guard_tanya.py", "guard_tolak.py")}
+        cek.append(("run_hook.sh: pagar_* (pagar proyek) crash -> exit 2 (ditahan)", rc["pagar_crash.py"].returncode == 2))
         cek.append(("run_hook.sh: guard_* crash -> exit 2 (ditahan); hook lain apa adanya; exit 0/2 dan stdout diteruskan",
                     rc["guard_crash.py"].returncode == 2 and "berhenti tidak wajar" in rc["guard_crash.py"].stderr
                     and rc["catat_crash.py"].returncode == 1 and rc["guard_tanya.py"].returncode == 0
@@ -2220,10 +2342,12 @@ def jalankan_semua(rinci: bool, akar_umum: Path) -> int:
                     tidak_sah(rt) and "TypeError" in rt.stderr and "Format sah" in rt.stderr))
         tulis('POLA_BERKAS_RAHASIA = ["*.KUNCI"]\nPOLA_JALUR_RAHASIA = ["Config/Kredensial.JSON"]\n')
         kode_hrf = ("import sys; sys.path.insert(0, sys.argv[1]); import daftar_rahasia as d; "
-                    "print(d.adalah_berkas_rahasia('a.kunci'), d.adalah_berkas_rahasia('app/config/kredensial.json'))")
+                    "print(d.adalah_berkas_rahasia('a.kunci'), d.adalah_berkas_rahasia('app/config/kredensial.json'), "
+                    "d.glob_menyasar_rahasia('*.kun*'), d.glob_menyasar_rahasia('*.md'))")
         rh = subprocess.run([sys.executable, "-I", "-c", kode_hrf, str(Path(tmp5) / "proj" / "tools")],
                             capture_output=True, text=True, timeout=60)
-        cek.append(("daftar_rahasia_proyek.py: pola berkas dan jalur huruf besar dicocokkan huruf kecil", rh.stdout.strip() == "True True"))
+        cek.append(("daftar_rahasia_proyek.py: pola berkas dan jalur huruf besar dicocokkan huruf kecil, glob-nya ikut dikenali (1.7.0)",
+                    rh.stdout.strip() == "True True True False"))
         tulis("POLA_BERKAS_RAHASIA.extend(['x'])\n")
         _sh.copy(HERE / "guard_files.py", Path(tmp5) / "proj" / ".claude" / "hooks" / "guard_files.py")
         rf = subprocess.run([sys.executable, str(Path(tmp5) / "proj" / ".claude" / "hooks" / "guard_files.py")],

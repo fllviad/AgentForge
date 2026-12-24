@@ -4,6 +4,67 @@ Berkas ini adalah sumber resmi nomor versi kit. Proyek mencatat versi kit yang d
 
 ---
 
+## AgentForge 1.7.0 — 24 Desember 2026
+
+Status: **Uji cabang lulus (24 Desember 2026); diterima User lewat merge PR rilis ini.** Pochi, Databeat, dan Spectrack menguji
+266e709. Sesudahnya, dari review akhir: contoh nama rahasia baru, pengecualian keluaran `pagar_proyek*`, dan pola `git grep` tidak lagi
+melonggarkan yang ditolak 1.6.0; dua pengetatan kecil di pagar (`tools/jalankan_regresi.py` terlindung, `git reflog drop` ditanya); dan
+teks. Hasil uji ulang sesudah 266e709 ditulis di deskripsi PR. Dasar banding: v1.6.0. Keputusan di bawah di-ACC User 23 Desember 2026. Butuh Claude Code 2.1.314 atau lebih baru. Belum diuji: `onFailure` dan
+pagar alat Monitor di sesi Claude Code sungguhan (periksa saat pemasangan pertama), dan templat CI di GitHub.
+
+- **Pagar**:
+  - Kini DITANYA karena tidak bisa dibatalkan: kode Python atau Node yang menghapus folder proyek, folder yang memuatnya, atau
+    `<proyek>-workspace`, juga bila ditulis dengan jalur lengkap atau nama foldernya sendiri; `git reflog expire`/`delete`/`drop`,
+    `git prune`, dan `git gc` yang membuang objek lepas berumur di bawah 2 minggu; `publish`/`unpublish` dengan `--dry-run` yang dimatikan.
+  - Pola `re` yang menyebut nama folder kini dinilai dari nama berkasnya, dan pola berawalan nama kunci ssh ditolak bila kodenya
+    membuka berkas. Pola nama rahasia tambahan proyek ikut diuji.
+  - Hook pagar memakai `"onFailure": "block"`: bila hook gagal mulai atau melewati batas waktu, perintah ditahan, bukan diloloskan.
+  - Pagar proyek (`pagar_*`) yang rusak kini menahan perintah, sama seperti pagar kit. Perintah alat Monitor dinilai seperti Bash.
+  - Salah tangkap yang hilang: keluaran `.txt`, `.log`, atau `.json` bernama mirip pagar proyek di folder bernama `logs`, dan pola `git grep`
+    sederhana seperti `'def .*(langganan|invoice)'` (hanya huruf, angka, spasi, kurung, `|`, dan `.*`, dengan spasi sebelum `.*`).
+  - `test_guards.py` menerima hook milik proyek di samping lima hook kit; hook kit yang hilang tetap gagal.
+  - Batas (`AGENTS.md` 19C butir 9): pola yang mencocokkan potongan di tengah nama, dibalik, atau dirakit dari beberapa teks;
+    penghapusan folder yang jalurnya dari variabel; dan Monitor yang membaca WebSocket tidak terlihat pagar.
+    Untuk 1.7.1: mode `git grep` yang ikut membaca berkas terabaikan dan program penampil hasilnya belum ditanya, dan setelan kedaluwarsa reflog yang disimpan
+    lewat `git config` belum ditanya.
+  - Batas dari uji cabang, semuanya sudah ada di 1.6.0 dan diusulkan untuk 1.7.1: folder rahasia tambahan proyek
+    (`POLA_FOLDER_RAHASIA`) hanya terlindung bila perintah menyebut berkas di dalamnya, bukan foldernya; penghapusan folder
+    rekursif lewat PowerShell tanpa opsi paksa; sebagian bentuk penghapusan folder dari Node (fungsi yang tidak sinkron, atau jalur di
+    dalam backtick) dan fungsi hapus Python yang diganti nama; subfolder di dalam workspace; pengemasan ulang objek Git; dan pola
+    `re` yang hanya menyebut akhiran nama kunci atau sandi. Setelan kedaluwarsa objek yang disimpan lewat `git config` juga belum
+    ditanya, dan berkas `pagar_proyek.py` yang kosong tidak dianggap rusak. Berkas pagar yang namanya diambil perintah hapus dari
+    putaran atau keluaran perintah lain juga tidak terlihat; bentuk langsungnya tetap ditolak.
+  - Salah tangkap baru, jarang: kode Python yang memakai pola `re` berawalan `id_`, atau pola longgar yang memuat potongan nama
+    `.htpasswd` dan `kredensial`, bisa ditolak (`KIT_UPDATE.md`, pembaruan ke 1.7.0 butir 8). Hal yang sama berlaku untuk glob di
+    shell dan di alat Glob/Grep, mis. `*passw*`.
+- **Kelompok produk** (modul `siklus-hidup-proyek.md` 50 B2): tujuan (pribadi, kantor, klien, komersial) dan bentuk (web, PWA,
+  desktop, toko) menambah syarat di atas inti yang sama. Prompt proyek baru menanyakan keduanya dan lima pertanyaan sebelum PRD.
+- **Produk komersial**: Playbook R.4 dari ide sampai terjual, tabel biaya per paket di `PRD.md`, dan tabel keadaan langganan di
+  `APP_FLOW.md`.
+- **Siap rilis**: skill baru `/cek-siap-rilis` (hanya menulis satu laporan di `logs/`). UAT oleh 3 sampai 5 orang yang bukan pembuatnya, tanpa dibantu.
+  Butir baru di Playbook untuk jaringan lambat, halaman 500, verifikasi email, pengiriman email (SPF, DKIM, DMARC), dan permintaan
+  hapus akun. Modul fitur AI mengatur masukan yang melebihi batas model.
+- **CI**: task "Pasang CI minimum" di Sprint 1 dan templat `templates/ci/` untuk Python dan Tauri (stack lain disusun dari modul 50 C.1). Akun GitHub tanpa metode bayar tidak perlu ACC.
+- **Bukti regresi**: gerbang G3 hanya menerima bukti dari `tools/jalankan_regresi.py` (perintah, SHA, keadaan pohon kerja, kode
+  keluar). Selisih yang hanya berisi dokumen biasa tidak membuat bukti kedaluwarsa. Batas: `.md` yang dipakai kode
+  (prompt AI, data tes) ikut dianggap dokumen biasa; ulangi tesnya bila berkas seperti itu berubah.
+- **Arsip dokumen** pindah ke `<repo>-workspace/arsip/dokumen/`; `docs/arsip/` tidak dipakai lagi. LEBIH LONGGAR dari sebelumnya:
+  dokumen lama yang sudah dikomit dan disalin ke arsip boleh dihapus dari repo tanpa ACC, lalu dilaporkan. Banyak berkas sekaligus
+  dan penghapusan dari arsip tetap butuh ACC.
+- **README** punya bagian MENJALANKAN APLIKASI: prasyarat, instal, dan jalankan, yang sudah dicoba dari salinan bersih.
+- **Aturan yang diselaraskan**: task HIGH/CRITICAL selalu memakai task branch walau berjalan sendiri; installer desktop wajib
+  ditandatangani hanya bila dibagikan; `worker-kuat` mengikuti aturan proyek yang lebih ketat; salinan Antigravity menyebut
+  `model: pro`, bukan `opus`.
+- **Alat**:
+  - `jalankan_regresi.py` (baru) memeriksakan perintahnya ke pagar lebih dulu; yang ditolak atau ditanyakan pagar tidak dijalankan.
+    `cek_gerbang_push.py --hasil-tes` boleh diulang untuk beberapa bukti, dan semuanya harus lolos.
+  - `cek_kit.py` memperingatkan proyek berkode yang belum punya CI (`CI: Tidak berlaku: <alasan>` di `docs/PROJECT.md`
+    mematikannya) dan tidak lagi mengira nama cabang sebagai jalur berkas yang usang.
+  - `banding_kit.py` menyebut matcher tambahan proyek pada hook kit, menyamarkan URL di entri izin yang dicetak, dan menulis "timpa"
+    (bukan "TINJAU") untuk berkas yang hanya tertinggal versi.
+  - `cek_pembaruan.py` tidak lagi melaporkan plugin yang sama sebagai "berubah" di setiap cek bila commit-nya bukan heksadesimal,
+    dan membersihkan nama yang dicetak.
+
 ## AgentForge 1.6.0 — 23 Desember 2026
 
 Status: **Uji cabang lulus (23 Desember 2026); diterima User lewat merge PR rilis ini.** Pochi, Databeat, dan Spectrack

@@ -11,7 +11,11 @@ Gerbang yang diperiksa mesin:
   G7 git merge-tree terhadap default branch bersih
   G8 default branch ada di remote dan sama dengan catatan (git ls-remote --symref)
 Gerbang yang butuh bukti dari agent (dilaporkan sebagai PERLU-BUKTI, bukan LULUS):
-  G3 regresi hijau pada pohon yang sama -> beri --hasil-tes <berkas> berisi keluaran + baris "[exit code: 0]"
+  G3 regresi hijau pada pohon yang sama -> beri --hasil-tes <berkas> buatan `tools/jalankan_regresi.py` (boleh
+     diulang; semuanya harus lolos): HEAD sebelum = sesudah tes, pohon bersih saat mulai dan selesai, exit code 0, dan
+     SHA tes = ujung cabang. SHA lain dihitung pohon yang sama HANYA bila ia leluhur ujung cabang dan semua berkas yang
+     berubah di antaranya (termasuk yang dihapus atau diganti nama) adalah .md di luar AGENTS.md, CLAUDE.md, GEMINI.md,
+     .agents/, .claude/. Log buatan tangan ditolak.
   G6 semua .md sinkron -> daftar .md yang berubah ditampilkan; agent melampirkan `git grep` kalimat usang
   G9 review AI seluruh diff cabang (sejak 1.4.0) -> beri --review <berkas> hasil subagen independent-reviewer untuk
      rentang <default>...<cabang>; berkas harus memuat SHA ujung cabang dan baris "VERDICT: LULUS" atau
@@ -19,20 +23,25 @@ Gerbang yang butuh bukti dari agent (dilaporkan sebagai PERLU-BUKTI, bukan LULUS
 
 Pemakaian:
   python tools/cek_gerbang_push.py --default main [--remote origin] [--cabang sprint/sprint-1]
-         [--hasil-tes logs/regresi.txt] [--review logs/review/sprint/HASIL.md] [--offline]
+         [--hasil-tes logs/regresi.txt ...] [--review logs/review/sprint/HASIL.md] [--offline]
+  python tools/cek_gerbang_push.py --uji    (uji mandiri di repo git sementara)
 Hasil: ringkasan di layar + laporan logs/gerbang_push_<cabang>_<waktu>.md. Exit 0 hanya bila
 semua gerbang mesin LULUS dan G3 punya bukti exit code 0.
 """
 from __future__ import annotations
 
 import argparse
+import json
+import os
 import re
 import subprocess
 import sys
+import tempfile
 from datetime import datetime, timezone
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
+SKRIP = Path(__file__).resolve()  # yang diuji --uji
 POLA_SAMPAH = [
     r"(^|/)node_modules/", r"(^|/)__pycache__/", r"\.pyc$", r"(^|/)\.DS_Store$", r"(^|/)Thumbs\.db$",
     r"\.log$", r"(^|/)logs/", r"(^|/)dist/", r"(^|/)build/", r"(^|/)coverage/", r"(^|/)\.pytest_cache/",
@@ -47,6 +56,69 @@ def git(*args: str, boleh_gagal: bool = False) -> tuple[int, str]:
         return r.returncode, r.stderr.strip()
     return r.returncode, r.stdout.strip()
 
+
+
+def _hanya_dokumen(jalur: str) -> bool:
+    """.md biasa: perubahan sesudah tes yang tidak mengubah yang dites atau aturan agent."""
+    bagian = jalur.lower().split("/")
+    return (bagian[-1].endswith(".md") and bagian[-1] not in ("agents.md", "claude.md", "gemini.md")
+            and not {".agents", ".claude"} & set(bagian))
+
+
+def periksa_regresi(berkas: list[str], ujung: str) -> tuple[str, str, str]:
+    """G3: tiap berkas bukti buatan jalankan_regresi.py harus hijau pada pohon yang sama dengan ujung cabang."""
+    nama = "G3 regresi hijau"
+    pakai = "python tools/jalankan_regresi.py --keluar logs/regresi.txt -- <perintah regresi>"
+    if not berkas:
+        return (nama, "PERLU-BUKTI", f"jalankan `{pakai}`, lalu beri --hasil-tes logs/regresi.txt")
+    try:
+        sys.path.insert(0, str(HERE))
+        import jalankan_regresi as JR  # noqa: PLC0415 - hanya dibutuhkan bila ada bukti
+    except Exception as e:  # noqa: BLE001
+        return (nama, "GAGAL", f"tools/jalankan_regresi.py tidak dapat dimuat: {e}")
+    lulus, gagal = [], []
+    for b in berkas:
+        try:
+            isi = JR.baca_bukti(Path(b).read_text(encoding="utf-8", errors="replace"))
+            perintah = " ".join(map(str, json.loads(isi["perintah"])))
+        except OSError:
+            gagal.append(f"{b} tidak ada atau tidak terbaca")
+            continue
+        except (ValueError, TypeError) as e:
+            gagal.append(f"{b}: {e}; buat buktinya dengan `{pakai}`")
+            continue
+        tes, masalah, sama = isi["sha-sebelum"], [], "SHA = ujung cabang"
+        if isi["exit"] != "0":
+            masalah.append(f"exit code {isi['exit']}")
+        if isi["sha-sesudah"] != tes:
+            masalah.append("HEAD berubah saat tes berjalan")
+        for saat, kunci in (("mulai", "pohon-sebelum"), ("selesai", "pohon-sesudah")):
+            if isi[kunci] != "bersih":
+                masalah.append(f"pohon kerja {isi[kunci]} saat {saat}")
+        if not re.fullmatch(r"[0-9a-f]{40}|[0-9a-f]{64}", tes) or not ujung:
+            masalah.append("SHA tes atau ujung cabang tidak bisa dipastikan")
+        elif tes != ujung:
+            leluhur = git("merge-base", "--is-ancestor", tes, ujung, boleh_gagal=True)[0] == 0
+            kode, keluaran = git("diff-tree", "-r", "-z", "--name-only", "--no-renames", "--ignore-submodules=none",
+                                 tes, ujung, boleh_gagal=True)
+            ubah = [f for f in keluaran.split("\0") if f]
+            lain = [f for f in ubah if not _hanya_dokumen(f)]
+            if not leluhur or kode != 0:
+                masalah.append(f"SHA tes {tes[:12]} bukan leluhur ujung cabang {ujung[:12]}")
+            elif lain:
+                masalah.append(f"dites di {tes[:12]}, ujung {ujung[:12]}; berubah sesudah tes: {', '.join(lain[:5])}"
+                               + (f" (+{len(lain) - 5} lagi)" if len(lain) > 5 else ""))
+            else:
+                sama = (f"SHA tes {tes[:12]} leluhur ujung {ujung[:12]}; sesudahnya hanya .md di luar aturan agent "
+                        f"({len(ubah)} berkas), dihitung pohon yang sama")
+        ringkas = "".join(c if c.isprintable() else "?" for c in perintah)[:80]
+        if masalah:
+            gagal.append(f"{b}: {'; '.join(masalah)}")
+        else:
+            lulus.append(f"{b} (`{ringkas}`, exit code 0, {sama})")
+    if gagal:
+        return (nama, "GAGAL", " | ".join(gagal) + ". Komit dulu, lalu jalankan ulang tes")
+    return (nama, "LULUS", "; ".join(lulus))
 
 
 def periksa_review(berkas: str, sha: str) -> tuple[str, str, str]:
@@ -69,13 +141,18 @@ def periksa_review(berkas: str, sha: str) -> tuple[str, str, str]:
 
 def main() -> int:
     ap = argparse.ArgumentParser()
-    ap.add_argument("--default", required=True, help="nama default branch sesuai docs/PROJECT.md")
+    ap.add_argument("--default", default="", help="nama default branch sesuai docs/PROJECT.md (wajib)")
     ap.add_argument("--remote", default="origin")
     ap.add_argument("--cabang", default="")
-    ap.add_argument("--hasil-tes", default="")
+    ap.add_argument("--hasil-tes", action="append", default=[], help="bukti dari jalankan_regresi.py; boleh diulang")
+    ap.add_argument("--uji", action="store_true", help="uji mandiri")
     ap.add_argument("--offline", action="store_true", help="lewati G8 (tidak ada jaringan); G8 jadi PERLU-BUKTI")
     ap.add_argument("--review", default="", help="hasil review independen seluruh diff cabang (G9)")
     a = ap.parse_args()
+    if a.uji:
+        return _uji()
+    if not a.default:
+        ap.error("--default wajib")
 
     _, cur = git("branch", "--show-current")
     cabang = a.cabang or cur
@@ -118,15 +195,8 @@ def main() -> int:
                           f"{len(daftar)} berkas; mencurigakan: {', '.join(sampah) if sampah else 'tidak ada'}"))
 
     # G3
-    if a.hasil_tes and Path(a.hasil_tes).is_file():
-        teks = Path(a.hasil_tes).read_text(encoding="utf-8", errors="replace")
-        m = re.findall(r"\[exit code:\s*(-?\d+)\]", teks)
-        if m and m[-1] == "0":
-            hasil.append(("G3 regresi hijau", "LULUS", f"bukti {a.hasil_tes} (exit code 0, dibaca dari berkas)"))
-        else:
-            hasil.append(("G3 regresi hijau", "GAGAL", f"{a.hasil_tes}: exit code {m[-1] if m else 'tidak ditemukan'}"))
-    else:
-        hasil.append(("G3 regresi hijau", "PERLU-BUKTI", "beri --hasil-tes <berkas> dengan baris '[exit code: N]'"))
+    _, ujung = git("rev-parse", "--verify", "--quiet", f"{cabang}^{{commit}}", boleh_gagal=True)
+    hasil.append(periksa_regresi(a.hasil_tes, ujung))
 
     # G4
     # Alat anak mencetak UTF-8 (P9); dibaca UTF-8, bukan cp1252, agar nama berkas non-ASCII tidak membuat gerbang crash.
@@ -189,7 +259,7 @@ def main() -> int:
     _, sha = git("rev-parse", "--short", cabang)
     baris = [f"# Laporan gerbang push - {cabang} @ {sha} - {waktu}", "",
              f"Perintah: python tools/cek_gerbang_push.py --default {a.default} --remote {a.remote}"
-             + (f" --hasil-tes {a.hasil_tes}" if a.hasil_tes else "") + (f" --review {a.review}" if a.review else "")
+             + "".join(f" --hasil-tes {x}" for x in a.hasil_tes) + (f" --review {a.review}" if a.review else "")
              + (" --offline" if a.offline else ""), "",
              "| Gerbang | Status | Catatan |", "|---|---|---|"]
     baris += [f"| {g} | {s} | {c.replace('|', '/')} |" for g, s, c in hasil]
@@ -214,6 +284,94 @@ def main() -> int:
     print("HASIL: tidak ada gerbang mesin yang GAGAL. Lengkapi dulu: " + ", ".join(tinjau)
           + ". Setelah itu baru tawarkan push dan tunggu kata \"push\" dari User.")
     return 0
+
+def _uji() -> int:
+    """G3 di repo git sementara, dengan bukti yang dibuat jalankan_regresi.py sungguhan."""
+    kasus = []
+    alat = HERE / "jalankan_regresi.py"
+    with tempfile.TemporaryDirectory() as t:
+        r = Path(t)
+        env = dict(os.environ, GIT_CONFIG_GLOBAL=os.devnull, GIT_CONFIG_NOSYSTEM="1", GIT_AUTHOR_NAME="u",
+                   GIT_AUTHOR_EMAIL="u@x", GIT_COMMITTER_NAME="u", GIT_COMMITTER_EMAIL="u@x")
+        sp = dict(cwd=r, capture_output=True, encoding="utf-8", errors="replace", env=env, timeout=120)
+
+        def sh(*x: str) -> str:
+            return subprocess.run(["git", *x], **sp).stdout.strip()
+
+        def tulis(nama: str, isi: str = "x\n") -> None:
+            (r / nama).parent.mkdir(parents=True, exist_ok=True)
+            (r / nama).write_text(isi, encoding="utf-8", newline="\n")
+
+        def komit(*nama: str) -> None:
+            for n in nama:
+                tulis(n, f"{n} baru\n")
+            sh("add", "--", *nama)
+            sh("commit", "-q", "-m", "ubah")
+
+        def mulai() -> None:  # cabang sprint/x = basis + satu komit kode; tanpa sisa bukti
+            sh("checkout", "-q", "-f", "-B", "sprint/x", "main")
+            sh("clean", "-q", "-fdx")
+            komit("app.py")
+
+        def tes(nama: str = "logs/regresi.txt", kode: str = "pass") -> None:
+            subprocess.run([sys.executable, str(alat), "--keluar", nama, "--", sys.executable, "-c", kode], **sp)
+
+        def gerbang(*bukti: str) -> tuple[int, str]:
+            arg = [x for b in (bukti or ("logs/regresi.txt",)) for x in ("--hasil-tes", b)]
+            p = subprocess.run([sys.executable, str(SKRIP), "--default", "main", "--offline", "--cabang", "sprint/x",
+                                *arg], **sp)
+            return p.returncode, next((ln for ln in p.stdout.splitlines() if " G3 " in ln), p.stderr[-300:])
+
+        def cek(label: str, lulus: bool, harus: str = "", bukti: tuple = ()) -> None:
+            kode, baris = gerbang(*bukti)
+            ok = baris.startswith("LULUS") if lulus else baris.startswith("GAGAL")
+            kasus.append((label, ok and (kode == 0) == lulus and harus in baris))
+
+        sh("init", "-q", "-b", "main")
+        tulis(".gitignore", "logs/\n")
+        tulis("lama.py", "lama\n")
+        sh("add", ".gitignore", "lama.py")
+        sh("commit", "-q", "-m", "awal")
+
+        mulai(); tes()
+        cek("bukti sah: SHA = ujung cabang, pohon bersih, exit 0 -> LULUS", True, "SHA = ujung")
+        mulai(); tes(); komit("app2.py")
+        cek("SHA lama, lalu kode berubah -> GAGAL", False, "app2.py")
+        mulai(); tes(); komit("docs/catatan.md", "README.md")
+        cek("SHA lama, sesudahnya hanya .md biasa -> LULUS dan disebut pohon sama", True, "pohon yang sama")
+        for berkas in ("AGENTS.md", "CLAUDE.md", "GEMINI.md", ".claude/skills/a/SKILL.md", ".agents/rules/a.md"):
+            mulai(); tes(); komit(berkas)
+            cek(f"SHA lama, sesudahnya {berkas} berubah -> GAGAL", False, berkas)
+        mulai(); tes(); sh("rm", "-q", "lama.py"); sh("commit", "-q", "-m", "hapus"); komit("docs/a.md")
+        cek("SHA lama, berkas kode dihapus sesudah tes -> GAGAL", False, "lama.py")
+        mulai(); tes(); sh("mv", "lama.py", "lama.md"); sh("commit", "-q", "-m", "ganti nama")
+        cek("SHA lama, kode diganti nama jadi .md -> GAGAL (nama lama ikut diperiksa)", False, "lama.py")
+        mulai(); tulis("kotor.txt"); tes(); (r / "kotor.txt").unlink()
+        cek("pohon kotor saat tes -> GAGAL", False, "kotor")
+        mulai(); tes(kode="import sys; sys.exit(1)")
+        cek("exit code bukan 0 -> GAGAL", False, "exit code 1")
+        mulai(); tulis("logs/regresi.txt", "semua hijau\n[exit code: 0]\n")
+        cek("log buatan tangan -> GAGAL dengan petunjuk memakai alat", False, "jalankan_regresi.py")
+        mulai(); tes(); tulis("logs/regresi.txt", (r / "logs" / "regresi.txt").read_text(encoding="utf-8").split("=== AGENTFORGE-REGRESI SELESAI")[0] + "[exit code: 0]\n")
+        cek("bukti terpotong lalu ditambal tangan -> GAGAL", False, "penutup")
+        mulai(); sh("checkout", "-q", "-B", "lain", "main"); komit("lain.py"); tes(); sh("checkout", "-q", "sprint/x")
+        cek("bukti dari cabang lain -> GAGAL", False, "bukan leluhur")
+        mulai(); (r / "logs").mkdir(exist_ok=True)
+        tulis("logs/komit.py", "import subprocess\nsubprocess.run(['git', 'commit', '-q', '--allow-empty', '-m', 'z'], check=True)\n")
+        subprocess.run([sys.executable, str(alat), "--", sys.executable, "logs/komit.py"], **sp)
+        cek("HEAD berubah saat tes -> GAGAL", False, "HEAD berubah")
+        mulai(); tes(); tes("logs/kedua.txt")
+        cek("dua --hasil-tes sah -> LULUS", True, "kedua.txt", bukti=("logs/regresi.txt", "logs/kedua.txt"))
+        tes("logs/kedua.txt", "import sys; sys.exit(2)")
+        cek("salah satu dari dua --hasil-tes gagal -> GAGAL", False, "kedua.txt", bukti=("logs/kedua.txt", "logs/regresi.txt"))
+        cek("urutan dibalik (yang gagal terakhir) -> tetap GAGAL", False, "kedua.txt", bukti=("logs/regresi.txt", "logs/kedua.txt"))
+        cek("berkas bukti tidak ada -> GAGAL", False, "tidak ada", bukti=("logs/tidak-ada.txt",))
+    gagal = 0
+    for label, ok in kasus:
+        gagal += not ok
+        print(f"{'LULUS' if ok else 'GAGAL'}  {label}")
+    print(f"\nRINGKASAN: {len(kasus) - gagal}/{len(kasus)} kasus sesuai harapan.")
+    return 1 if gagal else 0
 
 
 if __name__ == "__main__":

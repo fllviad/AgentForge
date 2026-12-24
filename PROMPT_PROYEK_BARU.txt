@@ -38,7 +38,8 @@ Nama sementara proyek: ...
 Masalah nyata yang ingin dipecahkan: ...
 Siapa target penggunanya: ...
 Gambaran solusi atau fungsi utama: ...
-Konteks penggunaan (Pribadi / Bisnis / Kantor): ...
+Tujuan produk (boleh lebih dari satu: Pribadi / Internal kantor / Pesanan klien / Komersial): ...
+Bentuk produk (boleh lebih dari satu: Web / PWA / Desktop / Aplikasi toko): ...
 (Bila proyek kantor: Siapa pemilik proyek, siapa yang berwenang mengambil
 keputusan, dan apakah ada batasan penyimpanan data): ...
 Target batas waktu atau estimasi anggaran (Boleh dikosongkan jika belum tahu): ...
@@ -81,7 +82,7 @@ FILE WAJIB (Selalu Dibawa / Dibuat):
 | (AgentForge 1.0) ESSENTIAL_STACK.md, KIT_UPDATE.md | docs/standards/ | Daftar alat wajib inti + bersyarat; jalur pembaruan kit untuk proyek berjalan |
 | (AgentForge 1.1) playbook/ (INDEKS + berkas per bagian), CARA_PAKAI.md, templates/laporan.md -> laporan.md, templates/pagar_proyek.contoh.py | docs/standards/ | Standar mutu rekayasa terpecah (dibaca per blok, bukan dokumen status), contekan User, templat laporan, contoh pagar proyek |
 | (AgentForge 1.1) .agentforge-version | root proyek | Penanda versi kit (dibaca banding_kit dan /mulai-sesi) |
-| (AgentForge 1.0) tools/ (daftar_rahasia.py, pindai_rahasia.py, cek_akhir_baris.py, bukti_review.py, cek_gerbang_push.py, banding_kit.py, buka_tautan.py, git-hooks/) | tools/ | Pemeriksa deterministik + git hook paritas kunci lintas platform (19C) |
+| (AgentForge 1.0) tools/ (daftar_rahasia.py, pindai_rahasia.py, cek_akhir_baris.py, bukti_review.py, cek_gerbang_push.py, jalankan_regresi.py, banding_kit.py, buka_tautan.py, git-hooks/) | tools/ | Pemeriksa deterministik + git hook paritas kunci lintas platform (19C) |
 | (AgentForge 1.0, bila memakai Claude Code) CLAUDE.md + .claude/ (settings.json, hooks/, agents/, skills/; TANPA settings.local.json) | Root, .claude/ | Claude Code tidak membaca AGENTS.md otomatis; pagar teknis 19C/34-36 (modul platform-claude-code 48) |
 | (AgentForge 1.0, bila memakai Antigravity) .agents/hooks.json, .agents/hooks/, .agents/skills/, .agents/agents/ + .claude/hooks/ (mesin pagar bersama) | .agents/, .claude/hooks/ | Pagar 19C/34-36 dan skill/subagen untuk Antigravity (modul platform-antigravity 51) |
 
@@ -145,7 +146,13 @@ B. Jika Proyek EXISTING (sudah ada developer):
 3. Berikan opsi pilihan beserta rekomendasimu dan alasannya. Jika ada yang
    belum diketahui, catat sebagai Open Questions, jangan mengarang.
 
-4. Lanjut ke Langkah 4.
+4. Sebelum PRD ditulis, User menjawab lima pertanyaan: siapa yang membayar;
+   apa yang ia dapat; apa batas tiap paket; apa yang terjadi saat ia
+   berhenti; siapa yang berhak memutuskan. Belum tahu = ditulis OPEN di PRD
+   bagian 10, bukan ditebak agent. Yang tidak relevan ditulis
+   "Tidak berlaku: <alasan>".
+
+5. Lanjut ke Langkah 4.
 
 ---
 
@@ -211,12 +218,12 @@ B. Jika Proyek EXISTING (sudah ada developer):
    - Aturan lama yang masih berlaku dipindah ke `.agents/rules/proyek-*.md` (identitas ke `proyek-identitas.md`);
      `AGENTS.md` dan modul kit dipakai UTUH dari kit (modul bootstrap-dan-kit 1D).
    - Dokumen lama yang tumpang-tindih: ikuti alur konsolidasi AGENTS.md
-     bagian 29 E (satukan ke satu md, md lama ke docs/arsip/ apa adanya,
-     arahkan rujukan, hapus hanya setelah tidak dirujuk + ACC pengguna).
+     bagian 29 E (satukan ke satu md, arahkan rujukan, md lama disalin apa
+     adanya ke `<repo>-workspace/arsip/dokumen/`, baru dihapus dari repo).
    - Aturan khusus platform lama (mis. berkas rules platform) yang
      menduplikasi AGENTS.md: kalimat yang belum ada dipindah ke AGENTS.md
      dulu, lalu teksnya dibuang lewat alur konsolidasi AGENTS.md 29 E (modul dokumentasi-dan-laporan)
-     (salinan asli ke docs/arsip/, atas ACC pengguna); konfigurasi kunci
+     (salinan asli ke `<repo>-workspace/arsip/dokumen/`, atas ACC pengguna); konfigurasi kunci
      teknisnya dipertahankan (AGENTS.md 19C).
    - Proyek existing yang sudah punya `AGENTS.md` sendiri: STRUKTUR STANDAR kit (peta, pindahkan aturan khusus ke
      `.agents/rules/proyek-*.md`, ambil `AGENTS.md` dan modul kit utuh, bukti tanpa baris hilang); prosedur lengkap
@@ -360,12 +367,14 @@ Susun dokumen fondasi secara bertahap menggunakan template yang tersedia:
 
 5. TASKS.md — Populate Sprint Calendar (akan diisi di Langkah 7) dan
    dekomposisi backlog Sprint 1+ minimal 5 task READY/BACKLOG.
+   Task "Pasang CI minimum" (T100) dikerjakan sebelum fitur pertama digabung.
 
 6. README.md (Navigator) — Buat peta dokumentasi lengkap dengan:
    - Status proyek saat ini (Sprint aktif, fase, progress)
    - Peta "Di Mana Mencari Apa" (tabel navigator)
    - Sprint Calendar (bagian ini diisi setelah Langkah 7 disetujui)
    - Panduan quick start sesi kerja baru
+   - Menjalankan aplikasi (isi sesudah ada kode; perintahnya sudah dicoba dari salinan bersih)
    - Versi kit (baris berlabel "Versi kit: AgentForge <versi>"; diperiksa cek_kit)
 
 7. PROJECT.md — Ringkasan proyek, tech stack, status awal, versi AI Starter
@@ -374,7 +383,7 @@ Susun dokumen fondasi secara bertahap menggunakan template yang tersedia:
    PLATFORM (berkas yang dibaca otomatis, adapter, kunci rahasia; AGENTS.md 1B (modul bootstrap-dan-kit)
    dan 19C), pemetaan tingkat model murah/sedang/kuat ke nama model per
    platform (AGENTS.md 43, modul delegasi-dan-subagen; nama keluarga saja), baris
-   "Versi minimum Claude Code: <x.y.z>" bila memakai Claude Code, dan tabel FEATURE CATALOG (format di `AGENTS.md` bagian 29 B2, modul dokumentasi-dan-laporan; proyek baru boleh
+   "Versi minimum Claude Code: <x.y.z>" bila memakai Claude Code (paling rendah 2.1.314, terminal dan ekstensi editor), dan tabel FEATURE CATALOG (format di `AGENTS.md` bagian 29 B2, modul dokumentasi-dan-laporan; proyek baru boleh
    "Belum ada fitur per <tanggal>", proyek existing wajib mendata fitur yang
    sudah ada), dan bagian KONTRAK SCOPE (sejak AgentForge 1.5.0; AGENTS.md 10
    dan 11): (a) Jalur yang boleh diubah agent, (b) Area baca-saja (mis. data

@@ -1,6 +1,6 @@
 ---
 name: worker-kuat
-description: 'Worker AgentForge untuk SATU task berisiko HIGH/CRITICAL (skema/migrasi database, autentikasi/otorisasi, keamanan, payment, deploy, data persisten). Model sedang (Sonnet) + effort high sesuai tabel AGENTS.md 43; task yang menyentuh keamanan (auth, rahasia, payment, data pribadi) dipanggil dengan `model: opus`. Satu task per eksekusi, tidak pernah dalam batch.'
+description: 'Worker AgentForge untuk SATU task berisiko HIGH/CRITICAL (skema/migrasi database, autentikasi/otorisasi, keamanan, payment, deploy, data persisten). Model sedang (Sonnet) + effort high sesuai tabel AGENTS.md 43; task yang menyentuh keamanan (auth, rahasia, payment, data pribadi) dipanggil dengan `model: pro`. Satu task per eksekusi, tidak pernah dalam batch.'
 tools:
   - view_file
   - grep_search
@@ -27,7 +27,7 @@ Semua aturan subagen `worker` berlaku (Blok Aturan Keras Baku, pathspec, tanpa p
 3. Sebelum mengubah kode, tulis rencana singkat + analisis dampak (bagian 8): apa yang berubah, berkas,
    pemanggil fungsi bersama (bagian 18), risiko, rollback. Task CRITICAL atau yang menyentuh daftar ACC
    bagian 11 dan prompt belum menyebut ACC User atas rencana itu: BERHENTI dan kembalikan rencana ke Main Agent.
-   Task HIGH lainnya: lanjutkan mandiri, rencananya ikut di laporan (bagian 7).
+   Task HIGH lainnya: lanjutkan mandiri, rencananya ikut di laporan (bagian 7), kecuali modul `proyek-*` lebih ketat.
 4. Database: hanya database tes terisolasi; berkas migrasi boleh dibuat, eksekusi ke database aktif TIDAK
    (bagian 15-16, 19E butir 3). Rahasia: tidak membaca, tidak mencetak (19C).
 5. Tes: tes jalur bahagia + negatif/otorisasi, dibuktikan merah-lalu-hijau (23B butir 6), keluaran mentah

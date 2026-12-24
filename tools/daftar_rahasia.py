@@ -279,6 +279,11 @@ def _rahasia_mentah(path: str) -> bool:
 _CONTOH_NAMA_RAHASIA = [".env", ".env.local", ".env.production", "id_rsa", "id_ed25519", "server.pem",
                         "server.key", "credentials.json", "service-account.json", ".npmrc", ".pypirc",
                         "app.p12", "app.pfx", "app.jks", "release.keystore", ".netrc", ".git-credentials"]
+_CONTOH_RAHASIA_AWAL = tuple(_CONTOH_NAMA_RAHASIA)  # contoh sampai 1.6.0; putusannya tidak boleh melonggar
+_CONTOH_NAMA_RAHASIA += [".htpasswd", "kredensial.txt"]
+# Pola nama milik proyek ikut punya contoh (1.7.0): `*.kunci` -> `data.kunci`. Pola ber-`?`/`[` tidak dibuatkan contoh.
+_CONTOH_NAMA_RAHASIA += [p.replace("*", "data") for p in POLA_BERKAS_RAHASIA if not re.search(r"[?\[]", p)
+                         and not any(fnmatch.fnmatchcase(n, p) for n in _CONTOH_NAMA_RAHASIA)]
 _CONTOH_NAMA_BIASA = ["readme.md", "main.py", "index.js", "app.ts", "notes.txt", "package.json", "config.yaml",
                       "data.csv", "index.html", "style.css", "makefile", "a", "x.md", "app.log", "main.go", "lib.rs",
                       "ci.yml", "foto.png", "build"]
@@ -330,7 +335,13 @@ def _glob_menyasar(token: str) -> bool:
     # `*.pe?`, `i?_rs?` juga (review R3): syarat satu-satunya = tidak cocok nama berkas biasa
     if any(fnmatch.fnmatchcase(b, nama) for b in _CONTOH_NAMA_BIASA):
         return False
-    return any(fnmatch.fnmatchcase(contoh, nama) for contoh in _CONTOH_NAMA_RAHASIA)
+    if any(fnmatch.fnmatchcase(contoh, nama) for contoh in _CONTOH_RAHASIA_AWAL):
+        return True
+    # Contoh baru hanya MENAMBAH penolakan. `k*` dan `ko*` tetap biasa; menaruh `kontrak.txt` di daftar nama biasa akan
+    # melonggarkan glob lama seperti `*nt*` (review 1.7.0 r3 dan r4). Potongan harfiah di bawah 4 huruf (`*si*`, `*l.txt`;
+    # akhiran `.txt` tidak ikut dihitung) dilewati untuk contoh baru: terlalu sering mengenai berkas biasa (uji susulan).
+    return (max(map(len, re.split(r"\[[^\]]*\]|[*?]", re.sub(r"\.txt$", "", nama)))) >= 4 and not fnmatch.fnmatchcase("kontrak.txt", nama)
+            and any(fnmatch.fnmatchcase(contoh, nama) for contoh in _CONTOH_NAMA_RAHASIA))
 
 
 def menyebut_berkas_rahasia(teks: str) -> list[str]:

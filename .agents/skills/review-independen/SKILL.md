@@ -17,7 +17,7 @@ Argumen: (teks yang User tulis setelah /review-independen; kosong bila tidak ada
    yang relevan, serta jalur folder bukti `logs/review/<ID>/`.
 4. Panggil subagen `independent-reviewer` yang BARU (jangan melanjutkan reviewer sebelumnya, bagian 43).
    Model: bawaan Sonnet effort high. Bila task menyentuh KEAMANAN (auth/otorisasi, rahasia/kredensial, payment,
-   konfigurasi keamanan, data pribadi), panggil dengan model Opus (parameter `model: opus` pada pemanggilan
+   konfigurasi keamanan, data pribadi), panggil dengan model Opus (parameter `model: pro` pada pemanggilan
    subagen) dan sertakan juga `specialist-security` (bagian 43, tabel model).
 5. Terima laporannya. Jangan menyunting verdict reviewer. Catat ringkasan + verdict di kolom Bukti
    `docs/TASKS.md` dan session log. Temuan TINGGI/SEDANG menjadi pekerjaan perbaikan (subagen `worker`

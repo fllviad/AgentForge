@@ -48,9 +48,9 @@ lokasinya dicatat di `docs/PROJECT.md`), `PROMPT_PROYEK_BARU.txt`, `CHANGELOG.md
 
    **Cabang kerja pembaruan kit (pola baku, temuan Databeat):** buat cabang BARU dari cabang sprint aktif
    (mis. `task/KIT-<versi>`), jangan melanjutkan cabang kit lama yang tertinggal. Setelah selesai, gabungkan dari
-   repo utama yang sedang berada di cabang sprint (cwd = sprint); pagar mengizinkannya. `git merge`/`git cherry-pick`
-   yang dijalankan di worktree LAIN ditolak pagar (cabang tujuan tidak pasti, dan agent tidak bisa pindah folder
-   permanen), jadi langkah seperti itu dijalankan User. Sebelum menghapus worktree atau folder, cek dan lepas dulu
+   repo utama yang sedang berada di cabang sprint (cwd = sprint); pagar mengizinkannya. Untuk menggabungkan di
+   worktree LAIN, tulis `cd <jalur worktree harfiah> && git merge <cabang>`; bentuk `git -C <worktree> merge` ditolak pagar
+   karena cabang tujuannya tidak bisa dipastikan. Sebelum menghapus worktree atau folder, cek dan lepas dulu
    junction di dalamnya (mis. `node_modules`): penghapusan bisa mengikuti junction dan merusak folder utama.
 2. **Bandingkan (baca-saja).** Jalankan `banding_kit.py` dari FOLDER KIT (versi kit terbaru), bukan salinan lama di
    proyek. Untuk berkas BEDA-ISI, saran memberi keterangan bila bisa dipastikan dari tag versi proyek di folder
@@ -290,8 +290,46 @@ lokasinya dicatat di `docs/PROJECT.md`), `PROMPT_PROYEK_BARU.txt`, `CHANGELOG.md
      Python: yang diawali titik (`\.(.*)`, `\.[^.]*$`) dan yang berisi potongan nama rahasia (`(.*)key(.*)`, `(.*)s$`).
      Untuk akhiran berkas pakai `os.path.splitext`, untuk akhiran kata `str.removesuffix`.
 
+- **Pembaruan ke 1.7.0.** Dari 1.6.0 cukup prosedur biasa, lalu:
+  1. **Claude Code 2.1.314 atau lebih baru**, di terminal (`claude --version`) dan di ekstensi editor (halaman ekstensi). Masih di
+     bawah itu = perbarui dulu, baru salin `settings.json`: `onFailure` atau pagar untuk alat Monitor belum bekerja di versi lama. Tulis di `docs/PROJECT.md`: `Versi minimum Claude Code:`, yaitu yang lebih tinggi antara 2.1.314 dan versi yang diminta
+     catatan rilis model yang dipakai. Catatan rilis tidak menyebut versi = tulis 2.1.314.
+  2. Salin dulu entri hook dan izin milik proyek dari `.claude/settings.json` lama SEBELUM ditimpa. Ambil versi kit (ada
+     `onFailure` baru), tambahkan kembali entri proyek sebagai entri hook terpisah (matcher bawaan kit jangan diubah), lalu uji hook proyek masih menolak. `test_guards.py` tidak lagi menuntut tepat
+     lima hook, jadi hook proyek tidak membuatnya gagal asal ber-`timeout` minimal 30. Izin `allow` tambahan proyek tetap
+     membuatnya gagal, sama seperti sebelumnya. Bila pagar proyek melarang agent mengubah `.claude/`, agent menyiapkan isi
+     gabungannya dan User yang menyalinnya lewat PowerShell.
+  3. Pagar proyek bernama `pagar_*` yang dijalankan lewat `run_hook.sh` kini MENAHAN perintah bila skripnya rusak (dulu lolos).
+     Jalankan `test_pagar_proyek.py` sebelum memakainya.
+  4. `docs/PROJECT.md`: isi `Tujuan produk:` dan `Bentuk produk:` (modul siklus-hidup-proyek 50 B2). Tanyakan ke User, jangan
+     ditebak. Tambahan kelompoknya yang belum ada menjadi task.
+  5. CI: proyek yang sudah punya workflow membandingkannya dengan modul 50 C.1 butir 1 (pemicu) dan butir 2 (langkah), lalu menambah yang
+     kurang; workflow lama tidak ditimpa. Pindai rahasia di CI memakai `--range` seperti di templat. Yang belum punya memakai `templates/ci/` dari folder kit (Python dan Tauri; stack lain disusun dari 50 C.1 butir 1-3). Akun GitHub dengan metode bayar: minta ACC sekali.
+  6. Bukti regresi untuk gerbang G3 dibuat dengan `python tools/jalankan_regresi.py -- <perintah>`; log buatan tangan tidak diterima lagi.
+     Variabel lingkungan ditulis lewat `env`: `-- env NAMA=nilai <perintah>` (di Windows: dari Git Bash). Tes yang berjalan di worktree lain: jalankan alatnya dari
+     DALAM worktree itu, lalu beri `--hasil-tes` ke berkas buktinya, supaya SHA yang tercatat adalah pohon yang dites. Gerbang G9
+     tetap menuntut SHA yang persis sama, jadi catat hasil tes di dokumen SEBELUM review, bukan sesudahnya. Selesaikan push yang
+     regresinya sudah berjalan sebelum memasang 1.7.0; kalau tidak, regresinya diulang.
+  7. `docs/arsip/` yang sudah ada: pindahkan ke `<repo>-workspace/arsip/dokumen/` lewat alur 29 E (banyak berkas = usulkan dulu).
+  8. Kini DITANYA: menghapus folder proyek, induknya, atau `<proyek>-workspace` dari kode Python/Node; `git reflog expire`/`delete`/`drop`,
+     `git prune`, dan `git gc --prune=now`; `publish`/`unpublish` dengan `--dry-run` yang dimatikan. `git gc` biasa dan
+     `--prune=never` tetap lolos. Pola `re` ber-folder yang ujungnya longgar (`src/.*s$`) di kode Python bisa ikut ditolak; akhiri
+     dengan ekstensi (`src/.*\.ts$`). Pola berawalan `id_` (mis. nama kolom) juga ditolak bila kodenya membuka berkas dari variabel:
+     pakai `str.startswith`, atau tulis nama berkasnya langsung di `open('..')`. Pola longgar yang memuat potongan nama `.htpasswd`
+     atau `kredensial` (mis. `(.*)ass`) juga bisa ditolak, begitu pula glob seperti `*passw*` di shell atau alat Glob/Grep: perjelas polanya. Kebiasaan yang diminta sejak 1.5.1 tetap dipakai: kode Python
+     di baris perintah atau heredoc tidak membuka berkas yang namanya diambil dari stdin, argumen, atau isi berkas lain.
+  9. Skrip `--skrip-powershell` tidak memuat berkas BANDING dan PROYEK (`.claude/settings.json`, `.gitattributes`, `pagar_proyek*`):
+     `settings.json` lewat butir 2, `.gitattributes` digabung dengan entri proyek, dan `pagar_proyek*` milik proyek dibiarkan. Berkas BARU yang disalin di Windows kehilangan bit executable di Git, jadi stage dengan
+     `git add --chmod=+x <berkas>` untuk `.claude/hooks/run_hook.sh`, `tools/git-hooks/pre-commit`, dan `tools/git-hooks/pre-push`.
+  10. Alat global: skill global yang dipakai beberapa proyek dicatat SEKALI, di folder skill itu (`ASAL-PEMASANGAN.txt`), oleh proyek yang
+      memasang atau memperbaruinya; proyek lain cukup membacanya. Perintah `@latest` di berkas milik plugin Modern Web Guidance tidak
+      diedit: pakai versi tetap dari `ESSENTIAL_STACK.md` blok E saat memanggilnya. Salinan Superpowers di `.agents/skills/` untuk
+      Antigravity bukan pemasangan ganda di Claude Code.
+  11. Dokumen proyek tidak ditimpa, jadi salin bagian barunya dari templat di folder kit: butir fase Hardening di `TASKS.md` (semua
+      proyek yang belum rilis); bagian MENJALANKAN APLIKASI di `README.md` (semua proyek); untuk produk komersial juga tabel biaya di `PRD.md` dan bagian 3B keadaan langganan di `APP_FLOW.md`.
+
 - **Naik dari DevAgentCore 1.7 atau 1.8 (temuan Spectrack, 23 Des 2026).** Butir "sekali jalan" 1.4.0, 1.4.2, 1.5.0, lalu
-  1.5.1 dan 1.6.0 di atas berlaku semua, berurutan. Tambahannya:
+  1.5.1, 1.6.0, dan 1.7.0 di atas berlaku semua, berurutan. Tambahannya:
   1. Skrip salin mengomentari berkas yang tidak bisa dipastikan, termasuk `AGENTS.md`, `CLAUDE.md`, dan modul lama. Jangan
      jalankan skrip itu sebagian: modul baru akan bercampur dengan `AGENTS.md` lama, dan hook baru belum terdaftar. Tinjau
      dulu semua baris berkomentar, lalu salin semuanya bersama `.claude/settings.json` di satu langkah, tanpa sesi agent

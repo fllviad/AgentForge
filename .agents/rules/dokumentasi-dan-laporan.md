@@ -153,15 +153,11 @@ laporan, aturan khusus platform), KECUALI session log di
 (bagian 29 C2). Bila beberapa md isinya tumpang-tindih:
 1. Satukan isinya yang masih berlaku ke SATU md sumber kebenaran (umumnya salah
    satu dari 7 dokumen inti).
-2. Pindahkan md lama ke `docs/arsip/` APA ADANYA (tidak diedit), supaya isinya
-   masih bisa dicek.
-3. Arahkan semua rujukan (dokumen lain, kode, konfigurasi, adapter) ke md baru.
-4. Hapus md lama dari `docs/arsip/` hanya setelah terbukti tidak dirujuk lagi
-   (pencarian di seluruh repositori) DAN ada ACC User.
-Pemindahan di langkah 2 disampaikan dalam laporan (daftar berkas + alasan);
-bila banyak berkas sekaligus (restrukturisasi besar), usulkan dulu dan tunggu
-ACC User. Penghapusan di langkah 4 mengikuti pemeriksaan sebelum menghapus di
-bagian 18 (tabel bukti); ACC di langkah 4 tetap wajib untuk dokumen.
+2. Pastikan md lama sudah dikomit, lalu arahkan semua rujukan (dokumen lain, kode, konfigurasi, adapter) ke md baru.
+3. Salin md lama APA ADANYA ke `<repo>-workspace/arsip/dokumen/`, cocokkan isinya, baru hapus dari repo. Riwayat Git
+   tetap menyimpannya. Sampaikan daftar berkas dan alasannya di laporan.
+4. Banyak berkas sekaligus: usulkan dulu dan tunggu ACC User. Berkas di arsip tidak dihapus tanpa ACC User. Session
+   log tidak ikut dipindah.
 
 
 ### F. Dokumen untuk Manusia: Developer & Engineer (sejak AgentForge 1.4.0)

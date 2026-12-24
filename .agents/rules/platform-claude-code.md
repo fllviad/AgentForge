@@ -41,7 +41,7 @@ Fakta dari dokumentasi resmi Claude Code (code.claude.com/docs; cek ulang saat p
 | `agents/specialist-security.md` | Audit keamanan baca-saja + pemindai lokal, model kuat | 43, 14B, 19B-19F |
 | `agents/pencari.md` | Pencari/perangkum murah, kembalikan `berkas:baris`; `omitClaudeMd` (konteks kecil, pagar tetap aktif) | 43 (tabel model), 47B |
 | `hooks/catat_delegasi.py` | Hook PreToolUse Agent: catat subagen + model ke `logs/delegasi.jsonl`; tidak pernah memblokir. Ringkasan: `tools/ringkas_delegasi.py` | 43 |
-| `skills/*/SKILL.md` | `/mulai-sesi`, `/tutup-sesi`, `/gerbang-push`, `/review-independen`, `/delegasi`, `/audit-kembali`, `/cek-spesifikasi` (mutu & konsistensi PRD/APP_FLOW/DESIGN_SYSTEM/ARCHITECTURE/TASKS sebelum kode; baca-saja), `/dokumen-manusia` (dokumen developer/engineer + PDF ke workspace), `/cek-produksi` (sinyal produksi -> usulan task) | HANDOVER 2.2-2.4, 36B, 43-44, 43B, dokumentasi 29 F-G, siklus 50 D2 |
+| `skills/*/SKILL.md` | `/mulai-sesi`, `/tutup-sesi`, `/gerbang-push`, `/review-independen`, `/delegasi`, `/audit-kembali`, `/cek-spesifikasi` (mutu & konsistensi PRD/APP_FLOW/DESIGN_SYSTEM/ARCHITECTURE/TASKS sebelum kode; baca-saja), `/dokumen-manusia` (dokumen developer/engineer + PDF ke workspace), `/cek-produksi` (sinyal produksi -> usulan task), `/cek-siap-rilis` (sebelum Go Live) | HANDOVER 2.2-2.4, 36B, 43-44, 43B, dokumentasi 29 F-G, siklus 50 D2 |
 
 Daftar rahasia teknis yang dipakai hook dan git hook: `tools/daftar_rahasia.py` (salinan teknis daftar bawaan 19C;
 bila 19C berubah, berkas ini diubah di task yang sama, lalu kedua uji dijalankan) ditambah data milik proyek
@@ -118,9 +118,9 @@ diakali dari mesin lokal:
    Peluncur memilih Python 3.8+ yang benar-benar jalan (`python3` -> `python` -> `py`), jadi tidak perlu
    mengedit konfigurasi per OS. Tanpa Python, peluncur MENAHAN perintah (exit 2, fail-closed). Sisa risiko:
    bila `sh` sendiri tidak ada (Claude Code di Windows membutuhkan Git for Windows, yang menyediakannya)
-   atau Claude Code tidak bisa memulai perintah, hook dianggap galat non-blokir. Karena itu uji langsung
-   dari Claude Code (butir 3) tetap wajib. Pengaman tambahan untuk Claude Code v2.1.295+: kunci
-   `"onFailure": "block"` pada entri hook (belum dipasang bawaan supaya versi lama tidak mengabaikan entri).
+   atau Claude Code tidak bisa memulai perintah, pagar tetap memblokir lewat `"onFailure": "block"` di kedua hook
+   pagar (sejak 1.7.0; juga saat hook melewati batas waktu). Versi minimum Claude Code 2.1.314: `onFailure` butuh
+   2.1.295, dan pagar shell baru menjangkau alat Monitor sejak 2.1.314. Uji langsung (butir 3) tetap wajib.
 3. **Uji wajib (bukti T014, diperiksa Independent Reviewer):**
    - `python .claude/hooks/test_guards.py --rinci` -> semua kasus sesuai harapan.
    - `python tools/git-hooks/test_git_hooks.py` -> semua kasus sesuai harapan.

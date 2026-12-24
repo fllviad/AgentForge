@@ -57,6 +57,18 @@ Siapa saja yang akan menggunakan produk ini?
 
 - **Batas Anggaran**: *[biaya sekali bayar maksimal Rp..., biaya bulanan maksimal Rp... (server, domain, API, layanan AI); belum diketahui = tulis di Open Questions]*
 
+- **Biaya dan harga per paket** (hanya produk komersial; selain itu tulis "Tidak berlaku: <alasan>"):
+
+| Paket | Harga per bulan | Biaya pelanggan, pemakaian BIASA | Biaya pelanggan, kuota PENUH | Sisa saat penuh |
+|---|---|---|---|---|
+| *[nama paket]* | *[Rp]* | *[Rp]* | *[Rp]* | *[Rp]* |
+
+  Biaya tetap bersama per bulan: *[server, domain, langganan alat: Rp]*
+
+  Harga dan kuota tidak ditetapkan sebelum kolom PENUH terisi. Paket yang rugi saat penuh harus keputusan sadar
+  User. Setiap hal yang biayanya naik bersama pemakaian punya batas per paket, dan biayanya dicatat per pelanggan
+  (perkiraan boleh).
+
 ---
 
 ## 4. USER STORIES & ACCEPTANCE CRITERIA

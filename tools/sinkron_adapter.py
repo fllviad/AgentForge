@@ -74,8 +74,13 @@ def kepala(sumber: str) -> str:
             f"     edit sumbernya lalu jalankan `python tools/sinkron_adapter.py`. -->\n\n")
 
 
+def baca_sumber(src: Path) -> str:
+    """Isi sumber dengan sebutan `model: opus` di teksnya diganti nama tingkat Antigravity (1.7.0)."""
+    return re.sub(r"`model: (opus|sonnet|haiku)`", lambda m: f"`model: {PETA_MODEL[m[1]]}`", src.read_text(encoding="utf-8"))
+
+
 def buat_skill(src: Path) -> str:
-    fm, isi = pisah(src.read_text(encoding="utf-8"), src.as_posix())
+    fm, isi = pisah(baca_sumber(src), src.as_posix())
     nama = fm.get("name", src.parent.name).strip("'\"")
     desk = fm.get("description", "").strip().strip("'\"")
     if fm.get("disable-model-invocation", "").lower() == "true":
@@ -99,7 +104,7 @@ def peta(daftar: str, src: Path) -> list[str]:
 
 
 def buat_agent(src: Path) -> str:
-    fm, isi = pisah(src.read_text(encoding="utf-8"), src.as_posix())
+    fm, isi = pisah(baca_sumber(src), src.as_posix())
     if not fm.get("name"):
         raise SystemExit(f"{src}: frontmatter `name` wajib ada.")
     alat = peta(fm["tools"], src) if "tools" in fm else list(SEMUA_ALAT)

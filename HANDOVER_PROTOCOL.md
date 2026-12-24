@@ -460,7 +460,8 @@ stabilitas:
      disepakati).
 2. **Pengerjaan Serial**:
    - Task serial yang dikerjakan langsung oleh Main Agent dapat dikerjakan
-     langsung di Sprint Branch dengan checkpoint commit lokal yang terverifikasi.
+     langsung di Sprint Branch dengan checkpoint commit lokal yang terverifikasi, kecuali task HIGH/CRITICAL yang
+     selalu memakai task branch (modul git-dan-push, 32).
 3. **Pengerjaan Paralel**:
    - Task independen yang dikerjakan paralel oleh Worker/Specialist WAJIB
      menggunakan task branch (`task/<id>-<deskripsi-singkat>`) dan folder

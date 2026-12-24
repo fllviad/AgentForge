@@ -10,10 +10,16 @@ Catatan Antigravity: subagen dipanggil lewat `invoke_subagent` dengan nama di `.
 Baca modul `.agents/rules/git-dan-push.md` bagian 36B utuh lebih dulu. Skill ini TIDAK mem-push.
 
 1. Tentukan default branch dari `docs/PROJECT.md`. Belum tercatat = BERHENTI dan tanya User (36B butir 2).
-2. Regresi (G3) pada pohon yang PERSIS akan di-push. Simpan keluaran ke berkas dan tulis exit code di
-   baris terakhir dengan format `[exit code: N]`, mis.:
-   `<perintah regresi proyek> > logs/regresi.txt 2>&1; echo "[exit code: $?]" >> logs/regresi.txt`
-   Jangan membaca exit code lewat pipa `tee`/`tail` (23B butir 1).
+2. Regresi (G3) pada pohon yang PERSIS akan di-push: komit dulu sampai `git status` bersih, lalu jalankan lewat
+   alat pencatat bukti (log buatan tangan ditolak):
+   `python tools/jalankan_regresi.py --keluar logs/regresi.txt -- <perintah regresi proyek>`
+   Beberapa perintah: satu berkas bukti per perintah, dan `--hasil-tes` diulang di langkah 4 (rantai `a && b` juga
+   bisa ditulis di skrip proyek). Perintah yang ditahan alat ini karena pagar: jangan diakali; lapor ke User.
+   Tes berjalan di worktree lain: jalankan alat ini dari DALAM worktree itu dan beri `--hasil-tes` ke berkas di sana.
+   Variabel lingkungan: `-- env NAMA=nilai <perintah>` (di Windows: dari Git Bash).
+   Sesudah tes hanya perubahan `.md` biasa yang tidak membatalkan bukti; perubahan lain, termasuk `AGENTS.md`,
+   `CLAUDE.md`, `GEMINI.md`, `.agents/`, atau `.claude/`, = ulangi tes. Jangan membaca exit code lewat pipa
+   `tee`/`tail` (23B butir 1).
 3. Review AI seluruh diff cabang (G9): `python tools/bukti_review.py --id sprint --basis <remote>/<default>
    --ujung <cabang> --default <default>`, lalu panggil subagen `independent-reviewer` BARU dengan templat
    `.agents/prompts/review-independen.md` untuk rentang itu (SHA ujung ditulis lengkap). Simpan jawabannya apa
