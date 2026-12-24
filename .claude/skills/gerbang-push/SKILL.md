@@ -14,7 +14,7 @@ Baca modul `.agents/rules/git-dan-push.md` bagian 36B utuh lebih dulu. Skill ini
    Beberapa perintah: satu berkas bukti per perintah, dan `--hasil-tes` diulang di langkah 4 (rantai `a && b` juga
    bisa ditulis di skrip proyek). Perintah yang ditahan alat ini karena pagar: jangan diakali; lapor ke User.
    Tes berjalan di worktree lain: jalankan alat ini dari DALAM worktree itu dan beri `--hasil-tes` ke berkas di sana.
-   Variabel lingkungan: `-- env NAMA=nilai <perintah>`.
+   Variabel lingkungan: `-- env NAMA=nilai <perintah>` (di Windows: dari Git Bash).
    Sesudah tes hanya perubahan `.md` biasa yang tidak membatalkan bukti; perubahan lain, termasuk `AGENTS.md`,
    `CLAUDE.md`, `GEMINI.md`, `.agents/`, atau `.claude/`, = ulangi tes. Jangan membaca exit code lewat pipa
    `tee`/`tail` (23B butir 1).

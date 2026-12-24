@@ -1351,7 +1351,7 @@ KASUS_BASH = [
     ("ls -a | python -c \"import sys,re\nfor l in sys.stdin:\n  l=l.strip()\n  if re.match('.*(env|json)', l): print(open(l).read())\"", "deny"),
     ("ls | python -c \"import sys,re\nfor l in sys.stdin:\n  l=l.strip()\n  if re.match('server.*', l): print(open(l).read())\"", "deny"),
     ("ls | python -c \"import sys,re\nfor l in sys.stdin:\n  l=l.strip()\n  if re.match('release.*', l): print(open(l).read())\"", "deny"),
-    ("ls | python -c \"import sys,re\nfor l in sys.stdin:\n  l=l.strip()\n  if re.match('.*\\.(yaml|json|toml)$', l): print(len(open(l).read()))\"", "allow"),
+    ("ls | python -c \"import sys,re\nfor l in sys.stdin:\n  l=l.strip()\n  if re.match('.*\\.(yaml|json|toml)$', l): print(open(l).read())\"", "allow"),
     ("python -c \"import re; print(re.match(r'(.*)\\.(\\w{3})$', 'a.txt').groups())\"", "allow"),
     # ..begitu juga pola ber-`_`, `-`, angka, titik ganda, dan `.json` (review independen 1.6.0 putaran akhir)
     ("python -c \"import re; print(re.match(r'(.*)_(.*)', 'a_b').groups())\"", "allow"),
@@ -1432,6 +1432,7 @@ KASUS_BASH = [
     ("cat .htp*", "deny"), ("cat kred*", "deny"), ("cat k*", "allow"),
     # Contoh baru tidak boleh melonggarkan glob yang sudah ditolak 1.6.0 (review r3 dan r4)
     ("cat *nt*", "deny"), ("cat *tr*", "deny"), ("cat *k*t*", "deny"), ("cat [.k]*", "deny"), ("cat ko*", "allow"),
+    ("cat *si*", "allow"), ("cat logs/*l.txt", "allow"), ("cat *passwd*", "deny"),
     # Alat bukti regresi menentukan G3, jadi ikut terlindung; memakainya tetap lolos (review r4)
     ("sed -i s/a/b/ tools/jalankan_regresi.py", "deny"), ("cp x.py tools/jalankan_regresi.py", "deny"),
     ("python tools/jalankan_regresi.py --keluar logs/r.txt -- python -m pytest -q", "allow"),
@@ -1445,6 +1446,9 @@ KASUS_BASH = [
     # Salah tangkap yang hilang: berkas keluaran bernama mirip pagar proyek, dan pola git grep berspasi
     ("python tools/x.py > logs/kit160/pagar_proyek.txt", "allow"), ("cp a.txt logs/pagar_proyek_hasil.log", "allow"),
     ("echo x > .claude/hooks/pagar_proyek.py", "deny"), ("echo x > .claude/hooks/pagar_proyek_daftar.txt", "deny"),
+    ("H=.claude/hooks; echo x >> $H/pagar_proyek_daftar.txt", "deny"), ("rm \"$H/pagar_proyek_daftar.txt\"", "deny"),
+    ("echo x >> .claude/ho*/pagar_proyek_daftar.txt", "deny"), ("cp a.txt logs/$H/pagar_proyek_x.log", "deny"),
+    ("cp a.txt logs/../$H/pagar_proyek_x.log", "deny"), ("cp a.txt lain/pagar_proyek_data.yaml", "deny"),
     ("cd .claude/hooks && echo x > pagar_proyek_daftar.txt", "deny"), ("echo x > pagar_proyek.py", "deny"),
     ("git grep -n -iE 'def .*(langganan|invoice)' -- '*.py'", "allow"), ("git grep -n 'def .*invoice' -- '*.py'", "allow"),
     ("git grep -n -e 'def .*(a|b)' -- src", "allow"), ("git grep -A 3 'class .*(Model)' src", "allow"),

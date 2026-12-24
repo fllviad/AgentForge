@@ -7,9 +7,8 @@ Berkas ini adalah sumber resmi nomor versi kit. Proyek mencatat versi kit yang d
 ## AgentForge 1.7.0 — 24 Desember 2026
 
 Status: **Uji cabang lulus (24 Desember 2026); diterima User lewat merge PR rilis ini.** Pochi, Databeat, dan Spectrack menguji
-266e709. Sesudahnya, dari review akhir: contoh nama rahasia baru tidak lagi melonggarkan glob yang ditolak 1.6.0, tiga pengetatan kecil
-di pagar (`tools/jalankan_regresi.py` terlindung, `git reflog drop` ditanya, `pagar_proyek*` berekstensi `.cjs`, `.ts`, `.ps1`), dan
-teks. Hasil uji ulang sesudah 266e709 ditulis di deskripsi PR. Dasar banding:
+266e709. Sesudahnya, dari review akhir: contoh nama rahasia baru dan pengecualian keluaran `pagar_proyek*` tidak lagi melonggarkan yang
+ditolak 1.6.0, dua pengetatan kecil di pagar (`tools/jalankan_regresi.py` terlindung, `git reflog drop` ditanya), dan teks. Hasil uji ulang sesudah 266e709 ditulis di deskripsi PR. Dasar banding:
 v1.6.0. Keputusan di bawah di-ACC User 23 Desember 2026. Butuh Claude Code 2.1.314 atau lebih baru. Belum diuji: `onFailure` dan
 pagar alat Monitor di sesi Claude Code sungguhan (periksa saat pemasangan pertama), dan templat CI di GitHub.
 
@@ -21,7 +20,7 @@ pagar alat Monitor di sesi Claude Code sungguhan (periksa saat pemasangan pertam
     membuka berkas. Pola nama rahasia tambahan proyek ikut diuji.
   - Hook pagar memakai `"onFailure": "block"`: bila hook gagal mulai atau melewati batas waktu, perintah ditahan, bukan diloloskan.
   - Pagar proyek (`pagar_*`) yang rusak kini menahan perintah, sama seperti pagar kit. Perintah alat Monitor dinilai seperti Bash.
-  - Salah tangkap yang hilang: berkas keluaran bernama mirip pagar proyek (mis. `logs/pagar_proyek.txt`), dan pola `git grep`
+  - Salah tangkap yang hilang: keluaran `.txt`, `.log`, atau `.json` bernama mirip pagar proyek di dalam `logs/`, dan pola `git grep`
     berspasi seperti `'def .*invoice'`.
   - `test_guards.py` menerima hook milik proyek di samping lima hook kit; hook kit yang hilang tetap gagal.
   - Batas (`AGENTS.md` 19C butir 9): pola yang mencocokkan potongan di tengah nama, dibalik, atau dirakit dari beberapa teks;

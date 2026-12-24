@@ -73,8 +73,10 @@ PEMBUNGKUS = {
 }
 PEMBACA_AMAN_RAHASIA = {"ls", "dir", "test", "[", "stat", "file", "git-check-ignore", "git-ls-files", "git-status"}
 TARGET_TERLINDUNG = re.compile(
-    r"(^|[/\\])(default-branch|perintah-cek|sinkron_adapter\.py|guard_\w+\.py|pagar_proyek\w*\.(py|sh|js|mjs|cjs|ts|ps1)|run_hook\.sh|daftar_rahasia(_proyek)?\.py|"
-    r"pre-commit|pre-push|AGENTS\.md|CLAUDE\.md)$", re.IGNORECASE)  # log `pagar_proyek.txt` bukan pagar (1.7.0)
+    r"(^|[/\\])(default-branch|perintah-cek|sinkron_adapter\.py|guard_\w+\.py|pagar_proyek\w*\.\w+|run_hook\.sh|daftar_rahasia(_proyek)?\.py|"
+    r"pre-commit|pre-push|AGENTS\.md|CLAUDE\.md)$", re.IGNORECASE)
+# Keluaran bernama mirip pagar proyek bukan pagar HANYA bila jalurnya tertulis utuh di dalam `logs/` (1.7.0; review r5).
+KELUARAN_LOG = re.compile(r"(^|[/\\])logs[/\\](?:[\w-][\w.-]*[/\\])*pagar_proyek\w*\.(?:txt|log|json)$", re.IGNORECASE)
 
 
 PATH_TERLINDUNG = re.compile(
@@ -203,8 +205,8 @@ def _terlindung(mentah: str) -> bool:
         return True  # cwd terminal tidak diketahui (manage_task): nama berkas pagar polos dianggap terlindung
     # Isi folder `.git` (config, HEAD, ref, hook) juga terlindung dari tulis/hapus/salin/pindah lewat shell, termasuk
     # sesudah `cd .git` (review putaran 2: `cp x .git/config`, `sed -i .. .git/config`, `cd .git && echo x > config`)
-    return any(TARGET_TERLINDUNG.search(c) or PATH_TERLINDUNG.search(c) or re.search(r"(^|/)\.git/.", c, re.I)
-               for c in calon if c)
+    return any((TARGET_TERLINDUNG.search(c) and not KELUARAN_LOG.search(c)) or PATH_TERLINDUNG.search(c)
+               or re.search(r"(^|/)\.git/.", c, re.I) for c in calon if c)
 
 
 def basis_folder() -> list[str]:

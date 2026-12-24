@@ -295,7 +295,7 @@ lokasinya dicatat di `docs/PROJECT.md`), `PROMPT_PROYEK_BARU.txt`, `CHANGELOG.md
      bawah itu = perbarui dulu, baru salin `settings.json`: `onFailure` atau pagar untuk alat Monitor belum bekerja di versi lama. Tulis di `docs/PROJECT.md`: `Versi minimum Claude Code:`, yaitu yang lebih tinggi antara 2.1.314 dan versi yang diminta
      catatan rilis model yang dipakai. Catatan rilis tidak menyebut versi = tulis 2.1.314.
   2. Salin dulu entri hook dan izin milik proyek dari `.claude/settings.json` lama SEBELUM ditimpa. Ambil versi kit (ada
-     `onFailure` baru), tambahkan kembali entri proyek, lalu uji hook proyek masih menolak. `test_guards.py` tidak lagi menuntut tepat
+     `onFailure` baru), tambahkan kembali entri proyek sebagai entri hook terpisah (matcher bawaan kit jangan diubah), lalu uji hook proyek masih menolak. `test_guards.py` tidak lagi menuntut tepat
      lima hook, jadi hook proyek tidak membuatnya gagal asal ber-`timeout` minimal 30. Izin `allow` tambahan proyek tetap
      membuatnya gagal, sama seperti sebelumnya. Bila pagar proyek melarang agent mengubah `.claude/`, agent menyiapkan isi
      gabungannya dan User yang menyalinnya lewat PowerShell.
@@ -306,12 +306,12 @@ lokasinya dicatat di `docs/PROJECT.md`), `PROMPT_PROYEK_BARU.txt`, `CHANGELOG.md
   5. CI: proyek yang sudah punya workflow membandingkannya dengan modul 50 C.1 butir 1 (pemicu) dan butir 2 (langkah), lalu menambah yang
      kurang; workflow lama tidak ditimpa. Pindai rahasia di CI memakai `--range` seperti di templat. Yang belum punya memakai `templates/ci/` dari folder kit (Python dan Tauri; stack lain disusun dari 50 C.1 butir 1-3). Akun GitHub dengan metode bayar: minta ACC sekali.
   6. Bukti regresi untuk gerbang G3 dibuat dengan `python tools/jalankan_regresi.py -- <perintah>`; log buatan tangan tidak diterima lagi.
-     Variabel lingkungan ditulis lewat `env`: `-- env NAMA=nilai <perintah>`. Tes yang berjalan di worktree lain: jalankan alatnya dari
+     Variabel lingkungan ditulis lewat `env`: `-- env NAMA=nilai <perintah>` (di Windows: dari Git Bash). Tes yang berjalan di worktree lain: jalankan alatnya dari
      DALAM worktree itu, lalu beri `--hasil-tes` ke berkas buktinya, supaya SHA yang tercatat adalah pohon yang dites. Gerbang G9
      tetap menuntut SHA yang persis sama, jadi catat hasil tes di dokumen SEBELUM review, bukan sesudahnya. Selesaikan push yang
      regresinya sudah berjalan sebelum memasang 1.7.0; kalau tidak, regresinya diulang.
   7. `docs/arsip/` yang sudah ada: pindahkan ke `<repo>-workspace/arsip/dokumen/` lewat alur 29 E (banyak berkas = usulkan dulu).
-  8. Kini DITANYA: menghapus folder proyek, induknya, atau `<proyek>-workspace` dari kode Python/Node; `git reflog expire`/`delete`,
+  8. Kini DITANYA: menghapus folder proyek, induknya, atau `<proyek>-workspace` dari kode Python/Node; `git reflog expire`/`delete`/`drop`,
      `git prune`, dan `git gc --prune=now`; `publish`/`unpublish` dengan `--dry-run` yang dimatikan. `git gc` biasa dan
      `--prune=never` tetap lolos. Pola `re` ber-folder yang ujungnya longgar (`src/.*s$`) di kode Python bisa ikut ditolak; akhiri
      dengan ekstensi (`src/.*\.ts$`). Pola berawalan `id_` (mis. nama kolom) juga ditolak bila kodenya membuka berkas dari variabel:

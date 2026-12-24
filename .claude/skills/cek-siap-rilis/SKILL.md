@@ -1,6 +1,6 @@
 ---
 name: cek-siap-rilis
-description: Periksa apakah aplikasi siap dirilis dengan membaca daftar cek yang sudah ada (Hardening, Playbook, modul) dan mencocokkannya dengan bukti di repo. Dipakai di Sprint Hardening dan sebelum Go Live. Baca-saja; hasilnya putusan, status tiap butir, dan tiga perbaikan pertama untuk User.
+description: Periksa apakah aplikasi siap dirilis dengan membaca daftar cek yang sudah ada (Hardening, Playbook, modul) dan mencocokkannya dengan bukti di repo. Dipakai di Sprint Hardening dan sebelum Go Live. Tidak mengubah proyek (hanya menulis satu laporan di logs/); hasilnya putusan, status tiap butir, dan tiga perbaikan pertama untuk User.
 disable-model-invocation: false
 argument-hint: "[bagian yang diperiksa, opsional]"
 ---

@@ -83,7 +83,7 @@ tambahan yang belum ada sebelum produk dibagikan. Dicatat di `docs/PROJECT.md`: 
    Dilarang melonggarkan konfigurasi linter, type checker, atau tes supaya lulus. Bila memang perlu diubah, jelaskan
    alasannya di laporan.
 6. Mulai dari templat `templates/ci/` di folder kit acuan (tidak disalin ke proyek) sesuai stack. Templat hanya menguji: tidak men-deploy, tidak memakai rahasia, dan
-   hanya memakai action resmi `actions/*`. CI yang sudah ada tidak ditimpa; bandingkan dengan butir 2 dan tambahkan
+   hanya memakai action resmi `actions/*`. CI yang sudah ada tidak ditimpa; bandingkan dengan butir 1 dan 2, lalu tambahkan
    yang kurang.
 7. Repo privat memakai jatah gratis akun GitHub. Akun tanpa metode bayar: tidak perlu ACC, karena pemakaian berhenti
    saat jatah habis. Akun dengan metode bayar: agent menyebut perkiraan menit per bulan dan meminta ACC sekali.
