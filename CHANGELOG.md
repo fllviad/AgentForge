@@ -24,13 +24,13 @@ Dasar banding: v1.7.0. Butuh Claude Code 2.1.314 atau lebih baru.
   - Kini DITOLAK: `node -pe`/`--print` yang mencetak seluruh environment, sama dengan `node -p`.
 - **Pagar, dilonggarkan**: uji coba `npm publish` dengan `--dry-run=true`, dan pola `re` berawalan `id_` bila berkas yang dibuka bernama tetap dan
   kodenya hanya memakai modul teks biasa.
-- **Batas** (langka atau terpulihkan lewat git, sengaja tidak dikejar): pola `re` yang hanya menyebut akhiran nama kunci atau sandi, atau awalannya
-  tanpa `.*`; fungsi hapus yang diganti nama; penghapusan isi folder berkas demi berkas dari Python; pengemasan ulang objek Git; subfolder di dalam
+- **Batas** (langka atau terpulihkan lewat git, sengaja tidak dikejar): pola `re` yang memilih nama kunci atau sandi lewat bentuk
+  yang tidak lazim; fungsi hapus yang diganti nama; penghapusan isi folder berkas demi berkas dari Python; pengemasan ulang objek Git; subfolder di dalam
   workspace; nama berkas pagar atau folder lebar yang datang dari berkas lain atau variabel yang diisi lebih dulu; folder INDUK dari folder rahasia
   proyek; perintah yang dirakit saat berjalan (`Invoke-Expression`, `Start-Process`); berkas pagar yang ditimpa lewat bentuk salinan
   atau masukan perulangan yang tidak lazim; push di dalam susunan PowerShell yang tidak lazim (hook `pre-push` dan proteksi cabang, bila terpasang,
-  tetap menahannya); perulangan atas semua subfolder yang memotong nama variabelnya, atau yang syaratnya berupa pembanding tetapi benar untuk
-  semua folder. Folder rahasia proyek yang namanya satu kata biasa bisa ikut menolak
+  tetap menahannya); perulangan atas semua subfolder yang memotong nama variabelnya, atau yang memuat pembanding (`-eq`, `-like`, dst.) yang tidak
+  menyaring folder yang dihapus. Folder rahasia proyek yang namanya satu kata biasa bisa ikut menolak
   argumen bernama sama. Isi berkas skrip pagar yang dipotong hanya dikenali bila
   bagian akhirnya hilang. Peluncurnya sendiri (`run_hook.sh`, `guard_antigravity.py`) tidak terjaga bila dikosongkan. Berkas `guard_bash.py`/`guard_files.py` yang HILANG ditahan `run_hook.sh`, tetapi
   `pagar_proyek.py` yang hilang tidak bisa dibedakan dari proyek yang memang tidak memakainya.

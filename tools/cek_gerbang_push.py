@@ -64,20 +64,28 @@ def git(*args: str, boleh_gagal: bool = False) -> tuple[int, str]:
 # Kelompok: menjorok, awalan (butir, judul, nomor, sel tabel), titik dua, batas sel, isi. Penutup tebal/backtick hanya dibuang bila
 # berdiri sendiri: `**/emas.md` tetap glob.
 _LABEL_DOKUMEN = re.compile(
-    r"(\s*)((?:[-*]|#{1,6}|>|\d+[.)])\s+|\|(?:\s*\d+\s*\|)?\s*)?(?:\*\*|`)?Dokumen yang dibaca kode(?:\*\*|`)?(?:\s\([^)]*\))?"
-    r"\s*(:?)\s*(?:(?:\*\*|`)(?=\s|\||$))?\s*(\|?)(.*)$", re.IGNORECASE)
+    r"(\s*)((?:(?:[-*]|#{1,6}|>|\d+[.)]|\[[ xX]\])\s+)+|\|(?:\s*\d+\s*\|)?\s*)?(?:\*{1,2}|_{1,2}|`)?Dokumen yang dibaca kode(?:\*{1,2}|_{1,2}|`)?"
+    r"(?:\s\([^)]*\))?\s*(:?)\s*(?:(?:\*{1,2}|_{1,2}|`)(?=\s|\||$))?\s*(\|?)(.*)$", re.IGNORECASE)
+
+
+def _tanpa_tebal(teks: str) -> str:
+    return re.sub(r"^\*\*(?!/)|(?<!/)\*\*$", "", teks)
 
 
 def _jalur_di_teks(teks: str) -> list[str]:
-    """Kata yang berbentuk jalur atau glob; angka versi dan URL tidak dihitung."""
-    kata = [re.sub(r"^\*\*(?!/)|(?<!/)\*\*$", "", k.rstrip(".:;")) for k in re.split(r"[\s,`|]+", re.sub(r"\s\([^)]*\)?", "", teks))]
-    return [k for k in kata if re.search(r"[./*]", k) and not re.fullmatch(r"[*.\-]*|v?[\d.]+", k) and "://" not in k]
+    """Potongan yang berbentuk jalur atau glob (dipisah spasi/koma; isi backtick utuh); angka versi dan URL tidak dihitung. Teks
+    sesudah `jalur: ` hanya keterangan."""
+    for bagian in re.split(r":(?:\*\*)?\s", re.sub(r"\s\([^)]*\)?", "", teks)):
+        kata = [_tanpa_tebal(k.strip(" `").rstrip(".:;")).rstrip(".:;") for k in re.findall(r"`[^`]+`|[^\s,`|]+", bagian)]
+        if jalur := [k for k in kata if re.search(r"[./*]", k) and not re.fullmatch(r"[*.\-]*|v?[\d.]+", k) and "://" not in k]:
+            return jalur
+    return []
 
 
 def _pola_dokumen(isi: str) -> list[str]:
     """Entri `Dokumen yang dibaca kode: <jalur atau glob, dipisah koma>` (butir, tebal, backtick, baris tabel, dilipat, atau butir di
-    bawahnya). Yang tidak terbaca sebagai jalur tetap menjadi entri (`(kosong)` bila tidak ada satu pun), supaya `daftar_salah`
-    menyebutnya; tidak ada yang dibuang diam-diam."""
+    bawahnya). Entri yang tidak berbentuk jalur tetap disimpan, dan label tanpa entri menjadi `(kosong)`, supaya `daftar_salah`
+    menyebutnya."""
     pola = []
     baris = isi.splitlines()
     for i, b in enumerate(baris):
@@ -85,30 +93,31 @@ def _pola_dokumen(isi: str) -> list[str]:
         if not m or not (m[3] or m[4] or "#" in (m[2] or "")):
             continue
         nilai = re.sub(r"<br\s*/?>", ",", re.sub(r"\s\([^)]*\)?", "", m[5]), flags=re.I).split("|")[0].strip()
-        entri = []
+        entri, sisa = [], baris[i + 1:]
         if nilai:
-            for bawah in baris[i + 1:]:  # baris yang dilipat
-                if not bawah.strip() or re.match(r"\s*(?:[-*#|>]\s|\|)", bawah) or not (
-                        nilai.endswith(",") or (bawah[:1].isspace() and _jalur_di_teks(bawah))):
-                    break
-                nilai += "," + re.sub(r"\s\([^)]*\)?", "", bawah.strip())
+            while sisa and sisa[0].strip() and not re.match(r"\s*(?:[-*#|>]\s|\|)", sisa[0]) and (  # baris yang dilipat
+                    nilai.endswith(",") or (sisa[0][:1].isspace() and _jalur_di_teks(sisa[0]))):
+                nilai += "," + re.sub(r"\s\([^)]*\)?", "", sisa.pop(0).strip())
             isian = re.sub(r"<[^<>]*>", "", nilai)  # placeholder templat
             if not isian.strip(" ,`"):
                 continue
-            entri = [re.sub(r"^\*\*(?!/)|(?<!/)\*\*$", "", p.strip().strip("` ")).rstrip(".") for p in isian.split(",")]
-        else:
-            for bawah in baris[i + 1:]:
-                butir = re.match(r"(\s*)(?:[-*]|\d+[.)])\s+(.*)", bawah)
-                if butir and len(butir[1]) <= len(m[1]) and (m[2] or "").strip()[:1] in ("-", "*"):
-                    break  # butir setingkat label = label lain
-                if butir and not _jalur_di_teks(butir[2]):
-                    if ":" in butir[2]:
-                        break  # label lain, mis. `- **CI:** ada`
-                    entri.append(butir[2].strip("` ").rstrip("."))
-                elif butir or (bawah[:1].isspace() and bawah.strip() and entri):
-                    entri += _jalur_di_teks(bawah)
-                elif bawah.strip():
-                    break
+            entri = [_tanpa_tebal(p.strip().strip("` ")).rstrip(".") for p in isian.split(",")]
+        for bawah in sisa:
+            butir = re.match(r"(\s*)(?:[-*]|\d+[.)])\s+(.*)", bawah)
+            if butir and len(butir[1]) <= len(m[1]) and re.match(r"[-*]", m[2] or ""):
+                break  # butir setingkat label = label lain
+            jalur = _jalur_di_teks(bawah) if butir or (bawah[:1].isspace() and entri) else []
+            if nilai and not (butir and len(jalur) == 1 and re.fullmatch(r"[*`]*" + re.escape(jalur[0]) + r"[*`]*", butir[2].strip())):
+                break  # sesudah isi satu baris, hanya butir yang seluruhnya jalur
+            if jalur:
+                entri += jalur
+            elif butir and ":" in butir[2]:
+                if not re.search(r":[*`]*\s*$", butir[2]):
+                    break  # label lain, mis. `- **CI:** ada`; `- Prompt AI:` = judul kelompok
+            elif butir:
+                entri.append(butir[2].strip("` ").rstrip("."))
+            elif bawah.strip() and not (bawah[:1].isspace() and entri):
+                break
         entri = [p.replace("\\", "/").lower() for p in entri if p]
         entri = [p[2:] if p.startswith("./") else p for p in entri]
         pola += [p for p in entri if p not in ("-", "tidak ada", "belum ada")] if entri else ["(kosong)"]
@@ -555,7 +564,10 @@ def _uji() -> int:
               f"{L}:\n- docs/emas.md\n- Golden: docs/tes/\n- **CI:** ada\n- docs/zz.md": e, f"## {L}\n\n- docs/emas.md\n- docs/tes/\n\n## Lain\n- x.md": e,
               f"| 5 | {L} | docs/emas.md<br>docs/tes/ |": e, f"{L} (golden): docs/emas.md, docs/tes/": e,
               f"- {L}:\n  - docs/emas.md\n  - docs/tes/\n- Panduan: docs/b.md": e, f"{L}:\n- docs/emas.md\n- prompt emas": ["docs/emas.md", "prompt emas"],
-              f"{L}: docs/a.md dan docs/b.md": ["docs/a.md dan docs/b.md"], f"{L}:\n- tidak ada.": []}
+              f"{L}: docs/a.md dan docs/b.md": ["docs/a.md dan docs/b.md"], f"{L}:\n- tidak ada.": [],
+              f"{L}:\n- **docs/emas.md:** dipakai test_x\n- `docs/tes/`: dibaca Next.js": e, f"{L}: docs/emas.md\n- docs/tes/\n- Deploy ke Vercel/Netlify": e,
+              f"{L}:\n- docs/emas.md\n- Prompt AI:\n  - docs/tes/": e, f"{L}:\n- `docs/Panduan Baru.md`": ["docs/panduan baru.md"],
+              f"## 7. {L}\n- docs/emas.md\n- docs/tes/": e, f"- [x] *{L}:* docs/emas.md, docs/tes/": e, f"{L}: belum ada\n- src/app memuat aplikasi": []}
     beda = {k: _pola_dokumen(k) for k, v in bentuk.items() if _pola_dokumen(k) != v}
     for k, v in beda.items():
         print(f"  bentuk: {k!r} -> {v}")

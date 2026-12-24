@@ -172,7 +172,7 @@ def uji() -> int:
         subprocess.run(["git", "add", "--", "isi0.txt"], **sp)
         k, keluar = pindai_akhir("--staged")
         kasus.append(("rahasia bersama berkas biner -> tetap ditemukan dan exit 1",
-                      k == 1 and "isi0.txt:1" in keluar and "tidak dipindai: utf16.txt" in keluar))
+                      k == 1 and "isi0.txt:1" in keluar and "tidak dipindai: utf16.txt" in keluar.splitlines()[0]))
         subprocess.run(["git", "reset", "-q"], **sp)
         k, keluar = pindai_akhir("--range", "HEAD~3..HEAD")
         kasus.append(("tiap temuan memuat SHA komitnya", k == 1 and len(set(re.findall(r"komit=([0-9a-f]{12})", keluar))) == 3))

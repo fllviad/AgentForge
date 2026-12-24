@@ -1826,6 +1826,24 @@ _k171("PowerShell", "allow", "Get-ChildItem . -Recurse -File | ForEach-Object {\
       "foreach ($d in Get-ChildItem) { if ($d.Name -like 'tmp*') { Remove-Item $d -Recurse } }",
       "foreach ($d in \"C:\\Users\\nama\\My Project\\dist\") { Remove-Item $d -Recurse }")
 _k171("Bash", "allow", "for d in \"C:/Users/nama/My Project/dist\"; do rm -r \"$d\"; done")
+# `semua kecuali`, `if`/`try` satu baris di blok multi-baris, daftar terdekat yang mengisi pipa, `-Filter *.md` di folder biasa
+_k171("PowerShell", "ask", "Get-ChildItem | Where-Object { $_.Name -ne 'src' } | Remove-Item -Recurse",
+      "Get-ChildItem | Where-Object { $_.Name -notin 'src','docs' } | Remove-Item -Recurse",
+      "Get-ChildItem . -Directory | ForEach-Object {\n  if (Test-Path $_) { Remove-Item $_ -Recurse }\n}",
+      "Get-ChildItem . -Directory | ForEach-Object {\n  try { Remove-Item $_ -Recurse } catch {}\n}",
+      "Get-ChildItem .claude/hooks | %{\n  if(Test-Path $_){Remove-Item $_}\n}", "try { Get-ChildItem . | Remove-Item -Recurse } catch { 1 }",
+      "'a','b' | ForEach-Object {\n  Write-Host $_\n  Get-ChildItem .. | Remove-Item -Recurse\n}",
+      "Get-ChildItem . -Directory | % {\n  Get-ChildItem $_ | Remove-Item -Recurse\n}", "Get-ChildItem . -Recurse -Filter *.md | % { Set-Content $_.FullName x }",
+      "Get-ChildItem .agents/rules -Filter *.md | % {\n  Set-Content $_.FullName x\n}", "foreach ($f in Get-ChildItem . -Filter *.md) { Set-Content $f.FullName x }",
+      "foreach ($d in Get-ChildItem . -Directory) {\n  Write-Host \"hapus ${d}\"\n  if ($a) { 1 }\n  Remove-Item $d -Recurse\n}")
+_k171("PowerShell", "allow", "Get-ChildItem docs -Recurse -Filter *.md | ForEach-Object {\n  $t = Get-Content $_.FullName -Raw\n  Set-Content $_.FullName $t\n}",
+      "Get-ChildItem src -Recurse -Include *.py | % { (Get-Content $_.FullName) -replace 'a','b' | Set-Content $_.FullName }",
+      "foreach ($f in Get-ChildItem docs -Filter *.md) { Set-Content $f.FullName x }",
+      "Get-ChildItem . -Directory | ForEach-Object {\n  Write-Host $_\n  Remove-Item (Join-Path $_.FullName 'dist') -Recurse\n}",
+      "Get-ChildItem . -Directory | ForEach-Object {\n  Write-Host $_\n  Get-ChildItem \"$($_.FullName)/dist\" | Remove-Item -Recurse\n}",
+      "Get-ChildItem . -Directory | ForEach-Object {\n  if ($_.Name -like 'tmp*') { Remove-Item $_ -Recurse }\n}",
+      "foreach ($d in Get-ChildItem . -Directory) { if (Test-Path \"$($d.FullName)/.usang\") { Remove-Item $d -Recurse } }",
+      "Get-ChildItem . | % {\n  # it's di sini {\n  Write-Host $_\n}\n# don't\nGet-ChildItem dist | Remove-Item -Recurse")
 _k171("Bash", "deny", "gh repo create x --source=deploy/secrets --private --push", "gh repo create x -s deploy/secrets --push",
       "python -c \"import re,sys\na=sys.argv[1]\nif re.match('id_.*', a): print(open(sys.argv[1]).read())\" *")
 KASUS_171_FILES = [
