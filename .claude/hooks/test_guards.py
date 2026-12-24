@@ -1465,6 +1465,10 @@ KASUS_BASH = [
     # ..dan di mana pun letaknya atau bagaimanapun kutipnya (uji Pochi): yang dinilai teksnya, bukan posisinya
     ("git grep --end-of-options -x \"kunci s*.pem\"", "deny"), ("git grep --not -e kunci\\ s*.pem", "deny"),
     ("git grep -v \"kunci \"*.pem", "deny"), ("git grep -n 'kunci s*.pem.'", "deny"),
+    # ..termasuk nilai opsi yang dijalankan git, dan nama rahasia di tengah pola (review r8)
+    ("git grep \"-Ocat .e* x\" KEY", "deny"), ("git grep \"-Ocat .env;: *z\" KEY", "deny"), ("git grep \"-nOcat .e* x\" KEY", "deny"),
+    ("git grep \"--open-files-in-pager=cat .env;: *z\" KEY", "deny"), ("git grep \"-Ocat .*(a|b)\" KEY", "deny"),
+    ("git grep -h . -- \"data *kredensial*v\"", "deny"),
     ("git grep -ne 'def .*invoice' -- src", "allow"), ("echo x > tools/jalankan_regre?i.py", "ask"),
     ("node -e \"require('fs').rmdirSync('@CWD@', {recursive: true})\"", "ask"),
     ("node -e \"fs.rm('@CWD@', {recursive: true}, () => {})\"", "ask"),

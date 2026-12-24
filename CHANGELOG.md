@@ -21,11 +21,11 @@ pagar alat Monitor di sesi Claude Code sungguhan (periksa saat pemasangan pertam
   - Hook pagar memakai `"onFailure": "block"`: bila hook gagal mulai atau melewati batas waktu, perintah ditahan, bukan diloloskan.
   - Pagar proyek (`pagar_*`) yang rusak kini menahan perintah, sama seperti pagar kit. Perintah alat Monitor dinilai seperti Bash.
   - Salah tangkap yang hilang: keluaran `.txt`, `.log`, atau `.json` bernama mirip pagar proyek di folder bernama `logs`, dan pola `git grep`
-    berspasi seperti `'def .*invoice'`, selama teksnya tidak bisa mengenai nama berkas rahasia.
+    sederhana seperti `'def .*(langganan|invoice)'` (hanya huruf, angka, spasi, kurung, `|`, dan `.*`, dengan spasi sebelum `.*`).
   - `test_guards.py` menerima hook milik proyek di samping lima hook kit; hook kit yang hilang tetap gagal.
   - Batas (`AGENTS.md` 19C butir 9): pola yang mencocokkan potongan di tengah nama, dibalik, atau dirakit dari beberapa teks;
     penghapusan folder yang jalurnya dari variabel; dan Monitor yang membaca WebSocket tidak terlihat pagar.
-    Untuk 1.7.1: mode `git grep` yang ikut membaca berkas terabaikan belum ditanya, dan setelan kedaluwarsa reflog yang disimpan
+    Untuk 1.7.1: mode `git grep` yang ikut membaca berkas terabaikan dan program penampil hasilnya belum ditanya, dan setelan kedaluwarsa reflog yang disimpan
     lewat `git config` belum ditanya.
   - Batas dari uji cabang, semuanya sudah ada di 1.6.0 dan diusulkan untuk 1.7.1: folder rahasia tambahan proyek
     (`POLA_FOLDER_RAHASIA`) hanya terlindung bila perintah menyebut berkas di dalamnya, bukan foldernya; penghapusan folder

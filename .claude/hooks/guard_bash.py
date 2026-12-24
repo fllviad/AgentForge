@@ -2716,15 +2716,15 @@ def cek_grep_rekursif(tok: list[str]):
               "atau pakai `rg` (AGENTS.md 19C).")
 
 
-def _bukan_nama_rahasia(a: str) -> bool:
-    """Teks `git grep` seperti `def .*invoice`: berspasi SEBELUM karakter glob pertama, dan ujung harfiahnya bukan ujung nama
-    rahasia. Dibaca sebagai apa pun (pola, jalur, atau glob yang diperluas shell) ia tidak mengenai berkas rahasia, jadi
-    letak argumen dan kutipnya tidak perlu ditebak (1.7.0; review r6 dan uji Pochi). Ragu = False (tetap diperiksa)."""
-    bagian = re.split(r"[*?\[\]]", a.lower())
-    awal, ujung = bagian[0], bagian[-1].rstrip(" .")  # Windows membuang titik dan spasi di ujung nama
-    if DR is None or len(bagian) < 2 or not re.search(r"\s", awal) or not ujung or re.search(r"[$`{}<>/\\]", a):
+def _pola_teks_biasa(a: str) -> bool:
+    """Pola `git grep` sederhana seperti `def .*invoice`: hanya huruf, angka, spasi, `(`, `|`, `)`, dan `.*`; diawali huruf, berspasi
+    sebelum `.*` pertama, dan ujungnya bukan ujung nama rahasia. Dibaca sebagai pola, jalur, atau glob ia tidak mengenai
+    berkas rahasia, dan tidak pernah berupa opsi, jadi letak dan kutipnya tidak perlu ditebak (1.7.0; review r6 sampai r8,
+    uji Pochi). Daftar putih: bentuk lain dinilai seperti 1.6.0."""
+    if DR is None or not re.fullmatch(r"\w[\w (|)]*(?:\.\*[\w (|)]+)+", a) or " " not in a.partition(".*")[0]:
         return False
-    if any(DR.adalah_berkas_rahasia(k) for k in (awal.strip(), *awal.split(), *ujung.split())):
+    ujung = a.lower().rpartition(".*")[2].strip()  # Windows membuang spasi di ujung nama
+    if not ujung or any(DR.adalah_berkas_rahasia(k) for k in re.split(r"[ .*(|)]+", a.lower()) if k):
         return False
     akhiran = {e for c in DR._CONTOH_NAMA_RAHASIA for e in (c, os.path.splitext(c)[1]) if e}
     return not any(e in ujung or e.endswith(ujung) for e in akhiran)
@@ -2757,7 +2757,7 @@ def argumen_untuk_cek_rahasia(tok: list[str]) -> list[str]:
                 hasil.append(a)
             return hasil
         if sub == "grep":
-            return [a for a in args[1:] if not _bukan_nama_rahasia(a)]
+            return [a for a in args[1:] if not _pola_teks_biasa(a)]
         if sub in ("log", "shortlog", "rev-list", "whatchanged"):
             # 1.4.1 butir 6: nilai --grep/--author/--committer adalah pola pesan/nama komit, bukan berkas.
             # Review 1.4.1 (dua putaran): HANYA bentuk menempel `--grep=<nilai>` tanpa `$`, backtick, `{`, `}` yang
