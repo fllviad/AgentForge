@@ -1844,6 +1844,24 @@ _k171("PowerShell", "allow", "Get-ChildItem docs -Recurse -Filter *.md | ForEach
       "Get-ChildItem . -Directory | ForEach-Object {\n  if ($_.Name -like 'tmp*') { Remove-Item $_ -Recurse }\n}",
       "foreach ($d in Get-ChildItem . -Directory) { if (Test-Path \"$($d.FullName)/.usang\") { Remove-Item $d -Recurse } }",
       "Get-ChildItem . | % {\n  # it's di sini {\n  Write-Host $_\n}\n# don't\nGet-ChildItem dist | Remove-Item -Recurse")
+# Nilai yang dikecualikan bukan sasaran, tahap yang memilih sebagian nama, cabang `else`/`catch`, dan nama yang diteruskan dari pipa luar
+_k171("PowerShell", "allow", "Get-ChildItem . -Recurse -Filter *.tmp | Where-Object { $_.FullName -notlike '*\\.git\\*' } | Remove-Item",
+      "Get-ChildItem . -Recurse -Exclude .git -Include *.log | Remove-Item",
+      "foreach ($f in Get-ChildItem .claude/hooks) { Add-Content logs/daftar.txt $f.Name }",
+      "Get-ChildItem . -Directory | Select-Object -First 1 | Remove-Item -Recurse",
+      "'dist','build' | Get-Item -ErrorAction SilentlyContinue | Remove-Item -Recurse",
+      "Get-ChildItem . -Directory | ForEach-Object { Get-ChildItem \"$_/dist\" -ErrorAction SilentlyContinue | Remove-Item -Recurse }",
+      "Get-ChildItem . -Recurse -Directory | Where-Object { -not $_.GetFileSystemInfos() } | Remove-Item",
+      "if (Test-Path dist) { Get-ChildItem dist | Remove-Item -Recurse } else { Write-Host kosong }",
+      "gci x" + "|ri -r" * 800)
+_k171("PowerShell", "ask", "Get-ChildItem . -Directory | ForEach-Object { Remove-Item (Join-Path $PWD $_.Name) -Recurse }",
+      "foreach ($d in Get-ChildItem . -Directory) { if (Test-Path (Join-Path $PWD $d.Name)) { Remove-Item $d.FullName -Recurse } }",
+      "foreach ($d in Get-ChildItem . -Directory) { if (-not (Test-Path \"$d/.simpan\")) { Remove-Item $d -Recurse } }",
+      "if ($a) { 1 } else { Get-ChildItem . | Remove-Item -Recurse }", "try { 1 } catch { Get-ChildItem .claude/hooks | Remove-Item }",
+      "Get-ChildItem packages -Recurse -Filter AGENTS.md | Remove-Item", "Get-ChildItem .claude/hooks -Exclude x.py | Remove-Item",
+      "Get-ChildItem . -Directory | ForEach-Object { Get-ChildItem $_ -Recurse -File | Remove-Item }")
+_k171("Bash", "allow", "ls | grep '^tmp-' | xargs rm -r", "ls | head -3 | xargs rm -r")
+_k171("Bash", "ask", "ls | grep -v src | xargs rm -r")
 _k171("Bash", "deny", "gh repo create x --source=deploy/secrets --private --push", "gh repo create x -s deploy/secrets --push",
       "python -c \"import re,sys\na=sys.argv[1]\nif re.match('id_.*', a): print(open(sys.argv[1]).read())\" *")
 KASUS_171_FILES = [

@@ -1719,45 +1719,58 @@ def _tahap_pipa(cmd: str, segmen: list[str]):
         tok, pembungkus = buang_pembungkus(token_dari(_PENUGASAN_PS.sub("", seg)))  # `$x = Get-ChildItem .. | ..`
         if not tok:
             continue
-        if tutup:
-            tok = _sesudah_syarat(tok)
-            dalam = 0
-            for j, t in enumerate(tok):  # `Remove-Item -Recurse } catch { .. }`: argumennya berakhir di `}` blok luar
-                if t[:1] == "}" and j and not dalam:
-                    tok = tok[:j]
-                    break
-                dalam = max(0, dalam + t.count("{") - t.count("}"))
-        tok = [re.sub(r"\.exe$", "", os.path.basename(tok[0]).lower()), *tok[1:]]
-        yield list(rantai), tok, pembungkus, (awal, akhir)
-        rantai.append(tok)
+        for tok in _pecah_blok(tok) if tutup else [tok]:
+            tok = [re.sub(r"\.exe$", "", os.path.basename(tok[0]).lower()), *tok[1:]]
+            yield list(rantai), tok, pembungkus, (awal, akhir)
+        rantai.append(tok)  # yang terakhir mengisi pipa berikutnya
         if tutup and len(rantai) > 1 and di >= 0 and tok[0].partition("{")[0] in (*_BLOK_PIPA, *_PENYARING_PS):
             batas = tutup.get(cmd.find("{", di, akhir), -1)
             if batas >= akhir:
                 blok.append((batas, awal, list(rantai)))
 
 
-def _sesudah_syarat(tok: list[str]) -> list[str]:
-    """Perintah pertama di dalam `if (..) { perintah`, `try { perintah`, `else { perintah`; selain itu token apa adanya."""
-    for _ in range(3):  # bersarang
-        if tok[0].partition("{")[0].lower() in (*_BLOK_PIPA, *_PENYARING_PS):
-            return tok
-        for j, t in enumerate(tok):
-            if "){" in t:
-                isi = t.split("){", 1)[1]
-            elif (m := re.match(r"(?:try|else|finally|do)\{(.*)", t, re.I | re.S)) and not j:
-                isi = m.group(1)
-            elif t[:1] == "{" and j and (tok[j - 1][-1:] == ")" or (j == 1 and tok[0].lower() in ("try", "else", "finally", "do"))):
-                isi = t[1:]
-            else:
+_KATA_BLOK = ("try", "else", "finally", "do", "catch")
+
+
+def _pecah_blok(tok: list[str]) -> list[list[str]]:
+    """Perintah-perintah di segmen PowerShell yang dipisah kurung blok pernyataan: `if (a) { b } else { c` = a, b, c. Kurung milik
+    argumen (`@{..}`, `Sort-Object {..}`) dan tahap `% {`/`? {` dibiarkan utuh."""
+    if tok[0].partition("{")[0].lower() in (*_BLOK_PIPA, *_PENYARING_PS):
+        return [tok]
+    hasil, kini, tumpuk = [], [], []
+
+    def selesai():
+        nonlocal kini
+        if kini and kini[-1].lower() in _KATA_BLOK:
+            kini.pop()
+        if kini:
+            hasil.append(kini)
+        kini = []
+    for t in tok:
+        if not re.search(r"[{}]", t) or re.search(r"\s", t):  # berspasi = teks berkutip
+            kini.append(t)
+            continue
+        potong = ""
+        for bagian in re.split(r"([{}])", t):
+            if bagian == "{":
+                kiri = potong or (kini[-1] if kini else "")
+                if tumpuk[-1:] != ["argumen"] and (not kiri or kiri[-1] == ")" or kiri.lower() in _KATA_BLOK or (
+                        kiri[-1] == "]" and "catch" in map(str.lower, kini))):
+                    kini += [potong] if potong else []
+                    potong = ""
+                    selesai()
+                    tumpuk.append("pernyataan")
+                    continue
+                tumpuk.append("argumen")
+            elif bagian == "}" and (tumpuk.pop() if tumpuk else "") != "argumen":
+                kini += [potong] if potong else []
+                potong = ""
+                selesai()
                 continue
-            sisa = [*([isi] if isi else []), *tok[j + 1:]]
-            break
-        else:
-            return tok
-        if not sisa:
-            return tok
-        tok = sisa
-    return tok
+            potong += bagian
+        kini += [potong] if potong else []
+    selesai()
+    return hasil or [tok]
 
 
 def _pasangan_kurung(cmd: str) -> dict[int, int]:
@@ -1795,7 +1808,8 @@ def _isi_menghapus(isi: str, nama: list[str]) -> bool:
     sifat = r"(?:\.(?:FullName|Name|PSPath)\b)?"  # `$f.FullName` (PowerShell) = berkas itu juga
     utuh = var + sifat + r"\}?[\"']?\s*(?:$|[;\n|&})])"
     return bool(re.search(_AWAL_PERINTAH + rf"(?:(?:{_PENGHAPUS_SAJA})|(?:sed|perl)\s[^;|&\n]{{0,60}}?(?<![^\s'\"])(?:-\w{{0,9}}i[\w.]{{0,20}}|--in-place\S{{0,20}}))\s[^;|&\n]{{0,300}}?" + var, isi, re.I)
-                or re.search(_AWAL_PERINTAH + rf"(?:{'|'.join(_PENULIS)})\s(?:[^;|&\n]{{0,300}}?\s)?" + var + sifat + r"\}?[\"']?(?=$|[\s;|&})])", isi, re.I)
+                or re.search(_AWAL_PERINTAH + rf"(?:{'|'.join(_PENULIS)})\s+(?:(?:-[\w-]+\s+(?:utf8\w*\s+|ascii\s+|unicode\s+)?){{0,4}}|"
+                             r"[^;|&\n]{0,300}?\s-(?:path|literalpath|filepath)\s+)" + var + sifat + r"\}?[\"']?(?=$|[\s;|&})])", isi, re.I)
                 or re.search(_AWAL_PERINTAH + r"(?:cp|copy-item|cpi|copy)\s(?![^;|&\n]{0,300}?-(?:t|-target-directory)\b)[^;|&\n]{0,300}?\s" + utuh, isi, re.I)
                 or re.search(r">\s*" + utuh, isi))
 
@@ -1819,7 +1833,8 @@ _PENYARING_PS = ("where-object", "where", "?")
 _SARING_PS = re.compile(
     r"(?:\bif\s*\([^\n{]{0,300}?|(?:\bwhere(?:-object)?\b|\|\s*\?)[^}]{0,300}?)(?:(?<=\s)-[ci]?(?:like|match|eq|lt|le|gt|ge|in|contains)\b"
     r"(?!\s*\$(?:true|false|null)\b)|\.(?:StartsWith|EndsWith|Contains)\(|(?:-not|!)\s*\(\s*(?:Get-ChildItem|gci|dir|ls)\b"
-    r"|Test-Path\s+(?:-\w+\s+)?(?:\(\s*Join-Path\b|[\"']?\$[^\s{\"']{0,80}/))", re.IGNORECASE)
+    r"|(?:-not|!)\s*\$_\.Get(?:FileSystemInfos|Files)\(|(?<!-not \()(?<!!\()(?<!! \()Test-Path\s+(?:-\w+\s+)?(?:"
+    r"\(\s*Join-Path\s+(?:-Path\s+)?\S{1,80}\s+(?:-ChildPath\s+)?[\"']?[\w.]|[\"']?\$[^\s{\"']{0,80}/[\w.]))", re.IGNORECASE)
 
 
 def _isi_menghapus_folder(isi: str, nama: str) -> str | None:
@@ -1849,25 +1864,56 @@ def _daftar_lebar(tok: list[str]) -> bool:
 
 
 def _asal_lebar(rantai: list[list[str]]) -> list[str] | None:
-    """Pengambil daftar yang mengisi pipa ini bila folder awalnya lebar. Yang terdekat menentukan (`% { gci "$_/dist" | ri -r }`),
-    kecuali ia hanya membuka nama dari pipa luar (`% { gci $_ | ri -r }`)."""
-    for t in reversed(rantai):
-        if t[0] in _AMBIL_DAFTAR:
-            if _daftar_lebar(t):
-                return t
-            if any(a.lower() in ("-filter", "-include") for a in t) or not any(map(_ITEM_PIPA.fullmatch, t[1:])):
-                return None
+    """Pengambil daftar yang mengisi pipa ini bila folder awalnya lebar, beserta opsi pengambil di antaranya. Yang terdekat menentukan
+    (`% { gci "$_/dist" | ri -r }`), kecuali ia hanya membuka nama dari pipa luar (`% { gci $_ | ri -r }`, `gci x | gci -File`).
+    None juga bila sesudahnya ada tahap yang memilih sebagian nama (`ls | grep tmp`, `| Select-Object -First 1`)."""
+    opsi: list[str] = []
+    for i in range(len(rantai) - 1, -1, -1):
+        t = rantai[i]
+        if t[0] in _BLOK_PIPA:
+            t = _isi_blok(t) or t
+        if t[0] in _PENGHAPUS:  # bukan pengambil dan bukan penyaring (waktu)
+            continue
+        rendah = [a.lower() for a in t]
+        if (t[0] in ("grep", "egrep", "fgrep", "rg", "select-string", "sls") and not (
+                {"--invert-match", "-notmatch"} & set(rendah) or "v" in "".join(map(kluster_pendek, t[1:] if t[0][0] != "s" else [])))) or (
+                t[0] in ("head", "tail")) or (t[0] in ("select-object", "select") and {"-first", "-last", "-index"} & set(rendah)):
+            return None
+        if t[0] not in _AMBIL_DAFTAR:
+            continue
+        dari_pipa = i and rantai[i - 1][0] not in _BLOK_PIPA and t is rantai[i] and not _argumen_pipa(t)
+        if not dari_pipa and _daftar_lebar(t):
+            return [*t, *opsi]
+        if {"-filter", "-include"} & set(rendah) or not (dari_pipa or any(map(_ITEM_PIPA.fullmatch, t[1:]))):
+            return None
+        opsi += t[1:]
     return None
 
 
+def _isi_blok(t: list[str]) -> list[str] | None:
+    """Perintah terakhir di dalam tahap `% { ..` yang bloknya belum ditutup di segmen itu; None bila sudah ditutup."""
+    teks = [a for a in t if not re.search(r"\s", a)]
+    j = next((j for j, a in enumerate(t) if "{" in a), 0)
+    if not j or sum(a.count("{") - a.count("}") for a in teks) <= 0:
+        return None
+    isi = t[j].partition("{")[2]
+    akhir = _pecah_blok([*([isi] if isi else []), *t[j + 1:]] or [""])[-1]
+    return [akhir[0].lower(), *akhir[1:]]
+
+
+# Nilai yang DIKECUALIKAN bukan sasaran: `-Exclude .git`, `$_.FullName -notlike '*.git*'`
+_KECUALI_PS = re.compile(r"(?<!\S)-(?:exclude|[ci]?not(?:like|match|in|contains)|[ci]?ne)\s+[^\s,]+(?:\s*,\s*[^\s,]+)*", re.IGNORECASE)
+
+
 def _sebutan(t: list[str]) -> str:
-    """Teks tahap pipa yang bisa memuat nama berkas pagar. `Get-ChildItem docs -Filter *.md`: hanya foldernya, karena AGENTS.md
-    tidak ada di sana."""
+    """Teks tahap pipa yang bisa memuat nama berkas pagar. `Get-ChildItem docs -Filter *.md` dinilai sebagai `docs/*.md`, karena
+    AGENTS.md tidak ada di sana."""
     if t[0] in _AMBIL_DAFTAR:
-        awal = _argumen_pipa(t)
-        if awal and not any(folder_lebar(b) for a in awal for b in a.split(",") if b):
-            return " ".join(awal)
-    return " ".join(t if t[0] not in _PENAMPIL_NAMA else t[1:])
+        awal = [b for a in _argumen_pipa(t) for b in a.split(",") if b]
+        if awal and not any(map(folder_lebar, awal)):
+            nilai = [v for a, b in zip(t, t[1:]) if a.lower() in ("-filter", "-include") for v in b.split(",") if v]
+            return " ".join([*awal, *(f"{a.rstrip('/')}/{v}" for a in awal for v in nilai), *(v for v in nilai if not re.search(r"[*?\[]", v))])
+    return _KECUALI_PS.sub(" ", " ".join(t if t[0] not in _PENAMPIL_NAMA else t[1:]))
 
 
 def _tujuan_penulis(tok: list[str], mulai: int) -> str:
@@ -1905,7 +1951,7 @@ def cek_hapus_lewat_alur(cmd: str, segmen: list[str]):
             daftar = pecah(r"\s")
             ambil = [daftar[0].lower(), *daftar[1:]] if daftar and daftar[0].lower() in _AMBIL_DAFTAR else None
             if _isi_menghapus(isi, [m.group(1)]) and _menyebut_pagar(
-                    f"{_sebutan(ambil)} {m.group(2).partition('|')[2]}" if ambil else m.group(2)):
+                    f"{_sebutan(ambil)} {_KECUALI_PS.sub(' ', m.group(2).partition('|')[2])}" if ambil else m.group(2)):
                 tanya(pesan)
             sebelum = _isi_menghapus_folder(isi, m.group(1))
             if sebelum is not None:  # `for d in */; do rm -r "$d"; done`, `foreach ($f in Get-ChildItem ..) {..}`
@@ -1959,7 +2005,9 @@ def cek_hapus_lewat_alur(cmd: str, segmen: list[str]):
             tanya(pesan)
         # `Get-ChildItem .. | Remove-Item -Recurse` dan `Get-ChildItem -Recurse | Remove-Item` tanpa penyaring nama
         if (tok[0] in _PENGHAPUS_FOLDER or set(_PENGHAPUS_FOLDER) & set(perintah.values())) and (
-                not (di_blok or blok) or any(_ITEM_PIPA.fullmatch(k) and "join-path" not in kata[max(0, j - 2):j] for j, k in enumerate(kata))):
+                not (di_blok or blok) or any(  # `Join-Path $_ 'dist'` = subfoldernya, bukan item itu
+                    _ITEM_PIPA.fullmatch(k) and kata[j - 1] != "join-path" and kata[max(0, j - 2):j] != ["join-path", "-path"]
+                    for j, k in enumerate(kata))):
             asal = _asal_lebar(rantai) if awal not in disaring else None
             if asal and any(_REKURSIF_PS.fullmatch(a) for a in kata[1:] + asal[1:]):
                 if not _SARING_PS.search(cmd[awal:akhir]):

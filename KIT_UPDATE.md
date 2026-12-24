@@ -336,7 +336,7 @@ lokasinya dicatat di `docs/PROJECT.md`), `PROMPT_PROYEK_BARU.txt`, `CHANGELOG.md
   1. Kini DITOLAK: perintah git berbahaya yang hasilnya disimpan ke variabel PowerShell, dan menyalin atau membaca folder di
      `POLA_FOLDER_RAHASIA` lewat nama foldernya (`ls`, `test`, `du`, dan `git grep` tetap lolos), dan `node -pe`/`--print` yang mencetak seluruh environment. Penutup sementara untuk ini di `pagar_proyek.py` boleh
      dihapus sesudah kasus ujinya lulus dengan pagar kit.
-  2. Kini DITANYA: `Remove-Item -Recurse` tanpa paksa dan `rm -r` pada folder proyek, induknya, workspace, atau folder pagar; berkas aturan/pagar
+  2. Kini DITANYA: `Remove-Item -Recurse` tanpa paksa dan `rm -r` pada folder proyek, induknya, workspace, folder rumah, atau folder pagar; berkas aturan/pagar
      yang dihapus atau ditimpa lewat perulangan atau pipa; `git grep` dengan program penampil atau yang ikut membaca berkas terabaikan;
      `git config` yang memendekkan umur riwayat pemulihan; `yarn publish` walau diberi `--dry-run`.
   3. Kini LOLOS: `npm publish --dry-run=true`; pola `re` berawalan `id_` bila berkas yang dibuka bernama tetap.

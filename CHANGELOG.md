@@ -27,9 +27,9 @@ Dasar banding: v1.7.0. Butuh Claude Code 2.1.314 atau lebih baru.
 - **Batas** (langka atau terpulihkan lewat git, sengaja tidak dikejar): pola `re` yang memilih nama kunci atau sandi lewat bentuk
   yang tidak lazim; fungsi hapus yang diganti nama; penghapusan isi folder berkas demi berkas dari Python; pengemasan ulang objek Git; subfolder di dalam
   workspace; nama berkas pagar atau folder lebar yang datang dari berkas lain atau variabel yang diisi lebih dulu; folder INDUK dari folder rahasia
-  proyek; perintah yang dirakit saat berjalan (`Invoke-Expression`, `Start-Process`); berkas pagar yang ditimpa lewat bentuk salinan
+  proyek; perintah yang baru dirakit saat berjalan; berkas pagar yang ditimpa lewat bentuk salinan
   atau masukan perulangan yang tidak lazim; push di dalam susunan PowerShell yang tidak lazim (hook `pre-push` dan proteksi cabang, bila terpasang,
-  tetap menahannya); perulangan atas semua subfolder yang memotong nama variabelnya, atau yang memuat pembanding (`-eq`, `-like`, dst.) yang tidak
+  tetap menahannya); perulangan atau pipa atas semua subfolder yang mengolah dulu nama variabelnya, atau yang syaratnya tidak benar-benar
   menyaring folder yang dihapus. Folder rahasia proyek yang namanya satu kata biasa bisa ikut menolak
   argumen bernama sama. Isi berkas skrip pagar yang dipotong hanya dikenali bila
   bagian akhirnya hilang. Peluncurnya sendiri (`run_hook.sh`, `guard_antigravity.py`) tidak terjaga bila dikosongkan. Berkas `guard_bash.py`/`guard_files.py` yang HILANG ditahan `run_hook.sh`, tetapi

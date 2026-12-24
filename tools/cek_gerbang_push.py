@@ -72,14 +72,20 @@ def _tanpa_tebal(teks: str) -> str:
     return re.sub(r"^\*\*(?!/)|(?<!/)\*\*$", "", teks)
 
 
+def _tanpa_catatan(teks: str) -> str:
+    """Tanpa keterangan `(..)`; kurung yang lupa ditutup dibiarkan, supaya entri sesudahnya tidak ikut hilang."""
+    return re.sub(r"\s\([^)]*\)", "", teks)
+
+
 def _jalur_di_teks(teks: str) -> list[str]:
     """Potongan yang berbentuk jalur atau glob (dipisah spasi/koma; isi backtick utuh); angka versi dan URL tidak dihitung. Teks
-    sesudah `jalur: ` hanya keterangan."""
-    for bagian in re.split(r":(?:\*\*)?\s", re.sub(r"\s\([^)]*\)?", "", teks)):
+    sesudah `jalur: ` hanya keterangan, kecuali yang jelas dokumen, folder, atau glob."""
+    hasil: list[str] = []
+    for bagian in re.split(r":(?:\*\*)?\s", _tanpa_catatan(teks)):
         kata = [_tanpa_tebal(k.strip(" `").rstrip(".:;")).rstrip(".:;") for k in re.findall(r"`[^`]+`|[^\s,`|]+", bagian)]
-        if jalur := [k for k in kata if re.search(r"[./*]", k) and not re.fullmatch(r"[*.\-]*|v?[\d.]+", k) and "://" not in k]:
-            return jalur
-    return []
+        hasil += [k for k in kata if re.search(r"[./*]", k) and not re.fullmatch(r"[*.\-]*|v?[\d.]+", k) and "://" not in k
+                  and (not hasil or re.search(r"\.md$|/$|\*", k, re.I))]
+    return hasil
 
 
 def _pola_dokumen(isi: str) -> list[str]:
@@ -92,12 +98,12 @@ def _pola_dokumen(isi: str) -> list[str]:
         m = _LABEL_DOKUMEN.match(b)
         if not m or not (m[3] or m[4] or "#" in (m[2] or "")):
             continue
-        nilai = re.sub(r"<br\s*/?>", ",", re.sub(r"\s\([^)]*\)?", "", m[5]), flags=re.I).split("|")[0].strip()
+        nilai = re.sub(r"<br\s*/?>", ",", _tanpa_catatan(m[5]), flags=re.I).split("|")[0].strip()
         entri, sisa = [], baris[i + 1:]
         if nilai:
             while sisa and sisa[0].strip() and not re.match(r"\s*(?:[-*#|>]\s|\|)", sisa[0]) and (  # baris yang dilipat
                     nilai.endswith(",") or (sisa[0][:1].isspace() and _jalur_di_teks(sisa[0]))):
-                nilai += "," + re.sub(r"\s\([^)]*\)?", "", sisa.pop(0).strip())
+                nilai += "," + _tanpa_catatan(sisa.pop(0).strip())
             isian = re.sub(r"<[^<>]*>", "", nilai)  # placeholder templat
             if not isian.strip(" ,`"):
                 continue
@@ -107,7 +113,8 @@ def _pola_dokumen(isi: str) -> list[str]:
             if butir and len(butir[1]) <= len(m[1]) and re.match(r"[-*]", m[2] or ""):
                 break  # butir setingkat label = label lain
             jalur = _jalur_di_teks(bawah) if butir or (bawah[:1].isspace() and entri) else []
-            if nilai and not (butir and len(jalur) == 1 and re.fullmatch(r"[*`]*" + re.escape(jalur[0]) + r"[*`]*", butir[2].strip())):
+            if nilai and not (butir and len(jalur) == 1 and re.fullmatch(
+                    r"[*`]*" + re.escape(jalur[0]) + r"[*`.]*", _tanpa_catatan(butir[2]).strip())):
                 break  # sesudah isi satu baris, hanya butir yang seluruhnya jalur
             if jalur:
                 entri += jalur
@@ -567,6 +574,8 @@ def _uji() -> int:
               f"{L}: docs/a.md dan docs/b.md": ["docs/a.md dan docs/b.md"], f"{L}:\n- tidak ada.": [],
               f"{L}:\n- **docs/emas.md:** dipakai test_x\n- `docs/tes/`: dibaca Next.js": e, f"{L}: docs/emas.md\n- docs/tes/\n- Deploy ke Vercel/Netlify": e,
               f"{L}:\n- docs/emas.md\n- Prompt AI:\n  - docs/tes/": e, f"{L}:\n- `docs/Panduan Baru.md`": ["docs/panduan baru.md"],
+              f"- {L}:\n  - Prompt: docs/emas.md, golden: docs/tes/": e, f"{L}: docs/emas.md\n- docs/tes/ (golden)": e,
+              f"{L}: docs/emas.md (golden, docs/tes/": ["docs/emas.md (golden", "docs/tes/"],  # kurung lupa ditutup: disebut, bukan hilang
               f"## 7. {L}\n- docs/emas.md\n- docs/tes/": e, f"- [x] *{L}:* docs/emas.md, docs/tes/": e, f"{L}: belum ada\n- src/app memuat aplikasi": []}
     beda = {k: _pola_dokumen(k) for k, v in bentuk.items() if _pola_dokumen(k) != v}
     for k, v in beda.items():
