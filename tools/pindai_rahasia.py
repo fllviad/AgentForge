@@ -167,8 +167,13 @@ def uji() -> int:
         subprocess.run(["git", "add", "--", "utf16.txt"], **sp)
         k, keluar = pindai_akhir("--staged")
         kasus.append(("berkas yang dianggap biner disebut namanya, di baris hasil",
-                      keluar.startswith("PINDAI RAHASIA:") and "tidak dipindai: utf16.txt" in keluar.splitlines()[0] and kunci not in keluar))
-        subprocess.run(["git", "rm", "-q", "--cached", "--", "utf16.txt"], **sp)
+                      k == 0 and keluar.startswith("PINDAI RAHASIA:") and "tidak dipindai: utf16.txt" in keluar.splitlines()[0] and kunci not in keluar))
+        (Path(t) / "isi0.txt").write_text(f"baru {kunci}\n", encoding="utf-8")
+        subprocess.run(["git", "add", "--", "isi0.txt"], **sp)
+        k, keluar = pindai_akhir("--staged")
+        kasus.append(("rahasia bersama berkas biner -> tetap ditemukan dan exit 1",
+                      k == 1 and "isi0.txt:1" in keluar and "tidak dipindai: utf16.txt" in keluar))
+        subprocess.run(["git", "reset", "-q"], **sp)
         k, keluar = pindai_akhir("--range", "HEAD~3..HEAD")
         kasus.append(("tiap temuan memuat SHA komitnya", k == 1 and len(set(re.findall(r"komit=([0-9a-f]{12})", keluar))) == 3))
     s1, s2 = "1" * 40, "2" * 64
