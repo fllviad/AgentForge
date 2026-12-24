@@ -1820,8 +1820,8 @@ def cek_hapus_lewat_alur(cmd: str, segmen: list[str]):
         # cmdlet yang membaca nama dari pipa
         ps_kosong = "-" in tok[0] or tok[0] in ("ri", "del", "erase", "rm", "clc", "ac", *_PEMINDAH)
         lewat_xargs = any(p in ("xargs", "parallel") for p in pembungkus)
-        di_blok = any(t[0] in ("foreach-object", "%", "foreach") for t in rantai) and (
-            bool(_ITEM_PIPA.fullmatch(_tujuan_penulis(tok, 0))) if tok[0] in _PENULIS else any("$_" in a for a in tok[1:]))
+        di_blok = (bool(_ITEM_PIPA.fullmatch(_tujuan_penulis(tok, 0))) if tok[0] in _PENULIS else any("$_" in a for a in tok[1:])) and any(
+            t[0] in ("foreach-object", "%", "foreach") for t in rantai)  # rantai ditelusuri terakhir (waktu)
         hapus = (blok and (bool((_PENGHAPUS - _PENULIS) & set(kata)) or any(
             k in _PENULIS and _ITEM_PIPA.fullmatch(_tujuan_penulis(tok, j)) for j, k in enumerate(kata)))) or (
             (lewat_xargs or di_blok or (ps_kosong and not _argumen_pipa(tok))) and (
