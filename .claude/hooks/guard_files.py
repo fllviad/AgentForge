@@ -106,7 +106,7 @@ def main() -> int:
         if norm and (tool not in ("Glob", "Grep") or not any(ch in norm for ch in "*?[{")):
             # Read/Edit/Write: SELALU dinormalkan (jalur berkarakter glob pun; review 6, B4)
             norm = posixpath.normpath(norm)  # `.agents/./hooks.json`, `.agents//hooks.json` (review 5, N8)
-        if DR.adalah_berkas_rahasia(norm):
+        if DR.adalah_berkas_rahasia(norm) or (tool == "Grep" and DR.adalah_folder_rahasia(norm)):
             return keluar_tolak(
                 f"`{Path(norm).name}` ada di Daftar Rahasia (AGENTS.md 19C). Agent tidak membaca maupun "
                 "mengubah isinya. Untuk mengetahui NAMA variabel, baca `.env.example` (templat: hanya nama variabel, "

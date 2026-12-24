@@ -22,6 +22,17 @@ if [ ! -f "$DIR/$SKRIP" ]; then
   echo "PAGAR AgentForge: skrip hook '$SKRIP' tidak ada di $DIR; perintah ditahan. Lapor ke User." >&2
   exit 2
 fi
+# Pagar yang kosong atau terpotong berjalan tanpa galat dan meloloskan semua perintah (1.7.1, laporan Spectrack).
+# Pagar kit selalu berakhir dengan blok __main__; pagar proyek bebas bentuknya, jadi hanya diperiksa tidak kosong.
+rusak=""
+case "$SKRIP" in
+  guard_*) grep -q '__main__' "$DIR/$SKRIP" || rusak=1 ;;
+  pagar_*) [ -s "$DIR/$SKRIP" ] || rusak=1 ;;
+esac
+if [ -n "$rusak" ]; then
+  echo "PAGAR AgentForge: skrip hook '$SKRIP' kosong atau terpotong; perintah ditahan. Lapor ke User: pulihkan berkasnya dari Git (CARA_PAKAI.md)." >&2
+  exit 2
+fi
 ada_python=""
 for c in python3 python py; do
   if command -v "$c" >/dev/null 2>&1; then
