@@ -1,10 +1,15 @@
-# Uji kit AgentForge setiap push/PR. Tanpa action pihak ketiga (46D butir 4): checkout memakai git + token bawaan.
+# Uji kit AgentForge di setiap PR (dan push ke PR yang terbuka), atau lewat tombol Run workflow. Push cabang tanpa PR, merge,
+# dan tag tidak memicunya: isinya sudah diuji lokal dan di PR, dan menit Actions repo privat terbatas (1.7.2).
+# Tanpa action pihak ketiga (46D butir 4): checkout memakai git + token bawaan.
 name: Uji kit AgentForge
 on:
-  push:
   pull_request:
+  workflow_dispatch:
 permissions:
   contents: read
+concurrency:
+  group: uji-kit-${{ github.ref }}
+  cancel-in-progress: true
 jobs:
   uji:
     runs-on: ubuntu-latest
@@ -16,7 +21,7 @@ jobs:
         run: |
           git clone --no-checkout "https://x-access-token:${TOKEN}@github.com/${GITHUB_REPOSITORY}.git" kit
           # Event pull_request: GITHUB_SHA = komit merge refs/pull/<n>/merge yang tidak ikut git clone biasa;
-          # ambil GITHUB_REF secara eksplisit (push: refs/heads/<cabang>). Perbaikan 1.2.1 (laporan Pochi, PR #1).
+          # ambil GITHUB_REF secara eksplisit (tombol manual: refs/heads/<cabang>). Perbaikan 1.2.1 (laporan Pochi, PR #1).
           cd kit && git fetch --quiet origin "+${GITHUB_REF}:refs/remotes/origin/ci-ref" && git checkout --quiet "${GITHUB_SHA}"
       - name: Uji pagar Claude Code
         working-directory: kit

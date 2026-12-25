@@ -450,7 +450,7 @@ lokasinya dicatat di `docs/PROJECT.md`), `PROMPT_PROYEK_BARU.txt`, `CHANGELOG.md
    "Create a merge commit" (bukan squash, supaya tag tetap di riwayat `main`). Lalu pull di folder acuan dan
    `git worktree remove` folder kerja. Push langsung ke `main` repo kit tetap DILARANG (pagar menolaknya). Gerbang
    push repo kit (pengganti G1-G9 proyek): semua uji `uji-kit.yml` lulus di cabang rilis (sebelum push pertama: uji
-   lokal; CI berjalan sesudah push), `tools/cek_kit.py --kit` LULUS, review independen LULUS atas SHA ujung yang
+   lokal; CI berjalan di PR), `tools/cek_kit.py --kit` LULUS, review independen LULUS atas SHA ujung yang
    di-push, `tools/pindai_rahasia.py --diff main` bersih, dan User mengetik "push". Setiap push perbaikan mengulang
    gerbang ini (komit baru = review ulang; repo kit sengaja lebih ketat daripada G9 proyek), dan push tag butuh "push" tersendiri. Khusus repo kit, tautan PR dibuka
    setelah putaran uji lulus, bukan setelah setiap push (pengecualian dari 36B). Jangan memuat contoh perintah

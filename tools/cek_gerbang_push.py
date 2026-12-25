@@ -151,6 +151,18 @@ def daftar_salah(ujung: str) -> str:
             "tulis jalur atau glob dipisah koma, atau `tidak ada`") if salah else ""
 
 
+def daftar_terbaca(ujung: str) -> str:
+    """Catatan untuk G3/G9 (1.7.2): entri yang benar-benar terbaca, supaya daftar yang ditulis dengan bentuk tidak baku ketahuan."""
+    kode, isi = git("show", f"{ujung}:docs/PROJECT.md", boleh_gagal=True)
+    if kode != 0 or "dokumen yang dibaca kode" not in isi.lower() or re.search(
+            r"(?i)dokumen yang dibaca kode[^\n]*(?:tidak ada|belum ada|<)", isi):  # sengaja kosong, atau placeholder templat
+        return ""
+    pola = _pola_dokumen(isi)
+    return f"; dokumen yang dibaca kode: {_sebut(pola)}" if pola else (
+        "; PERHATIKAN: docs/PROJECT.md menyebut `Dokumen yang dibaca kode` tetapi tidak ada entri yang terbaca; bila seharusnya ada, "
+        "tulis `Dokumen yang dibaca kode: <jalur>, <jalur>` di satu baris")
+
+
 def _hanya_dokumen(jalur: str, dibaca_kode: list[str]) -> bool:
     """.md biasa (akar repo atau docs/): perubahannya tidak mengubah yang dites atau aturan agent."""
     j = jalur.lower()
@@ -226,7 +238,7 @@ def periksa_regresi(berkas: list[str], ujung: str) -> tuple[str, str, str]:
             lulus.append(f"{b} (`{ringkas}`, exit code 0, {sama})")
     if gagal:
         return (nama, "GAGAL", " | ".join(gagal) + ". Komit dulu, lalu jalankan ulang tes")
-    return (nama, "LULUS", "; ".join(lulus))
+    return (nama, "LULUS", "; ".join(lulus) + daftar_terbaca(ujung))
 
 
 def _review_lama(isi: str, ujung: str, basis: str) -> tuple[str, str]:
@@ -267,7 +279,7 @@ def periksa_review(berkas: str, sha: str, basis: str) -> tuple[str, str, str]:
         lama, alasan = _review_lama(isi, sha, basis) if sha else ("", "")
         if not lama:
             return (nama, "GAGAL", f"review bukan untuk ujung cabang {sha[:12]}{alasan}; ulangi review setelah komit terakhir")
-        untuk = f"{lama[:12]}, sesudahnya hanya dokumen biasa sampai ujung {sha[:12]}"
+        untuk = f"{lama[:12]}, sesudahnya hanya dokumen biasa sampai ujung {sha[:12]}{daftar_terbaca(sha)}"
     m = re.findall(r"^\s*VERDICT:\s*(LULUS DENGAN CATATAN|LULUS|TIDAK LULUS|TIDAK DAPAT DIVERIFIKASI)", isi, re.MULTILINE)
     if not m:
         return (nama, "GAGAL", f"{berkas} tidak memuat baris VERDICT")
@@ -519,6 +531,11 @@ def _uji() -> int:
         ada = ("docs/prompt/a.md", "docs/emas.md", "docs/tes/b.md")
         mulai(); komit(*ada); daftar(baris_daftar); tes(); komit("docs/lain.md")
         cek("dokumen yang tidak terdaftar berubah -> tetap LULUS", True, "pohon yang sama")
+        cek("LULUS menyebut entri daftar yang terbaca (1.7.2)", True, "dokumen yang dibaca kode: docs/prompt/*.md, docs/emas.md, docs/tes/")
+        mulai(); daftar("# Proyek\nDokumen yang dibaca kode\n- docs/emas.md\n"); tes()
+        cek("label ada, entrinya tidak terbaca -> catatan PERHATIKAN (1.7.2)", True, "PERHATIKAN")
+        mulai(); daftar("- **Dokumen yang dibaca kode:** tidak ada\n"); tes()
+        kasus.append(("daftar sengaja `tidak ada` -> tanpa catatan (1.7.2)", "PERHATIKAN" not in gerbang()[1]))
         mulai(); komit(*ada); daftar("Dokumen yang dibaca kode:\n- `docs/emas.md`\n- docs/tes/ (golden)\n- **Lain:** x\n"); tes(); komit("docs/tes/baru.md")
         cek("daftar ditulis sebagai butir di bawah label -> tetap berlaku, GAGAL", False, "docs/tes/baru.md")
         mulai(); komit(*ada); daftar("`Dokumen yang dibaca kode:` docs/emas.md dan docs/tes/\n"); tes(); komit("docs/lain.md")
