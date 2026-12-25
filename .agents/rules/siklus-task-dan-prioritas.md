@@ -206,6 +206,16 @@ Contoh:
 
 Dapat dikerjakan secara mandiri tanpa persetujuan awal selama dalam scope task.
 
+**Jalur cepat** (uji coba, ACC User 26 Des 2026). Berlaku bila perubahannya di satu tempat, penyebabnya sudah terlihat di kode, dan
+hasilnya bisa dibuktikan dengan satu cek. Tidak berlaku untuk uang, login atau hak akses, data pengguna, skema database, dependensi,
+keamanan, aturan atau pagar agent, dan fungsi yang dipakai di banyak tempat.
+
+Caranya: perbaiki, jalankan satu cek, komit, lapor dua atau tiga baris. Tidak perlu rencana tertulis, modul tambahan, skill, atau
+subagen. Perbaikan tampilan tetap dilihat hasilnya di layar.
+
+Kembali ke cara biasa bila ceknya gagal dua kali, penyebabnya ternyata di tempat lain, atau perubahannya melebar. Aturan inti, pagar,
+dan pemeriksaan sebelum push tidak berubah.
+
 ## MEDIUM (Sedang)
 Contoh:
 - modifikasi struktur komponen yang ada
