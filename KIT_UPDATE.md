@@ -359,6 +359,13 @@ lokasinya dicatat di `docs/PROJECT.md`), `PROMPT_PROYEK_BARU.txt`, `CHANGELOG.md
   10. CI yang sudah ada: bandingkan dengan templat Node/Next.js baru dan contoh database tes di `templates/ci/`. Tauri: `RUSTUP_TOOLCHAIN` di
      workflow mengalahkan `rust-toolchain.toml`, jadi isinya harus sama.
 
+- **Pembaruan ke 1.7.2.** Dari 1.7.1 cukup prosedur biasa. Proyek yang masih di 1.7.0 boleh langsung ke 1.7.2: jalankan juga butir
+  "Pembaruan ke 1.7.1", termasuk menyalin `guard_bash.py`, `guard_files.py`, dan `tools/daftar_rahasia.py` BERSAMAAN. Tambahannya:
+  1. CI proyek di repo privat: samakan pemicunya dengan templat, yaitu `pull_request` dan `workflow_dispatch`. Nama job tidak diubah bila
+     dipakai proteksi cabang. Pemicu deploy TIDAK disentuh; mengubahnya butuh ACC User. Perubahan CI tetap direview (50 C.1 butir 4).
+  2. Bukti regresi dibuat dengan perintah tes saja. Perintah gabungan yang memuat `git push` kini ditolak `jalankan_regresi.py`.
+  3. Jalur cepat task LOW adalah uji coba. Bila ada bug yang lolos karenanya, tulis di laporan untuk pemelihara kit.
+
 - **Naik dari DevAgentCore 1.7 atau 1.8 (temuan Spectrack, 23 Des 2026).** Butir "sekali jalan" 1.4.0, 1.4.2, 1.5.0, lalu
   1.5.1, 1.6.0, 1.7.0, dan 1.7.1 di atas berlaku semua, berurutan. Tambahannya:
   1. Skrip salin mengomentari berkas yang tidak bisa dipastikan, termasuk `AGENTS.md`, `CLAUDE.md`, dan modul lama. Jangan

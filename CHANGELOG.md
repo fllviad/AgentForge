@@ -4,6 +4,27 @@ Berkas ini adalah sumber resmi nomor versi kit. Proyek mencatat versi kit yang d
 
 ---
 
+## AgentForge 1.7.2 — 26 Desember 2026
+
+Status: **sedang dibangun; belum lulus uji cabang.** Isi di-ACC User 26 Desember 2026. Dasar banding: v1.7.1. Butuh Claude Code 2.1.314 atau
+lebih baru.
+
+- **CI hanya di Pull Request**: CI repo kit dan templat `templates/ci/` tidak lagi berjalan di setiap push, merge, dan tag, supaya menit GitHub
+  Actions repo privat tidak habis untuk menguji komit yang sama dua kali. Tombol "Run workflow" tetap ada. Modul `siklus-hidup-proyek.md` 50 C.1
+  dan Playbook AP.3 disesuaikan. Repo publik atau proyek tim boleh menambah pemicu push.
+- **Aturan, uji coba**: jalur cepat task LOW (`siklus-task-dan-prioritas.md` 7 rincian, ditunjuk `AGENTS.md` 7). Perubahan satu tempat yang
+  penyebabnya terlihat dan terbukti dengan satu cek tidak perlu rencana, modul tambahan, skill, atau subagen. Tidak berlaku untuk uang, login, data,
+  keamanan, dan fungsi yang dipakai di banyak tempat. Diuji pada tiga bug lama Pochi yang menipu: ketiganya ditolak dari jalur cepat dengan
+  alasan yang tepat. Penghematannya belum terukur.
+- **Alat**:
+  - `jalankan_regresi.py` menolak `git push`, juga lewat shell atau pembungkus (laporan Databeat). Sebelumnya push ke cabang kerja di balik alat
+    ini berjalan tanpa dialog izin. Batas: skrip yang mem-push dari dalam berkasnya tidak dikenali.
+  - `cek_gerbang_push.py`: G3 dan G9 menyebut entri `Dokumen yang dibaca kode:` yang terbaca, dan memberi catatan bila labelnya ada tetapi tidak
+    ada entri yang terbaca.
+  - `cek_kit.py`: `ditunda sampai <syarat>` dikenali juga di tabel berkolom lebih dari dua dan pada label `Hook Git kit` (laporan Spectrack).
+
+---
+
 ## AgentForge 1.7.1 — 24 Desember 2026
 
 Status: **Uji cabang lulus (25 Desember 2026); diterima User lewat merge PR rilis ini.** Pochi, Databeat, dan Spectrack menguji 0eb04d4. Dari
