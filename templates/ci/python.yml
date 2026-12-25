@@ -3,7 +3,8 @@
 # SHA commit penuh. Deploy, rahasia, `permissions` tulis, `pull_request_target`, atau action pihak lain = ACC User.
 # Menit runner di repo privat bisa berbayar. Cabang yang sedang punya PR diuji dua kali per push; hitung menitnya.
 # Rentang pindai rahasia kosong bila workflow ini berjalan di default branch. Pemicu di bawah memang tidak memuatnya; proyek
-# yang menambahkannya memindai rentang push (`${{ github.event.before }}..HEAD`).
+# yang menambahkannya memindai rentang push (`${{ github.event.before }}..HEAD`) dan tidak membatalkan run di cabang itu
+# (`cancel-in-progress`), karena komit di run yang dibatalkan tidak terpindai.
 name: CI
 
 on:
@@ -12,7 +13,7 @@ on:
       - "sprint/**"
       - "task/**"
       - "maint/**"
-      - "hotfix/**"
+      - "hotfix/**" # SESUAIKAN: tambahkan cabang integrasi proyek bila namanya lain
   pull_request:
 
 permissions:
@@ -71,6 +72,7 @@ jobs:
       - name: Type check
         run: mypy . # SESUAIKAN: folder kode; tanpa type checker, hapus langkah ini dengan alasan
 
+      # SESUAIKAN: proyek dengan migrasi menjalankannya di sini ke database tes di atas, mis. `alembic upgrade head`.
       - name: Tes
         run: python -m pytest # SESUAIKAN: pembungkus tes proyek; tes database memakai database tes, bukan yang asli
 

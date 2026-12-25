@@ -5,7 +5,8 @@
 # Cabang yang sedang punya PR diuji dua kali per push; hitung menitnya.
 # Proyek yang belum memakai rustfmt menghapus baris `cargo fmt`. Tes alur penuh (Playwright) belum ada di sini.
 # Rentang pindai rahasia kosong bila workflow ini berjalan di default branch. Pemicu di bawah memang tidak memuatnya; proyek
-# yang menambahkannya memindai rentang push (`${{ github.event.before }}..HEAD`).
+# yang menambahkannya memindai rentang push (`${{ github.event.before }}..HEAD`) dan tidak membatalkan run di cabang itu
+# (`cancel-in-progress`), karena komit di run yang dibatalkan tidak terpindai.
 name: CI
 
 on:
@@ -14,7 +15,7 @@ on:
       - "sprint/**"
       - "task/**"
       - "maint/**"
-      - "hotfix/**"
+      - "hotfix/**" # SESUAIKAN: tambahkan cabang integrasi proyek bila namanya lain
   pull_request:
 
 permissions:
@@ -68,7 +69,7 @@ jobs:
           cargo fmt --manifest-path src-tauri/Cargo.toml --check
 
       - name: Type check frontend
-        run: npm run typecheck # SESUAIKAN: skrip `tsc --noEmit`; proyek tanpa TypeScript menghapus langkah ini
+        run: npm run typecheck # SESUAIKAN: skrip `tsc --noEmit`, atau `tsc -b` bila tsconfig memakai `references`; tanpa TypeScript hapus langkah ini
 
       # Frontend dibangun sebelum Rust: kompilasi Tauri membutuhkan folder hasil build frontend.
       - name: Build frontend
@@ -90,7 +91,7 @@ jobs:
         run: python tools/pindai_rahasia.py --range "origin/${BASIS}..HEAD"
 
       - name: Audit dependensi npm
-        run: npm audit --omit=dev --audit-level=high
+        run: npm audit --omit=dev --audit-level=high # temuan yang belum ada perbaikannya: catat di PROJECT.md, jangan `|| true`
 
       - name: Audit dependensi Rust
         run: |

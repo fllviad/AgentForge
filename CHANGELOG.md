@@ -6,7 +6,9 @@ Berkas ini adalah sumber resmi nomor versi kit. Proyek mencatat versi kit yang d
 
 ## AgentForge 1.7.1 — 24 Desember 2026
 
-Status: **Belum diuji cabang.** Isi di-ACC User 24 Desember 2026, dari laporan pemasangan dan uji 1.7.0 di Pochi, Databeat, dan Spectrack.
+Status: **Uji cabang lulus (25 Desember 2026); diterima User lewat merge PR rilis ini.** Pochi, Databeat, dan Spectrack menguji 0eb04d4. Dari
+laporan mereka sesudahnya: push di dalam `try`/`catch` satu baris tidak lagi salah ditolak, subfolder artefak build tidak lagi ditanya, satu uji
+waktu tidak lagi salah dihitung gagal, dan teks. Hasil uji ulangnya ditulis di deskripsi PR. Isi di-ACC User 24 Desember 2026.
 Dasar banding: v1.7.0. Butuh Claude Code 2.1.314 atau lebih baru.
 
 - **Pagar, celah ditutup**:
@@ -22,19 +24,20 @@ Dasar banding: v1.7.0. Butuh Claude Code 2.1.314 atau lebih baru.
     mode baca berkas terabaikan di `git grep`; umur riwayat pemulihan yang dipendekkan lewat `git config`;
     `yarn publish` walau diberi `--dry-run` (yarn 1 mengabaikannya; `yarn npm publish` tidak).
   - Kini DITANYA juga: hapus folder paksa di PowerShell lewat alias atau opsi singkat (`rm -Recurse -Force src`), kecuali folder sementara dan
-    artefak build. Sebelumnya hanya bentuk `Remove-Item -Recurse -Force` yang ditahan.
+    artefak build beserta isinya. Sebelumnya hanya bentuk `Remove-Item -Recurse -Force` yang ditahan.
   - Kini DITOLAK: `node -pe`/`--print` yang mencetak seluruh environment, sama dengan `node -p`.
 - **Pagar, dilonggarkan**: uji coba `npm publish` dengan `--dry-run=true`, dan pola `re` berawalan `id_` bila berkas yang dibuka bernama tetap dan
   kodenya hanya memakai modul teks biasa.
 - **Batas** (langka atau terpulihkan lewat git, sengaja tidak dikejar): pola `re` yang memilih nama kunci atau sandi lewat bentuk
   yang tidak lazim; fungsi hapus yang diganti nama; penghapusan isi folder berkas demi berkas dari Python; pengemasan ulang objek Git; subfolder di dalam
   workspace; nama berkas pagar atau folder lebar yang datang dari berkas lain atau variabel yang diisi lebih dulu; folder INDUK dari folder rahasia
-  proyek; perintah yang baru dirakit saat berjalan; berkas pagar yang ditimpa lewat bentuk salinan
-  atau masukan perulangan yang tidak lazim; push di dalam susunan PowerShell yang tidak lazim (hook `pre-push` dan proteksi cabang, bila terpasang,
+  proyek; perintah yang baru dirakit saat berjalan; berkas pagar yang ditimpa lewat bentuk salinan yang tidak lazim,
+  atau yang ditimpa maupun dihapus lewat perulangan yang daftarnya tidak datang dari pipa; push di dalam susunan PowerShell yang tidak lazim (hook `pre-push` dan proteksi cabang, bila terpasang,
   tetap menahannya); perulangan atau pipa atas semua subfolder yang mengolah dulu nama variabelnya, atau yang syaratnya tidak benar-benar
-  menyaring folder yang dihapus. Folder rahasia proyek yang namanya satu kata biasa bisa ikut menolak
-  argumen bernama sama. Isi berkas skrip pagar yang dipotong hanya dikenali bila
-  bagian akhirnya hilang. Peluncurnya sendiri (`run_hook.sh`, `guard_antigravity.py`) tidak terjaga bila dikosongkan. Berkas `guard_bash.py`/`guard_files.py` yang HILANG ditahan `run_hook.sh`, tetapi
+  menyaring folder yang dihapus; hapus folder yang sasarannya dihitung perintah lain, termasuk nama dari `Get-ChildItem` atas folder biasa. Folder rahasia proyek yang namanya satu kata biasa bisa ikut menolak
+  argumen bernama sama. `Get-ChildItem`, `Test-Path`, dan riwayat `git log` yang menyebut folder rahasia ikut ditolak walau tidak membuka isinya;
+  pakai `ls` atau `git ls-files`. Isi berkas skrip pagar yang dipotong hanya dikenali bila
+  bagian akhirnya hilang; `pagar_proyek.py` hanya diperiksa tidak kosong dan masih bisa dijalankan. Peluncurnya sendiri (`run_hook.sh`, `guard_antigravity.py`) tidak terjaga bila dikosongkan. Berkas `guard_bash.py`/`guard_files.py` yang HILANG ditahan `run_hook.sh`, tetapi
   `pagar_proyek.py` yang hilang tidak bisa dibedakan dari proyek yang memang tidak memakainya.
 - **Alat**:
   - `pindai_rahasia.py`: teks yang meniru penanda komit, atau pemisah baris tidak biasa di isi berkas, tidak lagi menyembunyikan sisa baris dari

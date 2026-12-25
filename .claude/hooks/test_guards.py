@@ -1871,6 +1871,13 @@ _k171("PowerShell", "allow", "rm -Recurse -Force dist 2>$null", "rm -Recurse -Fo
       "foreach ($d in Get-ChildItem . -Recurse -Directory -Filter node_modules) { rm $d.FullName -Recurse -Force }", "rm -Recurse -Force .\\dist", "rm C:\\proyek\\web\\node_modules -Recurse -Force", "rm logs\\uji -Recurse -Force",
       "rm -r -Force .next, dist -ea SilentlyContinue", "rm \"$env:TEMP\\uji a\" -Recurse -Force", "rm a.txt -Force",
       "if (Test-Path dist) { Remove-Item dist -Recurse } else { Set-Location .. }", "Remove-Item (Join-Path $PWD 'dist') -Recurse")
+# Uji cabang 1.7.1 (Pochi A1, Spectrack G1): isi `catch`/`else` bukan argumen perintah di blok sebelumnya; subfolder artefak = artefak
+_k171("PowerShell", "allow", "try { $r = git push origin sprint/sprint-26 } catch { $_ }", "try { $r = git push -u origin maint/2027-01 2>&1 } catch { Write-Output $_ }",
+      "try {$r = git push origin sprint/sprint-26} catch [System.Exception] {$_.Exception.Message}", "if ($ok) { $r = git push origin sprint/sprint-26 } else { $r }",
+      "try { $r = git commit -m 'x } y' -- a.md } catch { $_ }", "rm -Recurse -Force node_modules\\.cache, .next/cache", "rm -Recurse -Force dist/x 2>$null")
+_k171("PowerShell", "deny", "try { $r = git push origin main } catch { $_ }", "try { $r = git push origin ${c} } catch { $_ }", "try { $r = git status } catch { git push origin main }",
+      "if ($a) { $r = git status } elseif ($b) { git reset --hard }", "try { $r = git push origin sprint/a } catch { $r = git push --force origin sprint/a }")
+_k171("PowerShell", "ask", "rm -Recurse -Force dist/../src", "rm -Recurse -Force mydist/x", "rm -Recurse -Force dist/x, src/x")
 _k171("Bash", "ask", "powershell -Command \"rm -Recurse -Force src\"")
 _k171("Bash", "ask", "ls | grep -v src | xargs rm -r")
 _k171("Bash", "deny", "gh repo create x --source=deploy/secrets --private --push", "gh repo create x -s deploy/secrets --push",
@@ -2662,14 +2669,16 @@ def jalankan_semua(rinci: bool, akar_umum: Path) -> int:
     # Tepat di bawah batas 16 KB (diperiksa penuh): harus jauh di bawah batas waktu hook 30 detik. Di mesin lambat
     # kasus ini bisa kena tenggat pagar (TOLAK, gagal-tertutup); labelnya membedakan itu dari putusan salah.
     # Lewat 10 detik tetapi pagar MENOLAK (tenggatnya bekerja) = LAMBAT: dicetak dengan waktunya, bukan GAGAL (keputusan User
-    # 22 Des 2026, laporan Databeat). Lewat 13 detik atau tidak ditolak = GAGAL.
-    def _nilai_waktu(lama: float, kode) -> str:
-        return "lulus" if lama < 10 else "lambat" if lama < 13 and kode == 2 else "gagal"
-    cek.append(("uji waktu: < 10 s lulus; 10-13 s dan DITOLAK = lambat; lolos, habis waktu, atau >= 13 s = gagal",
-                [_nilai_waktu(*x) for x in ((9.9, 0), (10.9, 2), (10.9, 0), (12.0, None), (13.0, 2))]
-                == ["lulus", "lambat", "gagal", "gagal", "gagal"]))
+    # 22 Des 2026, laporan Databeat). Lewat 13 detik atau tidak ditolak = GAGAL. Perintah yang memang boleh lolos (`aman`) juga
+    # LAMBAT bila lolos: pemeriksaannya tuntas tepat sebelum tenggat, sisanya waktu mulai Python (1.7.1, laporan Pochi).
+    def _nilai_waktu(lama: float, kode, aman: bool = False) -> str:
+        return "lulus" if lama < 10 else "lambat" if lama < 13 and (kode == 2 or (aman and kode == 0)) else "gagal"
+    cek.append(("uji waktu: < 10 s lulus; 10-13 s dan DITOLAK (atau lolos bila perintahnya aman) = lambat; selain itu gagal",
+                [_nilai_waktu(*x) for x in ((9.9, 0), (10.9, 2), (10.9, 0), (12.0, None), (13.0, 2), (10.9, 0, True), (13.0, 0, True),
+                                            (12.0, None, True))]
+                == ["lulus", "lambat", "gagal", "gagal", "gagal", "lambat", "gagal", "gagal"]))
     lambat: list[str] = []
-    def _uji_waktu(label: str, perintah: str) -> None:
+    def _uji_waktu(label: str, perintah: str, aman: bool = False) -> None:
         t0, kode_w = _time.monotonic(), None
         try:
             kode_w = subprocess.run([sys.executable, str(BASH)], input=json.dumps({"tool_name": "Bash", "tool_input":
@@ -2678,8 +2687,8 @@ def jalankan_semua(rinci: bool, akar_umum: Path) -> int:
         except subprocess.TimeoutExpired:
             pass
         lama_w = _time.monotonic() - t0
-        nilai = _nilai_waktu(lama_w, kode_w)
-        label = f"waktu guard_bash {label} di bawah 10 detik: {lama_w:.1f} s, exit {kode_w}"
+        nilai = _nilai_waktu(lama_w, kode_w, aman)
+        label =f"waktu guard_bash {label} di bawah 10 detik: {lama_w:.1f} s, exit {kode_w}"
         if nilai == "lambat":
             lambat.append(label)
         cek.append((label, nilai != "gagal"))
@@ -2699,7 +2708,7 @@ def jalankan_semua(rinci: bool, akar_umum: Path) -> int:
                            ("json.tool lalu x | py x 2700 (~16 KB)", "curl a | py -m json.tool\n" + "x | py" * 2700),
                            # Banyak trailer commit dalam satu perintah (pengecualian `-m` kedua, 1.6.0)
                            ("git commit -m trailer x 300", "git commit" + " -m 'x <a@b>'" * 300)):
-        _uji_waktu(f"pipa unduhan dan trailer tepat di bawah batas ({label_w})", cmd_w)
+        _uji_waktu(f"pipa unduhan dan trailer tepat di bawah batas ({label_w})", cmd_w, aman=label_w.startswith("|a "))
     # 1.5.0 A review putaran 1 (specialist-security, KRITIS): brace x eval memperbanyak teks yang diperiksa; dulu
     # lebih dari 30 s (batas waktu hook, lolos). Kini ekspansi brace dibatasi jumlah/panjang dan tenggat dijaga proses anak.
     for label_w, cmd_w in (("cat $() <# + <a$} (~16 KB)", "cat $() <# " + "<a$}" * 4090),
@@ -2746,9 +2755,9 @@ def jalankan_semua(rinci: bool, akar_umum: Path) -> int:
         if rinci or not ok:
             print(f"{'LULUS' if ok else 'GAGAL'}  konf  {label}")
     for label in lambat:
-        print(f"LAMBAT  konf  {label} (pagar tetap menolak; laporkan waktunya, dan bandingkan dengan versi sebelumnya)")
+        print(f"LAMBAT  konf  {label} (putusannya benar; laporkan waktunya, dan bandingkan dengan versi sebelumnya)")
     print(f"\nRINGKASAN: {total - gagal}/{total} kasus sesuai harapan, {gagal} gagal."
-          + (f" ({len(lambat)} uji waktu LAMBAT: lewat 10 s, pagar tetap menolak)" if lambat else "")
+          + (f" ({len(lambat)} uji waktu LAMBAT: lewat 10 s, putusannya benar)" if lambat else "")
           + (f" ({JUMLAH_TIMEOUT[0]} panggilan hook habis waktu lalu diulang)" if JUMLAH_TIMEOUT[0] else "")
           + (f" ({JUMLAH_TENGGAT[0]} kasus kena tenggat 10 s pagar dua kali: mesin sibuk/lambat, lapor waktunya)"
              if JUMLAH_TENGGAT[0] else ""))

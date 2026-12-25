@@ -331,7 +331,8 @@ lokasinya dicatat di `docs/PROJECT.md`), `PROMPT_PROYEK_BARU.txt`, `CHANGELOG.md
       proyek yang belum rilis); bagian MENJALANKAN APLIKASI di `README.md` (semua proyek); untuk produk komersial juga tabel biaya di `PRD.md` dan bagian 3B keadaan langganan di `APP_FLOW.md`.
 
 - **Pembaruan ke 1.7.1.** SEBELUM menyalin: `.claude/hooks/guard_bash.py`, `guard_files.py`, dan `tools/daftar_rahasia.py` harus disalin
-  BERSAMAAN, karena pagar baru memakai fungsi baru di daftar itu; dengan daftar lama, perintah yang diperiksa ditahan. Bila `daftar_rahasia.py`
+  BERSAMAAN, karena pagar baru memakai fungsi baru di daftar itu; dengan daftar lama, perintah yang diperiksa ditahan (`ls` tetap lolos, jadi
+  salahnya baru terasa di perintah berikutnya). Bila `daftar_rahasia.py`
   berstatus DIUBAH LOKAL, pindahkan dulu tambahan proyek ke `tools/daftar_rahasia_proyek.py`. Selebihnya dari 1.7.0 cukup prosedur biasa, lalu:
   1. Kini DITOLAK: perintah git berbahaya yang hasilnya disimpan ke variabel PowerShell, dan menyalin atau membaca folder di
      `POLA_FOLDER_RAHASIA` lewat nama foldernya (`ls`, `test`, `du`, dan `git grep` tetap lolos), dan `node -pe`/`--print` yang mencetak seluruh environment. Penutup sementara untuk ini di `pagar_proyek.py` boleh
@@ -339,13 +340,15 @@ lokasinya dicatat di `docs/PROJECT.md`), `PROMPT_PROYEK_BARU.txt`, `CHANGELOG.md
   2. Kini DITANYA: `Remove-Item -Recurse` tanpa paksa dan `rm -r` pada folder proyek, induknya, workspace, folder rumah, atau folder pagar; berkas aturan/pagar
      yang dihapus atau ditimpa lewat perulangan atau pipa; `git grep` dengan program penampil atau yang ikut membaca berkas terabaikan;
      `git config` yang memendekkan umur riwayat pemulihan; `yarn publish` walau diberi `--dry-run`; di PowerShell, `rm -Recurse -Force` dan alias
-     sejenisnya di luar folder sementara atau artefak build.
+     sejenisnya di luar folder sementara atau artefak build. Sasaran dari variabel ikut ditanya: tulis jalurnya langsung.
   3. Kini LOLOS: `npm publish --dry-run=true`; pola `re` berawalan `id_` bila berkas yang dibuka bernama tetap.
   4. Skrip pagar yang kosong atau terpotong menahan semua perintah. Cara pulih untuk User: `CARA_PAKAI.md` "Pagar menahan semua perintah".
      Beritahu User bagian itu ada.
   5. `docs/PROJECT.md`: isi `Dokumen yang dibaca kode:` bila aplikasi atau tes membaca `.md` (prompt AI, konten, golden file); cari dari
-     Git Bash dengan `git grep -nE "\.md['\"]"`. Tulis di satu baris, jalur atau glob dipisah koma. Tidak ada = tidak perlu ditulis.
+     Git Bash dengan `git grep -nE "\.md['\"]"`. Tulis di satu baris, jalur atau glob dipisah koma. Nama tanpa `/`
+     (mis. `README.md`) menjaga berkas bernama itu di semua folder. Tidak ada = tidak perlu ditulis.
   6. CI atau hook Git yang memang belum bisa dipasang: tulis `CI: ditunda sampai <syarat>` atau `Hook Git: ditunda sampai <syarat>`
+     sebagai baris biasa atau tabel dua kolom; tabel tiga kolom tidak dikenali
      (modul `siklus-hidup-proyek.md` 50 C.1 butir 8).
   7. Aplikasi pribadi yang sudah dipakai dengan data asli: sampaikan ke User bahwa statusnya menjadi LIVE, lalu pindahkan permintaan kecil ke siklus
      `maint/YYYY-MM` sesudah sprint yang berjalan selesai (50 C.3 butir 6).

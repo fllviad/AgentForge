@@ -1585,10 +1585,13 @@ def cek_rm(tok: list[str]):
                   "Hapus per berkas, atau sajikan tabel penghapusan dan minta ACC (AGENTS.md 18).")
 
 
+_ARTEFAK = r"(^|[/\\])(node_modules|dist|build|\.pytest_cache|__pycache__|\.next|coverage|\.venv|venv|\.tox|\.mypy_cache|\.ruff_cache)"
+
+
 def _sementara_atau_artefak(t: str) -> bool:
     return ".." not in t and bool(
         re.match(r"^(/tmp/|/var/tmp/|\$TMPDIR|\$\{TMPDIR|%TEMP%|\$env:TEMP|.*[/\\]tmp[/\\])", t)
-        or re.search(r"(^|[/\\])(node_modules|dist|build|\.pytest_cache|__pycache__|\.next|coverage|\.venv|venv|\.tox|\.mypy_cache|\.ruff_cache)/?$", t)
+        or re.search(_ARTEFAK + "/?$", t)
         # subfolder logs/<sub> (diabaikan Git; bukti review, skrip sekali-pakai). Dari Databeat, 24 Nov 2026:
         # fullmatch + karakter ekspansi dilarang di SELURUH token; `logs` sendiri tetap ditolak.
         or (re.fullmatch(r"(\./)?logs[/\\][^$`%~*?{}()\[\]]+", t) and not re.search(r"[$`%~{}]", t)))
@@ -1651,7 +1654,7 @@ def cek_hapus_paksa_ps(cmd: str):
             for b in (k for b in sasaran for k in daftar.get(re.sub(r"\.(?:FullName|Name|PSPath)$", "", b, flags=re.I).lower(), [b])):
                 b = re.sub(r"/\*?$", "", b)
                 if b and not _ITEM_PIPA.fullmatch(b) and not _sementara_atau_artefak(b) and not (
-                        ".." not in b and re.search(r"^\$\{?env:te?mp\}?/|/AppData/Local/Temp/[^/]", b, re.I)):
+                        ".." not in b and re.search(r"^\$\{?env:te?mp\}?/|/AppData/Local/Temp/[^/]|" + _ARTEFAK + r"/[^$`%~*?]+$", b, re.I)):
                     tanya("Hapus folder paksa di luar folder sementara/artefak build tidak bisa dibatalkan; butuh ACC User (AGENTS.md 11 "
                           "butir 3 dan 18).")
 
@@ -4315,6 +4318,7 @@ _PENUGASAN_PS = re.compile(
     rf"^(?:return\s+|\.\s+(?=\w)|{_VAR_PS}(?:\s*,\s*{_VAR_PS})*\s*(?:[-+*/%]|\?\?)?=(?!=)\s*)+", re.IGNORECASE)
 _TEKS_KUTIP = {"PowerShell": re.compile(r"'[^']*'|\"(?:[^\"`]|`.)*\"", re.DOTALL),  # `\` bukan escape di PowerShell
                "Bash": re.compile(r"'[^']*'|\"(?:[^\"\\]|\\.)*\"", re.DOTALL)}
+_LANJUT_BLOK = re.compile(r"\s*(?:(?:catch|finally|else)[^{}]*\{)?", re.IGNORECASE)  # sesudah `}` penutup blok
 
 
 def isi_penugasan(seg: str) -> list[str]:
@@ -4327,7 +4331,21 @@ def isi_penugasan(seg: str) -> list[str]:
         inti = _PENUGASAN_PS.sub("", seg[i:])
         if inti and inti != seg[i:] and inti[0] not in "'\"@$" and not inti[0].isdigit():  # teks/angka = nilai, bukan perintah
             hasil.append((i, len(seg) - len(inti)))
-    return [seg[isi:akhir] for (_, isi), akhir in zip(hasil, [*(a for a, _ in hasil[1:]), len(seg)]) if akhir > isi]
+    keluar_blok = []  # `git push origin x } catch { $_` = dua perintah; `$_` bukan refspec (uji cabang Pochi)
+    for (_, isi), akhir in zip(hasil, [*(a for a, _ in hasil[1:]), len(seg)]):
+        dalam = 0
+        for m in re.compile(r"(?<!`)[{}]").finditer(samar, isi, akhir):
+            if m.start() < isi:  # `{` pembuka `catch {` sudah dilewati
+                continue
+            if m.group(0) == "{":
+                dalam += 1
+            elif dalam:
+                dalam -= 1
+            else:
+                keluar_blok.append(seg[isi:m.start()])
+                isi = _LANJUT_BLOK.match(samar, m.end(), akhir).end()
+        keluar_blok.append(seg[isi:akhir])
+    return [k for k in keluar_blok if k.strip()]
 
 
 def periksa_semua(cmd: str, cwd: str, kedalaman: int = 0, lapisan: int = 0):
