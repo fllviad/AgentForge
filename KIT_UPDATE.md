@@ -348,7 +348,7 @@ lokasinya dicatat di `docs/PROJECT.md`), `PROMPT_PROYEK_BARU.txt`, `CHANGELOG.md
      Git Bash dengan `git grep -nE "\.md['\"]"`. Tulis di satu baris, jalur atau glob dipisah koma. Nama tanpa `/`
      (mis. `README.md`) menjaga berkas bernama itu di semua folder. Tidak ada = tidak perlu ditulis.
   6. CI atau hook Git yang memang belum bisa dipasang: tulis `CI: ditunda sampai <syarat>` atau `Hook Git: ditunda sampai <syarat>`
-     sebagai baris biasa atau tabel dua kolom; tabel tiga kolom tidak dikenali
+     sebagai baris biasa, atau tabel dengan nama itu di kolom pertama dan `ditunda sampai` di kolom kedua
      (modul `siklus-hidup-proyek.md` 50 C.1 butir 8).
   7. Aplikasi pribadi yang sudah dipakai dengan data asli: sampaikan ke User bahwa statusnya menjadi LIVE, lalu pindahkan permintaan kecil ke siklus
      `maint/YYYY-MM` sesudah sprint yang berjalan selesai (50 C.3 butir 6).

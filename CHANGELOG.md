@@ -8,7 +8,7 @@ Berkas ini adalah sumber resmi nomor versi kit. Proyek mencatat versi kit yang d
 
 Status: **Uji cabang lulus (25 Desember 2026); diterima User lewat merge PR rilis ini.** Pochi, Databeat, dan Spectrack menguji 0eb04d4. Dari
 laporan mereka sesudahnya: push di dalam `try`/`catch` satu baris tidak lagi salah ditolak, subfolder artefak build tidak lagi ditanya, satu uji
-waktu tidak lagi salah dihitung gagal, dan teks. Hasil uji ulangnya ditulis di deskripsi PR. Isi di-ACC User 24 Desember 2026.
+waktu tidak lagi salah dihitung gagal, dan teks. Uji ulang Pochi dan Spectrack di c57d0db juga lulus; hasil sesudahnya ditulis di deskripsi PR. Isi di-ACC User 24 Desember 2026.
 Dasar banding: v1.7.0. Butuh Claude Code 2.1.314 atau lebih baru.
 
 - **Pagar, celah ditutup**:
@@ -23,8 +23,8 @@ Dasar banding: v1.7.0. Butuh Claude Code 2.1.314 atau lebih baru.
     proyek, induknya, workspace, folder rumah, atau folder pagar; berkas aturan/pagar yang dihapus atau ditimpa lewat perulangan atau pipa; program penampil dan
     mode baca berkas terabaikan di `git grep`; umur riwayat pemulihan yang dipendekkan lewat `git config`;
     `yarn publish` walau diberi `--dry-run` (yarn 1 mengabaikannya; `yarn npm publish` tidak).
-  - Kini DITANYA juga: hapus folder paksa di PowerShell lewat alias atau opsi singkat (`rm -Recurse -Force src`), kecuali folder sementara dan
-    artefak build beserta isinya. Sebelumnya hanya bentuk `Remove-Item -Recurse -Force` yang ditahan.
+  - Kini DITANYA juga: hapus folder paksa di PowerShell lewat alias atau opsi singkat (`rm -Recurse -Force src`), kecuali folder sementara,
+    artefak build, dan isi folder artefak di dalam proyek. Bentuk `Remove-Item -Recurse -Force` tetap selalu ditolak.
   - Kini DITOLAK: `node -pe`/`--print` yang mencetak seluruh environment, sama dengan `node -p`.
 - **Pagar, dilonggarkan**: uji coba `npm publish` dengan `--dry-run=true`, dan pola `re` berawalan `id_` bila berkas yang dibuka bernama tetap dan
   kodenya hanya memakai modul teks biasa.
@@ -32,7 +32,7 @@ Dasar banding: v1.7.0. Butuh Claude Code 2.1.314 atau lebih baru.
   yang tidak lazim; fungsi hapus yang diganti nama; penghapusan isi folder berkas demi berkas dari Python; pengemasan ulang objek Git; subfolder di dalam
   workspace; nama berkas pagar atau folder lebar yang datang dari berkas lain atau variabel yang diisi lebih dulu; folder INDUK dari folder rahasia
   proyek; perintah yang baru dirakit saat berjalan; berkas pagar yang ditimpa lewat bentuk salinan yang tidak lazim,
-  atau yang ditimpa maupun dihapus lewat perulangan yang daftarnya tidak datang dari pipa; push di dalam susunan PowerShell yang tidak lazim (hook `pre-push` dan proteksi cabang, bila terpasang,
+  atau yang ditimpa maupun dihapus lewat perulangan `while` yang masukannya bukan pipa; push di dalam susunan PowerShell yang tidak lazim (hook `pre-push` dan proteksi cabang, bila terpasang,
   tetap menahannya); perulangan atau pipa atas semua subfolder yang mengolah dulu nama variabelnya, atau yang syaratnya tidak benar-benar
   menyaring folder yang dihapus; hapus folder yang sasarannya dihitung perintah lain, termasuk nama dari `Get-ChildItem` atas folder biasa. Folder rahasia proyek yang namanya satu kata biasa bisa ikut menolak
   argumen bernama sama. `Get-ChildItem`, `Test-Path`, dan riwayat `git log` yang menyebut folder rahasia ikut ditolak walau tidak membuka isinya;

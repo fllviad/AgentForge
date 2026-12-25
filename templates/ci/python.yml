@@ -3,8 +3,8 @@
 # SHA commit penuh. Deploy, rahasia, `permissions` tulis, `pull_request_target`, atau action pihak lain = ACC User.
 # Menit runner di repo privat bisa berbayar. Cabang yang sedang punya PR diuji dua kali per push; hitung menitnya.
 # Rentang pindai rahasia kosong bila workflow ini berjalan di default branch. Pemicu di bawah memang tidak memuatnya; proyek
-# yang menambahkannya memindai rentang push (`${{ github.event.before }}..HEAD`) dan tidak membatalkan run di cabang itu
-# (`cancel-in-progress`), karena komit di run yang dibatalkan tidak terpindai.
+# yang menambahkannya memindai rentang push (`${{ github.event.before }}..HEAD`) dan memakai grup `concurrency` per komit
+# (`github.sha`) di cabang itu, karena komit di run yang dibatalkan atau tergeser dari antrean tidak terpindai.
 name: CI
 
 on:

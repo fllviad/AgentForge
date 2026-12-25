@@ -1597,6 +1597,14 @@ def _sementara_atau_artefak(t: str) -> bool:
         or (re.fullmatch(r"(\./)?logs[/\\][^$`%~*?{}()\[\]]+", t) and not re.search(r"[$`%~{}]", t)))
 
 
+def _isi_artefak_proyek(t: str) -> bool:
+    """`dist/x`, `node_modules/.cache` DI DALAM proyek. Folder lain yang induknya kebetulan bernama `build` bukan artefak."""
+    if ".." in t or re.search(r"[$`%~*?]", t):
+        return False
+    akar, jalur = akar_repo(), {_jalur_banding(t, base) for base in (CWD_KANDIDAT or [ROOT])}
+    return bool(jalur) and all(any(s.startswith(a + "/") and re.search(_ARTEFAK + "/.", s[len(a):], re.I) for a in akar) for s in jalur)
+
+
 # `-r` sampai `-Recurse`, juga `-Recurse:$true` (1.7.1, laporan Spectrack)
 _REKURSIF_PS = re.compile(r"-r(?:e(?:c(?:u(?:r(?:se?)?)?)?)?)?(?::\$true)?", re.IGNORECASE)
 # Perintah yang mencetak nama berkas; namanya sendiri bukan sasaran
@@ -1654,7 +1662,7 @@ def cek_hapus_paksa_ps(cmd: str):
             for b in (k for b in sasaran for k in daftar.get(re.sub(r"\.(?:FullName|Name|PSPath)$", "", b, flags=re.I).lower(), [b])):
                 b = re.sub(r"/\*?$", "", b)
                 if b and not _ITEM_PIPA.fullmatch(b) and not _sementara_atau_artefak(b) and not (
-                        ".." not in b and re.search(r"^\$\{?env:te?mp\}?/|/AppData/Local/Temp/[^/]|" + _ARTEFAK + r"/[^$`%~*?]+$", b, re.I)):
+                        ".." not in b and re.search(r"^\$\{?env:te?mp\}?/|/AppData/Local/Temp/[^/]", b, re.I)) and not _isi_artefak_proyek(b):
                     tanya("Hapus folder paksa di luar folder sementara/artefak build tidak bisa dibatalkan; butuh ACC User (AGENTS.md 11 "
                           "butir 3 dan 18).")
 

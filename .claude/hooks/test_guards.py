@@ -1877,7 +1877,8 @@ _k171("PowerShell", "allow", "try { $r = git push origin sprint/sprint-26 } catc
       "try { $r = git commit -m 'x } y' -- a.md } catch { $_ }", "rm -Recurse -Force node_modules\\.cache, .next/cache", "rm -Recurse -Force dist/x 2>$null")
 _k171("PowerShell", "deny", "try { $r = git push origin main } catch { $_ }", "try { $r = git push origin ${c} } catch { $_ }", "try { $r = git status } catch { git push origin main }",
       "if ($a) { $r = git status } elseif ($b) { git reset --hard }", "try { $r = git push origin sprint/a } catch { $r = git push --force origin sprint/a }")
-_k171("PowerShell", "ask", "rm -Recurse -Force dist/../src", "rm -Recurse -Force mydist/x", "rm -Recurse -Force dist/x, src/x")
+_k171("PowerShell", "ask", "rm -Recurse -Force dist/../src", "rm -Recurse -Force mydist/x", "rm -Recurse -Force dist/x, src/x",
+      "rm -Recurse -Force C:/build/proyek-lain", "rm -Recurse -Force ~/build/x", "rm -Recurse -Force $x/dist/y")  # hanya di dalam proyek
 _k171("Bash", "ask", "powershell -Command \"rm -Recurse -Force src\"")
 _k171("Bash", "ask", "ls | grep -v src | xargs rm -r")
 _k171("Bash", "deny", "gh repo create x --source=deploy/secrets --private --push", "gh repo create x -s deploy/secrets --push",
@@ -2688,7 +2689,7 @@ def jalankan_semua(rinci: bool, akar_umum: Path) -> int:
             pass
         lama_w = _time.monotonic() - t0
         nilai = _nilai_waktu(lama_w, kode_w, aman)
-        label =f"waktu guard_bash {label} di bawah 10 detik: {lama_w:.1f} s, exit {kode_w}"
+        label = f"waktu guard_bash {label} di bawah 10 detik: {lama_w:.1f} s, exit {kode_w}"
         if nilai == "lambat":
             lambat.append(label)
         cek.append((label, nilai != "gagal"))

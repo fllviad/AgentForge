@@ -5,8 +5,8 @@
 # Cabang yang sedang punya PR diuji dua kali per push; hitung menitnya.
 # Proyek yang belum memakai rustfmt menghapus baris `cargo fmt`. Tes alur penuh (Playwright) belum ada di sini.
 # Rentang pindai rahasia kosong bila workflow ini berjalan di default branch. Pemicu di bawah memang tidak memuatnya; proyek
-# yang menambahkannya memindai rentang push (`${{ github.event.before }}..HEAD`) dan tidak membatalkan run di cabang itu
-# (`cancel-in-progress`), karena komit di run yang dibatalkan tidak terpindai.
+# yang menambahkannya memindai rentang push (`${{ github.event.before }}..HEAD`) dan memakai grup `concurrency` per komit
+# (`github.sha`) di cabang itu, karena komit di run yang dibatalkan atau tergeser dari antrean tidak terpindai.
 name: CI
 
 on:
