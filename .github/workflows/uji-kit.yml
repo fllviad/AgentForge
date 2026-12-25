@@ -38,6 +38,7 @@ jobs:
         run: |
           python3 tools/banding_kit.py --uji
           python3 tools/buka_tautan.py --uji
+          python3 tools/pindai_rahasia.py --uji
           python3 tools/cek_proteksi_branch.py --uji
           python3 tools/jalankan_regresi.py --uji
           python3 tools/cek_gerbang_push.py --uji

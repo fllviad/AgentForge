@@ -11,6 +11,8 @@ jalan, jadi keluaran tes tidak bisa dikira penanda. `tools/cek_gerbang_push.py` 
 Perintah dijalankan TANPA shell; untuk rantai pakai skrip proyek atau `-- sh -c "a && b"`. Pagar `guard_bash.py` tidak
 melihat perintah di balik pembungkus, jadi alat ini memeriksakannya sendiri: yang ditolak atau ditanyakan pagar tidak
 dijalankan. Kode keluar = kode perintah itu (127 tidak ditemukan, 126 tidak bisa dijalankan, 2 ditahan alat ini).
+Argumen sampai apa adanya: `*`, `{a,b}`, dan `@berkas` tidak dikembangkan program MSYS (1.7.1); butuh glob = `sh -c`.
+`--keluar` hanya menimpa berkas kosong atau bukti buatan alat ini (1.7.1).
 Hanya pustaka standar.
 """
 from __future__ import annotations
@@ -89,17 +91,35 @@ def periksa_keluar(keluar: Path) -> str:
         return "--keluar tidak boleh di folder .git, .claude, atau .agents"
     if r.is_dir():
         return "--keluar menunjuk folder"
-    if r.is_file() and r.stat().st_size and "logs" not in bagian[:-1]:
+    if r.is_file() and r.stat().st_size:
         with r.open("rb") as f:
             if f.read(len(MEREK)) != MEREK.encode():
-                return "--keluar menunjuk berkas yang sudah ada dan bukan bukti regresi; pakai logs/<nama>.txt"
+                return "--keluar menunjuk berkas yang sudah ada dan bukan bukti regresi; pakai nama lain, mis. logs/<nama>.txt"
     return ""
+
+
+def baris_perintah(perintah: list[str]) -> str:
+    """Baris perintah Windows. Beda dengan `subprocess.list2cmdline`: argumen berkarakter khusus selalu dikutip, karena
+    program MSYS mengembangkan sendiri `*`, `{a,b}`, `~`, dan `@berkas` yang tidak dikutip, sedangkan pagar menilainya
+    sebagai teks biasa (berkas rahasia bisa terbaca dan tercatat di logs/)."""
+    def kutip(a: str) -> str:
+        if re.fullmatch(r"[\w%+=:,./\\-]+", a) and "\\\\" not in a:
+            return a
+        return '"' + re.sub(r'(\\*)("|\Z)', lambda m: m[1] * 2 + ('\\"' if m[2] else ""), a) + '"'
+    return " ".join(map(kutip, perintah))
+
+
+def lipat_msys(a: str) -> str:
+    """Argumen seperti yang diterima program MSYS dari `baris_perintah`: `\\\\` menjadi `\\`, kecuali di depan `"` atau di akhir."""
+    return re.sub(r'(\\+)(?!\\|"|\Z)', lambda m: "\\" * (len(m[1]) - len(m[1]) // 2), a)
 
 
 def periksa_pagar(perintah: list[str]) -> str:
     """Alasan pagar menolak/menanyakan perintah ini, atau "" bila boleh. Tanpa `.claude/hooks/guard_bash.py` = ""."""
     if not PAGAR.is_file():
         return ""
+    if b"__main__" not in PAGAR.read_bytes():  # berjalan tanpa galat dan meloloskan semua (sama dengan run_hook.sh)
+        return "pagar `.claude/hooks/guard_bash.py` kosong atau terpotong; pulihkan dari Git"
     data = {"tool_name": "Bash", "tool_input": {"command": shlex.join(perintah)}, "cwd": os.getcwd()}
     try:
         r = subprocess.run([sys.executable, str(PAGAR)], input=json.dumps(data).encode("utf-8"), capture_output=True,
@@ -160,6 +180,9 @@ def jalankan(perintah: list[str], keluar: Path) -> int:
             pesan("PERINGATAN: folder ini bukan repo git; bukti ini tidak akan lolos gerbang G3.")
         exe = shutil.which(perintah[0])
         tolak = periksa_pagar(perintah)
+        terlipat = [lipat_msys(a) for a in perintah]
+        if not tolak and os.name == "nt" and terlipat != perintah:
+            tolak = periksa_pagar(terlipat)
         if tolak:
             pesan(f"DITAHAN, tidak dijalankan: pagar menolak atau menanyakan perintah ini. {tolak}\n"
                   "Jangan mengakali pagar; jalankan perintah itu langsung supaya pagar bisa bertanya, atau lapor ke User.")
@@ -172,8 +195,11 @@ def jalankan(perintah: list[str], keluar: Path) -> int:
                   "(& | < > ^ % ! \"); tulis perintahnya di skrip proyek (mis. package.json).")
             kode = 2
         else:
+            jalan = [exe, *perintah[1:]]
+            if os.name == "nt" and not exe.lower().endswith((".cmd", ".bat")):
+                jalan = baris_perintah(jalan)
             try:
-                p = subprocess.Popen([exe, *perintah[1:]], stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+                p = subprocess.Popen(jalan, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
             except OSError as e:
                 pesan(f"perintah tidak bisa dijalankan: {e}")
                 kode = 126
@@ -274,6 +300,11 @@ def uji() -> int:
         if (r / "hasil.txt").is_file():
             (r / "hasil.txt").unlink()
 
+        global PAGAR
+        asli, PAGAR = PAGAR, r / "logs" / "pagar_kosong.py"
+        PAGAR.write_bytes(b"")
+        kasus.append(("pagar: berkas pagar kosong menahan perintah", "kosong" in periksa_pagar(["echo", "x"])))
+        PAGAR = asli
         (r / "sisip.txt").write_text("x", encoding="utf-8")
         k, layar = alat("git", "add", ".")
         kasus.append(("pagar: `git add .` di balik pembungkus ditahan (tidak dijalankan), exit 2",
@@ -283,6 +314,10 @@ def uji() -> int:
         k, layar = alat("sh", "-c", "git add . && echo sudah")
         kasus.append(("pagar: `sh -c \"git add .\"` di balik pembungkus juga ditahan",
                       k == 2 and "DITAHAN" in layar and git("status", "--porcelain") == "?? sisip.txt"))
+        git("reset", "-q")
+        alat("sh", "-c", "git ad\\\\d .")  # MSYS melipat `\\` menjadi `\`, jadi sh menerima `git ad\d .` = `git add .`
+        kasus.append(("pagar: garis miring terbalik ganda dinilai seperti yang diterima program MSYS (`git add .` tidak jalan)",
+                      git("status", "--porcelain") == "?? sisip.txt"))
         git("reset", "-q")
         (r / "sisip.txt").unlink()
         k, layar = alat(*py("print('lolos-pagar')", "git push origin main"))
@@ -297,8 +332,34 @@ def uji() -> int:
                       all(tolak) and (r / "catatan.txt").read_text(encoding="utf-8") == "penting\n"
                       and not (r / "lain" / ".env").exists() and not (r / ".claude").exists()))
         (r / "logs" / "lama.txt").write_text("log buatan tangan\n[exit code: 0]\n", encoding="utf-8")
-        k, _ = alat(*py("pass"), keluar="logs/lama.txt")
-        kasus.append(("berkas lama di logs/ boleh ditimpa", k == 0 and baca(r / "logs" / "lama.txt").get("exit") == "0"))
+        k, layar = alat(*py("print('jangan-jalan')"), keluar="logs/lama.txt")
+        kasus.append(("berkas di logs/ yang bukan bukti alat ini -> ditolak sebelum perintah jalan, berkas utuh",
+                      k == 2 and "bukan bukti regresi" in layar and "jangan-jalan" not in layar
+                      and (r / "logs" / "lama.txt").read_text(encoding="utf-8") == "log buatan tangan\n[exit code: 0]\n"))
+        (r / "logs" / "kosong.txt").write_bytes(b"")
+        hasil = [alat(*py(f"import sys; sys.exit({n})"), keluar="logs/kosong.txt")[0] == n
+                 and baca(r / "logs" / "kosong.txt").get("exit") == str(n) for n in (0, 3)]
+        kasus.append(("berkas kosong dan bukti lama buatan alat ini boleh ditimpa", all(hasil)))
+
+        # Program MSYS (cat, head, printf dari Git for Windows) mengembangkan sendiri glob, kurawal, ~, dan @berkas pada
+        # argumen tanpa kutip dari program Windows; pagar menilai argumen itu sebagai teks biasa. Di Linux memang teks biasa.
+        for n in "ab":
+            (r / "logs" / f"netral-{n}.txt").write_text(f"ISI-NETRAL-{n}\n", encoding="utf-8")
+        (r / "logs" / "daftar.txt").write_text("logs/netral-a.txt\n", encoding="utf-8")
+        for arg in ("logs/{netral-a,netral-b}.txt", "logs/netral-*.txt", "logs/netral-[ab].txt", "@logs/daftar.txt"):
+            for prog in ("cat", "head"):
+                k, layar = alat(prog, arg)
+                kasus.append((f"`{prog} '{arg}'`: argumen tidak dikembangkan, isi berkas tidak tercatat",
+                              k == 1 and "ISI-NETRAL" not in layar and "ISI-NETRAL" not in bukti.read_text(encoding="utf-8")))
+        arg = ["a b", "it's", "{p,q}", "@x", "~", "*", 'k"utip', "a b\\", "C:\\x\\", "", "x\n", "é"]
+        harap = "".join(f"[{a}]" for a in arg)
+        k, layar = alat("printf", "[%s]", *arg)
+        kasus.append(("argumen sampai utuh ke program MSYS/POSIX", k == 0 and harap in layar))
+        k, layar = alat(*py("import sys; sys.stdout.buffer.write(''.join(f'[{a}]' for a in sys.argv[1:]).encode())", *arg))
+        kasus.append(("argumen sampai utuh ke program biasa (python)", k == 0 and harap in layar))
+        k, layar = alat("env", "NAMA=ni lai", "sh", "-c", 'printf "[%s]" "$NAMA" "$1" logs/netral-?.txt && true', "x", "a b")
+        kasus.append(("`env NAMA=nilai sh -c '...'` tetap jalan; pola di dalam sh -c dikembangkan sh seperti biasa",
+                      k == 0 and "[ni lai][a b][logs/netral-a.txt][logs/netral-b.txt]" in layar))
 
         if os.name == "nt":
             (r / "logs" / "g.cmd").write_text("@echo off\necho %1\n", encoding="utf-8")

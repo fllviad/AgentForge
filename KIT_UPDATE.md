@@ -304,11 +304,11 @@ lokasinya dicatat di `docs/PROJECT.md`), `PROMPT_PROYEK_BARU.txt`, `CHANGELOG.md
   4. `docs/PROJECT.md`: isi `Tujuan produk:` dan `Bentuk produk:` (modul siklus-hidup-proyek 50 B2). Tanyakan ke User, jangan
      ditebak. Tambahan kelompoknya yang belum ada menjadi task.
   5. CI: proyek yang sudah punya workflow membandingkannya dengan modul 50 C.1 butir 1 (pemicu) dan butir 2 (langkah), lalu menambah yang
-     kurang; workflow lama tidak ditimpa. Pindai rahasia di CI memakai `--range` seperti di templat. Yang belum punya memakai `templates/ci/` dari folder kit (Python dan Tauri; stack lain disusun dari 50 C.1 butir 1-3). Akun GitHub dengan metode bayar: minta ACC sekali.
+     kurang; workflow lama tidak ditimpa. Pindai rahasia di CI memakai `--range` seperti di templat. Yang belum punya memakai `templates/ci/` dari folder kit (Python, Node/Next.js, dan Tauri; stack lain disusun dari 50 C.1 butir 1-3). Akun GitHub dengan metode bayar: minta ACC sekali.
   6. Bukti regresi untuk gerbang G3 dibuat dengan `python tools/jalankan_regresi.py -- <perintah>`; log buatan tangan tidak diterima lagi.
      Variabel lingkungan ditulis lewat `env`: `-- env NAMA=nilai <perintah>` (di Windows: dari Git Bash). Tes yang berjalan di worktree lain: jalankan alatnya dari
-     DALAM worktree itu, lalu beri `--hasil-tes` ke berkas buktinya, supaya SHA yang tercatat adalah pohon yang dites. Gerbang G9
-     tetap menuntut SHA yang persis sama, jadi catat hasil tes di dokumen SEBELUM review, bukan sesudahnya. Selesaikan push yang
+     DALAM worktree itu, lalu beri `--hasil-tes` ke berkas buktinya, supaya SHA yang tercatat adalah pohon yang dites. Gerbang G9 di 1.7.0
+     menuntut SHA yang persis sama; sejak 1.7.1 catatan `.md` biasa sesudah review diterima (butir 1.7.1 no. 9). Selesaikan push yang
      regresinya sudah berjalan sebelum memasang 1.7.0; kalau tidak, regresinya diulang.
   7. `docs/arsip/` yang sudah ada: pindahkan ke `<repo>-workspace/arsip/dokumen/` lewat alur 29 E (banyak berkas = usulkan dulu).
   8. Kini DITANYA: menghapus folder proyek, induknya, atau `<proyek>-workspace` dari kode Python/Node; `git reflog expire`/`delete`/`drop`,
@@ -320,7 +320,9 @@ lokasinya dicatat di `docs/PROJECT.md`), `PROMPT_PROYEK_BARU.txt`, `CHANGELOG.md
      di baris perintah atau heredoc tidak membuka berkas yang namanya diambil dari stdin, argumen, atau isi berkas lain.
   9. Skrip `--skrip-powershell` tidak memuat berkas BANDING dan PROYEK (`.claude/settings.json`, `.gitattributes`, `pagar_proyek*`):
      `settings.json` lewat butir 2, `.gitattributes` digabung dengan entri proyek, dan `pagar_proyek*` milik proyek dibiarkan. Berkas BARU yang disalin di Windows kehilangan bit executable di Git, jadi stage dengan
-     `git add --chmod=+x <berkas>` untuk `.claude/hooks/run_hook.sh`, `tools/git-hooks/pre-commit`, dan `tools/git-hooks/pre-push`.
+     `git add --chmod=+x <berkas>` untuk `tools/git-hooks/pre-commit` dan `tools/git-hooks/pre-push`, lalu periksa dengan
+     `git ls-files -s tools/git-hooks`. Di Windows, komit ber-pathspec (`AGENTS.md` 34) bisa mengembalikannya ke 100644. Itu tidak masalah di
+     Windows dan untuk `run_hook.sh` (selalu dipanggil lewat `sh`); proyek yang juga dibuka di macOS/Linux memperbaikinya dari sana.
   10. Alat global: skill global yang dipakai beberapa proyek dicatat SEKALI, di folder skill itu (`ASAL-PEMASANGAN.txt`), oleh proyek yang
       memasang atau memperbaruinya; proyek lain cukup membacanya. Perintah `@latest` di berkas milik plugin Modern Web Guidance tidak
       diedit: pakai versi tetap dari `ESSENTIAL_STACK.md` blok E saat memanggilnya. Salinan Superpowers di `.agents/skills/` untuk
@@ -328,8 +330,37 @@ lokasinya dicatat di `docs/PROJECT.md`), `PROMPT_PROYEK_BARU.txt`, `CHANGELOG.md
   11. Dokumen proyek tidak ditimpa, jadi salin bagian barunya dari templat di folder kit: butir fase Hardening di `TASKS.md` (semua
       proyek yang belum rilis); bagian MENJALANKAN APLIKASI di `README.md` (semua proyek); untuk produk komersial juga tabel biaya di `PRD.md` dan bagian 3B keadaan langganan di `APP_FLOW.md`.
 
+- **Pembaruan ke 1.7.1.** SEBELUM menyalin: `.claude/hooks/guard_bash.py`, `guard_files.py`, dan `tools/daftar_rahasia.py` harus disalin
+  BERSAMAAN, karena pagar baru memakai fungsi baru di daftar itu; dengan daftar lama, perintah yang diperiksa ditahan (`ls` tetap lolos, jadi
+  salahnya baru terasa di perintah berikutnya). Bila `daftar_rahasia.py`
+  berstatus DIUBAH LOKAL, pindahkan dulu tambahan proyek ke `tools/daftar_rahasia_proyek.py`. Selebihnya dari 1.7.0 cukup prosedur biasa, lalu:
+  1. Kini DITOLAK: perintah git berbahaya yang hasilnya disimpan ke variabel PowerShell, dan menyalin atau membaca folder di
+     `POLA_FOLDER_RAHASIA` lewat nama foldernya (`ls`, `test`, `du`, dan `git grep` tetap lolos), dan `node -pe`/`--print` yang mencetak seluruh environment. Penutup sementara untuk ini di `pagar_proyek.py` boleh
+     dihapus sesudah kasus ujinya lulus dengan pagar kit.
+  2. Kini DITANYA: `Remove-Item -Recurse` tanpa paksa dan `rm -r` pada folder proyek, induknya, workspace, folder rumah, atau folder pagar; berkas aturan/pagar
+     yang dihapus atau ditimpa lewat perulangan atau pipa; `git grep` dengan program penampil atau yang ikut membaca berkas terabaikan;
+     `git config` yang memendekkan umur riwayat pemulihan; `yarn publish` walau diberi `--dry-run`; di PowerShell, `rm -Recurse -Force` dan alias
+     sejenisnya di luar folder sementara atau artefak build. Sasaran dari variabel ikut ditanya: tulis jalurnya langsung.
+  3. Kini LOLOS: `npm publish --dry-run=true`; pola `re` berawalan `id_` bila berkas yang dibuka bernama tetap.
+  4. Skrip pagar yang kosong atau terpotong menahan semua perintah. Cara pulih untuk User: `CARA_PAKAI.md` "Pagar menahan semua perintah".
+     Beritahu User bagian itu ada.
+  5. `docs/PROJECT.md`: isi `Dokumen yang dibaca kode:` bila aplikasi atau tes membaca `.md` (prompt AI, konten, golden file); cari dari
+     Git Bash dengan `git grep -nE "\.md['\"]"`. Tulis di satu baris, jalur atau glob dipisah koma. Nama tanpa `/`
+     (mis. `README.md`) menjaga berkas bernama itu di semua folder. Tidak ada = tidak perlu ditulis.
+  6. CI atau hook Git yang memang belum bisa dipasang: tulis `CI: ditunda sampai <syarat>` atau `Hook Git: ditunda sampai <syarat>`
+     sebagai baris biasa, atau tabel dengan nama itu di kolom pertama dan `ditunda sampai` di kolom kedua
+     (modul `siklus-hidup-proyek.md` 50 C.1 butir 8).
+  7. Aplikasi pribadi yang sudah dipakai dengan data asli: sampaikan ke User bahwa statusnya menjadi LIVE, lalu pindahkan permintaan kecil ke siklus
+     `maint/YYYY-MM` sesudah sprint yang berjalan selesai (50 C.3 butir 6).
+  8. `docs/arsip/` yang dirujuk kode, tes, atau tampilan boleh tetap di repo (29 E butir 5).
+  9. `.md` di luar akar repo dan `docs/` kini membatalkan bukti G3 bila berubah sesudah tes. `jalankan_regresi.py --keluar` menolak menimpa log lama yang
+     bukan buatannya: pakai nama baru. G9 menerima review untuk SHA sebelumnya bila sesudahnya hanya `.md` biasa yang berubah (bukan aturan agent
+     atau `docs/standards/`) dan hasil review menulis SHA yang diperiksa lengkap 40 karakter di baris `Lingkup yang diperiksa:` atau `SHA yang diperiksa:`.
+  10. CI yang sudah ada: bandingkan dengan templat Node/Next.js baru dan contoh database tes di `templates/ci/`. Tauri: `RUSTUP_TOOLCHAIN` di
+     workflow mengalahkan `rust-toolchain.toml`, jadi isinya harus sama.
+
 - **Naik dari DevAgentCore 1.7 atau 1.8 (temuan Spectrack, 23 Des 2026).** Butir "sekali jalan" 1.4.0, 1.4.2, 1.5.0, lalu
-  1.5.1, 1.6.0, dan 1.7.0 di atas berlaku semua, berurutan. Tambahannya:
+  1.5.1, 1.6.0, 1.7.0, dan 1.7.1 di atas berlaku semua, berurutan. Tambahannya:
   1. Skrip salin mengomentari berkas yang tidak bisa dipastikan, termasuk `AGENTS.md`, `CLAUDE.md`, dan modul lama. Jangan
      jalankan skrip itu sebagian: modul baru akan bercampur dengan `AGENTS.md` lama, dan hook baru belum terdaftar. Tinjau
      dulu semua baris berkomentar, lalu salin semuanya bersama `.claude/settings.json` di satu langkah, tanpa sesi agent
@@ -421,7 +452,7 @@ lokasinya dicatat di `docs/PROJECT.md`), `PROMPT_PROYEK_BARU.txt`, `CHANGELOG.md
    push repo kit (pengganti G1-G9 proyek): semua uji `uji-kit.yml` lulus di cabang rilis (sebelum push pertama: uji
    lokal; CI berjalan sesudah push), `tools/cek_kit.py --kit` LULUS, review independen LULUS atas SHA ujung yang
    di-push, `tools/pindai_rahasia.py --diff main` bersih, dan User mengetik "push". Setiap push perbaikan mengulang
-   gerbang ini (komit baru = review ulang), dan push tag butuh "push" tersendiri. Khusus repo kit, tautan PR dibuka
+   gerbang ini (komit baru = review ulang; repo kit sengaja lebih ketat daripada G9 proyek), dan push tag butuh "push" tersendiri. Khusus repo kit, tautan PR dibuka
    setelah putaran uji lulus, bukan setelah setiap push (pengecualian dari 36B). Jangan memuat contoh perintah
    pembobol untuk celah yang BELUM ditutup di berkas repo (dibaca semua proyek pemakai kit); simpan rinciannya di workspace.
 4. **Syarat lulus putaran uji (ACC User 14 Des 2026, dibakukan di 1.4.1):** semua uji kit lulus di setiap proyek

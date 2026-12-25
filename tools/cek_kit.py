@@ -14,7 +14,9 @@ Pemeriksaan:
                      `.env*` selain templat terlacak git = GAGAL. PERINGATAN (1.5.0): jalur usang di PROJECT.md,
                      ARCHITECTURE.md, modul proyek-* (JALUR/TAUTAN), penanda [PERLU KLARIFIKASI/ASUMSI/
                      DIKECUALIKAN] (PENANDA), OPERATIONS.md bagian 5/6A belum diisi atau LIVE tanpa OPERATIONS (PULIH),
-             ada manifest kode tetapi belum ada CI (CI, 1.7.0; kecuali PROJECT.md `CI: Tidak berlaku: <alasan>`).
+             ada manifest kode tetapi belum ada CI (CI, 1.7.0; kecuali PROJECT.md `CI: Tidak berlaku: <alasan>`);
+             1.7.1: git hook atau CI yang tercatat `Hook Git:`/`CI: ditunda sampai <syarat>` di PROJECT.md, dan
+             produk pribadi yang sprint Go Live-nya selesai tetapi README belum LIVE (FASE).
 Exit 0 = lulus (peringatan boleh ada), 1 = ada GAGAL. Hanya pustaka standar.
 """
 from __future__ import annotations
@@ -401,15 +403,19 @@ def cek_env_terlacak(root: Path, h: Hasil) -> None:
                            "dengan `git rm --cached` (ACC) dan ikuti 19D bila pernah di-push")
 
 
+def fase_readme(root: Path) -> list[str]:
+    """Nilai sesudah label "Fase" di baris tabel atau butir README. LIVE = nilai yang DIAWALI "LIVE"; kalimat yang sekadar
+    menyebut LIVE ("baru sesudah itu dinyatakan LIVE") dan baris templat berkurung siku bukan LIVE."""
+    rd = root / "README.md"
+    pola_fase = r"^\s*(?:\|\s*|[-*]\s+)?(?:\*\*)?Fase(?:\*\*)?\s*[:|]\s*(?:\*\*)?\s*(?:\*\*)?(.*)$"
+    return [m.group(1).strip("* |") for ln in (rd.read_text(encoding="utf-8", errors="replace").splitlines() if rd.is_file() else [])
+            if (m := re.match(pola_fase, ln))]
+
+
 def cek_kesiapan_pulih(root: Path, h: Hasil) -> None:
     """PERINGATAN (1.5.0 I6): OPERATIONS.md (ada = ada produksi, PROMPT_PROYEK_BARU) yang bagian 5 (backup, RTO/RPO)
     atau 6A (server down) masih isian templat atau belum ada; dan README berstatus LIVE tanpa OPERATIONS.md."""
-    rd = root / "README.md"
-    # Nilai fase (sesudah label "Fase" di baris tabel atau butir) yang DIAWALI "LIVE"; kalimat yang sekadar
-    # menyebut LIVE ("baru sesudah itu dinyatakan LIVE") dan baris templat berkurung siku bukan LIVE.
-    pola_fase = r"^\s*(?:\|\s*|[-*]\s+)?(?:\*\*)?Fase(?:\*\*)?\s*[:|]\s*(?:\*\*)?\s*(?:\*\*)?(.*)$"
-    live = rd.is_file() and any((m := re.match(pola_fase, ln)) and m.group(1).lstrip("* ").startswith("LIVE")
-                                for ln in rd.read_text(encoding="utf-8", errors="replace").splitlines())
+    live = any(f.startswith("LIVE") for f in fase_readme(root))
     op = next((p for p in (root / "OPERATIONS.md", root / "docs" / "OPERATIONS.md") if p.is_file()), None)
     if op is None and not live:
         return
@@ -442,9 +448,43 @@ def cek_ci(root: Path, h: Hasil) -> None:
     bebas = r"(?im)^\s*(?:[-*]\s+|\|\s*)?(?:\*\*)?CI(?:\*\*)?\s*[:|]\s*(?:\*\*)?\s*tidak berlaku\s*:[ \t]*[^\s<\[]"
     if pj.is_file() and re.search(bebas, _tanpa_kode(pj.read_text(encoding="utf-8", errors="replace"))):
         return
+    syarat = syarat_tunda(root, "CI")
+    if syarat:
+        h.peringatan.append(f"CI: ditunda sampai {syarat} (docs/PROJECT.md). Begitu syaratnya terpenuhi, pasang CI yang hanya "
+                            "menguji (modul siklus-hidup-proyek 50 C.1) dan hapus baris itu")
+        return
     h.peringatan.append(f"CI: ada manifest kode ({', '.join(manifest[:3])}{' ...' if len(manifest) > 3 else ''}) tetapi "
                         "belum ada berkas CI. Pasang CI yang hanya menguji (modul siklus-hidup-proyek 50 C.1; contoh di "
-                        "`templates/ci` folder kit acuan) atau tulis baris `CI: Tidak berlaku: <alasan>` di docs/PROJECT.md")
+                        "`templates/ci` folder kit acuan) atau tulis baris `CI: Tidak berlaku: <alasan>` atau "
+                        "`CI: ditunda sampai <syarat>` di docs/PROJECT.md")
+
+
+def syarat_tunda(root: Path, label: str) -> str:
+    """Syarat di baris `<label>: ditunda sampai <syarat>` docs/PROJECT.md (1.7.1); "" bila tidak ada, kosong, placeholder,
+    atau di dalam blok kode."""
+    pj = root / "docs" / "PROJECT.md"
+    m = pj.is_file() and re.search(rf"(?im)^\s*(?:[-*]\s+|\|\s*)?(?:\*\*)?{label}(?:\*\*)?\s*[:|]\s*(?:\*\*)?\s*ditunda sampai"
+                                   r"[ \t]+(\w[^|\n]*)", _tanpa_kode(pj.read_text(encoding="utf-8", errors="replace")))
+    return m.group(1).strip("* .\r") if m else ""
+
+
+def cek_fase_live(root: Path, h: Hasil) -> None:
+    """PERINGATAN (1.7.1): produk pribadi yang sprint Go Live-nya (baris Sprint terakhir di Sprint Calendar) SELESAI, tetapi
+    baris Fase di README belum LIVE, sehingga Mode Maintenance (50 C.3) tidak pernah mulai. Data kurang = diam."""
+    pj = root / "docs" / "PROJECT.md"
+    tugas = next((p for p in (root / "docs" / "TASKS.md", root / "TASKS.md") if p.is_file()), None)
+    fase = fase_readme(root)
+    if not pj.is_file() or tugas is None or not fase or any(f.startswith("LIVE") for f in fase):
+        return
+    if not re.search(r"(?im)^\s*(?:[-*]\s+|\|\s*)?(?:\*\*)?Tujuan produk(?:\*\*)?\s*[:|][^\n\[<]*\bpribadi\b",
+                     _tanpa_kode(pj.read_text(encoding="utf-8", errors="replace"))):
+        return
+    sprint = [[s.strip(" *") for s in ln.strip().strip("|").split("|")]
+              for ln in tugas.read_text(encoding="utf-8", errors="replace").splitlines() if re.match(r"\s*\|\s*\**Sprint\s+\w+\**\s*\|", ln)]
+    if sprint and re.search(r"\bGo[- ]?Live\b", " ".join(sprint[-1]), re.I) and sprint[-1][-1].startswith("SELESAI"):
+        h.peringatan.append(f"FASE: {sprint[-1][0]} (Go Live) tercatat SELESAI di {tugas.relative_to(root).as_posix()}, tetapi README "
+                            f"masih berfase \"{fase[0][:60]}\". Produk pribadi juga masuk Mode Maintenance: tulis fase "
+                            "`LIVE - Maintenance (siklus M-YYYY-MM)` (modul siklus-hidup-proyek 50 C.3) atau perbaiki Sprint Calendar")
 
 
 def cek_proyek(root: Path, h: Hasil) -> None:
@@ -454,6 +494,7 @@ def cek_proyek(root: Path, h: Hasil) -> None:
     cek_env_terlacak(root, h)
     cek_kesiapan_pulih(root, h)
     cek_ci(root, h)
+    cek_fase_live(root, h)
     cek_versi_di_project(root, h)
     cek_workspace_dan_versi_aplikasi(root, h)
     ident = root / ".agents" / "rules" / "proyek-identitas.md"
@@ -502,7 +543,13 @@ def cek_proyek(root: Path, h: Hasil) -> None:
         h.gagal.append("PROYEK: tools/perintah-cek belum dibuat (KIT_UPDATE.md 8B butir 3)")
     r = subprocess.run(["git", "config", "core.hooksPath"], cwd=root, capture_output=True, text=True)
     if r.stdout.strip() != "tools/git-hooks":
-        h.gagal.append("PROYEK: git hook belum aktif (git config core.hooksPath harus tools/git-hooks; 8B butir 2)")
+        syarat = syarat_tunda(root, "(?:Hook Git|Git hook)")
+        if syarat:
+            h.peringatan.append(f"PROYEK: git hook ditunda sampai {syarat} (docs/PROJECT.md); begitu syaratnya terpenuhi, "
+                                "pasang `git config core.hooksPath tools/git-hooks` (8B butir 2) dan hapus baris itu")
+        else:
+            h.gagal.append("PROYEK: git hook belum aktif (git config core.hooksPath harus tools/git-hooks; 8B butir 2; bila memang "
+                           "ditunda, tulis `Hook Git: ditunda sampai <syarat>` di docs/PROJECT.md)")
     pj = root / "docs" / "PROJECT.md"
     if not pj.is_file() or "Status pengaturan kit" not in pj.read_text(encoding="utf-8", errors="replace"):
         h.gagal.append("PROYEK: docs/PROJECT.md belum punya bagian \"Status pengaturan kit\" (KIT_UPDATE.md 8B)")
@@ -989,10 +1036,60 @@ def uji() -> int:
         kasus.append(("CI: baris `CI: Tidak berlaku: <alasan>` di PROJECT.md -> diam", not ci()))
         tulis("docs/PROJECT.md", "CI: Tidak berlaku: <alasan>\nCI: Tidak berlaku:\n```\nCI: Tidak berlaku: contoh\n```\n")
         kasus.append(("CI: alasan kosong, placeholder, atau di dalam blok kode -> tetap PERINGATAN", len(ci()) == 1))
+        tulis("docs/PROJECT.md", "- **CI:** ditunda sampai repo dipindah ke GitHub\n")
+        satu = ci()
+        kasus.append(("CI: `CI: ditunda sampai <syarat>` -> tetap satu PERINGATAN yang menyebut syaratnya",
+                      len(satu) == 1 and "ditunda sampai repo dipindah ke GitHub" in satu[0]))
+        tulis("docs/PROJECT.md", "CI: ditunda\nCI: ditunda sampai <syarat>\n")
+        kasus.append(("CI: ditunda tanpa syarat -> peringatan biasa",
+                      len(ci()) == 1 and "ditunda sampai" not in ci()[0].split("atau tulis")[0]))
         (r / "docs" / "PROJECT.md").unlink()
         kasus.append(("CI: hanya mode proyek, tidak di mode --kit",
                       any(x.startswith("CI:") for x in jalankan(r, False).peringatan)
                       and not any(x.startswith("CI:") for x in jalankan(r, True).peringatan)))
+
+        def hook(isi: str) -> tuple[list[str], list[str]]:  # 1.7.1: git hook ditunda dengan syarat
+            tulis("docs/PROJECT.md", isi)
+            hx = jalankan(r, False)
+            return [x for x in hx.gagal if "git hook" in x], [x for x in hx.peringatan if "git hook" in x]
+
+        g, p = hook("- Hook Git: ditunda sampai laptop kantor siap\n")
+        kasus.append(("hook Git ditunda sampai <syarat> -> PERINGATAN menyebut syarat, bukan GAGAL",
+                      not g and len(p) == 1 and "laptop kantor siap" in p[0]))
+        g, p = hook("| **Hook Git** | Ditunda sampai T014 selesai |\n")
+        kasus.append(("hook Git ditunda, bentuk baris tabel -> PERINGATAN", not g and len(p) == 1 and "T014 selesai" in p[0]))
+        for isi in ("Hook Git: ditunda\n", "Hook Git: ditunda sampai\n", "Hook Git: ditunda sampai <syarat>\n", "ok\n",
+                    "Hook Git: ditunda sampai ...\n", "```\nHook Git: ditunda sampai contoh\n```\n",
+                    "Hook Git: tidak ditunda sampai besok\n"):
+            g, p = hook(isi)
+            kasus.append((f"hook Git tanpa syarat sah ({isi.splitlines()[0]!r}) -> tetap GAGAL", len(g) == 1 and not p))
+
+    with tempfile.TemporaryDirectory() as t5:  # 1.7.1: proyek pribadi, sprint Go Live selesai, README belum LIVE
+        r = Path(t5)
+        (r / "docs").mkdir()
+        kalender = ("| Sprint | Periode | Durasi | Fokus Utama | Status |\n|---|---|---|---|---|\n"
+                    "| **Sprint 2** | a | 5 hari | Siapkan bahan Go Live | SELESAI |\n"
+                    "| **Sprint 3** | b | 5 hari | **Hardening & Go Live** (rilis) | {} |\n\n"
+                    "| ID | Task | Status |\n|---|---|---|\n| TN04 | User ACC sebelum Go Live | DONE |\n")
+
+        def fase(status: str, readme: str, tujuan: str = "- Tujuan produk: Pribadi\n") -> list[str]:
+            (r / "docs" / "TASKS.md").write_text(kalender.format(status), encoding="utf-8")
+            (r / "docs" / "PROJECT.md").write_text(tujuan, encoding="utf-8")
+            (r / "README.md").write_text(readme, encoding="utf-8")
+            hx = Hasil()
+            cek_fase_live(r, hx)
+            return [x for x in hx.peringatan if x.startswith("FASE") and not hx.gagal]
+
+        belum, sudah = "| **Fase** | Hardening & Go Live |\n", "| **Fase** | LIVE - Maintenance (siklus M-2026-12) |\n"
+        kasus.append(("FASE: pribadi, sprint Go Live SELESAI, README belum LIVE -> PERINGATAN",
+                      len(fase("SELESAI", belum)) == 1 and len(fase("**SELESAI** (2026-12-01)", belum)) == 1
+                      and len(fase("SELESAI", belum, "| **Tujuan produk** | Pribadi, Internal kantor |\n")) == 1))
+        kasus.append(("FASE: README sudah LIVE -> diam", not fase("SELESAI", sudah)))
+        kasus.append(("FASE: sprint Go Live masih AKTIF/BELUM MULAI (sprint lain yang menyebut Go Live selesai) -> diam",
+                      not fase("AKTIF", belum) and not fase("BELUM MULAI", belum) and not fase("[BELUM MULAI / AKTIF / SELESAI]", belum)))
+        kasus.append(("FASE: bukan pribadi, tujuan belum diisi, atau README tanpa baris Fase -> diam",
+                      not fase("SELESAI", belum, "Tujuan produk: Komersial\n") and not fase("SELESAI", belum, "ok\n")
+                      and not fase("SELESAI", belum, "Tujuan produk: [Pribadi / Komersial]\n") and not fase("SELESAI", "# x\n")))
     gagal = 0
     for label, ok in kasus:
         gagal += not ok

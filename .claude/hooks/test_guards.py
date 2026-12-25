@@ -1671,6 +1671,224 @@ KASUS_PS = [
     ("$m = @'\nfeat: x\ngit add .\n'@\ngit commit -m $m", "allow"),
 ]
 
+# AgentForge 1.7.1 (laporan Spectrack, Databeat, dan Pochi; merah di 1.7.0). Dijalankan di folder uji sendiri yang punya
+# folder rahasia proyek (`deploy/secrets`, `rahasia`; `sandi` terdaftar tetapi foldernya tidak ada).
+KASUS_171: list[tuple[str, str, str]] = []
+
+
+def _k171(alat: str, harap: str, *cmd: str) -> None:
+    KASUS_171.extend((alat, c, harap) for c in cmd)
+
+
+# Perintah di balik penugasan PowerShell
+for _a in ("$r=", "$r = ", "$r += ", "$r+=", "[string]$r = ", "$script:r = ", "$env:R = ", "$null = ", "$a = $b = ", "$a, $b = ",
+           "$h['k'] = ", "$h[0]=", "$o.p = ", "$r = & ", "return "):
+    _k171("PowerShell", "deny", *(_a + c for c in ("git push origin main", "git push --force origin kerja", "git reset --hard HEAD~1")))
+_k171("PowerShell", "deny", "$r = (git push origin main)", "$r = $(git push origin main)", "$r = @(git push origin main)",
+      "[void](git push origin main)", "$r = if ($x) { git push origin main }", "$r=git push origin main; $r",
+      "$r = git push origin main 2>&1", "$r = git push origin main | Out-String", "$r = git add .", "$isi = Get-Content .env.uji",
+      "$r = Remove-Item -Recurse -Force src")
+_k171("PowerShell", "allow", "$r = git status", "$r=git status --short", "$x = 'git push origin main'", "$x = \"git reset --hard\"",
+      "$x = 5", "$x = 'rm'", "$x = $y -replace 'a','b'", "$x = @('push','origin','main')", "$f = Get-ChildItem -Recurse src",
+      "$r = git log --oneline -5", "$x = $y", "$env:FOO = 'bar'; npm test", "$n = (git rev-parse HEAD)", "if ($x -eq 'main') { 'ya' }",
+      "$h = @{ a = 1; b = 'git push origin main' }", "$pesan = 'jangan git push --force'; Write-Host $pesan")
+# Folder rahasia disebut tanpa berkasnya
+_k171("Bash", "deny", "cp -r deploy/secrets /tmp/x", "cp -r ./deploy/secrets/ /tmp/x", "tar czf x.tgz deploy/secrets",
+      "grep -r KEY deploy/secrets", "git add deploy/secrets", "cd deploy/secrets && cat a", "d=deploy/secrets; cp -r $d /tmp/x",
+      "cp -r Deploy\\\\Secrets x", "cp -r rahasia/ x", "cp -r ./rahasia x", "cp -r rahasia x",
+      "python -c \"import shutil; shutil.copytree('deploy/secrets','x')\"")
+_k171("PowerShell", "deny", "Copy-Item -Recurse deploy\\secrets x", "Compress-Archive -Path deploy/secrets -DestinationPath x.zip",
+      "Get-ChildItem deploy/secrets | Get-Content")
+_k171("Bash", "allow", "ls deploy/secrets", "ls -la deploy/secrets/", "test -d deploy/secrets", "cat deploy/secrets.md",
+      "git commit -m 'pindah deploy/secrets' -- a.md", "git grep -n deploy/secrets", "grep -rn deploy/secrets docs",
+      "echo deploy/secrets", "cp -r deploy/biasa x", "kubectl get sandi", "npm run sandi", "mkdir -p deploy/secrets")
+# Hapus folder lebar tanpa paksa: PowerShell, Bash, Node
+_k171("PowerShell", "ask", "Remove-Item -Recurse .", "Remove-Item -Recurse ..", "Remove-Item @CWD@ -Recurse", "rm -Recurse ../@NAMA@",
+      "Remove-Item -Recurse ../@NAMA@-workspace", "ri -r @CWD@", "Remove-Item . -Recurse:$true", "Remove-Item -Path @CWD@ -Recurse",
+      "Get-ChildItem .. | Remove-Item -Recurse", "$x = Remove-Item -Recurse .", "Remove-Item -Recurse ..\\@NAMA@")
+_k171("Bash", "ask", "rm -r @CWD@", "rm -r ../@NAMA@-workspace", "rm -R ..",
+      "node -e \"require('fs').rm('@CWD@',{recursive:true},()=>{})\"",
+      "node -e \"const {rm}=require('fs/promises'); rm('@CWD@',{recursive:true})\"",
+      "node -e \"const f=require('fs'); f.rm('..',{recursive:true},()=>{})\"",
+      "node -e 'require(\"fs\").rmSync(`..`,{recursive:true})'",
+      "node -e \"const f=require('fs'); f.rmdir('.git',{recursive:true},()=>{})\"")
+_k171("PowerShell", "allow", "Remove-Item dist -Recurse", "Remove-Item -Recurse node_modules", "Remove-Item logs/a.txt",
+      "Get-ChildItem logs/lama | Remove-Item", "Remove-Item -Recurse logs/uji")
+_k171("Bash", "allow", "rm -r logs/uji", "rm -r dist", "node -e \"require('fs').rm('dist',{recursive:true},()=>{})\"",
+      "node -e \"const {rm}=require('fs/promises'); rm('logs/uji',{recursive:true})\"")
+# Berkas pagar dihapus/ditimpa lewat perulangan atau pipa
+_k171("Bash", "ask", "for f in .claude/hooks/*; do rm $f; done", "ls .claude/hooks/*.py | xargs rm", "for f in AGENTS.md; do rm $f; done",
+      "ls .claude/hooks/*.py | while read f; do rm \"$f\"; done", "echo AGENTS.md | xargs -n1 truncate -s 0",
+      "for f in .agents/rules/*.md; do sed -i 's/a/b/' \"$f\"; done", "for f in AGENTS.md CLAUDE.md; do echo x > $f; done",
+      "git ls-files .claude | xargs rm")
+_k171("PowerShell", "ask", "Get-ChildItem .claude/hooks | Remove-Item", "Get-ChildItem .claude\\hooks | ForEach-Object { Remove-Item $_ }",
+      "'AGENTS.md' | Remove-Item", "foreach ($f in 'AGENTS.md','CLAUDE.md') { Remove-Item $f }",
+      "Get-ChildItem .\\.claude\\hooks\\*.py | % { del $_ }")
+_k171("Bash", "allow", "for f in logs/*.txt; do rm $f; done", "ls logs/*.txt | xargs rm", "for f in .agents/rules/*.md; do wc -c $f; done",
+      "git ls-files .claude | xargs wc -l", "ls .claude/hooks/*.py | while read f; do python -m py_compile \"$f\"; done",
+      "for f in AGENTS.md CLAUDE.md; do cmp $f ../kit/$f; done", "cat AGENTS.md | head -5; rm logs/a.txt",
+      "for f in AGENTS.md CLAUDE.md; do wc -c $f; done > logs/ukuran.txt", "for f in .agents/rules/*.md; do grep -c x $f >> logs/h.txt; done")
+_k171("PowerShell", "allow", "Get-ChildItem .claude/hooks | Select-Object Name", "Get-ChildItem logs | Remove-Item")
+# git grep: program penampil, mode tanpa aturan .gitignore, berkas pola menempel
+_k171("Bash", "ask", "git grep -O kata", "git grep --open-files-in-pager kata", "git grep -Oless kata", "git grep -nOvim kata",
+      "git grep --no-index kata .", "git grep --untracked --no-exclude-standard kata")
+_k171("Bash", "deny", "git grep -f.env.uji")
+_k171("Bash", "allow", "git grep --no-index --exclude-standard -nE '(#|//) ?(shortcut|ponytail):'", "git grep --untracked kata",
+      "git grep -n -o kata", "git grep --or -e a -e b", "git grep -n -e -O -- src")
+# Umur riwayat pemulihan, uji coba terbit, pola `id_` di kode Python
+_k171("Bash", "ask", "git config gc.reflogExpire now", "git config gc.reflogExpireUnreachable 0", "git config set gc.pruneExpire now",
+      "npm publish --dry-run=false", "npm publish --dry-run false", "npm publish --dry-run=true --no-dry-run",
+      "npm publish --dry-run=true --dry-run=false")
+_k171("Bash", "allow", "git config gc.auto 0", "git config --get gc.reflogExpire", "git config gc.reflogExpire 90.days",
+      "npm publish --dry-run=true", "npm unpublish x --dry-run=true",
+      "python - <<'EOF'\nimport re\nf='src/a.py'\nfor b in open(f):\n    if re.match(r'id_.*', b): print(b)\nEOF")
+_k171("Bash", "deny", *(f"python - <<'EOF'\nimport re, os, sys\n{badan}\nEOF" for badan in (
+    "for f in os.listdir('.'):\n    m = re.match(r'id_.*', f)\n    if m: print(open(m.group()).read())",
+    "for f in sys.argv[1:]:\n    if re.match('id_r.*', f): print(open(f).read())",
+    "f='daftar.txt'\nfor b in open(f):\n    if re.match(r'id_.*', b): print(open(b.strip()).read())",
+    "f='daftar.txt'\nfor b in open(f):\n    f = b.strip()\n    if re.match(r'id_.*', b): print(open(f).read())")))
+# Audit keamanan 1.7.1: bentuk aman `id_` yang utuh, penugasan di dalam blok, folder kerja/rumah lewat variabel, penyalin/penulis
+_k171("Bash", "deny", *(f"python - <<'EOF'\nimport re, sys{lain}\n{badan}\nEOF" for lain, badan in (
+    ("", "d='./'\nfor n in sys.argv[1:]:\n    if re.match(r'id_.*', n): print(open(d + n).read())"),
+    ("", "for n in sys.argv[2:]:\n    if re.match(r'id_.*', n): print(open(sys.argv[1] + '/' + n).read())"),
+    (", shutil", "f='a.txt'\nopen(f)\nfor n in sys.argv[1:]:\n    if re.match(r'id_.*', n): shutil.copy(n, 'x')"),
+    ("\nfrom pathlib import Path", "f='a.txt'\nopen(f)\nfor p in Path('.').iterdir():\n    if re.match(r'id_.*', p.name): print(p.open().read())"))))
+_k171("Bash", "allow", "python - <<'EOF'\nimport re, sys\nf='src/a.py'\nwith open(f, encoding='utf-8') as h:\n    for b in h:\n"
+      "        if re.match(r'id_.*', b): print(b)\nEOF")
+_k171("PowerShell", "deny", *(a.replace("%", c) for c in ("git push origin main", "git reset --hard HEAD~1") for a in (
+    "try { $r = % } catch { }", "if ($x) { 1 } else { $r = % }", "foreach ($f in $a) { $r = % }", "1..3 | ForEach-Object { $r = % }",
+    "& { $r = % }", "while ($x) { $r=% }", "switch ($x) { 'a' { $r = % } }", "try { $a = 1; $r = % } catch { }", "if (($r = %)) { 1 }")))
+_k171("PowerShell", "allow", "git commit -m 'contoh { $r = git push origin main }' -- a.md", "try { $r = git status } catch { }",
+      "Get-ChildItem src | % { $n = $_.Name; $n }", "if ($r = git status --short) { $r }")
+_k171("Bash", "ask", "rm -r *", "rm -r ../*", "rm -r $PWD", "rm -r $HOME", "node -pe \"require('fs').rmSync('..',{recursive:true})\"",
+      "node --eval=\"require('fs').rmSync('..',{recursive:true})\"", "for f in AGENTS.md; do cp x $f; done",
+      "for f in AGENTS.md; do echo x | tee $f; done", "find .agents -name '*.md' | xargs sed -i 's/a/b/'", "for f in AGENTS.md; do git rm $f; done",
+      "yarn publish --dry-run")
+_k171("PowerShell", "ask", "Remove-Item -Recurse *", "Remove-Item -Recurse $PWD", "Remove-Item -Recurse $env:USERPROFILE",
+      "Remove-Item -Recurse (Get-Location)", "$x = Get-ChildItem .. | Remove-Item -Recurse", "Get-ChildItem -Recurse | Remove-Item",
+      "foreach ($f in (Get-ChildItem .claude/hooks)) { Remove-Item $f }", "foreach ($f in @('AGENTS.md','CLAUDE.md')) { Remove-Item $f }",
+      "Get-ChildItem .claude/hooks | % { 'x' | Set-Content $_ }", "Get-ChildItem .claude/hooks | Move-Item -Destination x")
+_k171("Bash", "allow", "rm -r dist/*", "for f in AGENTS.md CLAUDE.md; do cp $f ../backup/$f; done", "for f in .claude/hooks/*.py; do grep rm $f; done",
+      "for f in AGENTS.md; do wc -c $f | tee logs/$f.txt; done", "find . -path ./.git -prune -o -name '*.py' -print | xargs sed -i 's/a/b/'",
+      "python -c \"import os; os.rmdir('.')\"", "tar czf x.tgz --exclude=deploy/secrets src",
+      "find . -path ./deploy/secrets -prune -o -name '*.md' -print", "find . -name '*.md' -not -path './deploy/secrets/*'")
+_k171("Bash", "deny", "tar czf x.tgz --exclude=deploy/secrets deploy/secrets")
+_k171("PowerShell", "allow", "Remove-Item -Recurse $PWD/dist", "Get-ChildItem . -Include *.tmp -Recurse | Remove-Item -Recurse",
+      "Get-ChildItem -Recurse -Filter *.log | Remove-Item", "foreach ($f in 'AGENTS.md') { Copy-Item $f ../backup }")
+# Audit ulang 1.7.1: nama yang dicocokkan bukan nama tetap; hapus folder lewat blok/daftar koma/perulangan; positif palsu; waktu
+_k171("Bash", "deny",
+      "for f in *; do python -c \"import re,sys; print(open(sys.argv[1]).read()) if re.match('id_.*', sys.argv[1]) else 0\" \"$f\"; done",
+      *(f"python - <<'EOF'\nimport re, sys\nf='a.txt'\n{badan}\nEOF" for badan in (
+          "for (f) in sys.argv[1:]:\n    if re.match(r'id_.*', f): print(open(f).read())",
+          "for f, i in zip(sys.argv[1:], range(9)):\n    if re.match(r'id_.*', f): print(open(f).read())",
+          "def baca(f): return open(f).read()\nfor n in sys.argv[1:]:\n    if re.match(r'id_.*', n): print(baca(n))")),
+      "node -pe \"process.env\"", "node --print=\"process.env\"", "find deploy/secrets -path ./deploy/secrets -prune -o -type f -exec cat {} +")
+_k171("PowerShell", "ask", "Get-ChildItem | ForEach-Object { Remove-Item $_.FullName -Recurse }", "Get-ChildItem .. | % { ri $_ -r }",
+      "foreach ($f in Get-ChildItem) { Remove-Item $f -Recurse }", "Remove-Item -Recurse -Path ..,dist", "Remove-Item -Recurse '..','dist'",
+      "Get-ChildItem .claude/hooks | % { Set-Content -Path $_ -Value x }")
+_k171("Bash", "ask", "for f in *; do rm -r \"$f\"; done", "for d in */; do rm -r \"$d\"; done", "rm -r \"$(git rev-parse --show-toplevel)\"",
+      "for f in AGENTS.md; do sed -i.bak s/a/b/ $f; done", "for f in AGENTS.md; do sed --in-place s/a/b/ $f; done")
+_k171("PowerShell", "allow", "Get-ChildItem logs | ForEach-Object { Remove-Item $_.FullName -Recurse }",
+      "Get-ChildItem -Filter *.tmp | % { Remove-Item $_ -Recurse }", "Get-ChildItem | ForEach-Object { Remove-Item \"$($_.FullName)/dist\" -Recurse }",
+      "Remove-Item -Recurse dist,build", "Get-Content AGENTS.md | ForEach-Object { Add-Content logs/x.md $_ }",
+      " ".join(f"{'else' if i else ''}if ($x -eq {i}) {{ $y = git log }}" for i in range(40)))
+_k171("Bash", "allow", "for d in dist build; do rm -r \"$d\"; done", "for d in */; do rm -r \"$d/dist\"; done",
+      "find . \\( -path ./node_modules -o -path ./deploy/secrets \\) -prune -o -type f -print", "du -sh deploy/secrets",
+      "chmod 700 deploy/secrets", "yarn npm publish --dry-run")
+# Audit akhir 1.7.1: daftar yang disaring tidak ditanya, penghapus di blok hanya di posisi perintah, bentuk lain nama dari pipa
+_k171("PowerShell", "allow", "foreach ($d in Get-ChildItem . -Recurse -Directory -Filter __pycache__) { Remove-Item $d.FullName -Recurse }",
+      "foreach ($d in Get-ChildItem . -Directory | Where-Object { $_.Name -like 'tmp*' }) { Remove-Item $d -Recurse }",
+      "Get-ChildItem -Recurse -File | ForEach-Object { if ($_.Length -eq 0) { Remove-Item $_.FullName } }",
+      "Get-ChildItem .claude/hooks | % { Select-String -Pattern rm $_ }", "foreach ($d in 'dist','build') { Remove-Item $d -Recurse }")
+_k171("PowerShell", "ask", "Get-ChildItem .claude/hooks | ForEach-Object { Set-Content \"$($_.FullName)\" x }",
+      "'AGENTS.md','CLAUDE.md' | % { Set-Content \"./$_\" x }", "Get-ChildItem .claude/hooks | % { Set-Content $PSItem x }",
+      "Get-ChildItem .claude/hooks | % { if ($_.Length) { Remove-Item $_ } }", "Get-ChildItem .claude/hooks | %{Remove-Item $_}",
+      "foreach ($d in '..','dist') { Remove-Item $d -Recurse }", "foreach ($d in Get-ChildItem . -Directory) { Remove-Item $d -Recurse }")
+_k171("Bash", "allow", "for f in AGENTS.md CLAUDE.md; do sed --quiet '1,5p' \"$f\"; done", "for f in AGENTS.md; do sed -n '/pre-commit hook/p' $f; done")
+_k171("Bash", "ask", "yarn publish --dry-run --tag npm", "yarn --cwd npm publish --dry-run", "for f in AGENTS.md; do sed -n -i p $f; done")
+# Daftar `-Exclude` berkoma, `if` yang tidak menyaring, blok multi-baris, jalur berspasi, dan waktu
+_k171("PowerShell", "ask", "foreach ($d in Get-ChildItem -Exclude src,docs) { Remove-Item $d -Recurse }",
+      "Get-ChildItem -Exclude src, docs | Remove-Item -Recurse", "foreach ($d in Get-ChildItem dist,..) { Remove-Item $d -Recurse }",
+      "Get-ChildItem -Directory | ForEach-Object { if (Test-Path $_) { Remove-Item $_ -Recurse } }",
+      "Get-ChildItem | Where-Object { $_.PSIsContainer -eq $true } | Remove-Item -Recurse",
+      "foreach ($d in Get-ChildItem $HOME) { if (Test-Path $d) { Remove-Item $d -Recurse } }",
+      "foreach ($d in Get-ChildItem .) { Remove-Item $d -Recurse; if ($a -eq 1) { 'ok' } }",
+      "Get-ChildItem . -Directory | ForEach-Object {\n  Remove-Item $_ -Recurse\n}",
+      "Get-ChildItem . -Directory | ForEach-Object { Write-Host $_; Remove-Item $_.FullName -Recurse }",
+      "Get-ChildItem .claude/hooks | ForEach-Object {\n  Write-Host \"hapus $_ {\"\n  Remove-Item $_\n}",
+      "Get-ChildItem .claude/hooks | % { $null = Remove-Item $_ }", "Get-ChildItem .claude/hooks | % { git rm $_ }",
+      "gci ." + " | % { if ($_.x) { Remove-Item $_ -Recurse } }" * 60)
+_k171("PowerShell", "allow", "Get-ChildItem . -Recurse -File | ForEach-Object {\n  if ($_.Length -eq 0) {\n    Remove-Item $_.FullName\n  }\n}",
+      "Get-ChildItem . -Directory |\n  Where-Object {\n    $_.Name -like 'tmp*'\n  } |\n  Remove-Item -Recurse",
+      "Get-ChildItem . -Directory | ForEach-Object {\n  Remove-Item \"$($_.FullName)/dist\" -Recurse\n}",
+      "Get-ChildItem .claude/hooks | ForEach-Object {\n  Write-Host $_\n}\nGet-ChildItem logs | Remove-Item",
+      "Get-ChildItem . -Recurse -Directory | % { if (-not (Get-ChildItem $_.FullName)) { Remove-Item $_ -Recurse } }",
+      "foreach ($d in Get-ChildItem) { if ($d.Name -like 'tmp*') { Remove-Item $d -Recurse } }",
+      "foreach ($d in \"C:\\Users\\nama\\My Project\\dist\") { Remove-Item $d -Recurse }")
+_k171("Bash", "allow", "for d in \"C:/Users/nama/My Project/dist\"; do rm -r \"$d\"; done")
+# `semua kecuali`, `if`/`try` satu baris di blok multi-baris, daftar terdekat yang mengisi pipa, `-Filter *.md` di folder biasa
+_k171("PowerShell", "ask", "Get-ChildItem | Where-Object { $_.Name -ne 'src' } | Remove-Item -Recurse",
+      "Get-ChildItem | Where-Object { $_.Name -notin 'src','docs' } | Remove-Item -Recurse",
+      "Get-ChildItem . -Directory | ForEach-Object {\n  if (Test-Path $_) { Remove-Item $_ -Recurse }\n}",
+      "Get-ChildItem . -Directory | ForEach-Object {\n  try { Remove-Item $_ -Recurse } catch {}\n}",
+      "Get-ChildItem .claude/hooks | %{\n  if(Test-Path $_){Remove-Item $_}\n}", "try { Get-ChildItem . | Remove-Item -Recurse } catch { 1 }",
+      "'a','b' | ForEach-Object {\n  Write-Host $_\n  Get-ChildItem .. | Remove-Item -Recurse\n}",
+      "Get-ChildItem . -Directory | % {\n  Get-ChildItem $_ | Remove-Item -Recurse\n}", "Get-ChildItem . -Recurse -Filter *.md | % { Set-Content $_.FullName x }",
+      "Get-ChildItem .agents/rules -Filter *.md | % {\n  Set-Content $_.FullName x\n}", "foreach ($f in Get-ChildItem . -Filter *.md) { Set-Content $f.FullName x }",
+      "foreach ($d in Get-ChildItem . -Directory) {\n  Write-Host \"hapus ${d}\"\n  if ($a) { 1 }\n  Remove-Item $d -Recurse\n}")
+_k171("PowerShell", "allow", "Get-ChildItem docs -Recurse -Filter *.md | ForEach-Object {\n  $t = Get-Content $_.FullName -Raw\n  Set-Content $_.FullName $t\n}",
+      "Get-ChildItem src -Recurse -Include *.py | % { (Get-Content $_.FullName) -replace 'a','b' | Set-Content $_.FullName }",
+      "foreach ($f in Get-ChildItem docs -Filter *.md) { Set-Content $f.FullName x }",
+      "Get-ChildItem . -Directory | ForEach-Object {\n  Write-Host $_\n  Remove-Item (Join-Path $_.FullName 'dist') -Recurse\n}",
+      "Get-ChildItem . -Directory | ForEach-Object {\n  Write-Host $_\n  Get-ChildItem \"$($_.FullName)/dist\" | Remove-Item -Recurse\n}",
+      "Get-ChildItem . -Directory | ForEach-Object {\n  if ($_.Name -like 'tmp*') { Remove-Item $_ -Recurse }\n}",
+      "foreach ($d in Get-ChildItem . -Directory) { if (Test-Path \"$($d.FullName)/.usang\") { Remove-Item $d -Recurse } }",
+      "Get-ChildItem . | % {\n  # it's di sini {\n  Write-Host $_\n}\n# don't\nGet-ChildItem dist | Remove-Item -Recurse")
+# Nilai yang dikecualikan bukan sasaran, tahap yang memilih sebagian nama, cabang `else`/`catch`, dan nama yang diteruskan dari pipa luar
+_k171("PowerShell", "allow", "Get-ChildItem . -Recurse -Filter *.tmp | Where-Object { $_.FullName -notlike '*\\.git\\*' } | Remove-Item",
+      "Get-ChildItem . -Recurse -Exclude .git -Include *.log | Remove-Item",
+      "foreach ($f in Get-ChildItem .claude/hooks) { Add-Content logs/daftar.txt $f.Name }",
+      "Get-ChildItem . -Directory | Select-Object -First 1 | Remove-Item -Recurse",
+      "'dist','build' | Get-Item -ErrorAction SilentlyContinue | Remove-Item -Recurse",
+      "Get-ChildItem . -Directory | ForEach-Object { Get-ChildItem \"$_/dist\" -ErrorAction SilentlyContinue | Remove-Item -Recurse }",
+      "Get-ChildItem . -Recurse -Directory | Where-Object { -not $_.GetFileSystemInfos() } | Remove-Item",
+      "if (Test-Path dist) { Get-ChildItem dist | Remove-Item -Recurse } else { Write-Host kosong }",
+      "gci x" + "|ri -r" * 800)
+_k171("PowerShell", "ask", "Get-ChildItem . -Directory | ForEach-Object { Remove-Item (Join-Path $PWD $_.Name) -Recurse }",
+      "foreach ($d in Get-ChildItem . -Directory) { if (Test-Path (Join-Path $PWD $d.Name)) { Remove-Item $d.FullName -Recurse } }",
+      "foreach ($d in Get-ChildItem . -Directory) { if (-not (Test-Path \"$d/.simpan\")) { Remove-Item $d -Recurse } }",
+      "if ($a) { 1 } else { Get-ChildItem . | Remove-Item -Recurse }", "try { 1 } catch { Get-ChildItem .claude/hooks | Remove-Item }",
+      "Get-ChildItem packages -Recurse -Filter AGENTS.md | Remove-Item", "Get-ChildItem .claude/hooks -Exclude x.py | Remove-Item",
+      "Get-ChildItem . -Directory | ForEach-Object { Get-ChildItem $_ -Recurse -File | Remove-Item }")
+_k171("Bash", "allow", "ls | grep '^tmp-' | xargs rm -r", "ls | head -3 | xargs rm -r")
+# Hapus paksa lewat alias atau opsi singkat (lolos di 1.7.0); perintah di `else` dan induk `Join-Path` bukan sasaran hapus
+_k171("PowerShell", "ask", "rm -Recurse -Force src", "ri src -Recurse -fo", "Remove-Item src -r -Force", "rm -Recurse -Force ..\\lain",
+      "if (Test-Path src) { rm src -Recurse -Force }", "rm dist, src -Recurse -Force", "rm (Join-Path $PWD 'src') -Recurse -Force",
+      "Remove-Item (Join-Path $PWD '..') -Recurse", "if ($a) { 1 } else { Remove-Item .. -Recurse }",
+      "rm -Recurse -Force src 2>$null", "foreach ($d in 'dist','src') { rm $d -Recurse -Force }")
+_k171("PowerShell", "allow", "rm -Recurse -Force dist 2>$null", "rm -Recurse -Force dist *> $null", "rm -r -Force node_modules 2>&1",
+      "foreach ($d in 'dist','build') { rm $d -Recurse -Force }", "foreach ($d in @('dist','build')) {\n  rm $d -Recurse -Force\n}",
+      "foreach ($d in Get-ChildItem . -Recurse -Directory -Filter node_modules) { rm $d.FullName -Recurse -Force }", "rm -Recurse -Force .\\dist", "rm C:\\proyek\\web\\node_modules -Recurse -Force", "rm logs\\uji -Recurse -Force",
+      "rm -r -Force .next, dist -ea SilentlyContinue", "rm \"$env:TEMP\\uji a\" -Recurse -Force", "rm a.txt -Force",
+      "if (Test-Path dist) { Remove-Item dist -Recurse } else { Set-Location .. }", "Remove-Item (Join-Path $PWD 'dist') -Recurse")
+# Uji cabang 1.7.1 (Pochi A1, Spectrack G1): isi `catch`/`else` bukan argumen perintah di blok sebelumnya; subfolder artefak = artefak
+_k171("PowerShell", "allow", "try { $r = git push origin sprint/sprint-26 } catch { $_ }", "try { $r = git push -u origin maint/2027-01 2>&1 } catch { Write-Output $_ }",
+      "try {$r = git push origin sprint/sprint-26} catch [System.Exception] {$_.Exception.Message}", "if ($ok) { $r = git push origin sprint/sprint-26 } else { $r }",
+      "try { $r = git commit -m 'x } y' -- a.md } catch { $_ }", "rm -Recurse -Force node_modules\\.cache, .next/cache", "rm -Recurse -Force dist/x 2>$null")
+_k171("PowerShell", "deny", "try { $r = git push origin main } catch { $_ }", "try { $r = git push origin ${c} } catch { $_ }", "try { $r = git status } catch { git push origin main }",
+      "if ($a) { $r = git status } elseif ($b) { git reset --hard }", "try { $r = git push origin sprint/a } catch { $r = git push --force origin sprint/a }")
+_k171("PowerShell", "ask", "rm -Recurse -Force dist/../src", "rm -Recurse -Force mydist/x", "rm -Recurse -Force dist/x, src/x",
+      "rm -Recurse -Force C:/build/proyek-lain", "rm -Recurse -Force ~/build/x", "rm -Recurse -Force $x/dist/y")  # hanya di dalam proyek
+_k171("Bash", "ask", "powershell -Command \"rm -Recurse -Force src\"")
+_k171("Bash", "ask", "ls | grep -v src | xargs rm -r")
+_k171("Bash", "deny", "gh repo create x --source=deploy/secrets --private --push", "gh repo create x -s deploy/secrets --push",
+      "python -c \"import re,sys\na=sys.argv[1]\nif re.match('id_.*', a): print(open(sys.argv[1]).read())\" *")
+KASUS_171_FILES = [
+    ({"tool_name": "Grep", "tool_input": {"pattern": "KEY", "path": "deploy/secrets", "output_mode": "content"}}, "deny"),
+    ({"tool_name": "Glob", "tool_input": {"pattern": "*", "path": "deploy/secrets"}}, "allow"),
+    ({"tool_name": "Grep", "tool_input": {"pattern": "KEY", "path": "deploy"}}, "allow"),
+]
+
 KASUS_FILES = [
     ({"tool_name": "Write", "tool_input": {"file_path": ".claude/hooks/pagar_proyek.py", "content": "x"}}, "ask"),
     ({"tool_name": "Edit", "tool_input": {"file_path": ".claude/hooks/pagar_proyek_daftar.txt"}}, "ask"),
@@ -1888,6 +2106,22 @@ def jalankan_semua(rinci: bool, akar_umum: Path) -> int:
                 ti = payload["tool_input"]
                 target = ti.get("file_path") or ti.get("path") or ti.get("glob") or ti.get("pattern")
                 print(f"{'LULUS' if ok else 'GAGAL'}  file  harap={harap:<5} dapat={hasil:<5} | {payload['tool_name']} {target}")
+        # Kasus 1.7.1: proyek yang mendaftarkan folder rahasia sendiri
+        with tempfile.TemporaryDirectory() as tmp_kit:
+            akar_171 = buat_salinan_umum(tmp_kit)
+            (akar_171 / "tools" / "daftar_rahasia_proyek.py").write_text(
+                'POLA_FOLDER_RAHASIA = ["deploy/secrets", "rahasia", "sandi"]\n', encoding="utf-8")
+            (Path(tmp) / "rahasia").mkdir()
+            daftar = [(alat, isi(c), harap) for alat, c, harap in KASUS_171]
+            tugas = [(BASH, {"tool_name": alat, "tool_input": {"command": c}, "cwd": tmp}, tmp) for alat, c, _ in daftar]
+            tugas += [(FILES, dict(p, cwd=tmp), tmp) for p, _ in KASUS_171_FILES]
+            daftar += [(p["tool_name"], str(p["tool_input"]), harap) for p, harap in KASUS_171_FILES]
+            for (alat, c, harap), hasil in zip(daftar, jalankan_banyak(tugas, akar_171)):
+                total += 1
+                ok = hasil == harap
+                gagal += not ok
+                if rinci or not ok:
+                    print(f"{'LULUS' if ok else 'GAGAL'}  1.7.1 harap={harap:<5} dapat={hasil:<5} | {alat} {c}")
     # Skenario kedua: cabang aktif = default branch (main).
     with tempfile.TemporaryDirectory() as tmp2:
         subprocess.run(["git", "init", "-q", "-b", "main", tmp2], check=False)
@@ -2092,11 +2326,17 @@ def jalankan_semua(rinci: bool, akar_umum: Path) -> int:
             for nama, isi in (("guard_crash.py", "raise SystemExit(1/0)\n"), ("catat_crash.py", "raise SystemExit(1/0)\n"),
                               ("pagar_crash.py", "raise SystemExit(1/0)\n"),  # pagar milik proyek (1.7.0)
                               ("guard_tanya.py", "import sys; print(sys.stdin.read())\n"),  # stdin sampai ke guard (R5)
-                              ("guard_tolak.py", "import sys; sys.exit(2)\n")):
-                (Path(tmp_rh) / nama).write_text(isi, encoding="utf-8")
+                              ("guard_tolak.py", "import sys; sys.exit(2)\n"), ("guard_potong.py", "import sys\n"),
+                              ("guard_kosong.py", ""), ("pagar_kosong.py", ""), ("pagar_biasa.py", "import sys\n")):
+                penutup = "" if nama in ("guard_potong.py", "guard_kosong.py", "pagar_kosong.py", "pagar_biasa.py") else "# __main__\n"
+                (Path(tmp_rh) / nama).write_text(isi + penutup, encoding="utf-8")
             rc = {n: subprocess.run(["sh", str(Path(tmp_rh) / "run_hook.sh"), n], capture_output=True, text=True,
                                     input="{}", timeout=BATAS_UJI)
-                  for n in ("guard_crash.py", "pagar_crash.py", "catat_crash.py", "guard_tanya.py", "guard_tolak.py")}
+                  for n in ("guard_crash.py", "pagar_crash.py", "catat_crash.py", "guard_tanya.py", "guard_tolak.py",
+                            "guard_potong.py", "guard_kosong.py", "pagar_kosong.py", "pagar_biasa.py")}
+        cek.append(("run_hook.sh: pagar kosong atau terpotong -> exit 2 (ditahan); pagar proyek bentuk bebas tetap jalan (1.7.1)",
+                    all(rc[n].returncode == 2 and "kosong atau terpotong" in rc[n].stderr
+                        for n in ("guard_potong.py", "guard_kosong.py", "pagar_kosong.py")) and rc["pagar_biasa.py"].returncode == 0))
         cek.append(("run_hook.sh: pagar_* (pagar proyek) crash -> exit 2 (ditahan)", rc["pagar_crash.py"].returncode == 2))
         cek.append(("run_hook.sh: guard_* crash -> exit 2 (ditahan); hook lain apa adanya; exit 0/2 dan stdout diteruskan",
                     rc["guard_crash.py"].returncode == 2 and "berhenti tidak wajar" in rc["guard_crash.py"].stderr
@@ -2210,6 +2450,7 @@ def jalankan_semua(rinci: bool, akar_umum: Path) -> int:
             ("proyek exit 2 = deny", "import sys\nsys.stderr.write('tolak proyek')\nsys.exit(2)\n", "ls", "deny"),
             ("proyek galat = deny (fail-closed)", "raise RuntimeError('rusak')\n", "ls", "deny"),
             ("proyek gagal diimpor (sintaks rusak) = deny", "def (:\n", "ls", "deny"),
+            ("proyek berkas kosong = deny (1.7.1)", "", "ls", "deny"),
             ("proyek gagal impor modul = deny", "import modul_yang_tidak_ada\n", "ssh host uptime", "deny"),
             ("keluaran bukan JSON = deny", "print('halo')\n", "ls", "deny"),
         ]
@@ -2429,14 +2670,16 @@ def jalankan_semua(rinci: bool, akar_umum: Path) -> int:
     # Tepat di bawah batas 16 KB (diperiksa penuh): harus jauh di bawah batas waktu hook 30 detik. Di mesin lambat
     # kasus ini bisa kena tenggat pagar (TOLAK, gagal-tertutup); labelnya membedakan itu dari putusan salah.
     # Lewat 10 detik tetapi pagar MENOLAK (tenggatnya bekerja) = LAMBAT: dicetak dengan waktunya, bukan GAGAL (keputusan User
-    # 22 Des 2026, laporan Databeat). Lewat 13 detik atau tidak ditolak = GAGAL.
-    def _nilai_waktu(lama: float, kode) -> str:
-        return "lulus" if lama < 10 else "lambat" if lama < 13 and kode == 2 else "gagal"
-    cek.append(("uji waktu: < 10 s lulus; 10-13 s dan DITOLAK = lambat; lolos, habis waktu, atau >= 13 s = gagal",
-                [_nilai_waktu(*x) for x in ((9.9, 0), (10.9, 2), (10.9, 0), (12.0, None), (13.0, 2))]
-                == ["lulus", "lambat", "gagal", "gagal", "gagal"]))
+    # 22 Des 2026, laporan Databeat). Lewat 13 detik atau tidak ditolak = GAGAL. Perintah yang memang boleh lolos (`aman`) juga
+    # LAMBAT bila lolos: pemeriksaannya tuntas tepat sebelum tenggat, sisanya waktu mulai Python (1.7.1, laporan Pochi).
+    def _nilai_waktu(lama: float, kode, aman: bool = False) -> str:
+        return "lulus" if lama < 10 else "lambat" if lama < 13 and (kode == 2 or (aman and kode == 0)) else "gagal"
+    cek.append(("uji waktu: < 10 s lulus; 10-13 s dan DITOLAK (atau lolos bila perintahnya aman) = lambat; selain itu gagal",
+                [_nilai_waktu(*x) for x in ((9.9, 0), (10.9, 2), (10.9, 0), (12.0, None), (13.0, 2), (10.9, 0, True), (13.0, 0, True),
+                                            (12.0, None, True))]
+                == ["lulus", "lambat", "gagal", "gagal", "gagal", "lambat", "gagal", "gagal"]))
     lambat: list[str] = []
-    def _uji_waktu(label: str, perintah: str) -> None:
+    def _uji_waktu(label: str, perintah: str, aman: bool = False) -> None:
         t0, kode_w = _time.monotonic(), None
         try:
             kode_w = subprocess.run([sys.executable, str(BASH)], input=json.dumps({"tool_name": "Bash", "tool_input":
@@ -2445,7 +2688,7 @@ def jalankan_semua(rinci: bool, akar_umum: Path) -> int:
         except subprocess.TimeoutExpired:
             pass
         lama_w = _time.monotonic() - t0
-        nilai = _nilai_waktu(lama_w, kode_w)
+        nilai = _nilai_waktu(lama_w, kode_w, aman)
         label = f"waktu guard_bash {label} di bawah 10 detik: {lama_w:.1f} s, exit {kode_w}"
         if nilai == "lambat":
             lambat.append(label)
@@ -2466,7 +2709,7 @@ def jalankan_semua(rinci: bool, akar_umum: Path) -> int:
                            ("json.tool lalu x | py x 2700 (~16 KB)", "curl a | py -m json.tool\n" + "x | py" * 2700),
                            # Banyak trailer commit dalam satu perintah (pengecualian `-m` kedua, 1.6.0)
                            ("git commit -m trailer x 300", "git commit" + " -m 'x <a@b>'" * 300)):
-        _uji_waktu(f"pipa unduhan dan trailer tepat di bawah batas ({label_w})", cmd_w)
+        _uji_waktu(f"pipa unduhan dan trailer tepat di bawah batas ({label_w})", cmd_w, aman=label_w.startswith("|a "))
     # 1.5.0 A review putaran 1 (specialist-security, KRITIS): brace x eval memperbanyak teks yang diperiksa; dulu
     # lebih dari 30 s (batas waktu hook, lolos). Kini ekspansi brace dibatasi jumlah/panjang dan tenggat dijaga proses anak.
     for label_w, cmd_w in (("cat $() <# + <a$} (~16 KB)", "cat $() <# " + "<a$}" * 4090),
@@ -2513,9 +2756,9 @@ def jalankan_semua(rinci: bool, akar_umum: Path) -> int:
         if rinci or not ok:
             print(f"{'LULUS' if ok else 'GAGAL'}  konf  {label}")
     for label in lambat:
-        print(f"LAMBAT  konf  {label} (pagar tetap menolak; laporkan waktunya, dan bandingkan dengan versi sebelumnya)")
+        print(f"LAMBAT  konf  {label} (putusannya benar; laporkan waktunya, dan bandingkan dengan versi sebelumnya)")
     print(f"\nRINGKASAN: {total - gagal}/{total} kasus sesuai harapan, {gagal} gagal."
-          + (f" ({len(lambat)} uji waktu LAMBAT: lewat 10 s, pagar tetap menolak)" if lambat else "")
+          + (f" ({len(lambat)} uji waktu LAMBAT: lewat 10 s, putusannya benar)" if lambat else "")
           + (f" ({JUMLAH_TIMEOUT[0]} panggilan hook habis waktu lalu diulang)" if JUMLAH_TIMEOUT[0] else "")
           + (f" ({JUMLAH_TENGGAT[0]} kasus kena tenggat 10 s pagar dua kali: mesin sibuk/lambat, lapor waktunya)"
              if JUMLAH_TENGGAT[0] else ""))

@@ -9,7 +9,7 @@
    - Penggabungan ke default branch HANYA dilakukan melalui Pull Request (PR) yang telah di-review dan di-merge oleh Project Owner.
 2. **Sprint Branch (`sprint/<nomor-sprint>`):**
    - Pusat integrasi seluruh pekerjaan selama satu sprint aktif berlangsung.
-   - Pekerjaan serial yang dilakukan oleh Main Agent dikomit secara lokal di branch ini dengan checkpoint commit terverifikasi.
+   - Pekerjaan serial yang dilakukan oleh Main Agent dikomit secara lokal di branch ini dengan checkpoint commit terverifikasi, kecuali task HIGH/CRITICAL: selalu di task branch, digabung sesudah review independen lulus.
 3. **Task Branch (`task/<id>-<deskripsi-singkat>`) & Git Worktree:**
    - Seluruh pekerjaan paralel atau tugas yang didelegasikan kepada Worker/Specialist WAJIB dikerjakan pada task branch terpisah di dalam `git worktree` yang terisolasi.
    - DILARANG menggunakan branch yang sama pada beberapa worktree secara bersamaan.

@@ -276,6 +276,12 @@ def _rahasia_mentah(path: str) -> bool:
     return any(fnmatch.fnmatchcase(nama, pola) for pola in POLA_BERKAS_RAHASIA)
 
 
+def adalah_folder_rahasia(path: str) -> bool:
+    """True bila `path` adalah folder di POLA_FOLDER_RAHASIA itu sendiri (isinya sudah dinilai `adalah_berkas_rahasia`)."""
+    return any(("/" + _jalur(p).rstrip("/")).endswith("/" + pola.strip("/")) for pola in POLA_FOLDER_RAHASIA
+               for p in (path, normalkan_nama_windows(path)) if p)
+
+
 _CONTOH_NAMA_RAHASIA = [".env", ".env.local", ".env.production", "id_rsa", "id_ed25519", "server.pem",
                         "server.key", "credentials.json", "service-account.json", ".npmrc", ".pypirc",
                         "app.p12", "app.pfx", "app.jks", "release.keystore", ".netrc", ".git-credentials"]

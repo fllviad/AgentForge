@@ -36,8 +36,8 @@ registri publik, ACC User 16 Des 2026, dan menulis dua catatan di `logs/`).
     Baris `PLUGIN BERUBAH` = plugin sudah memperbarui diri: periksa menurut `ESSENTIAL_STACK.md` 0B butir 2.
     Jalankan `python tools/cek_kit.py` (identitas proyek, git hook, perintah-cek, status pengaturan, ukuran berkas
     aturan). Setiap GAGAL = butir `KIT_UPDATE.md` langkah 8B (di proyek: `docs/standards/KIT_UPDATE.md`) yang
-    dikerjakan sekarang (yang butuh User: beri tautannya); PERINGATAN ukuran = usulkan pecah modul. Laporkan di
-    langkah 12.
+    dikerjakan sekarang (yang butuh User: beri tautannya); PERINGATAN ukuran = usulkan pecah modul; `ditunda
+    sampai <syarat>` = cek syaratnya, sudah terpenuhi = pasang sekarang. Laporkan di langkah 12.
     Bila ini `/mulai-sesi` PERTAMA di proyek (belum ada session log) atau setelah pembaruan kit, ini langkah SETUP:
     sebut di langkah 12 bila sesi tidak memakai Opus (modul delegasi-dan-subagen, tabel model).
     Claude Code: sebut di langkah 12 model aktif dan versi Claude Code (`claude --version` untuk terminal; ekstensi editor

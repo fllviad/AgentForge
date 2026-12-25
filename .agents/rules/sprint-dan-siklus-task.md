@@ -354,6 +354,8 @@ Untuk menjaga konsistensi dan mencegah kebingungan:
    - Fokus 100% pada cakupan Hardening & Go Live
    - Go Live setelah semua cakupan terverifikasi dan User ACC
    - Update `README.md` status: LIVE
+   - Sesudah LIVE tidak ada sprint baru untuk permintaan kecil atau temuan review: masuk siklus `maint/YYYY-MM`. Aplikasi pribadi LIVE
+     sejak dipakai dengan data asli (modul `siklus-hidup-proyek.md` 50 C.3 butir 6)
 
 ---
 

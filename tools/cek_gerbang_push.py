@@ -14,12 +14,15 @@ Gerbang yang butuh bukti dari agent (dilaporkan sebagai PERLU-BUKTI, bukan LULUS
   G3 regresi hijau pada pohon yang sama -> beri --hasil-tes <berkas> buatan `tools/jalankan_regresi.py` (boleh
      diulang; semuanya harus lolos): HEAD sebelum = sesudah tes, pohon bersih saat mulai dan selesai, exit code 0, dan
      SHA tes = ujung cabang. SHA lain dihitung pohon yang sama HANYA bila ia leluhur ujung cabang dan semua berkas yang
-     berubah di antaranya (termasuk yang dihapus atau diganti nama) adalah .md di luar AGENTS.md, CLAUDE.md, GEMINI.md,
-     .agents/, .claude/. Log buatan tangan ditolak.
+     berubah di antaranya (termasuk yang dihapus atau diganti nama) adalah dokumen biasa: .md di akar repo atau docs/,
+     bukan AGENTS.md, CLAUDE.md, GEMINI.md, .agents/, .claude/, dan tidak terdaftar di docs/PROJECT.md pada baris
+     `Dokumen yang dibaca kode: <jalur atau glob, dipisah koma>` (1.7.1). Log buatan tangan ditolak.
   G6 semua .md sinkron -> daftar .md yang berubah ditampilkan; agent melampirkan `git grep` kalimat usang
   G9 review AI seluruh diff cabang (sejak 1.4.0) -> beri --review <berkas> hasil subagen independent-reviewer untuk
      rentang <default>...<cabang>; berkas harus memuat SHA ujung cabang dan baris "VERDICT: LULUS" atau
-     "VERDICT: LULUS DENGAN CATATAN". Praktik tim besar: setiap PR direview AI sebelum User me-merge.
+     "VERDICT: LULUS DENGAN CATATAN". SHA lain (ditulis penuh) diterima bila ia komit cabang ini dan sesudahnya hanya
+     dokumen biasa (aturan G3) yang berubah, di luar docs/standards/ dan berkas aturan kit di akar repo kit (1.7.1).
+     Praktik tim besar: setiap PR direview AI sebelum User me-merge.
 
 Pemakaian:
   python tools/cek_gerbang_push.py --default main [--remote origin] [--cabang sprint/sprint-1]
@@ -31,6 +34,7 @@ semua gerbang mesin LULUS dan G3 punya bukti exit code 0.
 from __future__ import annotations
 
 import argparse
+import fnmatch
 import json
 import os
 import re
@@ -57,12 +61,117 @@ def git(*args: str, boleh_gagal: bool = False) -> tuple[int, str]:
     return r.returncode, r.stdout.strip()
 
 
+# Kelompok: menjorok, awalan (butir, judul, nomor, sel tabel), titik dua, batas sel, isi. Penutup tebal/backtick hanya dibuang bila
+# berdiri sendiri: `**/emas.md` tetap glob.
+_LABEL_DOKUMEN = re.compile(
+    r"(\s*)((?:(?:[-*]|#{1,6}|>|\d+[.)]|\[[ xX]\])\s+)+|\|(?:\s*\d+\s*\|)?\s*)?(?:\*{1,2}|_{1,2}|`)?Dokumen yang dibaca kode(?:\*{1,2}|_{1,2}|`)?"
+    r"(?:\s\([^)]*\))?\s*(:?)\s*(?:(?:\*{1,2}|_{1,2}|`)(?=\s|\||$))?\s*(\|?)(.*)$", re.IGNORECASE)
 
-def _hanya_dokumen(jalur: str) -> bool:
-    """.md biasa: perubahan sesudah tes yang tidak mengubah yang dites atau aturan agent."""
-    bagian = jalur.lower().split("/")
+
+def _tanpa_tebal(teks: str) -> str:
+    return re.sub(r"^\*\*(?!/)|(?<!/)\*\*$", "", teks)
+
+
+def _tanpa_catatan(teks: str) -> str:
+    """Tanpa keterangan `(..)`; kurung yang lupa ditutup dibiarkan, supaya entri sesudahnya tidak ikut hilang."""
+    return re.sub(r"\s\([^)]*\)", "", teks)
+
+
+def _jalur_di_teks(teks: str) -> list[str]:
+    """Potongan yang berbentuk jalur atau glob (dipisah spasi/koma; isi backtick utuh); angka versi dan URL tidak dihitung. Teks
+    sesudah `jalur: ` hanya keterangan, kecuali yang jelas dokumen, folder, atau glob."""
+    hasil: list[str] = []
+    for bagian in re.split(r":(?:\*\*)?\s", _tanpa_catatan(teks)):
+        kata = [_tanpa_tebal(k.strip(" `").rstrip(".:;")).rstrip(".:;") for k in re.findall(r"`[^`]+`|[^\s,`|]+", bagian)]
+        hasil += [k for k in kata if re.search(r"[./*]", k) and not re.fullmatch(r"[*.\-]*|v?[\d.]+", k) and "://" not in k
+                  and (not hasil or re.search(r"\.md$|/$|\*", k, re.I))]
+    return hasil
+
+
+def _pola_dokumen(isi: str) -> list[str]:
+    """Entri `Dokumen yang dibaca kode: <jalur atau glob, dipisah koma>` (butir, tebal, backtick, baris tabel, dilipat, atau butir di
+    bawahnya). Entri yang tidak berbentuk jalur tetap disimpan, dan label tanpa entri menjadi `(kosong)`, supaya `daftar_salah`
+    menyebutnya."""
+    pola = []
+    baris = isi.splitlines()
+    for i, b in enumerate(baris):
+        m = _LABEL_DOKUMEN.match(b)
+        if not m or not (m[3] or m[4] or "#" in (m[2] or "")):
+            continue
+        nilai = re.sub(r"<br\s*/?>", ",", _tanpa_catatan(m[5]), flags=re.I).split("|")[0].strip()
+        entri, sisa = [], baris[i + 1:]
+        if nilai:
+            while sisa and sisa[0].strip() and not re.match(r"\s*(?:[-*#|>]\s|\|)", sisa[0]) and (  # baris yang dilipat
+                    nilai.endswith(",") or (sisa[0][:1].isspace() and _jalur_di_teks(sisa[0]))):
+                nilai += "," + _tanpa_catatan(sisa.pop(0).strip())
+            isian = re.sub(r"<[^<>]*>", "", nilai)  # placeholder templat
+            if not isian.strip(" ,`"):
+                continue
+            entri = [_tanpa_tebal(p.strip().strip("` ")).rstrip(".") for p in isian.split(",")]
+        for bawah in sisa:
+            butir = re.match(r"(\s*)(?:[-*]|\d+[.)])\s+(.*)", bawah)
+            if butir and len(butir[1]) <= len(m[1]) and re.match(r"[-*]", m[2] or ""):
+                break  # butir setingkat label = label lain
+            jalur = _jalur_di_teks(bawah) if butir or (bawah[:1].isspace() and entri) else []
+            if nilai and not (butir and len(jalur) == 1 and re.fullmatch(
+                    r"[*`]*" + re.escape(jalur[0]) + r"[*`.]*", _tanpa_catatan(butir[2]).strip())):
+                break  # sesudah isi satu baris, hanya butir yang seluruhnya jalur
+            if jalur:
+                entri += jalur
+            elif butir and ":" in butir[2]:
+                if not re.search(r":[*`]*\s*$", butir[2]):
+                    break  # label lain, mis. `- **CI:** ada`; `- Prompt AI:` = judul kelompok
+            elif butir:
+                entri.append(butir[2].strip("` ").rstrip("."))
+            elif bawah.strip() and not (bawah[:1].isspace() and entri):
+                break
+        entri = [p.replace("\\", "/").lower() for p in entri if p]
+        entri = [p[2:] if p.startswith("./") else p for p in entri]
+        pola += [p for p in entri if p not in ("-", "tidak ada", "belum ada")] if entri else ["(kosong)"]
+    return pola
+
+
+def dokumen_dibaca_kode(*rev: str) -> list[str]:
+    """Daftar milik proyek di docs/PROJECT.md pada tiap komit; digabung, supaya menghapus baris sesudah tes tidak melonggarkan."""
+    hasil = [git("show", f"{r}:docs/PROJECT.md", boleh_gagal=True) for r in rev]
+    return [p for kode, isi in hasil if kode == 0 for p in _pola_dokumen(isi)]
+
+
+def _cocok(j: str, p: str) -> bool:
+    return (j.startswith(p.rstrip("/") + "/") or fnmatch.fnmatchcase(j, p) or j == p or fnmatch.fnmatchcase(j, p.replace("**/", ""))
+            or ("/" not in p and fnmatch.fnmatchcase(j.split("/")[-1], p)))
+
+
+def daftar_salah(ujung: str) -> str:
+    """Pesan bila entri daftar di komit `ujung` tidak cocok berkas mana pun: salah tulis berarti dokumennya tidak terjaga."""
+    kode, isi = git("ls-tree", "-r", "-z", "--name-only", ujung, boleh_gagal=True)
+    berkas = isi.lower().split("\0") if kode == 0 else []
+    salah = [p for p in dokumen_dibaca_kode(ujung) if not any(_cocok(b, p) for b in berkas)]
+    return (f"entri `Dokumen yang dibaca kode:` di docs/PROJECT.md tidak cocok berkas mana pun: {_sebut(salah)}; "
+            "tulis jalur atau glob dipisah koma, atau `tidak ada`") if salah else ""
+
+
+def _hanya_dokumen(jalur: str, dibaca_kode: list[str]) -> bool:
+    """.md biasa (akar repo atau docs/): perubahannya tidak mengubah yang dites atau aturan agent."""
+    j = jalur.lower()
+    bagian = j.split("/")
     return (bagian[-1].endswith(".md") and bagian[-1] not in ("agents.md", "claude.md", "gemini.md")
-            and not {".agents", ".claude"} & set(bagian))
+            and not {".agents", ".claude"} & set(bagian) and (len(bagian) == 1 or bagian[0] == "docs")
+            and not any(_cocok(j, p) for p in dibaca_kode))
+
+
+def berubah_sejak(lama: str, ujung: str) -> list[str] | None:
+    """Berkas yang berubah dari `lama` ke `ujung` (yang dihapus dan nama lama ikut); None bila `lama` tidak dikenal, bukan
+    leluhur `ujung`, atau git gagal."""
+    if git("merge-base", "--is-ancestor", lama, ujung, boleh_gagal=True)[0] != 0:
+        return None
+    kode, keluaran = git("diff-tree", "-r", "-z", "--name-only", "--no-renames", "--ignore-submodules=none", lama, ujung,
+                         boleh_gagal=True)
+    return None if kode != 0 else [f for f in keluaran.split("\0") if f]
+
+
+def _sebut(berkas: list[str]) -> str:
+    return ", ".join(berkas[:5]) + (f" (+{len(berkas) - 5} lagi)" if len(berkas) > 5 else "")
 
 
 def periksa_regresi(berkas: list[str], ujung: str) -> tuple[str, str, str]:
@@ -98,18 +207,17 @@ def periksa_regresi(berkas: list[str], ujung: str) -> tuple[str, str, str]:
         if not re.fullmatch(r"[0-9a-f]{40}|[0-9a-f]{64}", tes) or not ujung:
             masalah.append("SHA tes atau ujung cabang tidak bisa dipastikan")
         elif tes != ujung:
-            leluhur = git("merge-base", "--is-ancestor", tes, ujung, boleh_gagal=True)[0] == 0
-            kode, keluaran = git("diff-tree", "-r", "-z", "--name-only", "--no-renames", "--ignore-submodules=none",
-                                 tes, ujung, boleh_gagal=True)
-            ubah = [f for f in keluaran.split("\0") if f]
-            lain = [f for f in ubah if not _hanya_dokumen(f)]
-            if not leluhur or kode != 0:
+            ubah = berubah_sejak(tes, ujung)
+            dibaca = dokumen_dibaca_kode(tes, ujung)
+            lain = [f for f in ubah or [] if not _hanya_dokumen(f, dibaca)]
+            if ubah is None:
                 masalah.append(f"SHA tes {tes[:12]} bukan leluhur ujung cabang {ujung[:12]}")
             elif lain:
-                masalah.append(f"dites di {tes[:12]}, ujung {ujung[:12]}; berubah sesudah tes: {', '.join(lain[:5])}"
-                               + (f" (+{len(lain) - 5} lagi)" if len(lain) > 5 else ""))
+                masalah.append(f"dites di {tes[:12]}, ujung {ujung[:12]}; berubah sesudah tes: {_sebut(lain)}")
+            elif daftar_salah(ujung):
+                masalah.append(daftar_salah(ujung))
             else:
-                sama = (f"SHA tes {tes[:12]} leluhur ujung {ujung[:12]}; sesudahnya hanya .md di luar aturan agent "
+                sama = (f"SHA tes {tes[:12]} leluhur ujung {ujung[:12]}; sesudahnya hanya dokumen biasa "
                         f"({len(ubah)} berkas), dihitung pohon yang sama")
         ringkas = "".join(c if c.isprintable() else "?" for c in perintah)[:80]
         if masalah:
@@ -121,8 +229,32 @@ def periksa_regresi(berkas: list[str], ujung: str) -> tuple[str, str, str]:
     return (nama, "LULUS", "; ".join(lulus))
 
 
-def periksa_review(berkas: str, sha: str) -> tuple[str, str, str]:
-    """G9: hasil review independen harus untuk SHA ujung cabang yang sama dan berverdict lulus."""
+def _review_lama(isi: str, ujung: str, basis: str) -> tuple[str, str]:
+    """(SHA yang direview, "") bila sesudahnya hanya dokumen biasa yang bukan aturan agent; selain itu ("", alasan)."""
+    alasan = ""
+    # Hanya SHA di baris lingkup: SHA lain di laporan (mis. "komit x tidak diperiksa") bukan yang direview
+    lingkup = "\n".join(re.findall(r"(?im)^\W*(?:Lingkup|SHA|Rentang)\b.*$", isi))
+    for lama in dict.fromkeys(re.findall(r"(?<![0-9a-f])(?:[0-9a-f]{64}|[0-9a-f]{40})(?![0-9a-f])", lingkup)):
+        # Harus komit milik cabang ini: SHA basis rentang juga tertulis di hasil review, tetapi bukan yang direview
+        if git("merge-base", "--is-ancestor", lama, basis, boleh_gagal=True)[0] != 1:
+            continue
+        ubah = berubah_sejak(lama, ujung)
+        if ubah is None:
+            continue
+        dibaca = dokumen_dibaca_kode(lama, ujung)
+        # Aturan kit di luar daftar G3 (docs/standards/ di proyek; berkas akar di kit) tetap butuh review
+        lain = [f for f in ubah if not _hanya_dokumen(f, dibaca) or f.lower().startswith("docs/standards/")
+                or f.lower() in ("kit_update.md", "handover_protocol.md", "essential_stack.md")]
+        if not lain:
+            salah = daftar_salah(ujung)
+            return ("", f" ({salah})") if salah else (lama, "")
+        alasan = f" (berubah sesudah {lama[:12]}: {_sebut(lain)})"
+    return "", alasan
+
+
+def periksa_review(berkas: str, sha: str, basis: str) -> tuple[str, str, str]:
+    """G9: hasil review independen harus berverdict lulus untuk SHA ujung cabang, atau untuk SHA lama yang sesudahnya hanya
+    dokumen biasa (`_review_lama`)."""
     nama = "G9 review AI seluruh diff"
     if not berkas:
         return (nama, "PERLU-BUKTI", "jalankan /review-independen untuk <default>...<cabang>, lalu beri --review <berkas>")
@@ -130,13 +262,17 @@ def periksa_review(berkas: str, sha: str) -> tuple[str, str, str]:
     if not p.is_file():
         return (nama, "GAGAL", f"{berkas} tidak ada")
     isi = p.read_text(encoding="utf-8", errors="replace")
+    untuk = sha[:12]
     if not sha or (sha not in isi and sha[:12] not in isi):
-        return (nama, "GAGAL", f"review bukan untuk ujung cabang {sha[:12]}; ulangi review setelah komit terakhir")
+        lama, alasan = _review_lama(isi, sha, basis) if sha else ("", "")
+        if not lama:
+            return (nama, "GAGAL", f"review bukan untuk ujung cabang {sha[:12]}{alasan}; ulangi review setelah komit terakhir")
+        untuk = f"{lama[:12]}, sesudahnya hanya dokumen biasa sampai ujung {sha[:12]}"
     m = re.findall(r"^\s*VERDICT:\s*(LULUS DENGAN CATATAN|LULUS|TIDAK LULUS|TIDAK DAPAT DIVERIFIKASI)", isi, re.MULTILINE)
     if not m:
         return (nama, "GAGAL", f"{berkas} tidak memuat baris VERDICT")
     if m[-1] in ("LULUS", "LULUS DENGAN CATATAN"):
-        return (nama, "LULUS", f"{m[-1]} untuk {sha[:12]} ({berkas})")
+        return (nama, "LULUS", f"{m[-1]} untuk {untuk} ({berkas})")
     return (nama, "GAGAL", f"VERDICT {m[-1]}; perbaiki temuan lalu review ulang")
 
 def main() -> int:
@@ -253,7 +389,7 @@ def main() -> int:
 
     # G9 review AI seluruh diff cabang (praktik tim besar: setiap PR direview AI; AgentForge 1.4.0)
     _, sha_penuh = git("rev-parse", cabang, boleh_gagal=True)
-    hasil.append(periksa_review(a.review, sha_penuh.strip()))
+    hasil.append(periksa_review(a.review, sha_penuh.strip(), basis))
 
     waktu = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
     _, sha = git("rev-parse", "--short", cabang)
@@ -366,6 +502,85 @@ def _uji() -> int:
         cek("salah satu dari dua --hasil-tes gagal -> GAGAL", False, "kedua.txt", bukti=("logs/kedua.txt", "logs/regresi.txt"))
         cek("urutan dibalik (yang gagal terakhir) -> tetap GAGAL", False, "kedua.txt", bukti=("logs/regresi.txt", "logs/kedua.txt"))
         cek("berkas bukti tidak ada -> GAGAL", False, "tidak ada", bukti=("logs/tidak-ada.txt",))
+
+        # Dokumen biasa = .md di akar repo atau docs/, kecuali yang didaftarkan proyek sebagai dibaca kode (1.7.1)
+        mulai(); tes(); komit("src/prompt.md")
+        cek("SHA lama, .md di luar akar repo dan docs/ berubah -> GAGAL", False, "src/prompt.md")
+        baris_daftar = "# Proyek\n- **Dokumen yang dibaca kode:** `docs/prompt/*.md`, docs/emas.md (golden), docs/tes/\n"
+
+        def daftar(isi: str) -> None:
+            tulis("docs/PROJECT.md", isi)
+            sh("add", "docs/PROJECT.md")
+            sh("commit", "-q", "-m", "daftar")
+
+        for berkas in ("docs/prompt/a.md", "docs/emas.md", "docs/tes/dalam/b.md"):
+            mulai(); daftar(baris_daftar); tes(); komit(berkas)
+            cek(f"dokumen terdaftar sebagai dibaca kode berubah ({berkas}) -> GAGAL", False, berkas)
+        ada = ("docs/prompt/a.md", "docs/emas.md", "docs/tes/b.md")
+        mulai(); komit(*ada); daftar(baris_daftar); tes(); komit("docs/lain.md")
+        cek("dokumen yang tidak terdaftar berubah -> tetap LULUS", True, "pohon yang sama")
+        mulai(); komit(*ada); daftar("Dokumen yang dibaca kode:\n- `docs/emas.md`\n- docs/tes/ (golden)\n- **Lain:** x\n"); tes(); komit("docs/tes/baru.md")
+        cek("daftar ditulis sebagai butir di bawah label -> tetap berlaku, GAGAL", False, "docs/tes/baru.md")
+        mulai(); komit(*ada); daftar("`Dokumen yang dibaca kode:` docs/emas.md dan docs/tes/\n"); tes(); komit("docs/lain.md")
+        cek("entri daftar salah tulis -> GAGAL, entrinya disebut", False, "tidak cocok berkas mana pun: docs/emas.md dan docs/tes/")
+        mulai(); daftar(baris_daftar); tes(); daftar("# Proyek\n"); komit("docs/emas.md")
+        cek("daftar dihapus sesudah tes -> daftar saat tes tetap berlaku, GAGAL", False, "docs/emas.md")
+
+        # G9: review untuk SHA lama hanya sah bila sesudahnya cuma dokumen biasa dan bukan aturan agent (1.7.1)
+        def tinjau(label: str, lulus: bool, harus: str, sha: str, verdict: str = "LULUS", ekor: str = "") -> None:
+            tulis("logs/HASIL.md", f"VERDICT: {verdict}\nLingkup yang diperiksa: {sh('rev-parse', 'main')}..{sha}\n{ekor}")
+            p = subprocess.run([sys.executable, str(SKRIP), "--default", "main", "--offline", "--cabang", "sprint/x",
+                                "--review", "logs/HASIL.md"], **sp)
+            baris = next((ln for ln in p.stdout.splitlines() if " G9 " in ln), p.stderr[-300:])
+            kasus.append((f"G9: {label}", baris.startswith("LULUS" if lulus else "GAGAL") and harus in baris))
+
+        ujung = lambda: sh("rev-parse", "sprint/x")
+        mulai(); tinjau("review untuk ujung persis -> LULUS", True, "LULUS untuk", ujung())
+        lama = ujung(); komit("docs/catatan.md", "README.md")
+        tinjau("sesudah review hanya dokumen biasa -> LULUS, disebut", True, "hanya dokumen biasa", lama)
+        tinjau("sama, tetapi VERDICT TIDAK LULUS -> GAGAL", False, "TIDAK LULUS", lama, "TIDAK LULUS")
+        tinjau("SHA tidak dikenal -> GAGAL", False, "bukan untuk ujung", "a" * 40)
+        komit("app2.py"); tinjau("kode berubah sesudah review -> GAGAL", False, "app2.py", lama)
+        kode = ujung(); komit("docs/sesudah.md")
+        tinjau("SHA kode hanya disebut sebagai tidak diperiksa -> GAGAL", False, "app2.py", lama, ekor=f"Yang tidak diperiksa: komit {kode}\n")
+        for berkas in ("AGENTS.md", "docs/CLAUDE.md", "GEMINI.md", "KIT_UPDATE.md", "docs/standards/ESSENTIAL_STACK.md", "HANDOVER_PROTOCOL.md",
+                       ".agents/rules/proyek-x.md", ".claude/agents/a.md"):
+            mulai(); lama = ujung(); komit(berkas)
+            tinjau(f"berkas aturan {berkas} berubah sesudah review -> GAGAL", False, berkas, lama)
+        mulai(); daftar(baris_daftar); lama = ujung(); komit("docs/emas.md")
+        tinjau("dokumen yang dibaca kode berubah sesudah review -> GAGAL", False, "docs/emas.md", lama)
+        mulai(); sh("checkout", "-q", "-B", "lain", "main"); komit("lain.py"); lama = sh("rev-parse", "HEAD")
+        sh("checkout", "-q", "sprint/x"); tinjau("SHA dari cabang lain -> GAGAL", False, "bukan untuk ujung", lama)
+        sh("checkout", "-q", "-B", "sprint/x", "main"); komit("docs/a.md")
+        tinjau("cabang hanya dokumen, berkas review hanya memuat SHA basis -> GAGAL", False, "bukan untuk ujung", "b" * 40)
+    pola = _pola_dokumen("Dokumen yang dibaca kode: <jalur atau glob, dipisah koma>\n"
+                         "| Dokumen yang dibaca kode | docs/**/emas.md, prompt.md |\n")
+    kasus.append(("daftar: placeholder diabaikan; baris tabel, `**/`, dan nama tanpa folder dikenali",
+                  pola == ["docs/**/emas.md", "prompt.md"] and not _hanya_dokumen("docs/emas.md", pola)
+                  and not _hanya_dokumen("docs/x/Emas.md", pola) and not _hanya_dokumen("docs/a/prompt.md", pola)
+                  and _hanya_dokumen("docs/biasa.md", pola)))
+    L, e = "Dokumen yang dibaca kode", ["docs/emas.md", "docs/tes/"]
+    bentuk = {f"| {L}: | docs/emas.md, docs/tes/ | catatan |": e, f"| **{L}** | docs/emas.md, docs/tes/ |": e,
+              f"`{L}:`\n- docs/emas.md\n- docs/tes/": e, f"- **{L}:**\n  - `docs/emas.md`: dipakai test_x\n  - docs/tes/ (golden)\n- **CI:** ada": e,
+              f"{L}:\n\n- docs/emas.md: dipakai test_x\n- ./docs/tes/\nLain": e, f"**{L}:** docs/emas.md (golden, dibaca test_x), docs/tes/": e,
+              f"`{L}: docs/emas.md, docs/tes/`": e, f"{L}: **/emas.md": ["**/emas.md"], f"{L}: Tidak ada.": [], f"- **{L}:**\n- **CI:** ada": ["(kosong)"],
+              f"Baris `{L}` di dokumen lain": [], f"{L} dicatat di sini.": [],
+              # beberapa jalur per butir, dilipat, keterangan di baris sendiri, judul, `<br>`; yang tidak terbaca disebut, bukan hilang
+              f"{L}:\n- `docs/emas.md`, `docs/tes/`": e, f"- **{L}:** docs/emas.md,\n  docs/tes/\n- **CI:** ada": e,
+              f"{L}:\n- docs/emas.md: dipakai test_x\n  untuk golden\n- docs/tes/\n- Versi aplikasi: 0.1.0": e,
+              f"{L}:\n- docs/emas.md\n- Golden: docs/tes/\n- **CI:** ada\n- docs/zz.md": e, f"## {L}\n\n- docs/emas.md\n- docs/tes/\n\n## Lain\n- x.md": e,
+              f"| 5 | {L} | docs/emas.md<br>docs/tes/ |": e, f"{L} (golden): docs/emas.md, docs/tes/": e,
+              f"- {L}:\n  - docs/emas.md\n  - docs/tes/\n- Panduan: docs/b.md": e, f"{L}:\n- docs/emas.md\n- prompt emas": ["docs/emas.md", "prompt emas"],
+              f"{L}: docs/a.md dan docs/b.md": ["docs/a.md dan docs/b.md"], f"{L}:\n- tidak ada.": [],
+              f"{L}:\n- **docs/emas.md:** dipakai test_x\n- `docs/tes/`: dibaca Next.js": e, f"{L}: docs/emas.md\n- docs/tes/\n- Deploy ke Vercel/Netlify": e,
+              f"{L}:\n- docs/emas.md\n- Prompt AI:\n  - docs/tes/": e, f"{L}:\n- `docs/Panduan Baru.md`": ["docs/panduan baru.md"],
+              f"- {L}:\n  - Prompt: docs/emas.md, golden: docs/tes/": e, f"{L}: docs/emas.md\n- docs/tes/ (golden)": e,
+              f"{L}: docs/emas.md (golden, docs/tes/": ["docs/emas.md (golden", "docs/tes/"],  # kurung lupa ditutup: disebut, bukan hilang
+              f"## 7. {L}\n- docs/emas.md\n- docs/tes/": e, f"- [x] *{L}:* docs/emas.md, docs/tes/": e, f"{L}: belum ada\n- src/app memuat aplikasi": []}
+    beda = {k: _pola_dokumen(k) for k, v in bentuk.items() if _pola_dokumen(k) != v}
+    for k, v in beda.items():
+        print(f"  bentuk: {k!r} -> {v}")
+    kasus.append(("daftar: bentuk penulisan yang wajar terbaca sama; label tanpa entri tidak diabaikan", not beda))
     gagal = 0
     for label, ok in kasus:
         gagal += not ok

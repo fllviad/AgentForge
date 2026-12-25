@@ -1,0 +1,89 @@
+# CI minimum proyek Node.js/Next.js (modul siklus-hidup-proyek 50 C.1). HANYA menguji: tanpa deploy, tanpa rahasia.
+# Salin ke .github/workflows/ci.yml lalu sesuaikan setiap baris bertanda SESUAIKAN. Action hanya `actions/*`, dipatok
+# SHA commit penuh. Deploy, rahasia, `permissions` tulis, `pull_request_target`, atau action pihak lain = ACC User.
+# Menit runner di repo privat bisa berbayar. Cabang yang sedang punya PR diuji dua kali per push; hitung menitnya.
+# Rentang pindai rahasia kosong bila workflow ini berjalan di default branch. Pemicu di bawah memang tidak memuatnya; proyek
+# yang menambahkannya memindai rentang push (`${{ github.event.before }}..HEAD`) dan memakai grup `concurrency` per komit
+# (`github.sha`) di cabang itu, karena komit di run yang dibatalkan atau tergeser dari antrean tidak terpindai.
+name: CI
+
+on:
+  push:
+    branches:
+      - "sprint/**"
+      - "task/**"
+      - "maint/**"
+      - "hotfix/**" # SESUAIKAN: tambahkan cabang integrasi proyek bila namanya lain
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  uji:
+    runs-on: ubuntu-latest # SESUAIKAN: windows-latest bila aplikasinya hanya jalan di Windows
+    timeout-minutes: 30 # SESUAIKAN
+    defaults:
+      run:
+        shell: bash
+    # SESUAIKAN: tes yang memakai database membuka blok ini (hanya runner ubuntu). Isinya database kosong yang hilang sesudah
+    # tes. Nama database harus lolos penjaga database tes proyek (AGENTS.md 16 butir 6). Jangan pernah mengisi alamat asli.
+    # services:
+    #   postgres:
+    #     image: postgres:17 # versi mayor sama dengan produksi
+    #     env:
+    #       POSTGRES_USER: uji
+    #       POSTGRES_DB: aplikasi_test
+    #       POSTGRES_HOST_AUTH_METHOD: trust # tanpa sandi: hanya hidup di runner ini
+    #     ports:
+    #       - 5432:5432
+    #     options: >-
+    #       --health-cmd "pg_isready -U uji -d aplikasi_test"
+    #       --health-interval 5s
+    #       --health-timeout 5s
+    #       --health-retries 10
+    # env:
+    #   DATABASE_URL: postgresql://uji@localhost:5432/aplikasi_test # nama variabel yang dibaca tes proyek
+    #   NEXT_TELEMETRY_DISABLED: 1 # variabel tanpa rahasia untuk semua langkah juga di sini
+    steps:
+      - name: Ambil kode (riwayat penuh untuk pindai rahasia)
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Siapkan Node.js
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: "22" # SESUAIKAN: sama dengan produksi
+          cache: npm # SESUAIKAN: pnpm/yarn mengganti ini dan semua perintah npm di bawah
+
+      - name: Pasang dari lockfile
+        run: npm ci
+
+      - name: Lint dan format
+        run: npm run lint # SESUAIKAN: nama skrip di package.json
+
+      - name: Type check
+        run: npm run typecheck # SESUAIKAN: skrip `tsc --noEmit`. Next.js: `next typegen && tsc --noEmit`
+
+      # SESUAIKAN: proyek dengan migrasi menjalankannya di sini ke database tes di atas, mis. `npx prisma migrate deploy`.
+      - name: Tes
+        run: npm test # SESUAIKAN: harus berhenti sendiri (Vitest: `vitest run`), bukan mode menunggu
+
+      # Setiap komit yang belum ada di default branch dipindai, termasuk rahasia yang ditambah lalu dihapus lagi.
+      - name: Pindai rahasia
+        env:
+          BASIS: ${{ github.event.repository.default_branch }}
+        run: python3 tools/pindai_rahasia.py --range "origin/${BASIS}..HEAD"
+
+      - name: Audit dependensi
+        run: npm audit --omit=dev --audit-level=high # temuan yang belum ada perbaikannya: catat di PROJECT.md, jangan `|| true`
+
+      # Build yang gagal karena variabel lingkungan kosong: isi nilai contoh lewat `env:` di langkah ini, bukan nilai asli.
+      - name: Build
+        run: npm run build

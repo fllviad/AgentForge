@@ -3,7 +3,10 @@
 # hanya `actions/*`, dipatok SHA commit penuh; Rust memakai rustup bawaan runner. Deploy, rahasia, `permissions`
 # tulis, `pull_request_target`, atau action pihak lain = ACC User. Menit runner di repo privat bisa berbayar.
 # Cabang yang sedang punya PR diuji dua kali per push; hitung menitnya.
-# Proyek yang belum memakai rustfmt menghapus baris `cargo fmt`. Tes alur penuh (Playwright) dan cache Rust belum ada di sini.
+# Proyek yang belum memakai rustfmt menghapus baris `cargo fmt`. Tes alur penuh (Playwright) belum ada di sini.
+# Rentang pindai rahasia kosong bila workflow ini berjalan di default branch. Pemicu di bawah memang tidak memuatnya; proyek
+# yang menambahkannya memindai rentang push (`${{ github.event.before }}..HEAD`) dan memakai grup `concurrency` per komit
+# (`github.sha`) di cabang itu, karena komit di run yang dibatalkan atau tergeser dari antrean tidak terpindai.
 name: CI
 
 on:
@@ -12,7 +15,7 @@ on:
       - "sprint/**"
       - "task/**"
       - "maint/**"
-      - "hotfix/**"
+      - "hotfix/**" # SESUAIKAN: tambahkan cabang integrasi proyek bila namanya lain
   pull_request:
 
 permissions:
@@ -30,7 +33,7 @@ jobs:
       run:
         shell: bash
     env:
-      RUSTUP_TOOLCHAIN: stable # SESUAIKAN: patok versi, sama dengan rust-toolchain.toml proyek
+      RUSTUP_TOOLCHAIN: stable # SESUAIKAN: variabel ini MENGALAHKAN rust-toolchain.toml, jadi isi versi yang sama persis
     steps:
       - name: Ambil kode (riwayat penuh untuk pindai rahasia)
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -47,6 +50,16 @@ jobs:
       - name: Siapkan Rust
         run: rustup toolchain install "$RUSTUP_TOOLCHAIN" --profile minimal --component clippy --component rustfmt
 
+      - name: Cache Rust
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            src-tauri/target
+          key: rust-${{ runner.os }}-${{ env.RUSTUP_TOOLCHAIN }}-${{ hashFiles('src-tauri/Cargo.lock') }}
+          restore-keys: rust-${{ runner.os }}-${{ env.RUSTUP_TOOLCHAIN }}-
+
       - name: Pasang dari lockfile
         run: npm ci
 
@@ -56,7 +69,7 @@ jobs:
           cargo fmt --manifest-path src-tauri/Cargo.toml --check
 
       - name: Type check frontend
-        run: npm run typecheck # SESUAIKAN: skrip `tsc --noEmit`; proyek tanpa TypeScript menghapus langkah ini
+        run: npm run typecheck # SESUAIKAN: skrip `tsc --noEmit`, atau `tsc -b` bila tsconfig memakai `references`; tanpa TypeScript hapus langkah ini
 
       # Frontend dibangun sebelum Rust: kompilasi Tauri membutuhkan folder hasil build frontend.
       - name: Build frontend
@@ -78,7 +91,7 @@ jobs:
         run: python tools/pindai_rahasia.py --range "origin/${BASIS}..HEAD"
 
       - name: Audit dependensi npm
-        run: npm audit --omit=dev --audit-level=high
+        run: npm audit --omit=dev --audit-level=high # temuan yang belum ada perbaikannya: catat di PROJECT.md, jangan `|| true`
 
       - name: Audit dependensi Rust
         run: |

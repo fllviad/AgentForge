@@ -756,6 +756,8 @@ Catatan risiko awal yang perlu diperhatikan:
 - **Firecrawl (lisensi)**: AGPL-3.0 untuk versi self-host; ada versi hosted berbayar. Sumber: B2-#89.
 - **auto-ontology (NVIDIA)**: https://github.com/NVIDIA/auto-ontology. Bertanya ke database dengan bahasa biasa. Jangan sambungkan ke DB produksi dengan akun bertulis. Sumber: B2-#93.
 
+- **RustXNG** `[STATUS: PARTIALLY VERIFIED]`: https://github.com/RustXNG/RustXNG. AGPL-3.0-or-later. Mesin pencari dan pembaca web yang dijalankan sendiri, punya MCP; v1.0.0 terbit 19 Des 2026. Keputusan User 22 Des 2026: PANTAU, tidak dipasang (6 catatan celah keamanan sejak November 2026, 2 tinggi; pencarian bawaan dan Agent Reach sudah mencukupi). Nilai ulang sekitar Maret 2027.
+
 #### Pengujian
 - **tapflow (jo-duchan)** `[STATUS: PARTIALLY VERIFIED]`: https://github.com/jo-duchan/tapflow (tapflow.dev). MIT. Streaming simulator iOS dan emulator Android ke browser untuk QA tim, self-hosted (relay + agen macOS + dasbor), tanpa unggah ke cloud; `npm install -g tapflow` lalu `tapflow start`. Agen hanya jalan di macOS; runner YAML dan server MCP masih eksperimental. Sumber: B2-#27.
 

@@ -162,6 +162,10 @@ def main() -> int:
         g2 = Path(tmp2) / ".agents" / "hooks" / "guard_antigravity.py"
         dd = {"workspacePaths": [tmp2], "toolCall": {"name": "run_command", "args": {"CommandLine": "ls"}}}
         cek.append(("mesin pagar .claude/hooks hilang -> deny", panggil(g2, dd, Path(tmp2)).get("decision") == "deny"))
+        (Path(tmp2) / ".claude" / "hooks").mkdir(parents=True)
+        for g in ("guard_bash.py", "guard_files.py"):
+            (Path(tmp2) / ".claude" / "hooks" / g).write_bytes(b"")
+        cek.append(("mesin pagar kosong -> deny (1.7.1)", "kosong" in panggil(g2, dd, Path(tmp2)).get("reason", "")))
 
     # Kontrak pagar_proyek.py ikut berlaku di Antigravity (guard_antigravity memanggil guard_bash; AgentForge 1.1)
     with tempfile.TemporaryDirectory() as tmp3:

@@ -4,6 +4,68 @@ Berkas ini adalah sumber resmi nomor versi kit. Proyek mencatat versi kit yang d
 
 ---
 
+## AgentForge 1.7.1 — 24 Desember 2026
+
+Status: **Uji cabang lulus (25 Desember 2026); diterima User lewat merge PR rilis ini.** Pochi, Databeat, dan Spectrack menguji 0eb04d4. Dari
+laporan mereka sesudahnya: push di dalam `try`/`catch` satu baris tidak lagi salah ditolak, subfolder artefak build tidak lagi ditanya, satu uji
+waktu tidak lagi salah dihitung gagal, dan teks. Uji ulang Pochi (c57d0db) dan Spectrack (c57d0db, 5cb858e) juga lulus; rinciannya ditulis di deskripsi PR. Isi di-ACC User 24 Desember 2026.
+Dasar banding: v1.7.0. Butuh Claude Code 2.1.314 atau lebih baru.
+
+- **Pagar, celah ditutup**:
+  - Perintah yang hasilnya disimpan ke variabel PowerShell (juga `return`, pemanggilan dengan titik, dan di dalam blok
+    `try`/`if`/`foreach`) kini dinilai seperti perintah biasa.
+    Sebelumnya push ke default branch, push paksa, dan reset keras lolos dalam bentuk itu.
+  - Folder rahasia milik proyek (`POLA_FOLDER_RAHASIA`) terlindung juga bila yang disebut hanya foldernya, di shell maupun alat Grep.
+  - Skrip pagar yang kosong atau terpotong, dan `pagar_proyek.py` yang kosong, menahan perintah. Berlaku juga di adapter Antigravity dan di
+    `jalankan_regresi.py`.
+  - Kini DITANYA: hapus folder rekursif tanpa paksa di PowerShell dan Bash, juga lewat pipa, blok, daftar
+    koma, dan perulangan, dan dari Node lewat fungsi yang tidak sinkron, bila sasarannya folder
+    proyek, induknya, workspace, folder rumah, atau folder pagar; berkas aturan/pagar yang dihapus atau ditimpa lewat perulangan atau pipa; program penampil dan
+    mode baca berkas terabaikan di `git grep`; umur riwayat pemulihan yang dipendekkan lewat `git config`;
+    `yarn publish` walau diberi `--dry-run` (yarn 1 mengabaikannya; `yarn npm publish` tidak).
+  - Kini DITANYA juga: hapus folder paksa di PowerShell lewat alias atau opsi singkat (`rm -Recurse -Force src`), kecuali folder sementara,
+    artefak build, dan isi folder artefak di dalam proyek. Bentuk `Remove-Item -Recurse -Force` tetap selalu ditolak.
+  - Kini DITOLAK: `node -pe`/`--print` yang mencetak seluruh environment, sama dengan `node -p`.
+- **Pagar, dilonggarkan**: uji coba `npm publish` dengan `--dry-run=true`, dan pola `re` berawalan `id_` bila berkas yang dibuka bernama tetap dan
+  kodenya hanya memakai modul teks biasa.
+- **Batas** (langka atau terpulihkan lewat git, sengaja tidak dikejar): pola `re` yang memilih nama kunci atau sandi lewat bentuk
+  yang tidak lazim; fungsi hapus yang diganti nama; penghapusan isi folder berkas demi berkas dari Python; pengemasan ulang objek Git; subfolder di dalam
+  workspace; nama berkas pagar atau folder lebar yang datang dari berkas lain atau variabel yang diisi lebih dulu; folder INDUK dari folder rahasia
+  proyek; perintah yang baru dirakit saat berjalan; berkas pagar yang ditimpa lewat bentuk salinan yang tidak lazim,
+  atau yang ditimpa maupun dihapus lewat perulangan `while` yang masukannya bukan pipa; push di dalam susunan PowerShell yang tidak lazim (hook `pre-push` dan proteksi cabang, bila terpasang,
+  tetap menahannya); perulangan atau pipa atas semua subfolder yang mengolah dulu nama variabelnya, atau yang syaratnya tidak benar-benar
+  menyaring folder yang dihapus; hapus folder yang sasarannya dihitung perintah lain, termasuk nama dari `Get-ChildItem` atas folder biasa; isi folder bernama artefak di luar proyek bila perintahnya pindah folder dulu. Folder rahasia proyek yang namanya satu kata biasa bisa ikut menolak
+  argumen bernama sama. `Get-ChildItem`, `Test-Path`, dan riwayat `git log` yang menyebut folder rahasia ikut ditolak walau tidak membuka isinya;
+  pakai `ls` atau `git ls-files`. Isi berkas skrip pagar yang dipotong hanya dikenali bila
+  bagian akhirnya hilang; `pagar_proyek.py` hanya diperiksa tidak kosong dan masih bisa dijalankan. Peluncurnya sendiri (`run_hook.sh`, `guard_antigravity.py`) tidak terjaga bila dikosongkan. Berkas `guard_bash.py`/`guard_files.py` yang HILANG ditahan `run_hook.sh`, tetapi
+  `pagar_proyek.py` yang hilang tidak bisa dibedakan dari proyek yang memang tidak memakainya.
+- **Alat**:
+  - `pindai_rahasia.py`: teks yang meniru penanda komit, atau pemisah baris tidak biasa di isi berkas, tidak lagi menyembunyikan sisa baris dari
+    pemindaian. Berlaku juga di pre-commit. Berkas yang dianggap biner oleh Git (termasuk teks UTF-16 dari PowerShell 5.1) disebut namanya, karena
+    isinya tidak bisa dipindai. Uji mandiri baru: `--uji`.
+  - `jalankan_regresi.py`: pola nama berkas dan daftar berkas di argumen tidak lagi dikembangkan diam-diam oleh program Git Bash di Windows, dan yang
+    dinilai pagar sama dengan yang dijalankan. `--keluar` tidak menimpa berkas yang bukan bukti buatan alat ini, termasuk di `logs/`.
+  - `cek_gerbang_push.py`: G3 hanya menganggap `.md` di akar repo dan `docs/` sebagai dokumen biasa, dan membaca `Dokumen yang dibaca kode:`. G9
+    menerima review untuk SHA sebelumnya bila sesudahnya hanya dokumen biasa di luar `docs/standards/`; SHA itu dibaca dari baris lingkup
+    hasil review. Entri daftar yang tidak cocok berkas mana pun membuat gerbang GAGAL, bukan diabaikan.
+  - `banding_kit.py`: nilai mirip token atau sandi di entri izin yang dicetak kini disamarkan, juga di luar URL. Sandi yang ditulis tanpa nama
+    (`mysql -psandi`) tidak dikenali.
+  - `cek_kit.py`: mengenali `ditunda sampai <syarat>`, dan mengingatkan bila aplikasi pribadi selesai Go Live tetapi README belum LIVE.
+- **Aturan** (ACC User 24 Desember 2026):
+  - Aplikasi pribadi dianggap LIVE sejak dipakai dengan data asli; sesudah LIVE permintaan kecil masuk siklus `maint/YYYY-MM`, bukan sprint baru.
+  - CI dan hook Git boleh `ditunda sampai <syarat>` di `docs/PROJECT.md`.
+  - `.md` yang dibaca aplikasi atau tes didaftarkan di `Dokumen yang dibaca kode:` dan mewajibkan tes ulang. Komit `.md` biasa sesudah review tidak
+    lagi mewajibkan review ulang (G9).
+  - `docs/arsip/` lama boleh tetap bila dirujuk kode, tes, atau tampilan. `AGENTS.md` 19C menyebut `.htpasswd*` dan `*kredensial*`, yang sudah dijaga
+    pagar sejak 1.7.0.
+- **Panduan**: `CARA_PAKAI.md` "Pagar menahan semua perintah" (langkah PowerShell untuk User). Playbook P.2 dan AF menyebut task HIGH/CRITICAL selalu di
+  task branch. Koreksi `KIT_UPDATE.md` 1.7.0 butir 9: bit executable bisa hilang saat komit ber-pathspec di Windows, dan `run_hook.sh` tidak membutuhkannya.
+- **Templat CI**: `templates/ci/node.yml` (Node.js/Next.js), contoh database tes PostgreSQL di Python dan Node, cache Rust di Tauri. Belum pernah
+  dijalankan di GitHub.
+- **RESOURCES**: RustXNG dicatat sebagai "pantau", tidak dipasang.
+
+---
+
 ## AgentForge 1.7.0 — 24 Desember 2026
 
 Status: **Uji cabang lulus (24 Desember 2026); diterima User lewat merge PR rilis ini.** Pochi, Databeat, dan Spectrack menguji

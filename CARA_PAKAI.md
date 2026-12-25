@@ -52,6 +52,29 @@ Jangan menjalankan banyak perintah sendiri. Ketik ke agent apa yang terjadi; lan
 | Cabang tertimpa force push | Jangan push lagi. Minta agent mencari komit lama dan mengirimnya sebagai cabang baru |
 | Kunci atau sandi bocor | SEGERA cabut atau ganti kunci itu di situs penyedianya, baru lapor ke agent: sebut nama kuncinya saja, jangan tempel nilainya. Menghapus chat atau komit tidak cukup |
 | Server mati (bila proyek punya server) | Ikuti `OPERATIONS.md` bagian 6A |
+| Semua perintah agent ditahan pagar, termasuk `ls` | Lihat bagian di bawah |
+
+### Pagar menahan semua perintah
+
+Agent tidak bisa memperbaikinya sendiri, jadi langkah ini kamu yang jalankan. Jangan mematikan hook.
+
+1. Baca pesan yang berawalan `PAGAR AgentForge`. Mesin sangat sibuk = tunggu sebentar, lalu coba sekali lagi.
+2. Buka PowerShell di folder proyek, tempel:
+   ```powershell
+   # UNTUK USER: hanya memeriksa, tidak mengubah apa pun
+   $sh = "$env:ProgramFiles\Git\bin\sh.exe"
+   Test-Path $sh
+   & $sh -lc 'python3 --version || python --version || py --version'
+   git status --short .claude tools
+   '{"tool_name":"Bash","tool_input":{"command":"ls"}}' | & $sh -l .claude/hooks/run_hook.sh guard_bash.py; $LASTEXITCODE
+   ```
+   Angka terakhir 0 tanpa pesan = pagar normal. Ulangi blok ini sesudah tiap perbaikan.
+3. `False` = Git for Windows tidak ada di tempat biasanya: pasang ulang. Python tidak muncul atau di bawah 3.8: pasang Python. Sesudah
+   memasang, tutup lalu buka lagi editor.
+4. Ada berkas `.claude` atau `tools` yang berubah atau hilang: kembalikan dengan `git restore <berkas>`. Perubahan yang belum dikomit di berkas itu hilang.
+5. Pesannya menyebut `daftar_rahasia_proyek.py` atau `pagar_proyek.py`: perbaiki berkas itu di editor, atau kembalikan seperti langkah 4.
+6. Sudah normal: mulai sesi agent baru.
+7. Masih ditahan: buka sesi agent di folder lain, tempel pesan pagarnya, dan minta langkah perbaikannya.
 
 ## Bila ada yang aneh
 

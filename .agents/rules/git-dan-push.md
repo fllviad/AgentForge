@@ -93,8 +93,10 @@ Aturan ini memfasilitasi integrasi rilis yang aman dan nyaman bagi User:
    - Seluruh pengujian regresi yang relevan berstatus hijau (pass). Bukti regresi dibuat dengan
      `python tools/jalankan_regresi.py -- <perintah>`, yang mencatat perintah, SHA, keadaan pohon kerja, waktu, dan kode
      keluar. G3 LULUS hanya bila SHA itu sama dengan ujung cabang, pohon kerja bersih saat mulai dan selesai, dan kode
-     keluarnya 0. Log buatan tangan tidak diterima. Bila selisih SHA hanya berkas `.md` di luar berkas aturan
-     (`AGENTS.md`, `CLAUDE.md`, `GEMINI.md`, `.agents/`, `.claude/`), pohonnya dianggap sama; alat yang memeriksanya, bukan agent.
+     keluarnya 0. Log buatan tangan tidak diterima. Bila selisih SHA hanya `.md` di akar repo atau `docs/`, di luar berkas
+     aturan (`AGENTS.md`, `CLAUDE.md`, `GEMINI.md`, `.agents/`, `.claude/`), pohonnya dianggap sama; alat yang memeriksanya, bukan agent.
+     Pengecualian: `.md` di sana yang dibaca aplikasi atau tes (prompt AI, konten, golden file) didaftarkan di `docs/PROJECT.md`, baris
+     `Dokumen yang dibaca kode:` (jalur atau pola, dipisah koma); perubahannya mewajibkan tes ulang.
      Inilah arti "pohon yang sama" di inti 34. Tes yang berjalan di worktree lain: jalankan alatnya dari DALAM worktree itu,
      supaya SHA yang tercatat adalah pohon yang dites. Batas: mencegah lupa atau salah cabang, bukan pemalsuan yang disengaja.
    - Pemindaian secret pada diff bersih (tidak ada token, key, atau password). Cakupan
@@ -105,7 +107,8 @@ Aturan ini memfasilitasi integrasi rilis yang aman dan nyaman bagi User:
      (mencocokkan semua baris).
    - Review AI seluruh diff cabang (G9, sejak 1.4.0): subagen `independent-reviewer` BARU mereview rentang
      `<default>...<cabang>` pada SHA ujung yang akan di-push (bukti dari `tools/bukti_review.py`); VERDICT
-     LULUS / LULUS DENGAN CATATAN. Komit baru setelah review = review ulang. Ini review per PR seperti tim besar
+     LULUS / LULUS DENGAN CATATAN. Komit baru setelah review = review ulang, kecuali selisihnya hanya `.md` biasa
+     (ukuran yang sama dengan bukti regresi di atas, dan bukan `docs/standards/`; diperiksa alat, jadi hasil review memuat SHA ujung 40 karakter). Ini review per PR seperti tim besar
      (setiap PR direview AI sebelum User me-merge); review per task (bagian 43) tetap berlaku.
    - SEMUA berkas .md proyek sinkron dengan keadaan repo. Tawaran push wajib
      melampirkan bukti: hasil pencarian kalimat usang yang bersih (`git grep` per

@@ -24,6 +24,7 @@ from __future__ import annotations
 
 import ast
 import fnmatch
+import functools
 import json
 import os
 import posixpath
@@ -1116,6 +1117,8 @@ OPSI_GIT_BENDERA = ("-p", "--paginate", "-P", "--no-pager", "--bare", "--no-repl
 
 
 KUNCI_KEDALUWARSA = re.compile(r"^gc\.(?:.*\.)?(?:reflogexpire(?:unreachable)?|pruneexpire)$")
+UMUR_AMAN = re.compile(r"never|(?:1[4-9]|[2-9]\d|[1-9]\d{2,})[. ]days?(?:[. ]ago)?|(?:[2-9]|[1-9]\d+)[. ]weeks?(?:[. ]ago)?|"
+                       r"[1-9]\d*[. ](?:month|year)s?(?:[. ]ago)?", re.IGNORECASE)  # mulai 2 minggu (bawaan git)
 
 
 def buang_jalan_pulang(sub: str, args: list[str]) -> bool:
@@ -1127,9 +1130,7 @@ def buang_jalan_pulang(sub: str, args: list[str]) -> bool:
         return bool(args) and args[0] in ("expire", "delete", "drop")
     if sub == "prune":
         return not any(a in ("-h", "--help") for a in args)
-    return any(opsi(a, "--prune") and "=" in a
-               and not re.fullmatch(r"never|(?:1[4-9]|[2-9]\d|[1-9]\d{2,})[. ]days?[. ]ago|(?:[2-9]|[1-9]\d+)[. ]weeks?[. ]ago|"
-                                    r"[1-9]\d*[. ](?:month|year)s?[. ]ago", a.split("=", 1)[1].lower()) for a in args)
+    return any(opsi(a, "--prune") and "=" in a and not UMUR_AMAN.fullmatch(a.split("=", 1)[1]) for a in args)
 
 
 def cek_git(tok: list[str], cwd: str, dari_xargs: bool):
@@ -1507,6 +1508,32 @@ def cek_git(tok: list[str], cwd: str, dari_xargs: bool):
                   "(AGENTS.md 36; HANDOVER_PROTOCOL 4.4).")
         elif "--global" in args or "--system" in args:
             tanya("Mengubah konfigurasi Git global/sistem butuh ACC User.")
+        elif len(pos_c) > 1 and not hapus and KUNCI_KEDALUWARSA.match(pos_c[0].lower()) and not UMUR_AMAN.fullmatch(pos_c[1]):
+            tanya(f"`git config {pos_c[0]}` membuat riwayat pemulihan (reflog/objek lepas) terbuang lebih cepat; butuh ACC User "
+                  "(AGENTS.md 35).")
+
+    elif sub == "grep":
+        # 1.7.1: penampil hasil (`-O<program>`) menjalankan program, dan mode tanpa aturan .gitignore ikut membaca `.env`
+        lewati = False
+        abaikan = tanpa_indeks = False
+        for a in args:
+            if lewati:
+                lewati = False
+                continue
+            if a in ("--", "--end-of-options"):
+                break
+            if a in ("-e", "-f"):
+                lewati = True
+            elif opsi(a, "--open-files-in-pager") or re.match(r"-[abcdhHiIlLnopqrsvwWzEFGP]*O", a):
+                tanya("`git grep -O` membuka hasil dengan program lain yang tidak diperiksa pagar; jalankan tanpa opsi itu, atau "
+                      "minta ACC User.")
+            elif opsi(a, "--no-exclude-standard"):
+                abaikan = True
+            elif opsi(a, "--no-index"):
+                tanpa_indeks = True
+        if abaikan or (tanpa_indeks and not any(opsi(a, "--exclude-standard") for a in args)):
+            tanya("Mode `git grep` ini ikut membaca berkas yang diabaikan Git, termasuk `.env`. Tambahkan `--exclude-standard`, atau "
+                  "pakai `git grep` biasa (AGENTS.md 19C).")
 
     elif sub == "remote":
         if args and args[0] in ("add", "set-url", "rename", "set-branches", "set-head", "remove", "rm"):
@@ -1553,18 +1580,91 @@ def cek_rm(tok: list[str]):
         else:
             target.append(a)
     if rekursif and paksa:
-        aman = target and all(
-            ".." not in t and (
-                re.match(r"^(/tmp/|/var/tmp/|\$TMPDIR|\$\{TMPDIR|%TEMP%|\$env:TEMP|.*[/\\]tmp[/\\])", t)
-                or re.search(r"(^|[/\\])(node_modules|dist|build|\.pytest_cache|__pycache__|\.next|coverage|\.venv|venv|\.tox|\.mypy_cache|\.ruff_cache)/?$", t)
-                # subfolder logs/<sub> (diabaikan Git; bukti review, skrip sekali-pakai). Dari Databeat, 24 Nov 2026:
-                # fullmatch + karakter ekspansi dilarang di SELURUH token; `logs` sendiri tetap ditolak.
-                or (re.fullmatch(r"(\./)?logs[/\\][^$`%~*?{}()\[\]]+", t) and not re.search(r"[$`%~{}]", t)))
-            for t in target
-        )
-        if not aman:
+        if not target or not all(map(_sementara_atau_artefak, target)):
             tolak("`rm -rf` di luar folder sementara/artefak build dilarang (HANDOVER_PROTOCOL 4.4). "
                   "Hapus per berkas, atau sajikan tabel penghapusan dan minta ACC (AGENTS.md 18).")
+
+
+_ARTEFAK = r"(^|[/\\])(node_modules|dist|build|\.pytest_cache|__pycache__|\.next|coverage|\.venv|venv|\.tox|\.mypy_cache|\.ruff_cache)"
+
+
+def _sementara_atau_artefak(t: str) -> bool:
+    return ".." not in t and bool(
+        re.match(r"^(/tmp/|/var/tmp/|\$TMPDIR|\$\{TMPDIR|%TEMP%|\$env:TEMP|.*[/\\]tmp[/\\])", t)
+        or re.search(_ARTEFAK + "/?$", t)
+        # subfolder logs/<sub> (diabaikan Git; bukti review, skrip sekali-pakai). Dari Databeat, 24 Nov 2026:
+        # fullmatch + karakter ekspansi dilarang di SELURUH token; `logs` sendiri tetap ditolak.
+        or (re.fullmatch(r"(\./)?logs[/\\][^$`%~*?{}()\[\]]+", t) and not re.search(r"[$`%~{}]", t)))
+
+
+def _isi_artefak_proyek(t: str) -> bool:
+    """`dist/x`, `node_modules/.cache` DI DALAM proyek. Folder lain yang induknya kebetulan bernama `build` bukan artefak."""
+    if ".." in t or re.search(r"[$`%~*?]", t):
+        return False
+    akar, jalur = akar_repo(), {_jalur_banding(t, base) for base in (CWD_KANDIDAT or [ROOT])}
+    return bool(jalur) and all(any(s.startswith(a + "/") and re.search(_ARTEFAK + "/.", s[len(a):], re.I) for a in akar) for s in jalur)
+
+
+# `-r` sampai `-Recurse`, juga `-Recurse:$true` (1.7.1, laporan Spectrack)
+_REKURSIF_PS = re.compile(r"-r(?:e(?:c(?:u(?:r(?:se?)?)?)?)?)?(?::\$true)?", re.IGNORECASE)
+# Perintah yang mencetak nama berkas; namanya sendiri bukan sasaran
+_PENAMPIL_NAMA = ("ls", "dir", "echo", "printf", "cat", "get-childitem", "gci", "get-content", "write-output")
+PESAN_HAPUS_LEBAR = ("Perintah ini menghapus folder proyek, induknya, workspace, folder rumah, atau folder pagar beserta isinya dan tidak bisa "
+                     "dibatalkan; butuh ACC User (AGENTS.md 11 butir 3 dan 7).")
+
+
+def cek_hapus_rekursif(tok: list[str]):
+    """Penghapusan folder rekursif tanpa paksa: DITANYA bila sasarannya folder lebar (1.7.1)."""
+    if tok[0] not in _PENGHAPUS_FOLDER:
+        return
+    ps = ALAT["nama"] == "PowerShell"
+    pisah = "," if ps else "\0"  # `Remove-Item -Recurse dist,..` = dua sasaran
+    if ps:  # `.. } else { cd .. }` = perintah lain
+        tok = _gabung_join_path(_pecah_blok(tok)[0])
+    if any(_REKURSIF_PS.fullmatch(a) or a == "--recursive" or (tok[0] == "rm" and set(kluster_pendek(a)) & set("rR")) for a in tok[1:]) and any(
+            folder_lebar(b.strip("'\"")) for a in tok[1:] if not a.startswith("-") for b in a.split(pisah) if b):
+        tanya(PESAN_HAPUS_LEBAR)
+
+
+def _gabung_join_path(tok: list[str]) -> list[str]:
+    """`(Join-Path $PWD 'dist')` menjadi `$PWD/dist`. Anak yang kosong, `..`, `*`, atau dari variabel tidak digabung: induknya yang dinilai."""
+    tok = list(tok)
+    for j in range(len(tok) - 1, -1, -1):
+        if tok[j].lstrip("(").lower() != "join-path":
+            continue
+        nilai = [k for k in range(j + 1, len(tok)) if tok[k].lower() not in ("-path", "-childpath")][:2]
+        anak = tok[nilai[1]].strip("()'\"") if len(nilai) == 2 else ""
+        if anak.strip("./\\*") and anak[0] not in "$-" and ".." not in anak:
+            tok[j:nilai[1] + 1] = [f"{tok[nilai[0]].rstrip(')')}/{anak}"]
+    return tok
+
+
+def cek_hapus_paksa_ps(cmd: str):
+    """`rm -Recurse -Force src`, `Remove-Item src -r -fo` (alias atau opsi singkat; bentuk penuhnya ditolak `cek_teks_mentah`): DITANYA
+    kecuali folder sementara/artefak. Nama dari pipa atau `foreach (.. in Get-ChildItem ..)` dinilai `cek_hapus_lewat_alur` (1.7.1)."""
+    if not re.search(r"(?<!\S)-fo(?:r|rc|rce)?(?::\$true)?(?![\w-])", cmd, re.I):
+        return
+    cmd = re.sub(r"`\r?\n", " ", cmd.replace("\\", "/"))  # `\` di sini pemisah folder, bukan escape
+    cmd = re.sub(r"(?<!\S)[\d*]?>{1,2}\s*(?:&\d|[^\s;|(){}]+)", " ", cmd)  # `2>$null` bukan sasaran
+    daftar = {}  # `foreach ($d in 'dist','build')`: isi daftarnya yang dinilai
+    for m in _LOOP_FOREACH.finditer(cmd):
+        isi = [k for k in re.split(r"[\s,'\"@()]+", m.group(2)) if k]
+        daftar["$" + m.group(1).lower()] = [] if isi and isi[0].lower() in _AMBIL_DAFTAR else isi
+    for seg in pecah_segmen(cmd):
+        tok = buang_pembungkus(token_dari(_PENUGASAN_PS.sub("", seg)))[0]
+        if tok and tok[0].lower() == "foreach" and tok[1:2] and tok[1].startswith("("):  # pernyataan, bukan tahap pipa
+            tok = ["for", *tok[1:]]
+        for t in _pecah_blok(tok) if tok else []:
+            if t[0].lower() not in _PENGHAPUS_FOLDER or not any(map(_REKURSIF_PS.fullmatch, t)) or not any(
+                    re.fullmatch(r"-fo(?:r|rc|rce)?(?::\$true)?", a, re.I) for a in t):
+                continue
+            sasaran = [b.strip("{}();'\"") for b in ",".join(_argumen_pipa(_gabung_join_path(t))).split(",")]
+            for b in (k for b in sasaran for k in daftar.get(re.sub(r"\.(?:FullName|Name|PSPath)$", "", b, flags=re.I).lower(), [b])):
+                b = re.sub(r"/\*?$", "", b)
+                if b and not _ITEM_PIPA.fullmatch(b) and not _sementara_atau_artefak(b) and not (
+                        ".." not in b and re.search(r"^\$\{?env:te?mp\}?/|/AppData/Local/Temp/[^/]", b, re.I)) and not _isi_artefak_proyek(b):
+                    tanya("Hapus folder paksa di luar folder sementara/artefak build tidak bisa dibatalkan; butuh ACC User (AGENTS.md 11 "
+                          "butir 3 dan 18).")
 
 
 _UJI_NAMA_FIND = ("-name", "-iname", "-path", "-ipath", "-wholename")
@@ -1642,20 +1742,7 @@ def cek_find_xargs_rm(cmd: str, segmen: list[str]):
     tahap yang meneruskan semua nama (sort, uniq, cat, tr, tee, `grep -v`) yang ditembus; tahap lain dianggap menyaring."""
     if "xargs" not in cmd and "parallel" not in cmd:
         return
-    akhir, rantai = 0, []  # rantai = tahap pipa yang sedang berjalan
-    for seg in segmen:
-        if not seg.strip():
-            continue
-        di = cmd.find(seg, akhir)
-        # Teks antarsegmen selain satu pipa = rantai baru; segmen yang tidak ditemukan persis dianggap masih tersambung
-        if di >= 0:
-            if not re.fullmatch(r"(?:\s*(?:;\s*)?[)}])*\s*\|&?\s*", cmd[akhir:di]):  # `(find ..) | xargs rm` tetap rantai
-                rantai = []
-            akhir = di + len(seg)
-        tok, pembungkus = buang_pembungkus(token_dari(seg))
-        if not tok:
-            continue
-        tok = [re.sub(r"\.exe$", "", os.path.basename(tok[0]).lower()), *tok[1:]]
+    for rantai, tok, pembungkus, _ in _tahap_pipa(cmd, segmen):
         if tok[0] in ("rm", "unlink", "shred") and any(p in ("xargs", "parallel") for p in pembungkus):
             for t in reversed(rantai):
                 if t[0] == "find":
@@ -1664,7 +1751,323 @@ def cek_find_xargs_rm(cmd: str, segmen: list[str]):
                 if not (t[0] in ("sort", "uniq", "cat", "tr", "tee") or (t[0] in ("grep", "egrep", "fgrep") and any(
                         a == "--invert-match" or "v" in kluster_pendek(a) for a in t[1:]))):
                     break
-        rantai.append(tok)
+
+
+def _tahap_pipa(cmd: str, segmen: list[str]):
+    """Tiap perintah beserta tahap pipa sebelumnya: (rantai, token, pembungkus, (awal rantai, akhir perintah) di `cmd`)."""
+    akhir, awal, rantai = 0, 0, []  # rantai = tahap pipa yang sedang berjalan
+    tutup = _pasangan_kurung(cmd) if ALAT["nama"] == "PowerShell" and "{" in cmd else {}
+    blok: list[tuple[int, int, list]] = []  # blok pipa yang belum ditutup: (letak penutup, awal rantai, rantai sampai blok itu)
+    for seg in segmen:
+        if not seg.strip():
+            continue
+        di = cmd.find(seg, akhir)
+        # Teks antarsegmen selain satu pipa = rantai baru; segmen yang tidak ditemukan persis dianggap masih tersambung
+        if di >= 0:
+            sambung = re.fullmatch(r"(?:\s*(?:;\s*)?[)}])*\s*\|&?\s*", cmd[akhir:di])  # `(find ..) | xargs rm` tetap rantai
+            while blok and di > blok[-1][0]:
+                blok.pop()
+            if not sambung:  # pernyataan berikutnya di dalam `% { .. }` tetap menerima nama dari pipa blok itu
+                _, awal, rantai = blok[-1] if blok else (0, di, [])
+                rantai = list(rantai)
+            akhir = di + len(seg)
+        tok, pembungkus = buang_pembungkus(token_dari(_PENUGASAN_PS.sub("", seg)))  # `$x = Get-ChildItem .. | ..`
+        if not tok:
+            continue
+        for tok in _pecah_blok(tok) if tutup else [tok]:
+            tok = [re.sub(r"\.exe$", "", os.path.basename(tok[0]).lower()), *tok[1:]]
+            yield list(rantai), tok, pembungkus, (awal, akhir)
+        rantai.append(tok)  # yang terakhir mengisi pipa berikutnya
+        if tutup and len(rantai) > 1 and di >= 0 and tok[0].partition("{")[0] in (*_BLOK_PIPA, *_PENYARING_PS):
+            batas = tutup.get(cmd.find("{", di, akhir), -1)
+            if batas >= akhir:
+                blok.append((batas, awal, list(rantai)))
+
+
+_KATA_BLOK = ("try", "else", "finally", "do", "catch")
+
+
+def _pecah_blok(tok: list[str]) -> list[list[str]]:
+    """Perintah-perintah di segmen PowerShell yang dipisah kurung blok pernyataan: `if (a) { b } else { c` = a, b, c. Kurung milik
+    argumen (`@{..}`, `Sort-Object {..}`) dan tahap `% {`/`? {` dibiarkan utuh."""
+    if tok[0].partition("{")[0].lower() in (*_BLOK_PIPA, *_PENYARING_PS):
+        return [tok]
+    hasil, kini, tumpuk = [], [], []
+
+    def selesai():
+        nonlocal kini
+        if kini and kini[-1].lower() in _KATA_BLOK:
+            kini.pop()
+        if kini:
+            hasil.append(kini)
+        kini = []
+    for t in tok:
+        if not re.search(r"[{}]", t) or re.search(r"\s", t):  # berspasi = teks berkutip
+            kini.append(t)
+            continue
+        potong = ""
+        for bagian in re.split(r"([{}])", t):
+            if bagian == "{":
+                kiri = potong or (kini[-1] if kini else "")
+                if tumpuk[-1:] != ["argumen"] and (not kiri or kiri[-1] == ")" or kiri.lower() in _KATA_BLOK or (
+                        kiri[-1] == "]" and "catch" in map(str.lower, kini))):
+                    kini += [potong] if potong else []
+                    potong = ""
+                    selesai()
+                    tumpuk.append("pernyataan")
+                    continue
+                tumpuk.append("argumen")
+            elif bagian == "}" and (tumpuk.pop() if tumpuk else "") != "argumen":
+                kini += [potong] if potong else []
+                potong = ""
+                selesai()
+                continue
+            potong += bagian
+        kini += [potong] if potong else []
+    selesai()
+    return hasil or [tok]
+
+
+def _pasangan_kurung(cmd: str) -> dict[int, int]:
+    """Letak `{` -> letak `}` pasangannya di teks PowerShell; kurung di dalam kutip dan komentar tidak dihitung."""
+    hasil, buka = {}, []
+    samar = re.sub(r"'[^']*'|\"(?:[^\"`]|`.)*\"|(?<![^\s;(){}])#[^\n]*", lambda m: "'" * len(m.group(0)), cmd, flags=re.S)
+    for m in re.finditer(r"[{}]", samar):
+        if m.group(0) == "{":
+            buka.append(m.start())
+        elif buka:
+            hasil[buka.pop()] = m.start()
+    return hasil
+
+
+_PEMINDAH = {"move-item", "mi", "rename-item", "rni", "ren"}
+_PENULIS = {"set-content", "add-content", "ac", "out-file", "tee"}
+_PENGHAPUS = {"rm", "unlink", "shred", "truncate", "mv", "remove-item", "ri", "del", "erase", "rd", "rmdir", "clear-content", "clc",
+              *_PEMINDAH, *_PENULIS}
+_PENGHAPUS_SAJA = "|".join(sorted(_PENGHAPUS - _PENULIS, key=len, reverse=True))
+_AWAL_PERINTAH = r"(?:^|[;\n|&({]|\b(?:do|then|else|sudo|command|git)\s)\s*(?:\\|/(?:usr/)?bin/)?"
+_LOOP_FOR = re.compile(r"\bfor\s+(\w+)\s+in\s+([^;\n]*)[;\n]\s*do\b(.{0,3000}?)\bdone\b", re.DOTALL)  # dibatasi: waktu tetap linear
+_LOOP_FOREACH = re.compile(r"\bforeach\s*\(\s*\$(\w+)\s+in\s+((?:[^()]|\([^()]*\)){0,3000})\)\s*\{(?=([^}]{0,3000}))", re.IGNORECASE)
+_LOOP_WHILE = re.compile(r"\|\s*while\b([^;\n]*)[;\n]\s*do\b(.{0,3000}?)\bdone\b", re.DOTALL)
+
+
+def _menyebut_pagar(teks: str) -> bool:
+    return any(re.search(r"(^|/)\.(git|claude|agents|gemini)(/|$)", k.replace("\\", "/"), re.I) or terlindung(k) or glob_menyasar_pagar(k)
+               for k in re.split(r"[\s,;|&<>()'\"`{}]+", teks) if k and not k.startswith("-"))
+
+
+def _isi_menghapus(isi: str, nama: list[str]) -> bool:
+    """True bila badan perulangan menghapus, memindah, atau menimpa berkas yang namanya dari variabel `nama`. Nama penghapus
+    dihitung hanya di posisi perintah (`grep rm $f` bukan penghapus); penulis dan penyalin hanya bila tujuannya persis variabel itu."""
+    var = r"[\"']?\$\{?(?:" + "|".join(map(re.escape, nama)) + r")\b"
+    sifat = r"(?:\.(?:FullName|Name|PSPath)\b)?"  # `$f.FullName` (PowerShell) = berkas itu juga
+    utuh = var + sifat + r"\}?[\"']?\s*(?:$|[;\n|&})])"
+    return bool(re.search(_AWAL_PERINTAH + rf"(?:(?:{_PENGHAPUS_SAJA})|(?:sed|perl)\s[^;|&\n]{{0,60}}?(?<![^\s'\"])(?:-\w{{0,9}}i[\w.]{{0,20}}|--in-place\S{{0,20}}))\s[^;|&\n]{{0,300}}?" + var, isi, re.I)
+                or re.search(_AWAL_PERINTAH + rf"(?:{'|'.join(_PENULIS)})\s+(?:(?:-[\w-]+\s+(?:utf8\w*\s+|ascii\s+|unicode\s+)?){{0,4}}|"
+                             r"[^;|&\n]{0,300}?\s-(?:path|literalpath|filepath)\s+)" + var + sifat + r"\}?[\"']?(?=$|[\s;|&})])", isi, re.I)
+                or re.search(_AWAL_PERINTAH + r"(?:cp|copy-item|cpi|copy)\s(?![^;|&\n]{0,300}?-(?:t|-target-directory)\b)[^;|&\n]{0,300}?\s" + utuh, isi, re.I)
+                or re.search(r">\s*" + utuh, isi))
+
+
+def _find_dari_pagar(t: list[str]) -> bool:
+    """True bila `find` ini mulai dari folder pagar atau mencari nama berkas pagar; `-path ./.git -prune` tidak dihitung."""
+    awal = t[1:next((j for j, a in enumerate(t) if j and a[:1] in ("-", "!", "(", "\\")), len(t))]
+    nama = [b for x, a, b in zip(t, t[1:], t[2:]) if a in ("-name", "-iname") and x not in ("-not", "!")]
+    return _menyebut_pagar(" ".join(awal)) or any(map(terlindung, nama))
+
+
+_PENGHAPUS_FOLDER = ("remove-item", "ri", "rm", "del", "erase", "rd", "rmdir")
+# Nama dari pipa seutuhnya: `$_`, `$PSItem.FullName`, `$($_.Name)`, `./$_`
+_ITEM_PIPA = re.compile(r"(?:(?:\.|\$PWD)/)?(?:\$\()?\$(?:_|PSItem)\b(?:\.(?:FullName|Name|PSPath))?\)?", re.IGNORECASE)
+_AMBIL_DAFTAR = ("get-childitem", "gci", "ls", "dir", "get-item", "gi")
+_BLOK_PIPA = ("foreach-object", "%", "foreach")
+_PENYARING_PS = ("where-object", "where", "?")
+# Syarat yang memilih sebagian isi folder: pembanding (`$_.Name -like 'tmp*'`), awalan/akhiran nama, folder kosong, atau berkas
+# penanda (`Test-Path "$_/.usang"`). `if (Test-Path $_)`, `? { $_.PSIsContainer }`, dan `-eq $true` benar untuk semuanya; `-ne`
+# dan `-notin` menghapus semua kecuali yang disebut. Keduanya bukan penyaring.
+_SARING_PS = re.compile(
+    r"(?:\bif\s*\([^\n{]{0,300}?|(?:\bwhere(?:-object)?\b|\|\s*\?)[^}]{0,300}?)(?:(?<=\s)-[ci]?(?:like|match|eq|lt|le|gt|ge|in|contains)\b"
+    r"(?!\s*\$(?:true|false|null)\b)|\.(?:StartsWith|EndsWith|Contains)\(|(?:-not|!)\s*\(\s*(?:Get-ChildItem|gci|dir|ls)\b"
+    r"|(?:-not|!)\s*\$_\.Get(?:FileSystemInfos|Files)\(|(?<!-not \()(?<!!\()(?<!! \()Test-Path\s+(?:-\w+\s+)?(?:"
+    r"\(\s*Join-Path\s+(?:-Path\s+)?\S{1,80}\s+(?:-ChildPath\s+)?[\"']?[\w.]|[\"']?\$[^\s{\"']{0,80}/[\w.]))", re.IGNORECASE)
+
+
+def _isi_menghapus_folder(isi: str, nama: str) -> str | None:
+    """Isi sebelum penghapusnya bila badan perulangan menghapus rekursif folder yang namanya PERSIS variabel itu (`rm -r "$d"`,
+    bukan `"$d/dist"`); None bila tidak."""
+    for m in re.finditer(_AWAL_PERINTAH + rf"(?:{'|'.join(_PENGHAPUS_FOLDER)})(\s[^;|&\n}})]{{0,300}})", isi, re.I):
+        kata = [k.strip("'\"") for k in m.group(1).split()]
+        if any(_REKURSIF_PS.fullmatch(k) or k == "--recursive" or re.fullmatch(r"-[a-zA-Z]*[rR][a-zA-Z]*", k) for k in kata) and any(
+                re.fullmatch(rf"\$\{{?{re.escape(nama)}\}}?(?:\.(?:FullName|Name|PSPath))?", k, re.I) for k in kata):
+            return isi[:m.start() + 1]
+    return None
+
+
+def _daftar_lebar(tok: list[str]) -> bool:
+    """`Get-ChildItem` tanpa penyaring nama atas folder lebar (atau folder kerja)."""
+    if tok[0] not in _AMBIL_DAFTAR or any(
+            a.lower() in ("-filter", "-include") and b.strip("*?.") for a, b in zip(tok, tok[1:])):
+        return False
+    utuh = [tok[0]]
+    for a in tok[1:]:  # `-Exclude src, docs` = satu nilai
+        if utuh[1:] and (utuh[-1].endswith(",") or a.startswith(",")):
+            utuh[-1] += a
+        else:
+            utuh.append(a)
+    awal = _argumen_pipa(utuh)
+    return not awal or any(folder_lebar(b) for a in awal for b in a.split(",") if b)
+
+
+def _asal_lebar(rantai: list[list[str]]) -> list[str] | None:
+    """Pengambil daftar yang mengisi pipa ini bila folder awalnya lebar, beserta opsi pengambil di antaranya. Yang terdekat menentukan
+    (`% { gci "$_/dist" | ri -r }`), kecuali ia hanya membuka nama dari pipa luar (`% { gci $_ | ri -r }`, `gci x | gci -File`).
+    None juga bila sesudahnya ada tahap yang memilih sebagian nama (`ls | grep tmp`, `| Select-Object -First 1`)."""
+    opsi: list[str] = []
+    for i in range(len(rantai) - 1, -1, -1):
+        t = rantai[i]
+        if t[0] in _BLOK_PIPA:
+            t = _isi_blok(t) or t
+        if t[0] in _PENGHAPUS:  # bukan pengambil dan bukan penyaring (waktu)
+            continue
+        rendah = [a.lower() for a in t]
+        if (t[0] in ("grep", "egrep", "fgrep", "rg", "select-string", "sls") and not (
+                {"--invert-match", "-notmatch"} & set(rendah) or "v" in "".join(map(kluster_pendek, t[1:] if t[0][0] != "s" else [])))) or (
+                t[0] in ("head", "tail")) or (t[0] in ("select-object", "select") and {"-first", "-last", "-index"} & set(rendah)):
+            return None
+        if t[0] not in _AMBIL_DAFTAR:
+            continue
+        dari_pipa = i and rantai[i - 1][0] not in _BLOK_PIPA and t is rantai[i] and not _argumen_pipa(t)
+        if not dari_pipa and _daftar_lebar(t):
+            return [*t, *opsi]
+        if {"-filter", "-include"} & set(rendah) or not (dari_pipa or any(map(_ITEM_PIPA.fullmatch, t[1:]))):
+            return None
+        opsi += t[1:]
+    return None
+
+
+def _isi_blok(t: list[str]) -> list[str] | None:
+    """Perintah terakhir di dalam tahap `% { ..` yang bloknya belum ditutup di segmen itu; None bila sudah ditutup."""
+    teks = [a for a in t if not re.search(r"\s", a)]
+    j = next((j for j, a in enumerate(t) if "{" in a), 0)
+    if not j or sum(a.count("{") - a.count("}") for a in teks) <= 0:
+        return None
+    isi = t[j].partition("{")[2]
+    akhir = _pecah_blok([*([isi] if isi else []), *t[j + 1:]] or [""])[-1]
+    return [akhir[0].lower(), *akhir[1:]]
+
+
+# Nilai yang DIKECUALIKAN bukan sasaran: `-Exclude .git`, `$_.FullName -notlike '*.git*'`
+_KECUALI_PS = re.compile(r"(?<!\S)-(?:exclude|[ci]?not(?:like|match|in|contains)|[ci]?ne)\s+[^\s,]+(?:\s*,\s*[^\s,]+)*", re.IGNORECASE)
+
+
+def _sebutan(t: list[str]) -> str:
+    """Teks tahap pipa yang bisa memuat nama berkas pagar. `Get-ChildItem docs -Filter *.md` dinilai sebagai `docs/*.md`, karena
+    AGENTS.md tidak ada di sana."""
+    if t[0] in _AMBIL_DAFTAR:
+        awal = [b for a in _argumen_pipa(t) for b in a.split(",") if b]
+        if awal and not any(map(folder_lebar, awal)):
+            nilai = [v for a, b in zip(t, t[1:]) if a.lower() in ("-filter", "-include") for v in b.split(",") if v]
+            return " ".join([*awal, *(f"{a.rstrip('/')}/{v}" for a in awal for v in nilai), *(v for v in nilai if not re.search(r"[*?\[]", v))])
+    return _KECUALI_PS.sub(" ", " ".join(t if t[0] not in _PENAMPIL_NAMA else t[1:]))
+
+
+def _tujuan_penulis(tok: list[str], mulai: int) -> str:
+    """Berkas yang ditulis `Set-Content`/`Add-Content`/`Out-File`/`tee` di tok[mulai]: nilai `-Path` atau argumen pertama."""
+    sisa = tok[mulai:]
+    jalur = [b for a, b in zip(sisa, sisa[1:]) if a.lower() in ("-path", "-literalpath", "-filepath")] or _argumen_pipa(sisa)
+    return jalur[0].strip("{}();'\"") if jalur else ""
+
+
+def _argumen_pipa(tok: list[str]) -> list[str]:
+    """Argumen berupa jalur, tanpa nilai opsi (`Move-Item -Destination x`, `Get-ChildItem -Filter *.log`) dan kurung blok."""
+    bernilai = ("-destination", "-newname", "-filter", "-include", "-exclude", "-depth", "-erroraction", "-ea", "-value", "-encoding")
+    return [b for a, b in zip(tok, tok[1:]) if not b.startswith("-") and a.lower() not in bernilai and b.strip("{}();")]
+
+
+def cek_hapus_lewat_alur(cmd: str, segmen: list[str]):
+    """Berkas aturan/pagar yang namanya sampai ke perintah hapus lewat perulangan atau pipa (`for f in AGENTS.md; do rm $f; done`,
+    `ls .claude/hooks/* | xargs rm`, `Get-ChildItem .claude/hooks | Remove-Item`) DITANYA; bentuk langsungnya ditolak (1.7.1,
+    laporan Pochi). Penghapusan rekursif PowerShell yang sasarannya datang dari pipa ikut dinilai."""
+    pesan = ("Perulangan atau pipa ini bisa menghapus/menimpa berkas aturan atau pagar agent; butuh ACC User (AGENTS.md 11 butir 7). "
+             "Bila sasarannya berkas lain, pisahkan dari perintah yang menyebut berkas pagar.")
+    if ALAT["nama"] == "PowerShell":  # `\` di sini pemisah folder, bukan escape
+        cmd = cmd.replace("\\", "/")
+        segmen = [s.replace("\\", "/") for s in segmen]
+    tutup = _pasangan_kurung(cmd) if _LOOP_FOREACH.search(cmd) else {}
+    for pola in (_LOOP_FOR, _LOOP_FOREACH):
+        for m in pola.finditer(cmd):
+            isi = m.group(3)
+            if pola is _LOOP_FOREACH:  # sampai `}` pasangannya, bukan `}` pertama (`"${d}"`, `if (..) {..}`)
+                isi = cmd[m.start(3):min(tutup.get(m.start(3) - 1, m.end(3)), m.start(3) + 3000)]
+
+            def pecah(pemisah: str) -> list[str]:
+                kata = re.findall(rf"(?:\"[^\"]*\"|'[^']*'|[^{pemisah}\"'])+", m.group(2).split("|")[0])
+                return [k for k in (re.sub(r"['\"]", "", k.strip("@()")) for k in kata) if k]
+            daftar = pecah(r"\s")
+            ambil = [daftar[0].lower(), *daftar[1:]] if daftar and daftar[0].lower() in _AMBIL_DAFTAR else None
+            if _isi_menghapus(isi, [m.group(1)]) and _menyebut_pagar(
+                    f"{_sebutan(ambil)} {_KECUALI_PS.sub(' ', m.group(2).partition('|')[2])}" if ambil else m.group(2)):
+                tanya(pesan)
+            sebelum = _isi_menghapus_folder(isi, m.group(1))
+            if sebelum is not None:  # `for d in */; do rm -r "$d"; done`, `foreach ($f in Get-ChildItem ..) {..}`
+                if ambil:
+                    lebar = _daftar_lebar(ambil) and not _SARING_PS.search(f"{m.group(2)} {sebelum}")
+                else:
+                    lebar = any(map(folder_lebar, pecah(r"\s,")))
+                if lebar:
+                    tanya(PESAN_HAPUS_LEBAR)
+    for m in _LOOP_WHILE.finditer(cmd):
+        kiri = re.split(r"[;\n]", cmd[:m.start()])[-1]
+        nama = re.findall(r"[A-Za-z_]\w*", m.group(1).partition("read")[2])
+        if nama and _isi_menghapus(m.group(2), nama) and _menyebut_pagar(kiri):
+            tanya(pesan)
+    polos = re.sub(r"[\\'\"`^\n]", "", cmd).lower()
+    if "|" not in cmd or not any(k in polos for k in (*_PENGHAPUS, "sed", "perl")):  # tidak ada nama penghapus sama sekali (waktu)
+        return
+    menyebut_pagar = functools.lru_cache(maxsize=None)(lambda t: _menyebut_pagar(_sebutan(list(t))))  # tahap sama dinilai sekali (waktu)
+    disaring: set[int] = set()  # awal rantai yang sudah terbukti disaring, supaya teksnya tidak dicari ulang di tiap tahap (waktu)
+    for rantai, tok, pembungkus, (awal, akhir) in _tahap_pipa(cmd, segmen):
+        if not rantai:
+            continue
+        nama_blok, kurung, isi_blok = tok[0].partition("{")
+        if kurung and nama_blok in _BLOK_PIPA:  # `%{Remove-Item $_}`
+            tok = [nama_blok, "{" + isi_blok, *tok[1:]]
+        blok = tok[0] in _BLOK_PIPA
+        if not blok and tok[0] not in _PENGHAPUS and tok[0] not in ("sed", "perl"):
+            continue
+        kata = [t.strip("{}();").lower() for t in tok]
+        # Di dalam blok, nama dihitung hanya di posisi perintah (`Select-String -Pattern rm $_` bukan penghapus)
+        perintah = {j: re.split(r"[{(;]", t.lower().rstrip("{}();"))[-1] for j, t in enumerate(tok)
+                    if blok and j and (re.search(r"[{(;]", t) or tok[j - 1][-1:] in ("{", "(", ";", "=")
+                                       or tok[j - 1].lower() in ("return", "git", "/c"))}
+        # cmdlet yang membaca nama dari pipa
+        ps_kosong = "-" in tok[0] or tok[0] in ("ri", "del", "erase", "rm", "clc", "ac", *_PEMINDAH)
+        lewat_xargs = any(p in ("xargs", "parallel") for p in pembungkus)
+        di_blok = (bool(_ITEM_PIPA.fullmatch(_tujuan_penulis(tok, 0))) if tok[0] in _PENULIS else any(
+            re.search(r"\$(?:_|psitem)\b", a, re.I) for a in tok[1:])) and any(
+            t[0].partition("{")[0] in _BLOK_PIPA for t in rantai)  # rantai ditelusuri terakhir (waktu)
+        hapus = any(k in _PENGHAPUS and (k not in _PENULIS or _ITEM_PIPA.fullmatch(_tujuan_penulis(tok, j)))
+                    for j, k in perintah.items()) or (
+            (lewat_xargs or di_blok or (ps_kosong and not _argumen_pipa(tok))) and (
+                tok[0] in _PENGHAPUS or (tok[0] in ("sed", "perl") and any("i" in kluster_pendek(a) for a in tok[1:]))))
+        if not hapus:
+            continue
+        rm_find = tok[0] in ("rm", "unlink", "shred")  # `find .. | xargs rm` dinilai cek_find_xargs_rm
+        sumber = [t for t in rantai if t[0] != "find" and not (t[0] in ("grep", "egrep", "fgrep") and any(
+            a == "--invert-match" or "v" in kluster_pendek(a) for a in t[1:]))]
+        if any(menyebut_pagar(tuple(t)) for t in sumber) or (
+                not rm_find and any(t[0] == "find" and _find_dari_pagar(t) for t in rantai)):
+            tanya(pesan)
+        # `Get-ChildItem .. | Remove-Item -Recurse` dan `Get-ChildItem -Recurse | Remove-Item` tanpa penyaring nama
+        if (tok[0] in _PENGHAPUS_FOLDER or set(_PENGHAPUS_FOLDER) & set(perintah.values())) and (
+                not (di_blok or blok) or any(  # `Join-Path $_ 'dist'` = subfoldernya, bukan item itu
+                    _ITEM_PIPA.fullmatch(k) and kata[j - 1] != "join-path" and kata[max(0, j - 2):j] != ["join-path", "-path"]
+                    for j, k in enumerate(kata))):
+            asal = _asal_lebar(rantai) if awal not in disaring else None
+            if asal and any(_REKURSIF_PS.fullmatch(a) for a in kata[1:] + asal[1:]):
+                if not _SARING_PS.search(cmd[awal:akhir]):
+                    tanya(PESAN_HAPUS_LEBAR)
+                disaring.add(awal)
 
 
 def _nilai_find_dialirkan(tok: list[str]):
@@ -1770,6 +2173,25 @@ def awalan_rahasia(kode: str) -> list[str]:
     """Contoh nama kunci ssh yang dipilih pola berawalan harfiah (`re.match('id_.*', nama)`) di kode yang membuka berkas dari
     variabel. Nama lain (`app`, `server`, `release`) kata umum di kode, jadi tidak dinilai. Hanya `match`/`fullmatch` atau pola berawalan `^`; pola untuk mencari teks tidak dinilai (1.7.0)."""
     if not re.search(r"\bopen\(\s*[A-Za-z_]|read_(?:text|bytes)", kode):
+        return []
+    # 1.7.1: bila semua berkas yang dibuka bernama tetap (`f = 'a.py'; open(f)`, `open(sys.argv[1])`), pola itu mencari di ISI
+    # berkas, bukan memilih nama berkas. Nama tetapnya sendiri tetap diperiksa di tempat lain. Bentuk aman UTUH: nama itu
+    # argumen pertama seutuhnya (bukan `open(d + n)`), tanpa cara membuka lain, dan hanya modul yang tidak membuka berkas.
+    # Nama itu juga tidak boleh menjadi bahan yang dicocokkan, variabel perulangan/fungsi, atau diisi ulang.
+    dibuka = re.findall(r"(?<![\w.])open\(\s*([A-Za-z_]\w*|sys\.argv\[\d+\])\s*[,)]", kode)
+    tanpa_buka = re.sub(r"\bopen\(\s*(?:\w+|sys\.argv\[\d+\])\s*(?=[,)])", "open(", kode)
+    impor = re.findall(r"(?m)(?:^|;)\s*(?:from\s+(\w+)\s+import\b|import\s+([\w, ]+))", kode)
+    if len(dibuka) == len(re.findall(r"\bopen\b", kode)) and len(impor) == len(re.findall(r"\bimport\b", kode)) \
+            and all(n.split()[0] in ("re", "sys", "json", "collections", "itertools", "datetime", "csv")
+                    for a, b in impor for n in (a or b).split(",") if n.strip()) \
+            and not _PYTHON_DAFTAR_ATAU_JALAN.search(kode) and "modules" not in kode \
+            and not re.search(r"sys\.argv(?:\[[^\]\n]*\])?\s*(?:[-+*]?=(?!=)|\.)", kode) \
+            and not ("argv" in tanpa_buka and any(n.startswith("sys.") for n in dibuka)) and not any(  # argumen itu juga dipakai di luar `open`
+                re.search(rf"(?:\b(?:for|def|lambda|as|del|global)\b[^\n:]*|\.(?:match|fullmatch|search|find\w+|split|subn?)\([^\n]*)(?<!\w){re.escape(n)}(?!\w)",
+                          tanpa_buka) for n in dibuka) and all(
+            re.fullmatch(r"sys\.argv\[\d+\]", n) or (
+                len(re.findall(rf"\b{re.escape(n)}\b(?=\s*(?:=(?!=)|:=|,[^()\n]*=(?!=)|[-+*/|]=|\bin\b))", tanpa_buka)) == 1
+                and re.search(rf"(?m)^\s*{re.escape(n)}\s*=\s*[rR]?(['\"])[^'\"\n]*\1\s*(?:$|[;#])", kode)) for n in dibuka):
         return []
     hasil = []
     for m in _POLA_RE_LITERAL.finditer(kode):
@@ -2201,7 +2623,7 @@ def uji_kering(args: list[str]) -> bool:
     """True bila `--dry-run` benar-benar aktif: `--dry-run false`, `--dry-run=false`, dan `--no-dry-run` mematikannya (1.7.0)."""
     if any(a == "--no-dry-run" or (a.startswith("--dry-run=") and a.lower() != "--dry-run=true") for a in args):
         return False
-    return "--dry-run" in args and not any(
+    return ("--dry-run" in args or "--dry-run=true" in args) and not any(
         a == "--dry-run" and b.lower() in ("false", "0", "no", "null") for a, b in zip(args, args[1:]))
 
 
@@ -2221,7 +2643,7 @@ def cek_terbit(tok: list[str]):
                       and not (j and rest[j - 1] in sebelum_nama)), len(rest))
         kata = {j: nama_alat(a).split("@", 1)[0] for j, a in enumerate(rest[:batas])
                 if not (j and rest[j - 1] in _OPSI_NAMA_BEBAS)}
-        kering = uji_kering(rest)
+        kering = uji_kering(rest) and (c != "yarn" or rest[:1] == ["npm"])  # yarn 1 mengabaikan `--dry-run`; `yarn npm publish` (2+) tidak
         if "publish" in kata.values() and not kering:
             tanya(f"`{c} publish` menerbitkan paket ke publik dan sulit ditarik kembali; butuh ACC User (AGENTS.md 11 "
                   "butir 5).")
@@ -2602,7 +3024,7 @@ def cek_kontainer(tok: list[str]):
 
 
 _RMTREE = re.compile(
-    r"\b(?:rmtree|rmSync|rmdirSync|(?:fs|fsp|promises)\.rm)\s*\(\s*(?:path\s*=\s*)?(?:(?P<jalur>(?:pathlib\.)?Path)\s*\(\s*)?(?:[rRuU]?(?P<q>['\"])(?P<teks>[^'\"\n]*)(?P=q)"
+    r"\b(?:rmtree|rmSync|rmdirSync|rm|(?<!os\.)rmdir)\s*\(\s*(?:path\s*=\s*)?(?:(?P<jalur>(?:pathlib\.)?Path)\s*\(\s*)?(?:[rRuU]?(?P<q>['\"`])(?P<teks>[^'\"`\n]*)(?P=q)"
     r"|(?P<luas>(?:pathlib\.)?Path\.(?:cwd|home)\s*\(\s*\)|os\.getcwd\s*\(\s*\)|process\.cwd\s*\(\s*\)|(?:os\.path\.)?expanduser\s*\(\s*['\"]~['\"]\s*\)))"
     r"\s*(?(jalur)\)\s*)[,)]")
 
@@ -2619,8 +3041,13 @@ def _jalur_banding(t: str, base: str) -> str:
 
 def akar_repo() -> set[str]:
     """Akar repo yang sedang dikerjakan: ROOT, repo tempat folder kerja berada, dan repo utama bila itu worktree."""
-    hasil = {_jalur_banding(ROOT, "/")}
-    for base in [ROOT, *CWD_KANDIDAT]:
+    return _akar_repo((ROOT, *CWD_KANDIDAT))
+
+
+@functools.lru_cache(maxsize=32)  # membaca disk; dipanggil per argumen (1.300 folder = 14 detik tanpa simpanan)
+def _akar_repo(dasar: tuple[str, ...]) -> set[str]:
+    hasil = {_jalur_banding(dasar[0], "/")}
+    for base in dasar:
         p = Path(_jalur_banding(base, "/") if os.name == "nt" else base)
         for f in (p, *p.parents):
             if not (f / ".git").exists():
@@ -2648,15 +3075,23 @@ def rmtree_berbahaya(kode: str) -> bool:
     """`rmtree` atas folder pagar/`.git` atau folder lebar yang ditulis HARFIAH (laporan Databeat, 22 Des 2026).
     Sasaran dari variabel tidak ditebak: folder sementara (`rmtree(d)`) adalah pemakaian harian."""
     for m in _RMTREE.finditer(kode):
-        if m.group("luas"):
+        if m.group("luas") or folder_lebar(m.group("teks")):
             return True
-        t = re.sub(r"/{2,}", "/", m.group("teks").replace("\\", "/"))
-        t = re.sub(r"^(\./)+(?=.)", "", t).rstrip("/") or ("/" if t.startswith("/") else ".")
-        if re.fullmatch(r"\.|~|(\.\./)*\.\.", t) or re.search(r"(^|/)\.(git|claude|agents|gemini)$", t, re.I) \
-                or re.fullmatch(r"/|(/?[A-Za-z]:|/[A-Za-z])?(/(Users|home)(/[^/]+){0,2}|/[^/]+)?|~/[^/]+", t, re.I) \
-                or PATH_TERLINDUNG.search(t) or menghapus_repo(t):
-            return True  # bentuk ketiga: akar drive, `/x`, `C:/x`, folder rumah, dan satu tingkat di bawahnya (Documents)
     return False
+
+
+def folder_lebar(teks: str) -> bool:
+    """Folder yang hilangnya tidak bisa dipulihkan: folder kerja, induknya, proyek, workspace, rumah, akar drive, folder pagar."""
+    t = re.sub(r"/{2,}", "/", teks.replace("\\", "/"))
+    # folder kerja dan folder rumah yang ditulis lewat variabel, serta isinya (`*`), sama dengan foldernya (1.7.1)
+    t = re.sub(r"^(\$\{?PWD\}?|\$?\(?(pwd|Get-Location|git rev-parse --show-toplevel)\)?)(\.Path)?(?=/|$)", ".", t, flags=re.I)
+    t = re.sub(r"^(\$\{?((env:)?USERPROFILE|(env:)?HOME)\}?|%USERPROFILE%)(?=/|$)", "~", t, flags=re.I)
+    t = re.sub(r"^\*$", ".", re.sub(r"(?<=/)\*$", "", re.sub(r"(?<=\*)/$", "", t)))
+    t = re.sub(r"^(\./)+(?=.)", "", t).rstrip("/") or ("/" if t.startswith("/") else ".")
+    # bentuk ketiga: akar drive, `/x`, `C:/x`, folder rumah, dan satu tingkat di bawahnya (Documents)
+    return bool(re.fullmatch(r"\.|~|(\.\./)*\.\.", t) or re.search(r"(^|/)\.(git|claude|agents|gemini)$", t, re.I)
+                or re.fullmatch(r"/|(/?[A-Za-z]:|/[A-Za-z])?(/(Users|home)(/[^/]+){0,2}|/[^/]+)?|~/[^/]+", t, re.I)
+                or PATH_TERLINDUNG.search(t) or menghapus_repo(t))
 
 
 def cek_interpreter(tok: list[str]):
@@ -2665,7 +3100,9 @@ def cek_interpreter(tok: list[str]):
     lewat_run = c in ("uv", "poetry", "pipenv", "pdm") and "run" in args
     if not lewat_run and not re.fullmatch(r"(python[0-9.]*|py|node|deno|bun|ruby|perl|php)", c):
         return
-    kode = " ".join(args[j + 1] for j, a in enumerate(args) if a in ("-c", "-e", "-p", "--eval", "--print", "-r") and j + 1 < len(args))
+    kode = " ".join(args[j + 1] for j, a in enumerate(args) if (a in ("-c", "-e", "-p", "--eval", "--print", "-r") or (a == "-pe" and c in ("node", "bun")))
+                    and j + 1 < len(args))
+    kode += "".join(" " + a.split("=", 1)[1] for a in args if a.startswith(("--eval=", "--print=")))
     if c in ("deno", "bun") and args[:1] == ["eval"]:  # `deno eval "<kode>"` (review R3 S2)
         kode = " ".join(args[1:])
     if not kode:
@@ -2688,7 +3125,7 @@ def cek_interpreter(tok: list[str]):
                                          "jalankan perintahnya langsung agar diperiksa pagar."))
     if re.search(r"dotenv_values" if lewat_run else r"dotenv", kode) and re.search(r"print|console\.log|echo|puts|dump", kode) or \
             re.search(r"print\s*\(\s*(dict\()?os\.environ\s*\)?\s*\)|console\.log\(\s*process\.env\s*\)", kode) or \
-            (c == "node" and "-p" in args and re.search(r"process\.env\s*$", kode)):
+            (c == "node" and any(a in ("-p", "-pe", "--print") or a.startswith("--print=") for a in args) and re.search(r"process\.env\s*$", kode)):
         tolak("Skrip mencetak isi `.env`/seluruh environment (AGENTS.md 19C butir 8).")
 
 
@@ -2757,7 +3194,8 @@ def argumen_untuk_cek_rahasia(tok: list[str]) -> list[str]:
                 hasil.append(a)
             return hasil
         if sub == "grep":
-            return [a for a in args[1:] if not _pola_teks_biasa(a)]
+            return [a for a in args[1:] if not _pola_teks_biasa(a)] + [
+                m.group(1) for a in args[1:] for m in [re.match(r"-[A-Za-z]*?f(.+)", a)] if m]  # `-f<berkas pola>` menempel (1.7.1)
         if sub in ("log", "shortlog", "rev-list", "whatchanged"):
             # 1.4.1 butir 6: nilai --grep/--author/--committer adalah pola pesan/nama komit, bukan berkas.
             # Review 1.4.1 (dua putaran): HANYA bentuk menempel `--grep=<nilai>` tanpa `$`, backtick, `{`, `}` yang
@@ -2935,10 +3373,19 @@ def cek_rahasia_shell(tok: list[str]):
         semua_bagian += [b for b in re.split(r"[\s;|&<>(),'\"`]+", teks) if "[=" in b]
     if re.search(r"[+@?*!]\(", teks):  # extglob `.+(e)nv` terpotong pada `(` (review R2 S6); bagian TAMBAHAN
         semua_bagian += [b for b in re.split(r"[\s;&<>,'\"`]+", teks) if re.search(r"[+@?*!]\(", b)]
+    # Folder yang justru DILEWATI (`--exclude deploy/secrets`, `find -path x -prune`) bukan sasaran, kecuali disebut lagi (1.7.1)
+    lewat = [a.split("=", 1)[1] for a in tok if re.match(r"--exclude(-dir)?=", a)] + [
+        b for j, (a, b) in enumerate(zip(tok, tok[1:])) if a in ("--exclude", "--exclude-dir") or (
+            a in ("-path", "-wholename", "-name") and "-prune" in tok and re.match(  # juga `\( -path a -o -path b \) -prune -o`
+                r"(?:(?:-o|-or) -(?:path|name|wholename|type) \S+ )*(?:\\?\) )?-prune (?:\\?\) )?(?:-o|-or) ", " ".join(tok[j + 2:])))] + [
+        s for a, b, s in zip(tok, tok[1:], tok[2:]) if a in ("-not", "!") and b in ("-path", "-wholename", "-name")]
+    dilewati = {x for x in lewat if semua_bagian.count(x) == lewat.count(x)}
+    bukan_pembaca = perintah in ("git-grep", "mkdir", "md", "du", "tree", "chmod") or (  # `gh repo create --source` mengunggah foldernya
+        perintah == "gh" and not any(a == "-s" or a.startswith("--source") for a in tok))
     for bagian in dict.fromkeys(semua_bagian):  # bagian sama diperiksa sekali (waktu; 1.5.0 A)
         if not bagian:
             continue
-        if bagian in bagian_aman:
+        if bagian in bagian_aman or (bagian in dilewati and DR.adalah_folder_rahasia(re.sub(r"/\*+$", "", bagian))):
             continue
         kandidat = [bagian]
         if ":" in bagian and not re.match(r"^[A-Za-z]:[\\/]", bagian):
@@ -2948,7 +3395,11 @@ def cek_rahasia_shell(tok: list[str]):
         if "$" in bagian:  # 1.4.1 (B1): `$'.env'` dan `.env$()` sampai di sini sebagai `$.env`/`.env$`
             kandidat.append(bagian.replace("$", ""))
         for k in kandidat:
-            if DR.adalah_berkas_rahasia(k) or DR.glob_menyasar_rahasia(k):
+            if DR.adalah_berkas_rahasia(k) or DR.glob_menyasar_rahasia(k) or (
+                    not bukan_pembaca and DR.adalah_folder_rahasia(k) and (
+                        "/" in k or "\\" in k or any(os.path.isdir(os.path.join(b, k)) for b in CWD_KANDIDAT or [ROOT]))):
+                # Folder rahasia proyek disebut tanpa berkasnya (`cp -r deploy/secrets x`; 1.7.1, laporan Databeat). Nama satu
+                # kata (`kubectl get secrets`) hanya dihitung bila foldernya memang ada. `ls`/`test` tetap lolos di atas.
                 disebut.append(bagian)
                 break
     for bagian in re.split(r"[\s;|&<>()=,'\"`]+", " ".join(skrip_teks)):
@@ -2989,6 +3440,9 @@ def jalankan_pagar_proyek(data: dict, kumpulan: list[Keputusan]) -> list[Keputus
     jalur = Path(ROOT) / ".claude" / "hooks" / PAGAR_PROYEK
     if not jalur.is_file() or any(k.jenis == "deny" for k in kumpulan):
         return kumpulan
+    if not jalur.stat().st_size:  # berkas kosong berjalan tanpa galat = pagar proyek mati diam-diam (1.7.1)
+        return kumpulan + [Keputusan("deny", f"{PAGAR_PROYEK} kosong; perintah ditahan. Pulihkan isinya dari Git, atau hapus "
+                                             "berkasnya bila proyek tidak memakai pagar tambahan (oleh User).")]
     masukan = dict(data)
     masukan["keputusan_kit"] = [{"jenis": k.jenis, "kode": k.kode, "alasan": k.alasan} for k in kumpulan]
     try:
@@ -3852,6 +4306,8 @@ def _periksa_tok(tok_awal: list[str], cwd: str, kedalaman: int):
         coba(cek_gh, tok)
     elif c == "rm" and not VARIAN["dinamis"]:  # varian dinamis: token mentahnya sudah diperiksa jalur lama
         coba(cek_rm, tok)
+    if not VARIAN["dinamis"]:
+        coba(cek_hapus_rekursif, tok)
     coba(cek_berkas_pagar, tok)
     coba(cek_dump_env, tok)
     coba(cek_grep_rekursif, tok)
@@ -3863,8 +4319,47 @@ def _periksa_tok(tok_awal: list[str], cwd: str, kedalaman: int):
     coba(cek_jarak_jauh, tok)
 
 
+# Awalan PowerShell yang menjalankan perintah di belakangnya: `$r = git ..`, `[string]$a, $h['k'] += git ..`, `return git ..`,
+# `. git ..` (1.7.1, laporan Spectrack). Berlaku juga untuk `pwsh -c '..'` dari Bash.
+_VAR_PS = r"(?:\[[^\]=]*\]{1,2}\s*){0,3}\$(?:\{[^}]*\}|[\w:?]+)(?:\.\w+|\[[^\]]*\]){0,9}"
+_PENUGASAN_PS = re.compile(
+    rf"^(?:return\s+|\.\s+(?=\w)|{_VAR_PS}(?:\s*,\s*{_VAR_PS})*\s*(?:[-+*/%]|\?\?)?=(?!=)\s*)+", re.IGNORECASE)
+_TEKS_KUTIP = {"PowerShell": re.compile(r"'[^']*'|\"(?:[^\"`]|`.)*\"", re.DOTALL),  # `\` bukan escape di PowerShell
+               "Bash": re.compile(r"'[^']*'|\"(?:[^\"\\]|\\.)*\"", re.DOTALL)}
+_LANJUT_BLOK = re.compile(r"\s*(?:(?:catch|finally|else)[^{}]*\{)?", re.IGNORECASE)  # sesudah `}` penutup blok
+
+
+def isi_penugasan(seg: str) -> list[str]:
+    """Perintah di balik tiap penugasan PowerShell di segmen ini, di awal atau sesudah `{`/`(` (`try { $r = git .. }`). Tiap isi
+    berakhir di penugasan berikutnya, jadi seluruh segmen dinilai sekali lagi saja (waktu)."""
+    hasil: list[tuple[int, int]] = []  # (awal penugasan, awal isinya)
+    samar = _TEKS_KUTIP["PowerShell" if ALAT["nama"] == "PowerShell" else "Bash"].sub(
+        lambda m: "'" * len(m.group(0)), seg)  # teks berkutip (pesan commit) bukan blok
+    for i in [0, *(m.end() for m in re.finditer(r"[{(]\s*(?=[$\[]|return\s)", samar))]:
+        inti = _PENUGASAN_PS.sub("", seg[i:])
+        if inti and inti != seg[i:] and inti[0] not in "'\"@$" and not inti[0].isdigit():  # teks/angka = nilai, bukan perintah
+            hasil.append((i, len(seg) - len(inti)))
+    keluar_blok = []  # `git push origin x } catch { $_` = dua perintah; `$_` bukan refspec (uji cabang Pochi)
+    for (_, isi), akhir in zip(hasil, [*(a for a, _ in hasil[1:]), len(seg)]):
+        dalam = 0
+        for m in re.compile(r"(?<!`)[{}]").finditer(samar, isi, akhir):
+            if m.start() < isi:  # `{` pembuka `catch {` sudah dilewati
+                continue
+            if m.group(0) == "{":
+                dalam += 1
+            elif dalam:
+                dalam -= 1
+            else:
+                keluar_blok.append(seg[isi:m.start()])
+                isi = _LANJUT_BLOK.match(samar, m.end(), akhir).end()
+        keluar_blok.append(seg[isi:akhir])
+    return [k for k in keluar_blok if k.strip()]
+
+
 def periksa_semua(cmd: str, cwd: str, kedalaman: int = 0, lapisan: int = 0):
     cmd = buang_heredoc(cmd)
+    if ALAT["nama"] == "PowerShell":  # `*>` = semua keluaran dialihkan; bintangnya bukan nama berkas
+        cmd = re.sub(r"(?<!\S)\*>", ">", cmd)
     # Idiom lazim "cabang aktif" diganti penanda; di push ia diganti cabang efektif yang sebenarnya.
     cmd = re.sub(r'"?\$\((?:git branch --show-current|git rev-parse --abbrev-ref HEAD)\)"?', "__CABANG_AKTIF__", cmd)
     coba(cek_teks_mentah, cmd)
@@ -3887,10 +4382,14 @@ def periksa_semua(cmd: str, cwd: str, kedalaman: int = 0, lapisan: int = 0):
     sudah: set = set()
     segmen = pecah_segmen(cmd)
     coba(cek_find_xargs_rm, cmd, segmen)
+    coba(cek_hapus_lewat_alur, cmd, segmen)
+    coba(cek_hapus_paksa_ps, cmd)
     for seg in segmen:
         tok = token_dari(seg)
         sudah.add((tuple(tok), False))
         _periksa_tok(tok, cwd, kedalaman)
+        for inti in isi_penugasan(seg):
+            periksa_semua(inti, cwd, kedalaman, lapisan)
     cek_lapisan_kata(cmd, cwd, kedalaman, sudah, lapisan)
 
 
