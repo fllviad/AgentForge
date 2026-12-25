@@ -1630,17 +1630,26 @@ def _gabung_join_path(tok: list[str]) -> list[str]:
 
 def cek_hapus_paksa_ps(cmd: str):
     """`rm -Recurse -Force src`, `Remove-Item src -r -fo` (alias atau opsi singkat; bentuk penuhnya ditolak `cek_teks_mentah`): DITANYA
-    kecuali folder sementara/artefak. Nama dari pipa dinilai `cek_hapus_lewat_alur` (1.7.1)."""
+    kecuali folder sementara/artefak. Nama dari pipa atau `foreach (.. in Get-ChildItem ..)` dinilai `cek_hapus_lewat_alur` (1.7.1)."""
     if not re.search(r"(?<!\S)-fo(?:r|rc|rce)?(?::\$true)?(?![\w-])", cmd, re.I):
         return
-    for seg in pecah_segmen(cmd.replace("\\", "/")):  # `\` di sini pemisah folder, bukan escape
+    cmd = re.sub(r"`\r?\n", " ", cmd.replace("\\", "/"))  # `\` di sini pemisah folder, bukan escape
+    cmd = re.sub(r"(?<!\S)[\d*]?>{1,2}\s*(?:&\d|[^\s;|(){}]+)", " ", cmd)  # `2>$null` bukan sasaran
+    daftar = {}  # `foreach ($d in 'dist','build')`: isi daftarnya yang dinilai
+    for m in _LOOP_FOREACH.finditer(cmd):
+        isi = [k for k in re.split(r"[\s,'\"@()]+", m.group(2)) if k]
+        daftar["$" + m.group(1).lower()] = [] if isi and isi[0].lower() in _AMBIL_DAFTAR else isi
+    for seg in pecah_segmen(cmd):
         tok = buang_pembungkus(token_dari(_PENUGASAN_PS.sub("", seg)))[0]
+        if tok and tok[0].lower() == "foreach" and tok[1:2] and tok[1].startswith("("):  # pernyataan, bukan tahap pipa
+            tok = ["for", *tok[1:]]
         for t in _pecah_blok(tok) if tok else []:
             if t[0].lower() not in _PENGHAPUS_FOLDER or not any(map(_REKURSIF_PS.fullmatch, t)) or not any(
                     re.fullmatch(r"-fo(?:r|rc|rce)?(?::\$true)?", a, re.I) for a in t):
                 continue
-            for b in ",".join(_argumen_pipa(_gabung_join_path(t))).split(","):
-                b = re.sub(r"/\*?$", "", b.strip("{}();'\""))
+            sasaran = [b.strip("{}();'\"") for b in ",".join(_argumen_pipa(_gabung_join_path(t))).split(",")]
+            for b in (k for b in sasaran for k in daftar.get(re.sub(r"\.(?:FullName|Name|PSPath)$", "", b, flags=re.I).lower(), [b])):
+                b = re.sub(r"/\*?$", "", b)
                 if b and not _ITEM_PIPA.fullmatch(b) and not _sementara_atau_artefak(b) and not (
                         ".." not in b and re.search(r"^\$\{?env:te?mp\}?/|/AppData/Local/Temp/[^/]", b, re.I)):
                     tanya("Hapus folder paksa di luar folder sementara/artefak build tidak bisa dibatalkan; butuh ACC User (AGENTS.md 11 "
@@ -4323,6 +4332,8 @@ def isi_penugasan(seg: str) -> list[str]:
 
 def periksa_semua(cmd: str, cwd: str, kedalaman: int = 0, lapisan: int = 0):
     cmd = buang_heredoc(cmd)
+    if ALAT["nama"] == "PowerShell":  # `*>` = semua keluaran dialihkan; bintangnya bukan nama berkas
+        cmd = re.sub(r"(?<!\S)\*>", ">", cmd)
     # Idiom lazim "cabang aktif" diganti penanda; di push ia diganti cabang efektif yang sebenarnya.
     cmd = re.sub(r'"?\$\((?:git branch --show-current|git rev-parse --abbrev-ref HEAD)\)"?', "__CABANG_AKTIF__", cmd)
     coba(cek_teks_mentah, cmd)

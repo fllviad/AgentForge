@@ -1864,8 +1864,11 @@ _k171("Bash", "allow", "ls | grep '^tmp-' | xargs rm -r", "ls | head -3 | xargs 
 # Hapus paksa lewat alias atau opsi singkat (lolos di 1.7.0); perintah di `else` dan induk `Join-Path` bukan sasaran hapus
 _k171("PowerShell", "ask", "rm -Recurse -Force src", "ri src -Recurse -fo", "Remove-Item src -r -Force", "rm -Recurse -Force ..\\lain",
       "if (Test-Path src) { rm src -Recurse -Force }", "rm dist, src -Recurse -Force", "rm (Join-Path $PWD 'src') -Recurse -Force",
-      "Remove-Item (Join-Path $PWD '..') -Recurse", "if ($a) { 1 } else { Remove-Item .. -Recurse }")
-_k171("PowerShell", "allow", "rm -Recurse -Force .\\dist", "rm C:\\proyek\\web\\node_modules -Recurse -Force", "rm logs\\uji -Recurse -Force",
+      "Remove-Item (Join-Path $PWD '..') -Recurse", "if ($a) { 1 } else { Remove-Item .. -Recurse }",
+      "rm -Recurse -Force src 2>$null", "foreach ($d in 'dist','src') { rm $d -Recurse -Force }")
+_k171("PowerShell", "allow", "rm -Recurse -Force dist 2>$null", "rm -Recurse -Force dist *> $null", "rm -r -Force node_modules 2>&1",
+      "foreach ($d in 'dist','build') { rm $d -Recurse -Force }", "foreach ($d in @('dist','build')) {\n  rm $d -Recurse -Force\n}",
+      "foreach ($d in Get-ChildItem . -Recurse -Directory -Filter node_modules) { rm $d.FullName -Recurse -Force }", "rm -Recurse -Force .\\dist", "rm C:\\proyek\\web\\node_modules -Recurse -Force", "rm logs\\uji -Recurse -Force",
       "rm -r -Force .next, dist -ea SilentlyContinue", "rm \"$env:TEMP\\uji a\" -Recurse -Force", "rm a.txt -Force",
       "if (Test-Path dist) { Remove-Item dist -Recurse } else { Set-Location .. }", "Remove-Item (Join-Path $PWD 'dist') -Recurse")
 _k171("Bash", "ask", "powershell -Command \"rm -Recurse -Force src\"")
