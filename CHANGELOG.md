@@ -8,7 +8,7 @@ Berkas ini adalah sumber resmi nomor versi kit. Proyek mencatat versi kit yang d
 
 Status: **Uji cabang lulus (25 Desember 2026); diterima User lewat merge PR rilis ini.** Pochi, Databeat, dan Spectrack menguji 0eb04d4. Dari
 laporan mereka sesudahnya: push di dalam `try`/`catch` satu baris tidak lagi salah ditolak, subfolder artefak build tidak lagi ditanya, satu uji
-waktu tidak lagi salah dihitung gagal, dan teks. Uji ulang Pochi dan Spectrack di c57d0db juga lulus; hasil sesudahnya ditulis di deskripsi PR. Isi di-ACC User 24 Desember 2026.
+waktu tidak lagi salah dihitung gagal, dan teks. Uji ulang Pochi (c57d0db) dan Spectrack (c57d0db, 5cb858e) juga lulus; rinciannya ditulis di deskripsi PR. Isi di-ACC User 24 Desember 2026.
 Dasar banding: v1.7.0. Butuh Claude Code 2.1.314 atau lebih baru.
 
 - **Pagar, celah ditutup**:
@@ -34,7 +34,7 @@ Dasar banding: v1.7.0. Butuh Claude Code 2.1.314 atau lebih baru.
   proyek; perintah yang baru dirakit saat berjalan; berkas pagar yang ditimpa lewat bentuk salinan yang tidak lazim,
   atau yang ditimpa maupun dihapus lewat perulangan `while` yang masukannya bukan pipa; push di dalam susunan PowerShell yang tidak lazim (hook `pre-push` dan proteksi cabang, bila terpasang,
   tetap menahannya); perulangan atau pipa atas semua subfolder yang mengolah dulu nama variabelnya, atau yang syaratnya tidak benar-benar
-  menyaring folder yang dihapus; hapus folder yang sasarannya dihitung perintah lain, termasuk nama dari `Get-ChildItem` atas folder biasa. Folder rahasia proyek yang namanya satu kata biasa bisa ikut menolak
+  menyaring folder yang dihapus; hapus folder yang sasarannya dihitung perintah lain, termasuk nama dari `Get-ChildItem` atas folder biasa; isi folder bernama artefak di luar proyek bila perintahnya pindah folder dulu. Folder rahasia proyek yang namanya satu kata biasa bisa ikut menolak
   argumen bernama sama. `Get-ChildItem`, `Test-Path`, dan riwayat `git log` yang menyebut folder rahasia ikut ditolak walau tidak membuka isinya;
   pakai `ls` atau `git ls-files`. Isi berkas skrip pagar yang dipotong hanya dikenali bila
   bagian akhirnya hilang; `pagar_proyek.py` hanya diperiksa tidak kosong dan masih bisa dijalankan. Peluncurnya sendiri (`run_hook.sh`, `guard_antigravity.py`) tidak terjaga bila dikosongkan. Berkas `guard_bash.py`/`guard_files.py` yang HILANG ditahan `run_hook.sh`, tetapi
