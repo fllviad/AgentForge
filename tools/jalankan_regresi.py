@@ -114,8 +114,18 @@ def lipat_msys(a: str) -> str:
     return re.sub(r'(\\+)(?!\\|"|\Z)', lambda m: "\\" * (len(m[1]) - len(m[1]) // 2), a)
 
 
+def mem_push(perintah: list[str]) -> bool:
+    """`git push` langsung atau lewat shell/pembungkus (1.7.2). Pagar meloloskan push ke cabang kerja karena User yang memintanya di
+    percakapan; di balik alat ini aturan izin platform tidak melihatnya. Skrip yang mem-push dari dalam tidak dikenali."""
+    program = re.split(r"[\\/]", perintah[0])[-1].lower().removesuffix(".exe")
+    return program in ("git", "sh", "bash", "zsh", "dash", "cmd", "pwsh", "powershell", "env", "timeout", "nohup", "time", "nice", "xargs") and bool(
+        re.search(r"\bgit\b[^;&|\n]*\spush\b", " ".join([program, *perintah[1:]])))
+
+
 def periksa_pagar(perintah: list[str]) -> str:
     """Alasan pagar menolak/menanyakan perintah ini, atau "" bila boleh. Tanpa `.claude/hooks/guard_bash.py` = ""."""
+    if mem_push(perintah):
+        return "`git push` bukan regresi; push dijalankan langsung, sesudah User mengetik \"push\" (modul git-dan-push 36B)"
     if not PAGAR.is_file():
         return ""
     if b"__main__" not in PAGAR.read_bytes():  # berjalan tanpa galat dan meloloskan semua (sama dengan run_hook.sh)
@@ -322,6 +332,11 @@ def uji() -> int:
         (r / "sisip.txt").unlink()
         k, layar = alat(*py("print('lolos-pagar')", "git push origin main"))
         kasus.append(("teks perintah berbahaya sebagai ARGUMEN data tidak ditahan", k == 0 and "lolos-pagar" in layar))
+        tahan = (["git", "push", "origin", "sprint/x"], ["git", "-C", "a b", "push"], ["C:\\Program Files\\Git\\cmd\\git.exe", "push"],
+                 ["sh", "-c", "npm test && git push origin sprint/x"], ["env", "A=1", "git", "push"], ["pwsh", "-c", "$r = git push origin sprint/x"])
+        lepas = (["git", "status"], ["pytest", "-k", "git push"], ["sh", "-c", "git status; echo push"], ["npm", "run", "push-test"])
+        kasus.append(("push ke cabang kerja di balik pembungkus ditahan; menyebut kata push saja tidak (1.7.2)",
+                      all("bukan regresi" in periksa_pagar(x) for x in tahan) and not any(map(mem_push, lepas))))
 
         (r / "lain").mkdir()
         tolak = []
