@@ -263,7 +263,8 @@ menggantikannya.
    dipakai. Buktikan dengan sidik jari skema (kolom + constraint) dan salin skema
    dari slot referensi, jangan mengandalkan penyiapan awal dari berkas skema dasar:
    slot baru yang tertinggal dari migrasi menghasilkan puluhan kegagalan palsu.
-   Membuat database slot baru = keputusan pemilik (19E butir 1); mengubah skema slot tes yang sudah ada tidak butuh ACC (11).
+   Membuat database slot baru = keputusan pemilik (19E butir 1); mengubah skema slot tes yang sudah ada tidak butuh ACC (11),
+   selama bukan di server database produksi.
 4. **Tes yang menetapkan nama lingkungan atau nomor versi** (nama database, versi
    aset) membaca dari sumber tunggal, bukan literal; literal membuat tes merah
    begitu infrastruktur berubah.

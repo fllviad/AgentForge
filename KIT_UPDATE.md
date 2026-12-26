@@ -474,7 +474,7 @@ lokasinya dicatat di `docs/PROJECT.md`), `PROMPT_PROYEK_BARU.txt`, `CHANGELOG.md
    rilis/<versi>`), sehingga perbaikan selesai sebelum cabang terlihat di GitHub.
    Perbaikan dari putaran uji = komit baru di cabang yang sama lalu push lagi (tanpa force push). Setelah putaran
    lulus: buka tautan PR (`tools/buka_tautan.py`); User membuat PR dan merge dengan
-   "Create a merge commit" (bukan squash). Sesudah merge: tag `v<versi>` pada `origin/main` bila isinya sama dengan yang diuji, pull di folder acuan, dan
+   "Create a merge commit" (bukan squash). Sesudah merge: `git fetch origin`, tag `v<versi>` pada `origin/main` bila isinya sama dengan yang diuji, pull di folder acuan, dan
    `git worktree remove` folder kerja. Push langsung ke `main` repo kit tetap DILARANG (pagar menolaknya). Gerbang
    push repo kit (pengganti G1-G9 proyek): semua uji `uji-kit.yml` lulus di cabang rilis (sebelum push pertama: uji
    lokal; CI berjalan di PR), `tools/cek_kit.py --kit` LULUS, review independen LULUS atas SHA ujung yang

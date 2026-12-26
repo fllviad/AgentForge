@@ -215,17 +215,27 @@ _OPSI_SARING_PENDEK = re.compile(r"^\s+(?:list|related)(?=\s|$)|\s-[kmtg]\S*")
 _OPSI_BERNILAI = re.compile(r"(?:^|\s)(?:-[cpo]|--(?:cov|rootdir|confcutdir|root|dir|config|project|basetemp))\s+\S+")
 
 
-def _jalur_dites(perintah: str) -> set[str]:
-    """Jalur yang diberikan ke penjalan tes tanpa penyaring."""
-    hasil: set[str] = set()
+def _jalur_dites(perintah: str) -> set[tuple[bool, str]]:
+    """(penjalan Python?, jalur) yang diberikan ke penjalan tes tanpa penyaring: `pytest tests` tidak menjalankan *.spec.ts di sana."""
+    hasil: set[tuple[bool, str]] = set()
     for ruas in perintah.split("&&"):
         m = _PENJALAN_TES.search(ruas)
         ekor = ruas[m.end():] if m else ""
         saring = _OPSI_SARING.search(ruas) or _OPSI_SARING_PENDEK.search(ekor) or (
             m and "unittest" in m[0] and re.search(r"\s-p", ekor))  # `-p` unittest = pola berkas; `-p` pytest = plugin
         if m and not saring:
-            hasil |= {re.sub(r"^\./", "", k).rstrip("/") for k in _OPSI_BERNILAI.sub(" ", ekor).split()}
-    return hasil - {"", "."}
+            python = bool(re.search("pytest|unittest", m[0]))
+            hasil |= {(python, re.sub(r"^\./", "", k).rstrip("/")) for k in _OPSI_BERNILAI.sub(" ", ekor).split()}
+    return hasil
+
+
+def _sudah_dites(f: str, dites: set[tuple[bool, str]]) -> bool:
+    """Berkas tes: dirinya atau foldernya; pembantu tes (conftest, data): seluruh tests/. Bahasanya harus cocok dengan penjalannya."""
+    bahasa = True if f.lower().endswith(".py") else False if re.search(r"\.[cm]?[jt]sx?$", f.lower()) else None
+    jalur = {k for python, k in dites if bahasa in (None, python)} - {"", "."}
+    if not re.search(_NAMA_TES, f.lower()):
+        return f.split("/")[0] in jalur
+    return any(f == k or f.startswith(k + "/") for k in jalur)
 
 
 def _rapi(perintah: str) -> str:
@@ -255,8 +265,7 @@ def periksa_ubahan(ubah: list[str], ujung: str, dibaca: list[str], di_ujung: lis
             penuh.append(f)
     di_ujung = [p for p in di_ujung if not re.search(r"[|;]", p)]  # `|| true`, `;`, dan pipa bisa menutupi tes yang merah
     dites = {k for p in di_ujung for k in _jalur_dites(p)}
-    belum = [f for f in tes if not (any(f == k or f.startswith(k + "/") for k in dites) if re.search(_NAMA_TES, f.lower())
-                                    else f.split("/")[0] in dites)]
+    belum = [f for f in tes if not _sudah_dites(f, dites)]
     if kit:
         wajib = [".claude/hooks/test_guards.py", "tools/git-hooks/test_git_hooks.py", "tools/sinkron_adapter.py --cek",
                  "tools/cek_kit.py"]
@@ -344,7 +353,8 @@ def periksa_regresi(berkas: list[str], ujung: str) -> tuple[str, str, str]:
             elif belum:
                 masalah.append(f"dites di {tes[:12]}, ujung {ujung[:12]}; berubah sesudah tes: {_sebut(lain)}; belum ada "
                                f"bukti hijau di SHA ujung untuk: {', '.join(belum)} (tes dihitung bila dijalankan pytest, unittest, vitest, "
-                               "jest, playwright, node --test, atau npm test dengan jalur dari akar repo, tanpa penyaring, `||`, `;`, atau pipa)")
+                               "jest, playwright, node --test, atau npm test sesuai bahasanya, dengan jalur dari akar repo (conftest dan data "
+                               "tes: seluruh tests/), tanpa penyaring, `;`, pipa, atau penutup kegagalan)")
             elif daftar_salah(ujung):
                 masalah.append(daftar_salah(ujung))
             else:
@@ -724,7 +734,7 @@ def _uji() -> int:
         for berkas in ("tests/test_a.py", "src/test_b.py", "web/a.test.ts", "web/b.spec.tsx"):
             mulai(); tes(); komit(berkas)
             cek(f"tes berubah ({berkas}) tanpa bukti di ujung -> GAGAL", False, belum + berkas)
-            ujung_tes(berkas)
+            ujung_tes(berkas, penjalan="pytest" if berkas.endswith(".py") else "npx vitest run")
             cek(f"tes berubah ({berkas}) dan hijau di ujung -> LULUS", True, "dokumen, tes, CI", dua)
         mulai(); tes(); komit("tests/test_a.py"); ujung_tes("./tests/")
         cek("bukti ujung menyebut folder tesnya -> LULUS", True, "dokumen, tes, CI", dua)
@@ -735,11 +745,18 @@ def _uji() -> int:
                          "npx jest --testPathPattern=b tests", "-m unittest discover -s tests -p test_b*.py"):
             ujung_tes(penjalan=perintah)
             cek(f"bukti ujung `{perintah}` tidak menjalankan tes yang berubah -> GAGAL", False, belum + "tests/test_a.py", dua)
-        for perintah in ("-m pytest -q tests", "scripts/jalankan_pytest.py tests/test_a.py", "npx vitest run tests", "npm run test:unit -- tests",
-                         "ruff check src && pytest -x tests", "node --test tests/test_a.py", "npx playwright test tests --reporter list",
+        for perintah in ("-m pytest -q tests", "scripts/jalankan_pytest.py tests/test_a.py", "ruff check src && pytest -x tests",
                          "-m unittest discover -s tests", "pytest -p no:cacheprovider tests"):
             ujung_tes(penjalan=perintah)
             cek(f"bukti ujung `{perintah}` -> LULUS", True, "dokumen, tes, CI", dua)
+        ujung_tes(penjalan="npx playwright test tests")
+        cek("tes Python berubah, di ujung hanya playwright tests -> GAGAL", False, belum + "tests/test_a.py", dua)
+        mulai(); tes(); komit("tests/e2e/a.spec.ts"); ujung_tes("tests")
+        cek("tes TypeScript berubah, di ujung hanya pytest tests -> GAGAL", False, belum + "tests/e2e/a.spec.ts", dua)
+        for perintah in ("npx vitest run tests", "npm run test:unit -- tests", "node --test tests/e2e/a.spec.ts",
+                         "npx playwright test tests --reporter list"):
+            ujung_tes(penjalan=perintah)
+            cek(f"bukti ujung `{perintah}` untuk tes TypeScript -> LULUS", True, "dokumen, tes, CI", dua)
         mulai(); tes(); komit("tests/conftest.py"); ujung_tes("tests/conftest.py")
         cek("pembantu tes berubah, bukti hanya menyebut dirinya -> GAGAL", False, belum + "tests/conftest.py", dua)
         ujung_tes("tests")

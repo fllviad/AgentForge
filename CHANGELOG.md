@@ -35,6 +35,8 @@ sebenarnya bisa diputuskan agent). Daftar ACC `AGENTS.md` 11 tidak berkurang.
   - Ditolak pagar: bila pesannya menyebut bentuk aman, agent memakai bentuk itu tanpa bertanya; bila tidak, berhenti dan lapor (19F butir 4,
     disamakan dengan `HANDOVER_PROTOCOL.md` 4.4).
   - Skill `/tutup-sesi` dihapus (tidak pernah dipakai). Gantinya satu daftar syarat aman `/clear` di `HANDOVER_PROTOCOL.md` 2.5.
+  - Skema database slot tes yang sudah ada boleh diubah tanpa ACC, selama bukan di server produksi; membuat database baru tetap keputusan User.
+  - Tag rilis repo kit dibuat sesudah PR di-merge, bukan sebelumnya (`KIT_UPDATE.md` bagian 4).
   - Dihapus: batas satu reviewer, reviewer wajib membaca HANDOVER, batas 20 langkah alat, dan pengulangan durasi sprint di 8 tempat.
   - Status Ponytail, I Have ADHD, dan Anti-Slop di `ESSENTIAL_STACK.md` dibetulkan sesuai kenyataan. `antislop-ui` dipanggil sebelum menyunting
     tampilan, `owasp-security` saat menyentuh login, input, atau API.
