@@ -8,6 +8,8 @@ harian yang harus LOLOS; hasil dicatat sebagai bukti dan diperiksa Independent R
 Jalankan dari root proyek:
     python .claude/hooks/test_guards.py            -> ringkasan + exit 0 bila semua sesuai
     python .claude/hooks/test_guards.py --rinci    -> tampilkan setiap kasus
+    ... --paralel N (atau variabel AGENTFORGE_PARALEL) -> kasus serentak; bawaan paling banyak 8, turunkan bila RAM
+    sempit. Uji waktu selalu berjalan sendirian, sesudah semua yang serentak selesai.
 
 Tidak membaca berkas rahasia apa pun: kasus rahasia memakai nama yang COCOK POLA tetapi
 tidak ada di disk (mis. `.env.uji-kunci`), sesuai PROMPT_PROYEK_BARU Langkah 3B butir 0.
@@ -2181,11 +2183,26 @@ def hook_kit_lengkap(cfg: dict) -> bool:
                    for e in cfg["hooks"].get(ev, []) for h in e["hooks"]) for ev, matcher, nama, blok in HOOK_KIT)
 
 
-def jalankan_banyak(tugas: list, akar: Path) -> list:
+PEKERJA = [min(8, os.cpu_count() or 2)]  # kasus serentak; diubah main() lewat --paralel / AGENTFORGE_PARALEL
+
+
+def baca_paralel(argv: list[str]) -> int | None:
+    """--paralel N (atau --paralel=N) mengalahkan AGENTFORGE_PARALEL; tanpa keduanya bawaan. None = nilai tidak sah."""
+    nilai = os.environ.get("AGENTFORGE_PARALEL") or None
+    for i, a in enumerate(argv):
+        if a == "--paralel":
+            nilai = "".join(argv[i + 1:i + 2])
+        elif a.startswith("--paralel="):
+            nilai = a.partition("=")[2]
+    if nilai is None:
+        return PEKERJA[0]
+    return int(nilai) if nilai.isdecimal() and int(nilai) > 0 else None
+
+
+def jalankan_banyak(tugas: list, akar: Path | None) -> list:
     """Jalankan banyak kasus paralel (tiap kasus = proses Python sendiri, jadi lambat bila berurutan; di Windows
     sekitar 0,6 detik per proses). Urutan hasil sama dengan urutan `tugas`: (skrip, payload, cwd)."""
-    pekerja = max(1, min(8, (os.cpu_count() or 2)))
-    with ThreadPoolExecutor(max_workers=pekerja) as kolam:
+    with ThreadPoolExecutor(max_workers=PEKERJA[0]) as kolam:
         return list(kolam.map(lambda t: jalankan(t[0], t[1], t[2], root=akar), tugas))
 
 
@@ -2193,6 +2210,11 @@ def main() -> int:
     # Keluaran dialihkan ke berkas di Windows memakai cp1252 dan gagal pada label non-ASCII (P9, laporan Databeat).
     sys.stdout.reconfigure(encoding="utf-8", errors="replace")
     rinci = "--rinci" in sys.argv
+    pekerja = baca_paralel(sys.argv[1:])
+    if pekerja is None:
+        print("--paralel / AGENTFORGE_PARALEL harus angka bulat 1 atau lebih.", file=sys.stderr)
+        return 2
+    PEKERJA[0] = pekerja
     with tempfile.TemporaryDirectory() as tmp_umum:
         return jalankan_semua(rinci, buat_salinan_umum(tmp_umum))
 
@@ -2518,7 +2540,7 @@ def jalankan_semua(rinci: bool, akar_umum: Path) -> int:
                        (BASH, {"tool_name": "Bash", "tool_input": {"command": f"cd {s_git.split('/')[0]} && echo x > config"},
                                "cwd": t83}, "deny"),
                        (BASH, {"tool_name": "Bash", "tool_input": {"command": f"cd {s_cl} && ls"}, "cwd": t83}, "allow")]
-                hasil83 = [jalankan(sk, pl, t83) for sk, pl, _ in k83]
+                hasil83 = jalankan_banyak([(sk, pl, t83) for sk, pl, _ in k83], None)  # pagar hanya menilai teks
                 cek.append((f"nama pendek 8.3 ({s_set}, {s_env}, {s_cl}, {s_git}): Bash/Write/Read dinilai sebagai nama panjang "
                             f"(dapat {hasil83})", hasil83 == [h for _, _, h in k83]))
             else:
@@ -2536,20 +2558,24 @@ def jalankan_semua(rinci: bool, akar_umum: Path) -> int:
     # Kontrak pagar_proyek.py (AgentForge 1.0, butir 3d): di folder proyek SEMENTARA.
     import shutil as _shp
     with tempfile.TemporaryDirectory() as tmpp:
-        (Path(tmpp) / ".claude" / "hooks").mkdir(parents=True)
-        (Path(tmpp) / "tools").mkdir()
-        _shp.copy(HERE / "guard_bash.py", Path(tmpp) / ".claude" / "hooks" / "guard_bash.py")
-        _shp.copy(ROOT / "tools" / "daftar_rahasia.py", Path(tmpp) / "tools" / "daftar_rahasia.py")
-        pp = Path(tmpp) / ".claude" / "hooks" / "pagar_proyek.py"
-        def proyek(isi, cmd):
-            if isi is None:
-                pp.unlink(missing_ok=True)
-            else:
-                pp.write_text(isi, encoding="utf-8")
-            r = subprocess.run([sys.executable, str(Path(tmpp) / ".claude" / "hooks" / "guard_bash.py")],
-                               input=json.dumps({"tool_name": "Bash", "tool_input": {"command": cmd}, "cwd": tmpp}),
-                               capture_output=True, text=True, timeout=BATAS_UJI, cwd=tmpp,
-                               env=dict(os.environ, CLAUDE_PROJECT_DIR=tmpp))
+        def proyek(k):
+            nomor, (isi, cmd) = k
+            akar_p = Path(tmpp) / str(nomor)  # satu folder proyek per kasus: pagar_proyek.py tiap kasus berbeda
+            (akar_p / ".claude" / "hooks").mkdir(parents=True)
+            (akar_p / "tools").mkdir()
+            _shp.copy(HERE / "guard_bash.py", akar_p / ".claude" / "hooks" / "guard_bash.py")
+            _shp.copy(ROOT / "tools" / "daftar_rahasia.py", akar_p / "tools" / "daftar_rahasia.py")
+            (akar_p / ".claude" / "hooks" / "pagar_proyek_daftar.txt").write_text(
+                "# daftar putih uji\nssh -i ~/.ssh/id_ed25519 -o BatchMode=yes ubuntu@10.0.0.5 docker ps\n", encoding="utf-8")
+            if isi is not None:
+                (akar_p / ".claude" / "hooks" / "pagar_proyek.py").write_text(isi, encoding="utf-8")
+            for _ in (1, 2):  # tenggat 10 s pagar di mesin sibuk: ulang sekali, sama seperti jalankan()
+                r = subprocess.run([sys.executable, str(akar_p / ".claude" / "hooks" / "guard_bash.py")],
+                                   input=json.dumps({"tool_name": "Bash", "tool_input": {"command": cmd}, "cwd": str(akar_p)}),
+                                   capture_output=True, text=True, timeout=BATAS_UJI, cwd=akar_p,
+                                   env=dict(os.environ, CLAUDE_PROJECT_DIR=str(akar_p)))
+                if not (r.returncode == 2 and "pemeriksaan perintah melewati" in r.stderr):
+                    break
             if r.returncode == 2:
                 return "deny"
             if r.stdout.strip():
@@ -2586,8 +2612,9 @@ def jalankan_semua(rinci: bool, akar_umum: Path) -> int:
             ("proyek gagal impor modul = deny", "import modul_yang_tidak_ada\n", "ssh host uptime", "deny"),
             ("keluaran bukan JSON = deny", "print('halo')\n", "ls", "deny"),
         ]
-        for label, isi, cmd, harap in kontrak:
-            hasil = proyek(isi, cmd)
+        with ThreadPoolExecutor(max_workers=PEKERJA[0]) as kolam:
+            hasil_k = list(kolam.map(proyek, enumerate((isi, cmd) for _, isi, cmd, _ in kontrak)))
+        for (label, _, _, harap), hasil in zip(kontrak, hasil_k):
             cek.append((f"kontrak pagar_proyek: {label} -> {harap} (dapat {hasil})", hasil == harap))
         # Templat kit (cocok persis dengan daftar putih)
         # Templat ada di `templates/` (kit) atau `docs/standards/` (proyek hasil KIT_UPDATE / banding_kit).
@@ -2597,15 +2624,13 @@ def jalankan_semua(rinci: bool, akar_umum: Path) -> int:
             print("PERINGATAN: templat pagar_proyek.contoh.py tidak ditemukan (templates/ atau docs/standards/); "
                   "4 kasus uji templat DILEWATI. Salin dari kit lewat banding_kit.py (kelas TIMPA).")
         contoh = jalur_contoh.read_text(encoding="utf-8") if jalur_contoh else ""
-        (Path(tmpp) / ".claude" / "hooks" / "pagar_proyek_daftar.txt").write_text(
-            "# daftar putih uji\nssh -i ~/.ssh/id_ed25519 -o BatchMode=yes ubuntu@10.0.0.5 docker ps\n", encoding="utf-8")
-        for label, cmd, harap in [
+        for nomor, (label, cmd, harap) in enumerate([
             ("templat: entri daftar putih persis -> allow", "ssh -i ~/.ssh/id_ed25519 -o BatchMode=yes ubuntu@10.0.0.5 docker ps", "allow"),
             ("templat: entri + perintah sisipan -> ask", "ssh -i ~/.ssh/id_ed25519 -o BatchMode=yes ubuntu@10.0.0.5 docker ps; rm x", "ask"),
             ("templat: entri + ekspansi -> ask", "ssh -i ~/.ssh/id_ed25519 -o BatchMode=yes ubuntu@10.0.0.5 docker ps $(id)", "ask"),
             ("templat: perintah lain -> ask", "ssh ubuntu@10.0.0.5 docker ps", "ask"),
-        ] if contoh else []:
-            hasil = proyek(contoh, cmd)
+        ] if contoh else [], start=len(kontrak)):
+            hasil = proyek((nomor, (contoh, cmd)))
             cek.append((f"kontrak pagar_proyek: {label} (dapat {hasil})", hasil == harap))
         # AgentForge 1.2.2: kasus umum tidak boleh terpengaruh pagar proyek yang MENAMBAH larangan.
         with tempfile.TemporaryDirectory() as tmpu:
