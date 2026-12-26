@@ -3559,13 +3559,22 @@ def _pola_teks_biasa(a: str) -> bool:
 
 
 def _pola_git_grep(args: list[str]) -> int:
-    """Letak pola pada `git grep [opsi tanpa nilai] <pola> ..` bila pola itu berspasi (jadi berkutip, tidak dikembangkan shell sebagai nama
-    berkas) dan hurufnya biasa; 0 bila tidak pasti (`-e`, `-f`, opsi bernilai, `{`, `$`, `,`). Contoh: `git grep -c 'npm run .*'` (1.7.2)."""
+    """Letak pola pada `git grep [opsi tanpa nilai] <pola> ..` bila hurufnya biasa, berspasi, dan satu-satunya wildcard-nya `.*` di awal
+    atau sesudah spasi/kurung; 0 bila tidak pasti: ada `-e`/`-f` (argumen pertama jadi jalur), opsi bernilai, atau teksnya sebagai glob bisa
+    mengenai nama rahasia (kutip sebagian `"kunci "*.pem` tidak terlihat di sini). Contoh: `git grep -c 'npm run .*'` (1.7.2)."""
+    opsi = args[1:args.index("--")] if "--" in args else args[1:]
+    if DR is None or any(re.match(r"-(?!-)[A-Za-z0-9]*[ef]|--(?:file|and|or|not|end)", a) for a in opsi):
+        return 0
     for j, a in enumerate(args[1:], 1):
         if re.fullmatch(r"-[nliIcwohHEGPF]+|--(?:count|line-number|ignore-case|word-regexp|extended-regexp|perl-regexp|fixed-strings|files-with-matches)", a):
             continue
-        return j if " " in a and re.fullmatch(r"[\w .*+?()|^\[\]\\/:=-]+", a) and a[0] != "-" and not (  # `*(..)`: bisa extglob
-            re.search(r"[+?*]\(", a) and any(DR.adalah_berkas_rahasia(k) for k in re.split(r"[ *+?(|)]+", a) if k)) else 0
+        if " " not in a or not re.fullmatch(r"[\w .*()|:=-]+", a) or a[0] == "-" or re.search(r"(?<=[^\s()|])\.\*|(?<!\.)\*", a):
+            return 0
+        kata = [k for k in re.split(r"[ *(|)]+", a) if k]
+        nama = [a.replace(".*", "x"), a.replace(".*", ".x"), *(["." + k for k in kata] + kata if ".*(" in a else [])]  # `*(..)`: extglob
+        ujung = re.split(r"[*)]", a)[-1].rstrip(" .").lower()
+        akhiran = {e for c in DR._CONTOH_NAMA_RAHASIA for e in (c.lower(), os.path.splitext(c)[1].lower()) if e}
+        return 0 if any(map(DR.adalah_berkas_rahasia, nama)) or (ujung and any(e in ujung or e.endswith(ujung) for e in akhiran)) else j
     return 0
 
 

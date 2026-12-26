@@ -1974,6 +1974,7 @@ _k171("PowerShell", "allow", "$h = @{ cabang = git branch --show-current; sha = 
 # Pola git grep wajar, nama yang dipilih pola lalu dibuka, git add dan rm dengan sasaran harfiah
 _k171("Bash", "allow", "git grep -n -E 'process.env .*' -- lib", "git grep -c 'npm run .*'", "git grep -n '.*(langganan|invoice) x' src", "for f in a.py b.py; do git add \"$f\"; done", "cd /tmp/uji && rm -rf lama",
       "cd C:/Users/u/AppData/Local/Temp/claude/x && rm -rf lama && mkdir lama", "python - <<'E'\nimport os,re\nfor f in os.listdir('.'):\n    if re.match(r'\\..*', f): print(f)\nE")
+_k171("Bash", "deny", "git grep -h \"data kredensial\"*", "git grep -h \"a \".*.pem", "git grep -h \"a \".*(env|pem)")  # kutip sebagian: `*` dikembangkan shell
 _k171("Bash", "deny", "git grep -c 'npm run .*' .e*", "git grep -n 'x y' {.env,a}", "for f in a.py .; do git add \"$f\"; done", "for f in .env a.py; do git add $f; done", "cd /tmp/uji; rm -rf src", "cd /tmp/uji && rm -rf ../../src", "true || cd /tmp/uji && rm -rf src",
       "echo x | cd /tmp/uji && rm -rf src", "python - <<'E'\nimport os,re\nfor f in os.listdir('.'):\n    if re.match(r'\\..*', f): print(open(f).read())\nE")
 _k171("PowerShell", "deny", "gci -Force | ? { $_.Name -match '^\\..*' } | gc", "gci | ? { $_.Name -match '.*rsa$' } | gc")
