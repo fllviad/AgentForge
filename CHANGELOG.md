@@ -4,6 +4,38 @@ Berkas ini adalah sumber resmi nomor versi kit. Proyek mencatat versi kit yang d
 
 ---
 
+## AgentForge 1.7.3 — 27 Desember 2026
+
+Status: **Belum diuji di proyek.** Isi di-ACC User 26 Desember 2026. Dasar banding: v1.7.2. Butuh Claude Code 2.1.314 atau lebih baru.
+Dasarnya: audit pemakaian aturan, alat, dan skill di Pochi, Databeat, dan Spectrack, dan 132 pertanyaan agent ke User (53 di antaranya
+sebenarnya bisa diputuskan agent). Daftar ACC `AGENTS.md` 11 tidak berkurang.
+
+- **Lebih cepat**:
+  - Tes penuh lama tetap sah bila sesudahnya hanya berubah tes, CI, atau berkas kit, asal tes yang berubah dan uji kit hijau di ujung cabang.
+    Gabung maju lurus tidak dites ulang (`git-dan-push.md` 36B).
+  - Review ulang sesudah perbaikan wajib hanya untuk login/izin akses, pagar, penghapusan data, uang, dan angka yang dilihat pengguna.
+    Perbaikan lain ikut review seluruh cabang sebelum push.
+  - Perubahan angka yang dilihat pengguna direview sebelum tes penuh. Sebagai gantinya, menyunting berkas panas tidak lagi otomatis HIGH.
+  - Sesudah sebab bug ditemukan, pola yang sama dicari di seluruh repo sebelum tes penuh (bagian 25).
+  - Subagen tanpa batas angka, baris `Delegasi:` di rencana task M ke atas, dan jalur ringan baca-saja untuk `pencari`.
+- **Lebih sedikit bertanya**: `AGENTS.md` 11 memuat contoh nyata yang tidak butuh ACC. Biaya dianggap Rp0. Membaca web publik bebas; ACC tetap
+  untuk mengirim data proyek, login, dan layanan berbiaya. Kata "push" untuk cabang rilis berlaku juga untuk satu tag versinya, sesudah
+  PR di-merge dan isi default branch terbukti sama dengan yang diuji. Paket di folder proyek mengikuti bagian 14 dan 46D; 14B hanya untuk
+  skill, plugin, MCP, dan alat global.
+- **Aturan disederhanakan**:
+  - Laporan ke User adalah teks biasa: hasil, bukti, satu langkah atau satu pertanyaan di akhir. Blok kode hanya untuk teks yang disalin.
+    Bagian 40 berisi 5 baris gaya jawaban.
+  - WAJIB dibaca hanya untuk push, kode berisiko (login, data, uang, database, unggahan, dependensi), dan tampilan. Modul lain dibuka bila
+    ragu; poin pentingnya ada di definisi worker.
+  - Skill `/tutup-sesi` dihapus (tidak pernah dipakai). Gantinya satu daftar syarat aman `/clear` di `HANDOVER_PROTOCOL.md` 2.5.
+  - Dihapus: batas satu reviewer, reviewer wajib membaca HANDOVER, batas 20 langkah alat, dan pengulangan durasi sprint di 8 tempat.
+  - Status Ponytail, I Have ADHD, dan Anti-Slop di `ESSENTIAL_STACK.md` dibetulkan sesuai kenyataan. `antislop-ui` dipanggil sebelum menyunting
+    tampilan, `owasp-security` saat menyentuh login, input, atau API.
+- **Baru**: templat pertanyaan calon klien UMKM di `templates/usaha/` (11 jenis usaha, mulai dari `INDEKS.md`).
+- **Rilis kit**: calon rilis diuji satu proyek bergantian; perubahan pagar dikumpulkan paling sering sebulan sekali (`KIT_UPDATE.md` bagian 4).
+
+---
+
 ## AgentForge 1.7.2 — 26 Desember 2026
 
 Status: **Uji cabang lulus (26 Desember 2026); diterima User lewat merge PR rilis ini.** Pochi, Databeat, dan Spectrack menguji 5dc3f82. Perbaikan
