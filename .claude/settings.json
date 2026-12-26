@@ -109,6 +109,18 @@
                 ]
             }
         ],
+        "SessionStart": [
+            {
+                "matcher": "compact",
+                "hooks": [
+                    {
+                        "type": "command",
+                        "command": "sh \"${CLAUDE_PROJECT_DIR}/.claude/hooks/run_hook.sh\" ingat_clear.py",
+                        "timeout": 30
+                    }
+                ]
+            }
+        ],
         "SessionEnd": [
             {
                 "hooks": [
