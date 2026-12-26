@@ -194,7 +194,7 @@ def perintah_terdaftar(isi: str) -> list[str]:
     """Isi `Perintah regresi:` di docs/PROJECT.md: tiap potongan berbacktick satu perintah; tanpa backtick, seluruh isinya satu perintah."""
     hasil = []
     for nilai in _LABEL_PERINTAH.findall(isi):
-        if not re.match(r"[`(]*(?:<|tidak ada|belum ada|-$)", nilai, re.I):  # sengaja kosong, atau placeholder templat
+        if not re.match(r"[`(]*(?:<|tidak ada|belum ada|-$|[*_]+$)", nilai, re.I):  # kosong, sengaja kosong, atau placeholder templat
             hasil += re.findall(r"`([^`]+)`", nilai) or [nilai]
     return hasil
 
