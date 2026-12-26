@@ -721,7 +721,6 @@ Kalender perencanaan sprint yang **disusun di Sprint 0** dan berlaku dari Sprint
 **Karakteristik Sprint Calendar**:
 - Direncanakan upfront di Sprint 0 (bukan incremental)
 - Mencakup tanggal mulai/selesai setiap sprint
-- Total durasi proyek maksimal 3 bulan (ideal 1-2 bulan)
 - Sprint terakhir WAJIB dialokasikan untuk Hardening & Go Live
 - Sprint Goal per sprint ditetapkan sebagai draft di Sprint 0, disempurnakan saat Sprint Planning
 - Detail task per sprint disusun incremental (bukan di Sprint Calendar)

@@ -37,7 +37,7 @@ Lingkup: $ARGUMENTS (kosong = seluruh dokumen fondasi + task sprint aktif)
    Contoh: "Apakah PRD menyebut apa yang terjadi bila pembayaran gagal?", "Apakah batas jumlah item per
    pesanan ditulis?", "Apakah setiap peran punya daftar izin?". Tandai LULUS / KURANG / TIDAK ADA.
 
-5. **Laporan** dalam SATU blok kode, baris pertama `UNTUK USER`, tanpa emoji:
+5. **Laporan** sebagai teks biasa, tanpa emoji, dengan bagian:
    ```
    RINGKASAN: <siap diimplementasikan | perlu jawaban dulu | ada temuan KRITIS>
    PERTANYAAN (maks 10, masing-masing dengan rekomendasi bawaan):

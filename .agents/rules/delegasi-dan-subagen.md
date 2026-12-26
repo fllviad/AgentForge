@@ -1,10 +1,9 @@
 ---
 trigger: model_decision
-description: 'ARSITEKTUR AGENT, STANDAR PROMPT DELEGASI, PERAN, DAN KERJA PARALEL. Wajib dibaca bila: Mendelegasikan ke subagen, menjadi pekerja/peninjau, atau menjalankan tes/pekerjaan paralel.'
+description: 'ARSITEKTUR AGENT, STANDAR PROMPT DELEGASI, PERAN, DAN KERJA PARALEL. Dibaca bila ragu saat: Mendelegasikan ke subagen, menjadi pekerja/peninjau, atau menjalankan tes/pekerjaan paralel.'
 ---
 # ARSITEKTUR AGENT, STANDAR PROMPT DELEGASI, PERAN, DAN KERJA PARALEL
-# Modul aturan DevAgentCore 1.7 (dipindah dari AGENTS.md; isi diubah 14 Nov 2026 sebelum penerimaan; ikon emoji di bagian 43-44 dihapus 23 Nov 2026, DevAgentCore 1.8, lihat CHANGELOG). Nomor bagian dipertahankan.
-# Aturan inti `AGENTS.md` menang bila bertentangan. Wajib dibaca bila: Mendelegasikan ke subagen, menjadi pekerja/peninjau, atau menjalankan tes/pekerjaan paralel.
+# Aturan inti `AGENTS.md` menang bila bertentangan.
 
 # ============================================================
 # 43. ARSITEKTUR AGENT & PEMBAGIAN TUGAS
@@ -62,7 +61,7 @@ menggantikan ketergantungan pada model kursi tetap yang kaku:
 - Bekerja sesuai lingkup keahliannya dan melaporkan hasilnya kepada Main Agent.
 
 ### Aturan Skalabilitas & Konkurensi:
-- Hanya ada SATU Main Agent dan SATU Independent Reviewer yang aktif pada satu waktu.
+- Hanya ada SATU Main Agent. Independent Reviewer boleh beberapa sekaligus bila bahan reviewnya berbeda; masing-masing selalu baru.
 - **Pindah Platform**: Main Agent dan Independent Reviewer WAJIB berpindah platform
   bersama (tidak boleh dipisah). Ketika platform utama proyek kembali aktif setelah
   digantikan, jalankan **Audit Kembali** atas pekerjaan platform pengganti sebelum
@@ -132,26 +131,19 @@ Keputusan User 25 Nov 2026: tingkat KUAT (Opus) HANYA untuk setup dan keamanan.
 ### Pola Pakai Subagen (sejak DevAgentCore 1.4):
 - **Independent Reviewer: SELALU sesi/subagen BARU untuk setiap review.** Jangan
   melanjutkan reviewer lama, supaya penilaiannya tidak terpengaruh review
-  sebelumnya. Reviewer baru tetap membaca bukti dan handover (`HANDOVER_PROTOCOL.md` 2.4).
+  sebelumnya. Yang dibaca: bukti mentah dan berkas aturan terkait, bukan cerita Main Agent.
   Bila reviewer tidak punya shell, Main Agent menyimpan diff, log tes, dan bukti
   lain sebagai BERKAS (perintah persis di baris pertama, keluaran mentah, tidak
-  diringkas) lalu menunjuknya di prompt reviewer. Contoh nyata: review pertama
-  pernah menemukan cacat tingkat TINGGI yang lolos semua tes statis (aturan
-  halaman menimpa aturan global).
+  diringkas) lalu menunjuknya di prompt reviewer.
+- **Review ulang sesudah temuan diperbaiki** (ACC User 26 Des 2026) wajib hanya untuk login/izin akses, pagar, penghapusan data, uang,
+  dan angka yang dilihat pengguna. Perbaikan lain cukup dites, lalu ikut review seluruh cabang sebelum push (36B).
 - **Pekerja: 1 subagen baru per task.** Subagen yang sama boleh dilanjutkan
   hanya untuk urusan task yang sama (mis. memperbaiki temuan review task itu).
 - **Subagen bernama** (definisi tetap di konfigurasi platform) dibuat hanya bila
   perlu pembatasan alat, mis. reviewer baca-saja tanpa akses shell. Selebihnya
   cukup subagen umum dengan instruksi yang jelas.
 
-### Peringatan Bersihkan Konteks (sejak DevAgentCore 1.4):
-Main Agent memperingatkan User bahwa ini waktu yang baik untuk membersihkan
-konteks percakapan (mis. perintah `/clear` di Claude Code, atau membuka chat
-baru di platform lain) saat kelompok tugas selesai, topik berganti, atau
-konteks percakapan sudah diringkas otomatis oleh platform. Syaratnya, sebelum
-peringatan diberikan: tidak ada tugas latar yang masih berjalan, `HANDOVER.md`
-dan memori agent sudah diperbarui, dan ACC yang masih menggantung sudah dicatat.
-Rincian di `HANDOVER_PROTOCOL.md` 2.5.
+### Peringatan Bersihkan Konteks: `HANDOVER_PROTOCOL.md` 2.5.
 
 ### Prosedur Operasional yang Dipertahankan:
 - **Verifikasi Berbasis Bukti Git**: Pemeriksaan `git merge-tree --write-tree`, pemeriksaan

@@ -94,7 +94,6 @@ Kalender sprint direncanakan di Sprint 0 dan berlaku sampai Go Live. Perubahan h
 | **Sprint N** | [YYYY-MM-DD] s/d [YYYY-MM-DD] | [X hari] | **Hardening & Go Live** (deploy, payment, security, monitoring) | [BELUM MULAI / AKTIF / SELESAI] |
 
 **Aturan Sprint Calendar:**
-- Total durasi proyek maksimal 3 bulan (ideal 1-2 bulan).
 - Sprint terakhir WAJIB dialokasikan untuk Hardening & Go Live (minimal 1 minggu / 5 hari kerja, disarankan 2 minggu).
 - Sprint Goal setiap sprint direncanakan di Sprint 0 sebagai draft, disempurnakan saat Sprint Planning.
 - Detail task per sprint disusun incremental saat Sprint Planning (bukan di Sprint 0).

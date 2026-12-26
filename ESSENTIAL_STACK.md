@@ -130,14 +130,18 @@ Pengelompokan blok di bagian 3 (A-F) hanya untuk cara pasang; status wajib mengi
 | Alat | Repo | Pasang (Claude Code) | Terpanggil | Antigravity |
 |---|---|---|---|---|
 | Superpowers | https://github.com/obra/superpowers | `/plugin install superpowers@claude-plugins-official` | Otomatis lewat hook `SessionStart` (`using-superpowers`) | Lihat bagian 3G |
-| Ponytail | https://github.com/DietrichGebert/ponytail | `/plugin marketplace add DietrichGebert/ponytail` lalu `/plugin install ponytail@ponytail` | Aktif setiap sesi; `/ponytail ...` opsional | Lihat bagian 3G |
-| I Have ADHD | https://github.com/ayghri/i-have-adhd | `claude plugin marketplace add ayghri/i-have-adhd` lalu `claude plugin install i-have-adhd@i-have-adhd`, lalu `touch ~/.claude/.i-have-adhd-always` | Otomatis lewat hook `SessionStart` bila berkas penanda ada; tanpa penanda hanya lewat `/i-have-adhd` | Lihat bagian 3G |
+| Ponytail | https://github.com/DietrichGebert/ponytail | `/plugin marketplace add DietrichGebert/ponytail` lalu `/plugin install ponytail@ponytail` | Aktif setiap sesi bila diimpor dari berkas aturan pribadi User (catatan di bawah); `/ponytail ...` opsional | Lihat bagian 3G |
+| I Have ADHD | https://github.com/ayghri/i-have-adhd | `claude plugin marketplace add ayghri/i-have-adhd` lalu `claude plugin install i-have-adhd@i-have-adhd`, lalu `touch ~/.claude/.i-have-adhd-always` | 5 baris gaya jawaban di `AGENTS.md` 40 berlaku tanpa plugin; plugin lengkapnya hanya lewat `/i-have-adhd` yang diketik User, atau hook `SessionStart` bila berkas penanda ada | Lihat bagian 3G |
 
 Catatan:
 - Superpowers: matikan telemetri dengan `SUPERPOWERS_DISABLE_TELEMETRY=1`. Hook-nya berdampingan dengan hook
   kit; mengubah hook = ACC (modul `platform-claude-code.md` 48), kecuali perubahan yang datang dari pembaruan plugin
   itu sendiri (0B butir 2: diperiksa sesudahnya).
-- I Have ADHD: "stop adhd mode" mematikannya untuk sesi itu saja.
+- Ponytail (dibetulkan di 1.7.3): plugin yang terpasang belum tentu menyala. Yang terbukti menyala di setiap sesi adalah
+  baris impor skill Ponytail di berkas aturan pribadi User (`~/.claude/CLAUDE.md`), tempat levelnya ditulis juga.
+  Buktinya: tanya di sesi baru apakah Ponytail aktif, bukan daftar plugin. Mengubah berkas pribadi itu = ACC User.
+- I Have ADHD (dibetulkan di 1.7.3): agent tidak bisa memanggil skill ini sendiri. Intinya, 5 baris gaya jawaban, sudah
+  menjadi `AGENTS.md` bagian 40 dan berlaku tanpa plugin. "stop adhd mode" mematikan plugin untuk sesi itu saja.
 
 ### B. Memori dan konteks
 
@@ -176,7 +180,7 @@ Catatan:
 | Semgrep | https://github.com/semgrep/semgrep | `pipx install semgrep` | Agen menjalankan `semgrep scan` sendiri | Tiap task yang menyentuh auth, data, API, unggahan; Sprint Hardening |
 | gitleaks | https://github.com/gitleaks/gitleaks | Paket resmi (`brew install gitleaks`, `winget install gitleaks`, atau rilis biner) | Agen menjalankan `gitleaks detect` sendiri | Sprint Hardening dan sebelum repo dibuat publik (playbook AF / bagian rahasia) |
 | SkillSpector | https://github.com/NVIDIA/SkillSpector | `uv tool install --python 3.13 "skillspector @ git+https://github.com/NVIDIA/SkillSpector.git@<commit>"` | Agen menjalankan `skillspector scan <path> --no-llm` sendiri | SEBELUM memasang skill/plugin baru apa pun, termasuk saran find-skills |
-| claude-code-owasp | https://github.com/agamm/claude-code-owasp | Skill saja: `git clone https://github.com/agamm/claude-code-owasp ~/.agentforge/alat/claude-code-owasp`, `git -C ~/.agentforge/alat/claude-code-owasp checkout <commit>`, lalu salin folder skill owasp-security repo itu (di bawah .claude/skills milik repo) ke `~/.claude/skills/owasp-security` (folder `scripts/` repo hanya uji pengembang, tidak dipasang) | Otomatis saat menulis atau meninjau kode yang menyentuh auth, input, data, API | Saat menulis kode. Panduan, bukan pemindai: Semgrep tetap pemindai pola, Cloudflare security-audit sebelum rilis |
+| claude-code-owasp | https://github.com/agamm/claude-code-owasp | Skill saja: `git clone https://github.com/agamm/claude-code-owasp ~/.agentforge/alat/claude-code-owasp`, `git -C ~/.agentforge/alat/claude-code-owasp checkout <commit>`, lalu salin folder skill owasp-security repo itu (di bawah .claude/skills milik repo) ke `~/.claude/skills/owasp-security` (folder `scripts/` repo hanya uji pengembang, tidak dipasang) | Dipanggil saat menulis atau meninjau kode yang menyentuh login, input, data, API (modul `standar-rekayasa.md` 46B) | Saat menulis kode. Panduan, bukan pemindai: Semgrep tetap pemindai pola, Cloudflare security-audit sebelum rilis |
 | Strix | https://github.com/usestrix/strix | `pipx install strix-agent` (bukan `curl \| bash`); butuh Docker dan kunci LLM | Agen MENGUSULKAN run; jalan setelah ACC User per run | Sebelum deploy, HANYA di staging/sandbox dengan data dummy, tanpa kredensial asli. [BAHAYA] Dilarang ke produksi |
 
 Catatan SkillSpector (riset 17 Des 2026, keputusan User 17 Des 2026, F1):
@@ -196,7 +200,7 @@ lewat pengaturan akun.
 
 | Alat | Repo | Pasang | Terpanggil |
 |---|---|---|---|
-| Anti-Slop | https://github.com/miqdadbadjuber/anti-slop | `/plugin marketplace add https://github.com/miqdadbadjuber/anti-slop` lalu `/plugin install antislop@anti-slop` (jalur plugin dipilih; `npx antislop-ai` menulis ke home dan `--update` menimpa berkas) | Skill inti selalu termuat; skill lain (ui, human, layoutmobile) saat tugas membutuhkan |
+| Anti-Slop | https://github.com/miqdadbadjuber/anti-slop | `/plugin marketplace add https://github.com/miqdadbadjuber/anti-slop` lalu `/plugin install antislop@anti-slop` (jalur plugin dipilih; `npx antislop-ai` menulis ke home dan `--update` menimpa berkas) | HANYA saat mengubah tampilan: `antislop-ui` dipanggil sebelum menyunting; skill lain (inti, human, layoutmobile, copywriting) bila tugasnya cocok (ACC User 26 Des 2026) |
 | ui-ux-pro-max | https://github.com/nextlevelbuilder/ui-ux-pro-max-skill | `/plugin marketplace add nextlevelbuilder/ui-ux-pro-max-skill` lalu `/plugin install ui-ux-pro-max@ui-ux-pro-max-skill`; butuh Python 3 | Otomatis saat ada pekerjaan UI/UX |
 | Emil Kowalski Skills | https://github.com/emilkowalski/skills | `npx skills add emilkowalski/skills` (seluruh 18 skill; catat commit); di claude.ai unggah zip dengan jalur `<nama>/SKILL.md` | Otomatis saat animasi, gesture, polish komponen |
 | Modern Web Guidance | https://github.com/GoogleChrome/modern-web-guidance | `claude plugin install modern-web-guidance@claude-plugins-official`; matikan telemetri (catatan di bawah) | Otomatis saat menulis kode web |

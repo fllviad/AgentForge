@@ -1,10 +1,9 @@
 ---
 trigger: model_decision
-description: 'SIKLUS HIDUP PROYEK: PERAN USER, PETA FASE, CI/CD & INFRA MINIMUM, MODE MAINTENANCE, KALENDER PERAWATAN. Wajib dibaca bila: Memulai proyek (Sprint 0), menyiapkan CI/CD, server, atau infrastruktur, masuk Sprint Hardening, proyek sudah LIVE (Mode Maintenance), atau ada jadwal perawatan yang jatuh tempo.'
+description: 'SIKLUS HIDUP PROYEK: PERAN USER, PETA FASE, CI/CD & INFRA MINIMUM, MODE MAINTENANCE, KALENDER PERAWATAN. Dibaca bila ragu saat: memulai proyek (Sprint 0), menyiapkan CI/CD, server, atau infrastruktur, masuk Sprint Hardening, proyek sudah LIVE (Mode Maintenance), atau ada jadwal perawatan yang jatuh tempo.'
 ---
 # SIKLUS HIDUP PROYEK: PERAN USER, PETA FASE, CI/CD & INFRA MINIMUM, MODE MAINTENANCE, KALENDER PERAWATAN
-# Modul aturan DevAgentCore 1.8 (BARU di ver.claude; menunggu penerimaan User). Bagian 50.
-# Aturan inti `AGENTS.md` menang bila bertentangan. Wajib dibaca bila: Memulai proyek (Sprint 0), menyiapkan CI/CD, server, atau infrastruktur, masuk Sprint Hardening, proyek sudah LIVE (Mode Maintenance), atau ada jadwal perawatan yang jatuh tempo.
+# Bagian 50. Aturan inti `AGENTS.md` menang bila bertentangan.
 
 # ============================================================
 # 50. SIKLUS HIDUP PROYEK DARI AWAL SAMPAI MAINTENANCE

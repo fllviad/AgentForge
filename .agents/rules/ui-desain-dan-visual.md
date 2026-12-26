@@ -3,12 +3,14 @@ trigger: model_decision
 description: 'DESAIN/UI, LARANGAN VISUAL, RESPONSIF, ATURAN MEREK PROYEK, VERIFIKASI VISUAL HEADLESS, UKUR DOM. Wajib dibaca bila: Menyentuh templat, CSS, atau JS antarmuka; mengambil tangkapan layar; mengukur DOM.'
 ---
 # DESAIN/UI, LARANGAN VISUAL, RESPONSIF, ATURAN MEREK PROYEK, VERIFIKASI VISUAL HEADLESS, UKUR DOM
-# Modul aturan DevAgentCore 1.7 (dipindah dari AGENTS.md; isi diubah 14 Nov 2026 sebelum penerimaan, lihat CHANGELOG). Nomor bagian dipertahankan.
-# Aturan inti `AGENTS.md` menang bila bertentangan. Wajib dibaca bila: Menyentuh templat, CSS, atau JS antarmuka; mengambil tangkapan layar; mengukur DOM.
+# Aturan inti `AGENTS.md` menang bila bertentangan.
 
 # ============================================================
 # 20. DESAIN / UI
 # ============================================================
+
+**Sebelum menyunting tampilan, panggil skill `antislop-ui`** (bila terpasang; ACC User 26 Des 2026). Skill Anti-Slop lain
+dipakai hanya bila tugasnya cocok, dan tidak di pekerjaan tanpa tampilan.
 
 Skill UI wajib untuk proyek ber-UI (`ESSENTIAL_STACK.md` bagian 2 dan blok E) dipasang agent di Claude Code
 (sejak 1.5.0) dan oleh User di Claude Design; Antigravity tidak memasangnya. Saat desain dikerjakan, skill itu dipakai dengan urutan prioritas: `DESIGN_SYSTEM.md` proyek,

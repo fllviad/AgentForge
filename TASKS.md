@@ -25,7 +25,6 @@ Kalender sprint direncanakan **upfront di Sprint 0** dan berlaku dari Sprint 0 s
 **Aturan Sprint Calendar:**
 - **Status sprint** hanya tiga: `BELUM MULAI`, `AKTIF`, `SELESAI`. Ini BUKAN status task (status task ada di bagian 2 di bawah).
 - **Sumber utama** Sprint Calendar adalah tabel di file ini (`docs/TASKS.md`). `README.md` menampilkan salinan ringkas yang wajib disinkronkan setiap status sprint berubah.
-- **Total durasi proyek** maksimal 3 bulan (ideal 1-2 bulan).
 - **Sprint terakhir** WAJIB dialokasikan untuk **Hardening & Go Live** (minimal 1 minggu / 5 hari kerja; disarankan 2 minggu).
 - **Sprint Goal** setiap sprint ditetapkan sebagai draft di Sprint 0, disempurnakan saat Sprint Planning masing-masing sprint.
 - **Detail task** per sprint disusun incremental saat Sprint Planning (BUKAN di Sprint 0).
@@ -74,7 +73,7 @@ Prioritas dan Risiko adalah dua atribut TERPISAH:
 - **Risk (Dampak Teknis & Potensi Kerusakan):**
   - `LOW`: Terisolasi, tidak ada dependensi eksternal, perubahan minor, risiko regresi rendah.
   - `MEDIUM`: Memodifikasi beberapa modul internal atau menambah dependensi biasa, berpotensi memengaruhi fungsionalitas terkait.
-  - `HIGH`: Mengganti library inti atau upgrade mayor (juga butuh ACC), berkas panas (*hot files*), arsitektur, atau alur data penting.
+  - `HIGH`: Mengganti library inti atau upgrade mayor (juga butuh ACC), arsitektur, atau alur data penting.
   - `CRITICAL`: Skema database aktif (sudah berisi data), data persisten/produksi, secret/credential atau arsitektur keamanan inti, atau rilis deployment.
   - Bila ragu antara dua kelas, pilih yang lebih tinggi. (Skema database baru yang belum berisi data dan konfigurasi keamanan aplikasi seperti header/CORS = `HIGH`.)
 
@@ -293,7 +292,6 @@ Sebelum User memberikan ACC (T016), Main Agent WAJIB memverifikasi checklist ber
 
 ### Aturan Sprint Terakhir (Strong Guideline):
 
-- **Total durasi proyek** maksimal 3 bulan (ideal 1-2 bulan).
 - **Sprint terakhir** WAJIB dialokasikan untuk Hardening & Go Live (minimal 1 minggu / 5 hari kerja; disarankan 2 minggu).
 - **Pengecualian diperbolehkan** dengan syarat:
   1. User approve eksplisit

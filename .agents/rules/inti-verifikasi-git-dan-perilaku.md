@@ -3,13 +3,11 @@ trigger: always_on
 description: 'INTI AGENTS.md bagian 22B-45 kecuali 23B (data kosong, quality gate, verifikasi, debugging, commit & push, git destruktif, default branch, perilaku agent, prinsip akhir). Selalu berlaku.'
 ---
 # INTI AGENTS.md (BAGIAN 22B SAMPAI 45, KECUALI 23B DI standar-rekayasa.md) - VERIFIKASI, DEBUGGING, GIT, PERILAKU AGENT
-# Bagian dari INTI `AGENTS.md`, dipindah APA ADANYA sejak DevAgentCore 1.8 karena batas ukuran berkas aturan Antigravity
-# (24.000 byte per berkas; AGENTS.md yang lebih besar dipotong diam-diam). Statusnya SAMA dengan AGENTS.md: selalu
-# berlaku, selalu dibaca di awal sesi, menang atas modul lain. Nomor bagian tidak berubah ("AGENTS.md 36" tetap benar).
+# Statusnya SAMA dengan `AGENTS.md`: selalu berlaku, dibaca di awal sesi, menang atas modul lain. "AGENTS.md 36" = di sini.
 
 # BLOK F: DESAIN / UI
 
-(Bagian 20, 21, 22, 26, 27 dipindah APA ADANYA ke `.agents/rules/ui-desain-dan-visual.md`.)
+(Bagian 20, 21, 22, 26, 27: `ui-desain-dan-visual.md`.)
 
 # 22B. DATA KOSONG: KEJUJURAN DATA (HONEST EMPTY STATES)
 
@@ -61,8 +59,7 @@ dan apa yang belum diverifikasi.
 
 # 23B. PELAJARAN PENGUJIAN: REGRESI, SLOT DATABASE & GOLDEN TEST
 
-Dipindah APA ADANYA ke modul `standar-rekayasa.md` (AgentForge 1.2; pelajaran rinci yang dibaca saat
-tugas terkait, supaya inti always_on tetap di bawah batas ukuran). Nomor bagian tetap.
+Ada di modul `standar-rekayasa.md`.
 
 # 24. KETIKA SESUATU GAGAL
 
@@ -94,17 +91,19 @@ Utamakan bukti dari error aktual, log, dan kode yang ada — bukan tebakan.
 Tambahan sejak DevAgentCore 1.8 (debugging sistematis):
 - Uji SATU hipotesis pada satu waktu; tulis hipotesisnya dan hasil ceknya sebelum mengubah kode.
 - Perbaikan diawali tes yang mereproduksi bug (merah), lalu perbaikan terkecil (hijau) — bagian 23B butir 6.
+- Sesudah sebabnya ditemukan, cari pola yang sama di seluruh repo (pekerjaan subagen `pencari`), lalu bereskan atau
+  catat semuanya SEBELUM tes penuh, supaya satu sebab tidak memakan beberapa putaran (ACC User 26 Des 2026).
 - Bila 3 percobaan perbaikan gagal: BERHENTI. Jangan mencoba perbaikan ke-4 dengan menebak. Laporkan ke
   User apa yang sudah dicoba, bukti, dan kemungkinan masalahnya ada di asumsi atau desain (bukan di baris
   kode yang terus ditambal).
 
 # BLOK H: FILE & DOKUMENTASI
 
-(Bagian 28, 29, 30, 31 dipindah APA ADANYA ke `.agents/rules/dokumentasi-dan-laporan.md`.)
+(Bagian 28, 29, 30, 31: `dokumentasi-dan-laporan.md`.)
 
 # BLOK I: GIT WORKFLOW & INTEGRASI
 
-(Bagian 32, 33, 36B dipindah APA ADANYA ke `.agents/rules/git-dan-push.md`.)
+(Bagian 32, 33, 36B: `git-dan-push.md`.)
 
 # 34. ATURAN COMMIT & PUSH CONTROL
 
@@ -208,13 +207,12 @@ perbaikan struktural ada.
 
 # 40. GAYA KOMUNIKASI
 
-Format laporan yang diutamakan:
-
-## Apa yang Ditemukan
-## Apa yang Diubah
-## Alasan
-## Verifikasi
-## Mohon Dicek
+Gaya jawaban ke User (ACC User 26 Des 2026):
+- Baris pertama: hasil atau tindakan berikutnya. Tanpa pembuka, rekap ulang, atau penutup basa-basi.
+- Lebih dari satu langkah: bernomor, paling banyak 5 butir per kelompok.
+- Kerja bertahap: tulis "langkah n dari m".
+- Masalah: sebab, lalu perbaikan. Masalah lain cukup satu baris di akhir.
+- Tutup dengan satu langkah untuk User, atau "tidak ada".
 
 Gunakan penjelasan sederhana.
 Jika istilah teknis itu penting, jelaskan secara singkat dalam tanda kurung.
@@ -249,9 +247,7 @@ Tanyakan: "Apakah kode yang ada benar-benar menghalangi fitur yang diminta?"
 
 # BLOK K: ARSITEKTUR AGENT, SPRINT MANAGEMENT & EKSEKUSI
 
-(Bagian 43, 43F, 44 dipindah APA ADANYA ke `.agents/rules/delegasi-dan-subagen.md`.)
-
-(Bagian 43B dipindah APA ADANYA ke `.agents/rules/sprint-dan-siklus-task.md`; 43C, 43D, 43E ke `.agents/rules/siklus-task-dan-prioritas.md` sejak DevAgentCore 1.8.)
+(Bagian 43, 43F, 44: `delegasi-dan-subagen.md`; 43B: `sprint-dan-siklus-task.md`; 43C, 43D, 43E: `siklus-task-dan-prioritas.md`.)
 
 # BLOK L: PRINSIP AKHIR
 

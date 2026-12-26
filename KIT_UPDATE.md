@@ -477,6 +477,9 @@ lokasinya dicatat di `docs/PROJECT.md`), `PROMPT_PROYEK_BARU.txt`, `CHANGELOG.md
    - Perubahan pagar dikumpulkan, paling sering sekali sebulan. Yang tidak menunggu: salah tolak yang menghalangi kerja harian dan
      celah yang akibatnya tidak bisa dibatalkan.
    - Rilis yang tidak menyentuh pagar (`.claude/hooks/`, `.agents/hooks*`, `tools/git-hooks/`, `tools/daftar_rahasia.py`) cukup diuji satu proyek.
+   - Calon rilis yang menyentuh pagar pun diuji SATU proyek saja, bergantian tiap rilis (Pochi, Databeat, Spectrack, dan seterusnya); proyek
+     lain hanya memasang rilis jadi. Penggantinya: pemelihara memutar ulang kumpulan perintah nyata semua proyek di pagar lama dan baru, lalu
+     menjelaskan setiap putusan yang berubah.
    - Sesudah uji cabang lulus, isi dibekukan. Temuan baru masuk versi berikut, kecuali yang menghalangi kerja harian atau tidak bisa dibatalkan.
 5. **Laporan agent proyek ke pemelihara:** bentuk tetap di `docs/standards/laporan.md` bagian "Laporan pembaruan
    kit" (temuan kit, keputusan yang diminta, hasil uji, diff perbaikan lokal).

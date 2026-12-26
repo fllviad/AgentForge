@@ -1,10 +1,9 @@
 ---
 trigger: model_decision
-description: 'SIKLUS TASK, PRIORITAS, RISIKO, ESTIMASI (bagian 7 rincian, 43C, 43D, 43E). Wajib dibaca bila: Mengubah status task, memberi prioritas/risiko/estimasi, ragu menentukan kelas risiko, atau mengatur batas WIP.'
+description: 'SIKLUS TASK, PRIORITAS, RISIKO, ESTIMASI (bagian 7 rincian, 43C, 43D, 43E). Dibaca bila ragu saat: mengubah status task, memberi prioritas/risiko/estimasi, ragu menentukan kelas risiko, atau mengatur batas WIP.'
 ---
 # SIKLUS TASK, PRIORITAS & RISIKO, ESTIMASI & WIP
-# Modul aturan (dipindah APA ADANYA dari `sprint-dan-siklus-task.md` sejak DevAgentCore 1.8 karena batas 24.000 byte per berkas
-# aturan Antigravity). Nomor bagian dipertahankan. Aturan inti `AGENTS.md` menang bila bertentangan.
+# Aturan inti `AGENTS.md` menang bila bertentangan.
 
 # ============================================================
 # 43C. TASK LIFECYCLE
@@ -144,7 +143,7 @@ Prioritas dan Risiko adalah dua atribut yang TERPISAH:
 ### Risiko (Dampak Teknis / Potensi Kerusakan):
 - `LOW`: Terisolasi, tidak ada dependensi eksternal, perubahan minor.
 - `MEDIUM`: Memodifikasi beberapa modul internal atau menambah dependensi biasa, berpotensi memengaruhi fungsionalitas lain.
-- `HIGH`: Mengganti library inti atau upgrade mayor (juga butuh ACC, bagian 11), berkas panas, arsitektur, atau alur data penting.
+- `HIGH`: Mengganti library inti atau upgrade mayor (juga butuh ACC, bagian 11), arsitektur, atau alur data penting.
 - `CRITICAL`: Skema database AKTIF (sudah berisi data), data penting/produksi, credential/secret,
   arsitektur keamanan inti, atau konfigurasi rilis. Bila ragu antara dua kelas, pilih yang lebih tinggi.
 
@@ -211,8 +210,8 @@ hasilnya bisa dibuktikan dengan satu cek. Tidak berlaku untuk perhitungan atau p
 biasa), login atau hak akses, data pengguna, skema database, dependensi, keamanan, aturan atau pagar agent, dan fungsi yang dipakai di
 banyak tempat.
 
-Caranya: perbaiki, jalankan satu cek, komit, lapor dua atau tiga baris. Tidak perlu rencana tertulis, modul tambahan, skill, atau
-subagen. Tidak perlu baris baru di `TASKS.md`; pesan komit cukup sebagai catatan. Bila bug-nya bisa dites, satu cek itu berupa tes yang
+Caranya: perbaiki, jalankan satu cek, komit, lapor dua atau tiga baris. Tidak perlu rencana tertulis, modul tambahan (kecuali
+modul `proyek-*` yang diwajibkan proyek), skill, atau subagen. Tidak perlu baris baru di `TASKS.md`; pesan komit cukup sebagai catatan. Bila bug-nya bisa dites, satu cek itu berupa tes yang
 gagal sebelum perbaikan dan lulus sesudahnya. Perbaikan tampilan tetap dilihat hasilnya di layar.
 
 Kembali ke cara biasa bila ceknya gagal dua kali, penyebabnya ternyata di tempat lain, atau perubahannya melebar. Aturan inti, pagar,
@@ -237,7 +236,9 @@ Contoh:
 - perubahan arsitektur modul atau refaktor multi-file
 - modifikasi alur autentikasi, otorisasi, atau konfigurasi keamanan aplikasi
   (header keamanan, CORS, aturan akses)
-- modifikasi file sensitif / berkas panas (hot files)
+
+Menyunting berkas panas (berkas yang sering disentuh banyak cabang) bukan HIGH dengan sendirinya; kelasnya mengikuti isi
+perubahannya (ACC User 26 Des 2026).
 
 Tulis analisis dampak (blast-radius) dan mitigasi di rencana, pakai model/effort tinggi, dan WAJIB review
 independen sebelum integrasi. Berhenti minta ACC hanya bila menyentuh daftar AGENTS.md bagian 11

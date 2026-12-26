@@ -31,7 +31,8 @@ registri publik, ACC User 16 Des 2026, dan menulis dua catatan di `logs/`).
     tempatmu berjalan: Claude Code 3A-3F, Antigravity 3G; skill UI blok E dipasang agent HANYA di
     Claude Code, Avoid AI Writing dan skill di Claude Design dipasang User; alat 3H dan 3I hanya diusulkan): alat yang
     belum terpasang langsung dipasang tanpa menunggu ACC (daftar sudah di-ACC User), diverifikasi, dicatat
-    versinya di session log, dan dilaporkan di langkah 12. Jalankan juga `python tools/cek_pembaruan.py
+    versinya di session log, dan dilaporkan di langkah 12. Alat yang dicatat "ditunda" atau "tidak dipakai" di
+    `docs/PROJECT.md` dilewati tanpa ditanyakan lagi, kecuali syarat penundaannya sudah terpenuhi. Jalankan juga `python tools/cek_pembaruan.py
     --jika-jatuh-tempo` (mingguan, baca-saja): alat yang punya versi baru dilaporkan di langkah 12, TIDAK dipasang.
     Baris `PLUGIN BERUBAH` = plugin sudah memperbarui diri: periksa menurut `ESSENTIAL_STACK.md` 0B butir 2.
     Jalankan `python tools/cek_kit.py` (identitas proyek, git hook, perintah-cek, status pengaturan, ukuran berkas

@@ -21,7 +21,7 @@ Tabel ini menjawab "aturan playbook ini ditegakkan di mana?". Kolom *Penegakan* 
 | Y (fitur LLM) | modul `fitur-ai-dalam-produk.md` (49) | Review + eval |
 | AC, AE (risiko, izin agent) | `AGENTS.md` 7, 11, 12; `.claude/settings.json` | **Mesin** + disiplin |
 | AF (peran agent) | modul `delegasi-dan-subagen.md` (43, 44); `.claude/agents/`; skill `/delegasi`, `/review-independen` | Disiplin + pembatasan alat subagen |
-| AF.4 (handover, audit kembali) | HANDOVER_PROTOCOL 2; skill `/mulai-sesi`, `/tutup-sesi`, `/audit-kembali`; `.agents/prompts/` | Disiplin |
+| AF.4 (handover, audit kembali) | HANDOVER_PROTOCOL 2; skill `/mulai-sesi`, `/audit-kembali`; `.agents/prompts/` | Disiplin |
 | AK (keamanan agent) | `AGENTS.md` 19F; modul `keamanan-agent-dan-konteks.md` (47) | Mesin (sebagian) + disiplin |
 | AL (konteks) | modul 47B; `CLAUDE.md` < 200 baris | Disiplin |
 | AM (Claude Code) | modul `platform-claude-code.md` (48); folder `.claude/` | **Mesin** |

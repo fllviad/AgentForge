@@ -9,7 +9,7 @@
 | Proyek BERJALAN, kit ada versi baru | `<jalur folder AgentForge> baca semua dan implementasikan` | Agent menarik versi kit terbaru (folder kit = hasil clone repo AgentForge), membaca semua berkas kit, membandingkan, menerapkan, memasang alat wajib, merekomendasikan alat dari RESOURCES, dan mengaudit playbook. Pakai model Opus |
 | Rilis kit baru (sesi pemelihara kit) | ketik `push` di sesi pemelihara, lalu tempel blok uji cabang ke agent proyek | Pemelihara push cabang `rilis/<versi>`; agent proyek menguji cabang itu dari GitHub dan melapor; setelah lulus pemelihara membuka tautan PR, kamu Create PR lalu Merge (pilih "Create a merge commit") |
 | Mulai/lanjut kerja harian | `/mulai-sesi` | Agent membaca HANDOVER, TASKS, cek alat, lalu melanjutkan task |
-| Selesai sesi | `/tutup-sesi` | Agent menulis HANDOVER dan session log |
+| Selesai sesi | `selesai dulu, siapkan /clear` | Agent menyimpan pekerjaan, menulis HANDOVER, lalu memberi tahu bila sudah aman untuk `/clear` |
 | Siap kirim ke GitHub | `push` | Agent menjalankan gerbang push G1-G9, push cabang sprint, lalu membuka tautan PR di peramban |
 | Kembali dari platform lain | `/audit-kembali` | Agent mengaudit pekerjaan platform pengganti |
 | Rilis aplikasi / butuh dokumen untuk developer | `/dokumen-manusia` (atau `/dokumen-manusia semua`) | Agent menyusun Engineering Overview, Release Notes, dll. dari dokumen proyek dan mengekspor PDF ke `<proyek>-workspace/rilis/v<versi>/` |
@@ -37,8 +37,8 @@ Selain itu agent memutuskan sendiri dan melapor (termasuk memasang library di fo
 
 ## Cara membaca laporan agent
 
-Setiap laporan diawali `UNTUK USER`: ringkasan 3-5 baris, lalu "Butuh ACC: ya/tidak". Bila "tidak", tidak perlu
-membalas. Bila "ya", balas "acc" atau koreksi.
+Baris pertama adalah hasilnya, baris terakhir adalah satu langkah untukmu atau "tidak ada". Bila ditutup dengan
+pertanyaan ya/tidak, balas "acc" atau koreksi. Blok kode hanya untuk teks yang perlu kamu salin.
 
 ## Bila ada yang rusak
 

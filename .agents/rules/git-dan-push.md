@@ -1,10 +1,9 @@
 ---
 trigger: model_decision
-description: 'GIT, CABANG, WORKTREE, DAN ALUR KATA "PUSH". Wajib dibaca bila: Mau membuat cabang/worktree, menggabungkan cabang, atau User mengetik "push".'
+description: 'GIT, CABANG, WORKTREE, DAN ALUR KATA "PUSH". Wajib dibaca bila: User mengetik "push" atau push ditawarkan. Dibaca bila ragu saat: membuat cabang/worktree atau menggabungkan cabang.'
 ---
 # GIT, CABANG, WORKTREE, DAN ALUR KATA "PUSH"
-# Modul aturan DevAgentCore 1.7 (dipindah dari AGENTS.md; isi diubah 14 Nov 2026 sebelum penerimaan, lihat CHANGELOG). Nomor bagian dipertahankan.
-# Aturan inti `AGENTS.md` menang bila bertentangan. Wajib dibaca bila: Mau membuat cabang/worktree, menggabungkan cabang, atau User mengetik "push".
+# Aturan inti `AGENTS.md` menang bila bertentangan.
 
 # ============================================================
 # 32. HYBRID GIT WORKFLOW & KEAMANAN BRANCH
@@ -97,6 +96,9 @@ Aturan ini memfasilitasi integrasi rilis yang aman dan nyaman bagi User:
      aturan (`AGENTS.md`, `CLAUDE.md`, `GEMINI.md`, `.agents/`, `.claude/`), pohonnya dianggap sama; alat yang memeriksanya, bukan agent.
      Pengecualian: `.md` di sana yang dibaca aplikasi atau tes (prompt AI, konten, golden file) didaftarkan di `docs/PROJECT.md`, baris
      `Dokumen yang dibaca kode:` (jalur atau pola, dipisah koma); perubahannya mewajibkan tes ulang.
+     Tes penuh lama juga tetap sah bila sesudahnya hanya berubah berkas tes, CI (`.github/`), atau berkas milik kit, asal tes yang berubah
+     dan uji kit punya bukti hijau di ujung cabang; kode aplikasi berubah satu berkas = tes penuh diulang (ACC User 26 Des 2026).
+     Gabung maju lurus (SHA sama dengan yang sudah lulus) tidak dites ulang.
      Inilah arti "pohon yang sama" di inti 34. Tes yang berjalan di worktree lain: jalankan alatnya dari DALAM worktree itu,
      supaya SHA yang tercatat adalah pohon yang dites. Batas: mencegah lupa atau salah cabang, bukan pemalsuan yang disengaja.
    - Pemindaian secret pada diff bersih (tidak ada token, key, atau password). Cakupan
@@ -136,6 +138,9 @@ Aturan ini memfasilitasi integrasi rilis yang aman dan nyaman bagi User:
    - Jalankan: `git push origin <sprint-branch>`.
    - DILARANG memakai `--force` atau `--force-with-lease`.
    - DILARANG push ke default branch.
+   - **Tag rilis ikut kata "push" yang sama** (ACC User 26 Des 2026): bila yang di-push adalah cabang rilis berversi, izinnya berlaku juga
+     untuk SATU tag versi itu. Tag dibuat dan dikirim sesudah User me-merge PR, dan hanya bila isi default branch sama dengan
+     isi yang diuji (`git diff --quiet <SHA yang diuji> origin/<default>`). Berbeda = jangan kirim, tanya User.
 
 4. **Pembuatan Log PR HTML** (contoh; sesuaikan dengan peramban/forge/platform proyek: GitHub dan `logs/buka_pr_<id>.html` hanya contoh):
    - Buat file `logs/buka_pr_<id>.html` (pastikan folder `logs/` diabaikan oleh Git).

@@ -65,7 +65,7 @@ Hanya berkas yang **ditambahkan** ke struktur di atas; struktur lama tidak berub
 │   ├── settings.json          <- Izin deny/ask + pendaftaran hook
 │   ├── hooks/                 <- run_hook.sh, guard_bash.py, guard_files.py, test_guards.py
 │   ├── agents/                <- independent-reviewer, worker-ringan, worker, worker-kuat, specialist-security, pencari
-│   └── skills/                <- /mulai-sesi, /tutup-sesi, /gerbang-push, /review-independen, /delegasi, /audit-kembali
+│   └── skills/                <- /mulai-sesi, /gerbang-push, /review-independen, /delegasi, /audit-kembali
 ├── .agents/
 │   ├── rules/                 <- + standar-rekayasa.md (46), keamanan-agent-dan-konteks.md (47),
 │   │                             platform-claude-code.md (48), fitur-ai-dalam-produk.md (49),

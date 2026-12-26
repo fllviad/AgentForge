@@ -1,10 +1,9 @@
 ---
 trigger: model_decision
-description: 'LAPISAN AGENT, BOOTSTRAP PROYEK, DAN VERSI AI STARTER KIT. Wajib dibaca bila: Memasang adapter platform, menerapkan/memperbarui AI Starter Kit, atau pindah platform.'
+description: 'LAPISAN AGENT, BOOTSTRAP PROYEK, DAN VERSI AI STARTER KIT. Dibaca bila ragu saat: memasang adapter platform, menerapkan/memperbarui AI Starter Kit, atau pindah platform.'
 ---
 # LAPISAN AGENT, BOOTSTRAP PROYEK, DAN VERSI AI STARTER KIT
-# Modul aturan DevAgentCore 1.7 (dipindah dari AGENTS.md; isi diubah 14 Nov 2026 sebelum penerimaan, lihat CHANGELOG). Nomor bagian dipertahankan.
-# Aturan inti `AGENTS.md` menang bila bertentangan. Wajib dibaca bila: Memasang adapter platform, menerapkan/memperbarui AI Starter Kit, atau pindah platform.
+# Aturan inti `AGENTS.md` menang bila bertentangan.
 
 # ============================================================
 # 1B. UNIVERSAL AGENT LAYER & STRUKTUR SISTEM

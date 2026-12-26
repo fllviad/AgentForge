@@ -24,8 +24,8 @@ Lingkup: (teks yang User tulis setelah /cek-siap-rilis; kosong bila tidak ada) (
    Dugaan atau nama berkas saja bukan bukti. Berkas rahasia tidak dibaca (`AGENTS.md` 19C); perintah yang menyentuh
    server atau produksi tidak dijalankan (bagian 11).
 
-3. **Laporan.** Tulis status dan bukti tiap butir ke `logs/cek_siap_rilis_<tanggal>.md`, lalu beri ringkasannya dalam SATU
-   blok kode, baris pertama `UNTUK USER`, tanpa emoji:
+3. **Laporan.** Tulis status dan bukti tiap butir ke `logs/cek_siap_rilis_<tanggal>.md`, lalu beri ringkasannya
+   sebagai teks biasa, tanpa emoji, dengan bagian:
    ```
    PUTUSAN: <satu kalimat: siap | belum siap karena ... | siap dengan risiko ...>
    RISIKO TERBESAR (urut: uang, data hilang, rahasia bocor, lalu lainnya):

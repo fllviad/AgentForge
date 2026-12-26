@@ -430,7 +430,7 @@ Sprint Calendar WAJIB direncanakan upfront (bukan incremental).
 Kalender ini menentukan timeline dari Sprint 0 sampai Hardening & Go Live.
 
 Aturan Sprint Calendar:
-- Total durasi proyek maksimal 3 bulan (ideal 1-2 bulan).
+- Total durasi: ikuti modul `sprint-dan-siklus-task.md` 43B A butir 4.
 - Sprint terakhir WAJIB dialokasikan untuk Hardening & Go Live
   (minimal 1 minggu / 5 hari kerja; disarankan 2 minggu).
 - Sprint Goal per sprint ditetapkan sebagai draft (boleh disesuaikan saat
@@ -447,13 +447,13 @@ Contoh Sprint Calendar untuk proyek 2 bulan (8 minggu):
 | Sprint 3 | Minggu 6-7 | 10 hari | Polish & Support |
 | Sprint N | Minggu 8 | 5 hari | Hardening & Go Live |
 
-Atau untuk proyek 3 bulan (12 minggu): sesuaikan jumlah sprint (biasanya
+Untuk proyek yang lebih panjang: sesuaikan jumlah sprint (biasanya
 4-5 sprint pengembangan + 1 sprint hardening & go live).
 
 Main Agent WAJIB:
 1. Usulkan draft Sprint Calendar berdasarkan kebutuhan proyek.
-2. Jelaskan trade-off: sprint 2 bulan (cepat, tapi fitur terbatas) vs
-   3 bulan (lebih luas, tapi lebih lama).
+2. Jelaskan trade-off: kalender pendek (cepat, tapi fitur terbatas) vs
+   kalender panjang (lebih luas, tapi lebih lama).
 3. Minta persetujuan User [ACC] sebelum Sprint Calendar di-commit
    ke TASKS.md dan README.md.
 
@@ -476,7 +476,7 @@ sampai gate terpenuhi.
 Setelah Quality Gate PASSED, catat di docs/SPRINT_LOG.md (lalu commit
 catatan ini dengan pathspec; perubahan sesudah gate ini wajar):
 - Sprint 0 selesai pada tanggal [YYYY-MM-DD]
-- Seluruh task T001-T016 berstatus DONE
+- Seluruh task T001-T017 berstatus DONE
 - User ACC diberikan pada [YYYY-MM-DD]
 - Lanjut ke Sprint 1
 

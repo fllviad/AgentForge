@@ -30,7 +30,7 @@ Baca modul `.agents/rules/git-dan-push.md` bagian 36B utuh lebih dulu. Skill ini
    (tambah `--cabang $ARGUMENTS` bila diberikan; `--offline` hanya bila jaringan tidak ada).
 5. Lengkapi G6: untuk tiap fitur yang berubah, jalankan `git grep -n "<kalimat lama/usang>"` di seluruh
    berkas .md dan tempel hasil mentahnya; sebut SHA komit dokumen.
-6. Laporkan dalam SATU blok kode (baris pertama `UNTUK USER`): tabel G1-G9 + jalur laporan di `logs/`.
+6. Laporkan sebagai teks biasa: tabel G1-G9 + jalur laporan di `logs/`.
    - Ada GAGAL: BERHENTI, jangan menawarkan push, usulkan perbaikan.
    - PERLU-TINJAU (G4 berkas konfigurasi) / PERLU-BUKTI (G6, G8 offline): lengkapi dulu.
    - Semua lengkap: tawarkan push dan tunggu kata "push" dari User.

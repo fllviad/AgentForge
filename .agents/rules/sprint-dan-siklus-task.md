@@ -1,10 +1,9 @@
 ---
 trigger: model_decision
-description: 'SPRINT DAN SPRINT CALENDAR (bagian 43B). Wajib dibaca bila: Merencanakan sprint, menutup sprint (termasuk metrik sprint), atau menyentuh Sprint Calendar (43C-43E ada di siklus-task-dan-prioritas.md).'
+description: 'SPRINT DAN SPRINT CALENDAR (bagian 43B). Dibaca bila ragu saat: merencanakan sprint, menutup sprint (termasuk metrik sprint), atau menyentuh Sprint Calendar (43C-43E ada di siklus-task-dan-prioritas.md).'
 ---
-# SPRINT, KALENDER, SIKLUS TASK, PRIORITAS/RISIKO, ESTIMASI
-# Modul aturan DevAgentCore 1.7 (dipindah dari AGENTS.md; isi bagian TIDAK diubah). Nomor bagian dipertahankan.
-# Aturan inti `AGENTS.md` menang bila bertentangan. Wajib dibaca bila: Merencanakan sprint, mengubah status task, memberi prioritas/risiko/estimasi, atau menyentuh Sprint Calendar.
+# SPRINT DAN SPRINT CALENDAR
+# Aturan inti `AGENTS.md` menang bila bertentangan.
 
 # ============================================================
 # 43B. HYBRID SPRINT MANAGEMENT & SPRINT CALENDAR
@@ -42,7 +41,8 @@ guideline), bukan fleksibel total.
    - **Sprint Calendar direncanakan UPFRONT di Sprint 0**, bukan incremental.
      Tanggal mulai/selesai, durasi, dan jumlah sprint ditetapkan di awal dan
      berlaku sampai Go Live.
-   - **Total durasi proyek maksimal 3 bulan** (ideal 1-2 bulan).
+   - **Total durasi proyek dianjurkan 1-2 bulan, paling lama 3 bulan.** Bila perkiraan melebihi itu, lingkup MVP
+     dipersempit atau User memutuskan. Angka ini hanya ditulis di sini.
    - **Sprint 0 (Foundation Phase) WAJIB ada** sebagai sprint pertama — fase
      untuk membangun fondasi dokumentasi, setup teknis, dan tata kelola sebelum
      masuk Sprint 1.
@@ -79,9 +79,7 @@ di Sprint 0 dan berlaku sampai Go Live:
 1. **Wajib disusun di Sprint 0**: Tanpa Sprint Calendar yang lengkap, Quality
    Gate Sprint 0 tidak boleh PASSED dan proyek tidak boleh masuk Sprint 1.
 
-2. **Total durasi maksimal 3 bulan**: Jika estimasi melebihi 3 bulan, Main
-   Agent wajib mengevaluasi ulang lingkup proyek (MVP dipersempit) atau meminta
-   keputusan User untuk menyesuaikan target.
+2. **Total durasi**: ikuti anjuran di A butir 4.
 
 3. **Sprint terakhir = Hardening & Go Live**: Minimal 1 minggu (5 hari kerja),
    disarankan 2 minggu. Tidak boleh
@@ -297,7 +295,6 @@ benar-benar siap digunakan publik, bukan hanya "berfungsi di lokal".
 
 #### Aturan Sprint Terakhir (Strong Guideline)
 
-- **Total durasi proyek** maksimal 3 bulan (ideal 1-2 bulan).
 - **Sprint terakhir** WAJIB dialokasikan untuk Hardening & Go Live (minimal
   1 minggu / 5 hari kerja, disarankan 2 minggu).
 - **Pengecualian diperbolehkan** dengan syarat:

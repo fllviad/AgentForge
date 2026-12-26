@@ -73,8 +73,9 @@ akuntabilitas, dan keamanan pekerjaan:
   diselesaikan Main Agent.
 
 ### 1.4 Prinsip Koordinasi & Skalabilitas
-- Hanya ada **SATU Main Agent** dan **SATU Independent Reviewer** yang aktif
-  pada satu waktu.
+- Hanya ada **SATU Main Agent** yang aktif pada satu waktu. Independent Reviewer
+  boleh beberapa sekaligus, masing-masing untuk lingkup yang berbeda (modul
+  `delegasi-dan-subagen.md` 43).
 - Beberapa task READY yang tidak bentrok dikerjakan PARALEL sebagai bawaan
   (syarat tidak bentrok dan batas jumlahnya: modul `delegasi-dan-subagen.md` 43).
 - Task yang saling bergantung atau berkasnya beririsan dikerjakan berurutan.
@@ -205,52 +206,9 @@ jalankan urutan verifikasi berikut:
 
 ### 2.3 Prosedur Main Agent Saat Mengakhiri Sesi
 
-Sebelum sesi Main Agent diakhiri atau sebelum berpindah platform, lakukan
-12 langkah wajib:
-
-1. **Amankan Kondisi Kerja**: Pastikan workspace berada dalam kondisi stabil
-   dan aman.
-
-2. **Tuntaskan / Catat Checkpoint**: Selesaikan perubahan yang sedang
-   dikerjakan atau buat checkpoint commit lokal terverifikasi pada task branch
-   / Sprint Branch.
-
-3. **Periksa File & Git Status**: Jalankan `git status` untuk memastikan tidak
-   ada file liar atau perubahan yang tertinggal tanpa kejelasan.
-
-4. **Catat Branch & Commit**: Dokumentasikan nama branch yang aktif, worktree
-   yang dipakai, dan SHA commit checkpoint terakhir.
-
-5. **Catat Bukti Hasil Pengujian**: Catat hasil pengujian aktual yang benar-benar
-   dijalankan beserta status lolos/gagalnya.
-
-6. **Catat Temuan Independent Reviewer**: Rangkum hasil evaluasi dan rekomendasi
-   dari Reviewer.
-
-6B. **Catat Pelajaran (bila ada)**: Bila sesi ini menyelesaikan bug yang lolos ke data asli atau pengguna,
-   insiden, review TIDAK LULUS, atau kesalahan yang terulang, tulis entri di `docs/LESSONS.md` (format di berkas
-   itu; modul dokumentasi-dan-laporan B3).
-
-7. **Perbarui `docs/TASKS.md`**: Perbarui status task di `docs/TASKS.md` jika
-   ada perubahan status yang sah dan terverifikasi (jangan ubah ke DONE tanpa
-   bukti!).
-
-8. **Perbarui Sprint Calendar (jika ada perubahan status Sprint)**: Jika
-   sprint aktif berubah status (misal: Sprint 0 selesai, Sprint 1 dimulai),
-   update tabel Sprint Calendar di `README.md` dan `docs/TASKS.md`.
-
-9. **Perbarui `docs/SPRINT_LOG.md`**: Catat progres penting atau perubahan
-   kondisi Sprint yang relevan.
-
-10. **Perbarui `docs/agent-operations/HANDOVER.md`**: Tuliskan ringkasan
-    kondisi terkini ke file tersebut. Wajib mencantumkan fase aktif (Sprint 0
-    / Sprint X / Hardening & Go Live).
-
-11. **Tutup Session Log**: Tuliskan ringkasan penutup dan ubah status Session
-    Log menjadi `CLOSED`.
-
-12. **Lapor ke User**: Beritahukan kepada User bahwa sesi telah berakhir dengan
-    aman dan berkas handover telah siap untuk sesi berikutnya.
+Penuhi syarat aman `/clear` di bagian 2.5 (satu daftar untuk akhir sesi, `/clear`, dan pindah platform; ACC User
+26 Des 2026). Tambahan sebelum pindah platform: siapkan platform tujuan (bagian 2.1 butir 5) dan pakai
+`.agents/prompts/serah-terima-platform.md`.
 
 > **Peringatan Integritas:**
 > - Sesi berakhir BUKAN berarti seluruh pekerjaan selesai.
@@ -264,9 +222,8 @@ Sebelum sesi Main Agent diakhiri atau sebelum berpindah platform, lakukan
 - Setiap review memakai sesi/subagen Reviewer BARU (`AGENTS.md` 43, Pola
   Pakai Subagen); kesinambungan dijaga lewat dokumen, bukan lewat percakapan
   reviewer lama.
-- Setiap Reviewer baru (termasuk saat platform berganti) wajib membaca
-  `HANDOVER.md` dan session log terkait untuk memahami konteks dan lingkup
-  review.
+- Lingkup review dan bukti mentah diberikan di prompt; Reviewer tidak wajib membaca
+  `HANDOVER.md` atau session log.
 - Reviewer WAJIB memeriksa perubahan aktual (Git diff, commit log, file, dan
   test result), bukan sekadar membaca laporan klaim Main Agent.
 - Reviewer bersifat read-only dan menyampaikan hasil temuannya kepada Main
@@ -303,20 +260,22 @@ Sebelum sesi Main Agent diakhiri atau sebelum berpindah platform, lakukan
 ### 2.5 Peringatan Bersihkan Konteks (/clear) (sejak DevAgentCore 1.4)
 
 Percakapan yang terlalu panjang membuat agent mulai melupakan atau meringkas
-konteks awal. Main Agent memperingatkan User dengan satu baris jelas (mis.
-"WAKTUNYA /clear") ketika:
-- satu kelompok tugas selesai, ATAU
-- topik pekerjaan berganti, ATAU
-- platform sudah meringkas otomatis percakapan ini (tanda konteks mulai penuh).
+konteks awal. Main Agent menawarkan `/clear` dengan satu baris jelas ketika
+kelompok tugas selesai, topik berganti, sesi akan diakhiri, atau platform sudah
+meringkas percakapan ini secara otomatis.
 
-Peringatan hanya diberikan bila SEMUA syarat ini terpenuhi (bila belum,
-selesaikan dulu lalu baru memperingatkan):
+Syarat aman (selesaikan dulu, baru menawarkan):
 1. Tidak ada tugas latar (proses, tes, subagen) yang masih berjalan.
-2. `docs/agent-operations/HANDOVER.md` (atau catatan serah terima sesi yang
-   setara) sudah diperbarui, sehingga sesi baru bisa melanjutkan.
-3. Memori agent (bila platform punya) sudah diperbarui.
-4. ACC atau pertanyaan untuk User yang masih menggantung sudah dicatat di
-   handover.
+2. Pekerjaan tersimpan di komit lokal berpathspec; `git status` bersih, atau
+   sisanya dijelaskan di handover.
+3. `docs/TASKS.md` sesuai kenyataan (DONE hanya dengan bukti). `docs/SPRINT_LOG.md`
+   dan Sprint Calendar hanya bila status sprint berubah.
+4. `docs/agent-operations/HANDOVER.md` DITIMPA dengan keadaan terkini, bukan
+   ditambah di bawahnya: cabang, worktree, SHA terakhir, hasil uji dan review, ACC
+   atau pertanyaan yang menggantung, langkah berikutnya.
+5. Bila ada bug yang lolos ke data asli atau pengguna, insiden, review TIDAK
+   LULUS, atau kesalahan yang terulang: satu entri di `docs/LESSONS.md`.
+6. Session log ditutup (`CLOSED`).
 
 Membersihkan konteks adalah keputusan User; agent tidak menjalankannya
 sendiri. Sesi sesudahnya mengikuti Prosedur Takeover (bagian 2.2).
@@ -543,7 +502,8 @@ stabilitas:
     `git add -f`, `git commit -a` (termasuk bentuk panjang `--all`, `--update`,
     `--force`, `git add *`, `git commit -am`), push ke branch default.
   - Perintah yang ditolak hook JANGAN diakali (shell lain, alias, variabel,
-    eval/base64, memecah perintah): berhenti dan lapor. Alternatif aman:
+    eval/base64, memecah perintah). Bila pesannya menyebut bentuk aman, pakai bentuk
+    itu; bila tidak, berhenti dan lapor. Bentuk aman:
     `git add` per berkas dari `git diff --name-only` (bukan `git add -u/-A/.`),
     minta ACC untuk membuang perubahan (bukan `git checkout -- path`), hapus per
     berkas (bukan `rm -rf`).
@@ -586,8 +546,9 @@ dipakai saat serah terima:
   rahasia bocor): playbook P.5.
 - **Berkas asing / tidak dikenal**: jangan diubah, dipindah, atau dihapus;
   laporkan ke User.
-- **Layanan eksternal**: sebelum mengakses atau mengirim data, jelaskan nama
-  layanan, tujuan, data yang dikirim, biaya, dan risiko; tunggu izin User.
+- **Layanan eksternal**: membaca web publik bebas. Sebelum mengirim data proyek, login,
+  atau memakai layanan berbiaya: jelaskan nama layanan, tujuan, data yang dikirim, biaya,
+  dan risiko; tunggu izin User.
 
 ---
 
@@ -672,14 +633,10 @@ lengkap, Git hygiene bersih, User ACC eksplisit). Detail checklist ada di
   terbukti berfungsi".
 - Jangan mengarang angka persentase kelulusan atau hasil test yang tidak pernah
   dijalankan.
-- **Format Laporan Serah-Terima (Multi-Task Report)**:
-  Laporan pekerjaan disajikan di dalam SATU blok kode Markdown tunggal (untuk
-  kemudahan tombol "Copy") dengan pembatas terstruktur:
-  `==================== TUGAS <ID> (i/n) ====================`
-  dan penutup
-  `==================== AKHIR LAPORAN (n tugas) ====================`
-  Tugas yang terhenti karena anomali/merah atau tidak dikerjakan tetap diberi
-  pembatas disertai keterangan status "TIDAK DIKERJAKAN: <alasan>".
+- **Format laporan ke User**: `templates/laporan.md` (di proyek:
+  `docs/standards/laporan.md`). Laporan yang memuat beberapa task memberi tiap
+  task judul sendiri; task yang terhenti atau tidak dikerjakan tetap disebut
+  dengan "TIDAK DIKERJAKAN: <alasan>".
 
 ---
 

@@ -1,10 +1,9 @@
 ---
 trigger: model_decision
-description: 'STANDAR REKAYASA: RINCIAN BAGIAN 9-10, PELAJARAN DATABASE/BIAYA (19E) DAN PENGUJIAN (23B), PENERAPAN PLAYBOOK, BASELINE KEAMANAN PER TASK, DATA PRIBADI, RANTAI PASOK. Wajib dibaca bila: Menulis/mengubah kode atau tes, migrasi/akses database, fitur berbiaya, Menyusun ARCHITECTURE.md/acceptance criteria, mengerjakan task yang menyentuh auth, data, API, database, berkas unggahan, data pribadi, atau mengusulkan dependensi baru.'
+description: 'STANDAR REKAYASA: RINCIAN BAGIAN 9-10, PELAJARAN DATABASE/BIAYA (19E) DAN PENGUJIAN (23B), PENERAPAN PLAYBOOK, BASELINE KEAMANAN PER TASK, DATA PRIBADI, RANTAI PASOK. Wajib dibaca bila: menyentuh login/izin akses, data pribadi, uang, database/migrasi, berkas unggahan, atau dependensi baru. Dibaca bila ragu saat: menulis kode atau tes lain, menyusun ARCHITECTURE.md/acceptance criteria, atau membuat API.'
 ---
 # STANDAR REKAYASA: PENERAPAN PLAYBOOK, BASELINE KEAMANAN PER TASK, DATA PRIBADI, RANTAI PASOK
-# Modul aturan DevAgentCore 1.8 (BARU di ver.claude). Bagian 46, 46B, 46C, 46D; rincian bagian 9 dan 10 (AgentForge 1.0); 19E dan 23B (dipindah dari inti, AgentForge 1.2).
-# Aturan inti `AGENTS.md` menang bila bertentangan. Wajib dibaca bila: Menyusun ARCHITECTURE.md/acceptance criteria, mengerjakan task yang menyentuh auth, data, API, database, berkas unggahan, data pribadi, atau mengusulkan dependensi baru.
+# Bagian 46, 46B, 46C, 46D; rincian bagian 9 dan 10; 19E dan 23B. Aturan inti `AGENTS.md` menang bila bertentangan.
 
 # ============================================================
 # 46. PENERAPAN PLAYBOOK REKAYASA (VER.CLAUDE)
@@ -54,7 +53,8 @@ Hanya ada pecahan ini (tanpa berkas utuh); master utuh disimpan User di luar kit
 
 Untuk setiap task fitur berisiko MEDIUM ke atas, Main Agent menulis di acceptance criteria task
 (`docs/TASKS.md`) butir yang relevan dari daftar ini. Yang tidak relevan tidak ditulis (bukan
-checklist birokrasi).
+checklist birokrasi). Saat menulis kode yang menyentuh login, input dari luar, atau API, panggil skill `owasp-security`
+bila terpasang (ACC User 26 Des 2026).
 
 1. **Ancaman singkat (STRIDE ringkas):** satu-tiga kalimat "siapa bisa menyalahgunakan fitur ini dan
    bagaimana dicegah". Ancaman berarti dicatat di `ARCHITECTURE.md` bagian 5; tidak membuat berkas
