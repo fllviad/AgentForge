@@ -348,7 +348,7 @@ lokasinya dicatat di `docs/PROJECT.md`), `PROMPT_PROYEK_BARU.txt`, `CHANGELOG.md
      Git Bash dengan `git grep -nE "\.md['\"]"`. Tulis di satu baris, jalur atau glob dipisah koma. Nama tanpa `/`
      (mis. `README.md`) menjaga berkas bernama itu di semua folder. Tidak ada = tidak perlu ditulis.
   6. CI atau hook Git yang memang belum bisa dipasang: tulis `CI: ditunda sampai <syarat>` atau `Hook Git: ditunda sampai <syarat>`
-     sebagai baris biasa, atau tabel dengan nama itu di kolom pertama dan `ditunda sampai` di kolom kedua
+     sebagai baris biasa, atau tabel dengan nama itu di kolom pertama dan `ditunda sampai` di kolom kedua (sejak 1.7.2: kolom mana pun sesudahnya)
      (modul `siklus-hidup-proyek.md` 50 C.1 butir 8).
   7. Aplikasi pribadi yang sudah dipakai dengan data asli: sampaikan ke User bahwa statusnya menjadi LIVE, lalu pindahkan permintaan kecil ke siklus
      `maint/YYYY-MM` sesudah sprint yang berjalan selesai (50 C.3 butir 6).
@@ -363,10 +363,13 @@ lokasinya dicatat di `docs/PROJECT.md`), `PROMPT_PROYEK_BARU.txt`, `CHANGELOG.md
   "Pembaruan ke 1.7.1", termasuk menyalin `guard_bash.py`, `guard_files.py`, dan `tools/daftar_rahasia.py` BERSAMAAN. Tambahannya:
   1. CI proyek di repo privat: samakan pemicunya dengan templat, yaitu `pull_request` dan `workflow_dispatch`. Nama job tidak diubah bila
      dipakai proteksi cabang. Pemicu deploy TIDAK disentuh; mengubahnya butuh ACC User. Perubahan CI tetap direview (50 C.1 butir 4).
+     Akibatnya komit merge di default branch tidak diuji atau dipindai lagi. Bila deploy berjalan dari sana, pastikan alur deploy punya tes
+     sendiri, atau jalankan CI lewat tombol "Run workflow" sebelum deploy.
   2. Bukti regresi dibuat dengan perintah tes saja. Perintah gabungan yang memuat `git push` kini ditolak `jalankan_regresi.py`.
   3. Jalur cepat task LOW adalah uji coba. Bila ada bug yang lolos karenanya, tulis di laporan untuk pemelihara kit.
   4. `docs/PROJECT.md`: tambahkan baris `Perintah regresi:` berisi perintah tes lengkap proyek dalam backtick (lebih dari satu dipisah koma).
      G3 lalu mengingatkan bila bukti yang diberikan hanya tes sebagian. Tanpa baris itu G3 bekerja seperti sebelumnya.
+     Tes yang dibagi dengan `--shard` ikut diingatkan walau semua bagiannya sudah dijalankan; itu hanya catatan, sebutkan bagiannya di laporan.
 
 - **Naik dari DevAgentCore 1.7 atau 1.8 (temuan Spectrack, 23 Des 2026).** Butir "sekali jalan" 1.4.0, 1.4.2, 1.5.0, lalu
   1.5.1, 1.6.0, 1.7.0, 1.7.1, dan 1.7.2 di atas berlaku semua, berurutan. Tambahannya:

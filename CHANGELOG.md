@@ -18,17 +18,25 @@ lebih baru.
   - Contoh perintah hapus dan pola teks di dalam heredoc Python yang tidak menjalankan perintah; `>` di dalam pesan commit atau merge.
   - Nama dan riwayat berkas rahasia tanpa isinya: `Get-ChildItem`, `Test-Path`, `git log --oneline`, `git diff --stat`. `git log -p` tetap ditolak.
   - `Remove-Item -Recurse -Force` pada artefak build di dalam proyek (`dist`, `node_modules`), sama dengan `rm -rf dist` di Bash. `-WhatIf` lolos.
-    Di Bash, `rm -rf` pada `__pycache__` di folder pagar dan pada subfolder di Temp juga lolos.
+    Di Bash, `rm -rf` pada `__pycache__` di folder pagar, pada subfolder Temp (jalur penuh atau `"$TEMP/uji"`), dan pada isi folder artefak
+    (`node_modules/.cache`, `.next/cache`) juga lolos.
   - `grep -rn --include=*.md`, `git grep` dengan pola wajar, `git add` di dalam perulangan dengan nama berkas yang ditulis langsung, dan perulangan
-    yang menghapus salinan `.bak` berkas aturan.
+    yang hanya menghapus salinan `.bak` berkas aturan.
 - **Pagar, celah ditutup**: hapus lebar lewat perulangan, pipa, blok, atau sasaran yang dihitung perintah lain; berkas aturan atau pagar yang
-  dihapus lewat perulangan yang masukannya bukan pipa; push polos sesudah pindah cabang yang belum tentu terjadi; push di dalam hashtable dan `trap`
+  dihapus lewat perulangan dengan daftar yang terlihat di perintahnya; push polos sesudah pindah cabang di dalam `if` atau sesudah `||`; push di dalam hashtable dan `trap`
   PowerShell; `npm publish` yang dry-run-nya sebenarnya tidak aktif; `gh repo create --push`; folder proyek yang dipindah atau dihapus dari Python;
   alat Grep dengan folder induk dan glob ke folder rahasia; nama rahasia yang dipilih lewat pola lalu dibuka.
 - **Pagar, batas yang tersisa** (langka atau terpulihkan lewat git, sengaja tidak dikejar): batas 1.7.1 yang tidak disebut di atas tetap berlaku.
-  Daftar nama dan skrip yang dibaca dari berkas lain tidak terlihat pagar. Hapus paksa folder bernama artefak (`build`, `coverage`) lolos walau isinya
+  Daftar nama dan skrip yang dibaca dari berkas lain atau disusun perintah lain tidak terlihat pagar. Cara tidak lazim menjalankan isi unduhan
+  atau menambah semua berkas ke Git juga belum semuanya dikenali; periksa `git status` sebelum komit. Hapus paksa folder bernama artefak (`build`, `coverage`) lolos walau isinya
   kode sumber, sama dengan `rm -rf` di Bash. Pencarian teks yang tidak menyebut berkas rahasianya tidak selalu ditanya. Push polos sesudah
   pindah cabang di dalam `if` ditolak walau cabangnya dipindah lagi sesudahnya; tulis cabang tujuannya. `rm src -r -fo` di PowerShell ditolak, bukan ditanya.
+- **Pagar, masih ditolak walau aman** (laporan Pochi dan Spectrack; pakai cara di dalam kurung):
+  - perintah PowerShell yang dititipkan lewat alat Bash (pakai alat PowerShell);
+  - folder `target` Rust (`cargo clean`), dan hapus paksa subfolder Temp di PowerShell (alat Bash);
+  - artefak di PowerShell yang jalurnya memuat `@`, diakhiri komentar, atau dihapus lewat perulangan atau pipa (tulis jalurnya satu per satu);
+  - pola `git grep` dengan garis miring sebelum `.*` (alat Grep);
+  - `git add "docs/$f"` di perulangan (tulis jalur lengkapnya di daftar, lalu `git add "$f"`).
 - **Aturan, uji coba**: jalur cepat task LOW (`siklus-task-dan-prioritas.md` 7 rincian, ditunjuk `AGENTS.md` 7). Perubahan satu tempat yang
   penyebabnya terlihat dan terbukti dengan satu cek tidak perlu rencana, modul tambahan, skill, atau subagen. Tidak berlaku untuk uang, login, data,
   keamanan, dan fungsi yang dipakai di banyak tempat. Diuji pada tiga bug lama Pochi yang menipu: ketiganya ditolak dari jalur cepat dengan
