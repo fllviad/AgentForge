@@ -1646,8 +1646,8 @@ def _sementara_atau_artefak(t: str) -> bool:
     return ".." not in t and bool(
         re.match(r"^(/tmp/|/var/tmp/|\$TMPDIR|\$\{TMPDIR|%TEMP%|\$env:TEMP|.*[/\\]tmp[/\\])", t)
         or re.search(_ARTEFAK + "/?$", t)
-        # subfolder folder Temp Windows (1.7.2; bentuk PowerShell-nya sudah lolos sejak 1.7.1)
-        or re.match(r"(?:[A-Za-z]:|/[A-Za-z])/Users/[^/$`*?\[]+/AppData/Local/Temp/[^/$`*?\[]", t, re.IGNORECASE)
+        # subfolder folder Temp Windows (1.7.2; bentuk PowerShell-nya sudah lolos sejak 1.7.1), kecuali folder semua sesi Claude
+        or re.match(r"(?:[A-Za-z]:|/[A-Za-z])/Users/[^/$`*?\[]+/AppData/Local/Temp/(?!claude/*$)[^/$`*?\[]", t, re.IGNORECASE)
         # subfolder logs/<sub> (diabaikan Git; bukti review, skrip sekali-pakai). Dari Databeat, 24 Nov 2026:
         # fullmatch + karakter ekspansi dilarang di SELURUH token; `logs` sendiri tetap ditolak.
         or (re.fullmatch(r"(\./)?logs[/\\][^$`%~*?{}()\[\]]+", t) and not re.search(r"[$`%~{}]", t)))
@@ -2117,7 +2117,8 @@ def _disaring_ps(teks: str) -> bool:
     def lewati(m) -> str:
         syarat = m.group(1)
         memilih = " -and " not in syarat and re.search(
-            r"-[ci]?not(?:like|match|in|contains)\b|-[ci]?ne\b|(?:-not|!)\s*\(\s*(?:Test-Path|\$\S+\s+-[ci]?(?:like|match|in|eq|contains))\b", syarat, re.I)
+            # `-not (Test-Path $d.FullName)` selalu salah untuk folder yang baru didaftar, jadi tidak memilih apa pun
+            r"-[ci]?not(?:like|match|in|contains)\b|-[ci]?ne\b|(?:-not|!)\s*\(\s*(?:Test-Path(?!\s+(?:-\w+\s+)?[\"']?\$[\w.]+[\"']?\s*\))|\$\S+\s+-[ci]?(?:like|match|in|eq|contains))\b", syarat, re.I)
         return "if ($x -like y)" if memilih else " "
     return bool(_SARING_PS.search(re.sub(_BUKAN_PS, " ", _LEWATI_PS.sub(lewati, teks), flags=re.I)))
 
@@ -2548,7 +2549,9 @@ def _tanpa_pola_ps(tok: list[str]) -> list[str]:
     return hasil
 
 
-_NAMA_BIASA = ("a.txt", "README.md", "environment.md", "env.ts", "data.json", "kunci.md", "src")
+_NAMA_BIASA = ("a.txt", "README.md", "environment.md", "env.ts", "data.json", "kunci.md", "src",
+                # kata sehari-hari yang juga ada di contoh nama rahasia (`app.p12`, `server.pem`, `service-account.json`, `release.keystore`)
+                "app.tsx", "server.ts", "service-worker.js", "user.service.ts", "release-notes.md", "store.ts", "account.ts", "keyboard.ts")
 _PEMBACA_PS = re.compile(r"[|{(]\s*(?:gc|cat|type|get-content|select-string|sls|copy-item|cp|cpi|copy|import-csv|\[(?:system\.)?io\.file\])(?![\w-])", re.I)
 
 
@@ -2691,6 +2694,8 @@ _EKOR_BACA = re.compile(r"(?:[ \t]*2>[ \t]*(?:&1|/dev/null|\$null))?(?:[ \t]*\|[
 
 
 def _kode_tetap_membaca(alat: str, sisa: str) -> bool:
+    if alat not in ("python", "python3", "py", "node"):  # `| bash -c "sh"`: teksnya milik shell, unduhannya bisa dijalankan
+        return False
     if ALAT["nama"] == "PowerShell":
         m = re.match(r"((?:\s+-[IBEsSuOqb]+)*)\s+(-c|-e|-p|-pe)\s+(?:\"([^\"`$\\]*)\"|'([^'\"]*)')", sisa)
     else:
@@ -3508,7 +3513,7 @@ def cek_interpreter(tok: list[str]):
 
 
 _INCLUDE_AMAN = re.compile(r"[\w-]*\*?\.(?:md|mdx|py|js|mjs|cjs|ts|tsx|jsx|vue|svelte|html|css|scss|rs|go|java|kt|rb|php|sh|ps1|sql|c|h|cpp|cs|swift|"
-                           r"dart|yml|yaml|toml)?", re.IGNORECASE)  # tanpa akhiran: `*.{ts,tsx}` terpotong di `{` oleh bacaan PowerShell
+                           r"dart)?", re.IGNORECASE)  # yml/yaml/toml/json sering memuat token, jadi ditanya; tanpa akhiran: `*.{ts,tsx}` terpotong di `{` oleh bacaan PowerShell
 
 
 def _hanya_berkas_kode(args: list[str]) -> bool:
@@ -3753,7 +3758,8 @@ def cek_rahasia_shell(tok: list[str]):
         return
     if ps:  # `Test-Path x` hanya memeriksa keberadaan; argumen lain (`Test-Path a (gc x)`) tetap dinilai
         for j in range(len(tok) - 1, -1, -1):
-            if tok[j].lower().lstrip("({!") == "test-path":
+            if tok[j].lower().lstrip("({!") == "test-path" and (  # `Select-String test-path .env`: teks yang dicari, bukan perintah
+                    j == 0 or tok[j][0] in "({!" or tok[j - 1][-1:] in ("(", "{", "!", "=") or tok[j - 1].lower() in ("-not", "-and", "-or", "return")):
                 k = j + 1 + (tok[j + 1:j + 2] != [] and tok[j + 1].lower() in ("-path", "-literalpath"))
                 tok = [*tok[:k], *tok[k + 1:]]
     perintah = tok[0]
