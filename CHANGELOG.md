@@ -49,7 +49,11 @@ sebenarnya bisa diputuskan agent). Daftar ACC `AGENTS.md` 11 tidak berkurang.
     pecah perintahnya.
 - **Pengingat**: sesudah percakapan diringkas otomatis, hook `ingat_clear.py` mengingatkan agent menawarkan `/clear`. `cek_kit.py` memperingatkan
   bila HANDOVER di atas 20.000 byte atau TASKS di atas 150.000 byte.
-- **Baru**: templat pertanyaan calon klien UMKM di `templates/usaha/` (11 jenis usaha, mulai dari `INDEKS.md`).
+- **Baru**:
+  - Templat pertanyaan calon klien UMKM di `templates/usaha/` (11 jenis usaha, mulai dari `INDEKS.md`).
+  - Templat struktur folder kode di `templates/STRUKTUR_FOLDER.md`: pohon untuk Next.js, Vite + React, Astro, Python, Laravel, Tauri, Expo,
+    Supabase, dan tampilan + server dalam satu repo. Proyek baru memilihnya sesudah teknologi diputuskan dan tidak lagi dibuatkan `src/` dan
+    `tests/` kosong. Proyek berjalan tidak dirombak. Generator proyek dijalankan di folder sementara karena bisa menghapus berkas kit.
 - **Rilis kit**: calon rilis diuji satu proyek bergantian; perubahan pagar dikumpulkan paling sering sebulan sekali (`KIT_UPDATE.md` bagian 4).
 
 ---

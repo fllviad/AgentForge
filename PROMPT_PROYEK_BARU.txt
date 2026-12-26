@@ -93,7 +93,7 @@ FILE SKIP (Tidak Dibawa ke Proyek Target):
 | RESOURCES.md (TIDAK disalin) | Katalog skill/plugin/MCP/alat milik User; tetap di folder kit acuan, tidak masuk repo proyek. Catat lokasi folder kit di `docs/PROJECT.md` ("Lokasi kit acuan"). Bila proyek butuh kemampuan yang belum ada, agen mencarinya di situ lebih dulu (label status dan [BAHAYA] wajib dipatuhi; pemasangan tetap ACC + SkillSpector). Bukan dokumen kebijakan wajib. |
 | PROMPT_PROYEK_BARU.txt | Bootstrap-only (digunakan sekali saat inisialisasi) |
 | CHANGELOG.md (milik kit) | Riwayat versi kit, bukan dokumen proyek |
-| templates/ (AgentForge 1.0) | Templat opsional; `templates/OPERATIONS.md` disalin ke root proyek HANYA di Sprint Hardening bila ada produksi; `templates/usaha/` dibaca dari folder kit di Langkah 3A |
+| templates/ (AgentForge 1.0) | Templat opsional; `templates/OPERATIONS.md` disalin ke root proyek HANYA di Sprint Hardening bila ada produksi; `templates/usaha/` dibaca dari folder kit di Langkah 3A; `templates/STRUKTUR_FOLDER.md` dibaca dari folder kit di akhir Langkah 6 |
 
 ---
 
@@ -294,8 +294,9 @@ rahasia sejak awal dan setiap dokumen Sprint 0 bisa di-commit bertahap.
    - Siapkan `.env.example` berisi NAMA variabel dengan nilai placeholder
      (tanpa nilai asli).
    - Buat struktur folder: docs/, docs/agent-operations/sessions/<platform>/,
-     .agents/, .agents/rules/, src/, tests/. Folder yang masih kosong diberi berkas `.gitkeep`
-     agar ikut tercatat di Git.
+     .agents/, .agents/rules/. Folder yang masih kosong diberi berkas `.gitkeep`
+     agar ikut tercatat di Git. Folder kode TIDAK dibuat di sini: susunannya
+     dipilih sesudah tech stack final (akhir Langkah 6).
    - Langkah ini idempoten: jika berkas/folder sudah ada, jangan buat ulang
      atau menduplikasi; cukup lengkapi yang kurang.
    - `.gitignore` dan `.env.example` di sini masih versi awal; WAJIB
@@ -410,7 +411,11 @@ Susun dokumen fondasi secara bertahap menggunakan template yang tersedia:
     sesuai T004 dan checklist Quality Gate Sprint 0 di TASKS.md.
 
 Setelah tech stack di ARCHITECTURE.md final, perbarui `.gitignore` dan
-`.env.example` dari Langkah 5 agar sesuai stack.
+`.env.example` dari Langkah 5 agar sesuai stack, lalu pilih susunan folder kode
+dari `templates/STRUKTUR_FOLDER.md` di folder kit acuan dan catat di
+`docs/CODE.md` bagian 2 (T017). Proyek existing: catat susunan yang nyata,
+jangan dipindah. Generator proyek (`create-vite` dll.) dijalankan di folder
+sementara yang kosong, karena bisa menghapus berkas kit (rincian di templat itu).
 
 Label Keputusan dalam Dokumen:
 - [FINAL] — Disetujui resmi oleh pengguna/stakeholder

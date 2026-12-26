@@ -51,8 +51,7 @@ Struktur wajib di setiap repositori aplikasi nyata:
 │       ├── HANDOVER.md
 │       └── sessions/<platform>/
 │
-├── src/                       <- Kode sumber aplikasi
-└── tests/                     <- Pengujian otomatis
+└── (kode aplikasi dan tes)    <- Mengikuti teknologi proyek; susunannya di docs/CODE.md bagian 2
 ```
 
 ## 3. Tambahan struktur proyek target (ver.claude / AgentForge 1.0)

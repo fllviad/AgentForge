@@ -181,8 +181,7 @@ Buka `GLOSSARY.md`. Semua istilah dijelaskan dengan analogi sederhana.
 │
 ├── tools/                     <- (AgentForge 1.0) skrip pemeriksa tanpa dependensi + git-hooks/
 │
-├── src/                       <- Kode sumber aplikasi
-└── tests/                     <- Pengujian
+└── (kode aplikasi dan tes)    <- Mengikuti teknologi proyek; susunannya di docs/CODE.md bagian 2
 ```
 
 ---

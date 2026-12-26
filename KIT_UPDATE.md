@@ -383,6 +383,8 @@ lokasinya dicatat di `docs/PROJECT.md`), `PROMPT_PROYEK_BARU.txt`, `CHANGELOG.md
      `/mulai-sesi` tidak menanyakannya lagi.
   5. Tambahkan blok `SessionStart` (matcher `compact`, `ingat_clear.py`) dari `.claude/settings.json` kit ke berkas proyek. Hook ini hanya
      mencetak satu baris pengingat `/clear`, tidak memblokir apa pun, dan baru aktif di sesi berikutnya.
+  6. Struktur folder: jangan memindahkan folder kode. Cocokkan `docs/CODE.md` bagian 2 dengan folder yang nyata, lalu ganti pohon folder
+     usang di dokumen lain dengan tautan ke sana (`templates/STRUKTUR_FOLDER.md` di folder kit, bagian "Proyek yang sudah berjalan").
 
 - **Naik dari DevAgentCore 1.7 atau 1.8 (temuan Spectrack, 23 Des 2026).** Butir "sekali jalan" 1.4.0, 1.4.2, 1.5.0, lalu
   1.5.1, 1.6.0, 1.7.0, 1.7.1, 1.7.2, dan 1.7.3 di atas berlaku semua, berurutan. Tambahannya:

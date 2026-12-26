@@ -175,7 +175,8 @@ setup selesai di awal**.
   `venv/`, `dist/`, `build/`, `*.log`, `logs/`)
 - `.gitattributes` (minimal `* text=auto eol=lf`)
 - `.env.example` (nama variabel + placeholder, tanpa nilai asli)
-- Folder structure (`src/`, `docs/`, `docs/agent-operations/sessions/<platform>/`, `tests/`, `.agents/`)
+- Folder structure (`docs/`, `docs/agent-operations/sessions/<platform>/`, `.agents/`). Folder kode dipilih dari `templates/STRUKTUR_FOLDER.md`
+  di folder kit acuan, dicatat di `docs/CODE.md` bagian 2, dan baru dibuat oleh task kode pertama
 - Sprint 0 Branch dibuat (`sprint/sprint-0`)
 - `docs/PROJECT.md` (overview proyek, tech stack, status awal, versi AI Starter Kit,
   default branch, tabel Platform + pemetaan model, Feature Catalog — boleh
