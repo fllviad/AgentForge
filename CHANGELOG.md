@@ -19,8 +19,8 @@ sebenarnya bisa diputuskan agent). Daftar ACC `AGENTS.md` 11 tidak berkurang.
   - Perubahan angka yang dilihat pengguna direview sebelum tes penuh. Sebagai gantinya, menyunting berkas panas tidak lagi otomatis HIGH.
   - Sesudah sebab bug ditemukan, pola yang sama dicari di seluruh repo sebelum tes penuh (bagian 25).
   - `test_guards.py` memakai mode cepat: kasus massal dinilai proses Python tetap lewat fungsi pagar yang sama, tanpa menyalakan proses baru per kasus.
-    Jumlah kasus sama; contoh tiap jenis dan semua kasus konfigurasi tetap lewat peluncur asli. Terukur di laptop yang sama: 19,5 menit menjadi 3,9
-    menit (beban saat itu tidak persis sama). `--penuh` = cara lama, dipakai CI kit dan sebelum rilis kit.
+    Jumlah kasus sama; contoh tiap jenis dan semua kasus konfigurasi tetap lewat peluncur asli. Terukur di laptop yang sama, berurutan: 16 menit menjadi
+    2,5 menit, dan putusan 3.276 kasusnya sama. `--penuh` = cara lama, dipakai CI kit dan sebelum rilis kit.
   - Subagen tanpa batas angka, baris `Delegasi:` di rencana task M ke atas, dan jalur ringan baca-saja untuk `pencari`.
 - **Lebih sedikit bertanya**: `AGENTS.md` 11 memuat contoh nyata yang tidak butuh ACC. Biaya dianggap Rp0. Membaca web publik bebas; ACC tetap
   untuk mengirim data proyek, login, dan layanan berbiaya. Kata "push" untuk cabang rilis berlaku juga untuk satu tag versinya, sesudah
@@ -39,6 +39,14 @@ sebenarnya bisa diputuskan agent). Daftar ACC `AGENTS.md` 11 tidak berkurang.
     tampilan, `owasp-security` saat menyentuh login, input, atau API.
   - `specialist-security` tidak lagi punya shell; agent utama yang menjalankan pindai rahasia dan audit dependensi. `/review-independen` menjadi
     3 langkah. `kandidat_pelajaran.py` dihapus karena tidak pernah dipakai.
+- **Pagar**:
+  - Pesan penolakan menyebut "Boleh: ..." bila ada bentuk aman. "Berhenti dan lapor" hanya untuk larangan mutlak atau wewenang User.
+  - Tidak lagi salah ditolak: ekor `2>&1` dan `2>/dev/null` (misalnya `rm -rf dist 2>/dev/null`); properti `$_.Key` di PowerShell; menghitung atau
+    melihat nama isi folder rahasia tanpa membukanya; kata TMP di pesan commit atau pola pencarian; menghapus isi `TMP=/tmp/x`.
+  - Kini ditolak atau ditanya: hapus paksa lewat variabel folder sementara yang diisi ulang; `$TEMP` tanpa `env:` di PowerShell; artefak build
+    sesudah pindah ke luar proyek; pencarian yang menyasar sebagian nama folder rahasia; `git add docs/..`; unduhan yang dijalankan Python.
+  - Batas: `$_.Key` masih ditolak bila menempel (`@{Nama=$_.Key}`) atau perintahnya juga menyebut `docker`, `ssh`, atau shell lain. Beri spasi atau
+    pecah perintahnya.
 - **Pengingat**: sesudah percakapan diringkas otomatis, hook `ingat_clear.py` mengingatkan agent menawarkan `/clear`. `cek_kit.py` memperingatkan
   bila HANDOVER di atas 20.000 byte atau TASKS di atas 150.000 byte.
 - **Baru**: templat pertanyaan calon klien UMKM di `templates/usaha/` (11 jenis usaha, mulai dari `INDEKS.md`).

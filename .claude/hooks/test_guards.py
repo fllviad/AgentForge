@@ -2042,6 +2042,9 @@ _k171("PowerShell", "deny", "bash -c 'for n in server; do cat $n.key; done'", "$
 # Folder sementara: di PowerShell hanya `$env:TEMP`; di Bash nama yang diisi ulang tidak dihitung, kecuali dari `mktemp` utuh atau `/tmp/..`
 _k171("PowerShell", "ask", "rm \"$TEMP/uji\" -Recurse -Force", "ri $TMP/uji -r -fo", "$TEMP = 'C:/proyek'; ri \"$TEMP/src\" -Recurse -Force", "$TMP='C:/proyek'; ri $TMP/src -r -fo", "$TMPDIR='C:/proyek'; ri $TMPDIR/src -r -fo")
 _k171("PowerShell", "allow", "rm \"$env:TEMP/uji\" -Recurse -Force", "ri $env:TMP/uji -r -fo")
+# Bentuk yang disarankan pesan `Boleh:` harus lolos (review d195207)
+_k171("PowerShell", "allow", "Remove-Item -Recurse logs/uji", "Remove-Item -Recurse dist", "Test-Path env:NAMA", "Test-Path .env")
+_k171("Bash", "allow", "rm -rf logs/uji", "rm -rf dist", 'test -n "$NAMA"', "test -f .env")
 _k171("Bash", "deny", *(a + b for b in ('; rm -rf "$TMP/a"',) for a in (
     ': "${TMP:=$HOME}"', ": ${TMP=$HOME}", "TMP=$(mktemp -d)/../../..", 'TMP="$(mktemp -d; echo ..)"', "TMP=$(mktemp -d || pwd)", 'TMP="$(mktemp -d)/.."', "TMP=$(mktemp -d)$HOME", "TMP=$(mktemp -d >/dev/null; pwd)",
     "TMP=$(mktemp -d\npwd)", "TMP=/tmp/../home", "TMP=/tmp/x; TMP=$HOME", "TMP=/tmp/x; TMP+=/../..", "TMP=/tmp/x/$y", "unset TMP", 'export "TMP=$HOME"', 'read "TMP" < x', "read \\\nTMP < x", 'eval "TMP=$HOME"',
@@ -2291,11 +2294,12 @@ def nilai_di_pekerja(tugas: tuple) -> str | None:
 HOOK_KIT = (("PreToolUse", "Bash|PowerShell", "guard_bash.py", True),
             ("PreToolUse", "Read|Edit|Write|MultiEdit|NotebookEdit|Grep|Glob", "guard_files.py", True),
             ("PreToolUse", "Agent|Task", "catat_delegasi.py", False),
-            ("Stop", None, "stop_check.py", False), ("SessionEnd", None, "catat_sesi.py", False))
+            ("Stop", None, "stop_check.py", False), ("SessionEnd", None, "catat_sesi.py", False),
+            ("SessionStart", "compact", "ingat_clear.py", False))
 
 
 def hook_kit_lengkap(cfg: dict) -> bool:
-    """True bila settings memuat kelima hook kit (matcher, peluncur run_hook.sh, onFailure pagar). Hook lain diabaikan."""
+    """True bila settings memuat semua hook kit(matcher, peluncur run_hook.sh, onFailure pagar). Hook lain diabaikan."""
     return all(any(e.get("matcher") == matcher and re.search(r"run_hook\.sh\"? " + re.escape(nama) + "$", h.get("command", ""))
                    and (not blok or h.get("onFailure") == "block")
                    for e in cfg["hooks"].get(ev, []) for h in e["hooks"]) for ev, matcher, nama, blok in HOOK_KIT)
@@ -2571,7 +2575,7 @@ def jalankan_semua(rinci: bool, akar_umum: Path) -> int:
         cfg = json.loads((ROOT / ".claude" / "settings.json").read_text(encoding="utf-8"))
         ok = hook_kit_lengkap(cfg) and all((HERE / n).is_file() for _, _, n, _ in HOOK_KIT)
         # Hook milik proyek boleh ada di samping hook kit; hook kit yang hilang, matcher menyempit, atau tanpa
-        # onFailure tetap gagal walau jumlahnya lima (1.7.0).
+        # onFailure tetap gagal walau jumlahnya cukup (1.7.0).
         tambah = copy.deepcopy(cfg)
         tambah["hooks"]["PreToolUse"].append({"matcher": ".*", "hooks": [{"type": "command", "command": "node", "args": ["x.mjs"]}]})
         ganti = copy.deepcopy(tambah)
@@ -2582,7 +2586,7 @@ def jalankan_semua(rinci: bool, akar_umum: Path) -> int:
         ok_banding = hook_kit_lengkap(tambah) and not any(hook_kit_lengkap(x) for x in (ganti, sempit, longgar))
     except Exception:
         ok = ok_banding = False
-    cek.append(("settings.json: lima hook kit ada dengan matcher, run_hook.sh, dan onFailure pagar yang benar", ok))
+    cek.append(("settings.json: semua hook kit ada dengan matcher, run_hook.sh, dan onFailure pagar yang benar", ok))
     cek.append(("settings.json: hook proyek tambahan diterima; hook kit hilang/menyempit/tanpa onFailure -> gagal", ok_banding))
     # 1.7.0: perintah alat Monitor dinilai seperti Bash
     r_mon = [subprocess.run([sys.executable, str(HERE / "guard_bash.py")], capture_output=True, text=True, timeout=BATAS_UJI,
