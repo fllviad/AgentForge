@@ -6,8 +6,9 @@ Berkas ini adalah sumber resmi nomor versi kit. Proyek mencatat versi kit yang d
 
 ## AgentForge 1.7.2 — 26 Desember 2026
 
-Status: **sedang dibangun; belum lulus uji cabang.** Isi di-ACC User 26 Desember 2026. Dasar banding: v1.7.1. Butuh Claude Code 2.1.314 atau
-lebih baru.
+Status: **Uji cabang lulus (26 Desember 2026); diterima User lewat merge PR rilis ini.** Pochi, Databeat, dan Spectrack menguji 5dc3f82. Perbaikan
+kecil pagar dari laporan Pochi dan Spectrack diuji ulang Databeat di 42ac6dc; sesudah itu hanya teks. Isi di-ACC User 26 Desember 2026.
+Dasar banding: v1.7.1. Butuh Claude Code 2.1.314 atau lebih baru.
 
 - **CI hanya di Pull Request**: CI repo kit dan templat `templates/ci/` tidak lagi berjalan di setiap push, merge, dan tag, supaya menit GitHub
   Actions repo privat tidak habis untuk menguji komit yang sama dua kali. Tombol "Run workflow" tetap ada. Modul `siklus-hidup-proyek.md` 50 C.1
