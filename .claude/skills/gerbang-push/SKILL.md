@@ -11,6 +11,7 @@ Baca modul `.agents/rules/git-dan-push.md` bagian 36B utuh lebih dulu. Skill ini
 2. Regresi (G3) pada pohon yang PERSIS akan di-push: komit dulu sampai `git status` bersih, lalu jalankan lewat
    alat pencatat bukti (log buatan tangan ditolak):
    `python tools/jalankan_regresi.py --keluar logs/regresi.txt -- <perintah regresi proyek>`
+   Perintahnya dari `docs/PROJECT.md` baris `Perintah regresi:` bila ada; catatan `PERHATIKAN` di G3 berarti ada yang belum dijalankan.
    Beberapa perintah: satu berkas bukti per perintah, dan `--hasil-tes` diulang di langkah 4 (rantai `a && b` juga
    bisa ditulis di skrip proyek). Perintah yang ditahan alat ini karena pagar: jangan diakali; lapor ke User.
    Tes berjalan di worktree lain: jalankan alat ini dari DALAM worktree itu dan beri `--hasil-tes` ke berkas di sana.

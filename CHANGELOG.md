@@ -20,7 +20,8 @@ lebih baru.
   - `jalankan_regresi.py` menolak `git push`, juga lewat shell atau pembungkus (laporan Databeat). Sebelumnya push ke cabang kerja di balik alat
     ini berjalan tanpa dialog izin. Batas: skrip yang mem-push dari dalam berkasnya tidak dikenali.
   - `cek_gerbang_push.py`: G3 dan G9 menyebut entri `Dokumen yang dibaca kode:` yang terbaca, dan memberi catatan bila labelnya ada tetapi tidak
-    ada entri yang terbaca.
+    ada entri yang terbaca. Baris baru `Perintah regresi:` di `docs/PROJECT.md` (boleh tidak ada): G3 mengingatkan bila perintah itu tidak ada
+    buktinya, misalnya hanya tes sebagian yang dijalankan (laporan Databeat). Tidak menggagalkan gerbang.
   - `cek_kit.py`: `ditunda sampai <syarat>` dikenali juga di tabel berkolom lebih dari dua dan pada label `Hook Git kit` (laporan Spectrack).
 
 ---

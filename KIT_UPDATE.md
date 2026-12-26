@@ -365,6 +365,8 @@ lokasinya dicatat di `docs/PROJECT.md`), `PROMPT_PROYEK_BARU.txt`, `CHANGELOG.md
      dipakai proteksi cabang. Pemicu deploy TIDAK disentuh; mengubahnya butuh ACC User. Perubahan CI tetap direview (50 C.1 butir 4).
   2. Bukti regresi dibuat dengan perintah tes saja. Perintah gabungan yang memuat `git push` kini ditolak `jalankan_regresi.py`.
   3. Jalur cepat task LOW adalah uji coba. Bila ada bug yang lolos karenanya, tulis di laporan untuk pemelihara kit.
+  4. `docs/PROJECT.md`: tambahkan baris `Perintah regresi:` berisi perintah tes lengkap proyek dalam backtick (lebih dari satu dipisah koma).
+     G3 lalu mengingatkan bila bukti yang diberikan hanya tes sebagian. Tanpa baris itu G3 bekerja seperti sebelumnya.
 
 - **Naik dari DevAgentCore 1.7 atau 1.8 (temuan Spectrack, 23 Des 2026).** Butir "sekali jalan" 1.4.0, 1.4.2, 1.5.0, lalu
   1.5.1, 1.6.0, 1.7.0, dan 1.7.1 di atas berlaku semua, berurutan. Tambahannya:
