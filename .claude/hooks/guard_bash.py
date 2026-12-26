@@ -1647,7 +1647,7 @@ def _sementara_atau_artefak(t: str) -> bool:
         re.match(r"^(/tmp/|/var/tmp/|\$TMPDIR|\$\{TMPDIR|%TEMP%|\$env:TEMP|.*[/\\]tmp[/\\])", t)
         or re.search(_ARTEFAK + "/?$", t)
         # subfolder folder Temp Windows (1.7.2; bentuk PowerShell-nya sudah lolos sejak 1.7.1), kecuali folder semua sesi Claude
-        or re.match(r"(?:[A-Za-z]:|/[A-Za-z])/Users/[^/$`*?\[]+/AppData/Local/Temp/(?!claude/*$)[^/$`*?\[]", t, re.IGNORECASE)
+        or re.match(r"(?:[A-Za-z]:|/[A-Za-z])/Users/[^/$`*?\[]+/AppData/Local/Temp/(?!claude[/*]*$)[^/$`*?\[]", t, re.IGNORECASE)
         # subfolder logs/<sub> (diabaikan Git; bukti review, skrip sekali-pakai). Dari Databeat, 24 Nov 2026:
         # fullmatch + karakter ekspansi dilarang di SELURUH token; `logs` sendiri tetap ditolak.
         or (re.fullmatch(r"(\./)?logs[/\\][^$`%~*?{}()\[\]]+", t) and not re.search(r"[$`%~{}]", t)))
@@ -2564,6 +2564,11 @@ def cek_pola_nama_ps(cmd: str):
         try:
             pola = re.compile(m.group(1) or m.group(2), re.I)
         except (re.error, OverflowError, RecursionError):
+            continue
+        teks = m.group(1) or m.group(2)
+        # Kata polos (`local`, `production|staging`) mencari kode; yang tetap dinilai hanya kata yang memang nama berkas rahasia
+        if re.fullmatch(r"[\w|]+", teks) and not re.search(
+                r"id_|rsa|ed25519|p12|pfx|jks|pem|keystore|credential|kredensial|secret|passwd|netrc|npmrc|pypirc", teks, re.I):
             continue
         if any(map(pola.search, _NAMA_BIASA)) or not any(map(pola.search, DR._CONTOH_NAMA_RAHASIA)):
             continue
@@ -5091,7 +5096,8 @@ def tulis_sasaran(cmd: str) -> str:
 
     def gabung(m) -> str:
         nama = m.group(5).split()
-        if any(".." in x or not x.strip("./") for x in (m.group(3), *nama)):
+        # `[ -d /tmp/x ] ||` lalu `cd` di baris berikutnya: `cd` bisa dilewati, jadi sasarannya tidak pasti
+        if any(".." in x or not x.strip("./") for x in (m.group(3), *nama)) or m.string[:m.start()].rstrip(" \t\r\n\\").endswith("|"):
             return m.group(0)
         return f"{m.group(1)}cd {m.group(3)} && rm {m.group(4)} " + " ".join(f"{m.group(3).rstrip('/')}/{n}" for n in nama) + " "
     if "git" in cmd and "for" in cmd:
