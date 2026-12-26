@@ -473,5 +473,10 @@ lokasinya dicatat di `docs/PROJECT.md`), `PROMPT_PROYEK_BARU.txt`, `CHANGELOG.md
    hasilnya benar. Temuan lama yang tersisa dicatat di `CHANGELOG.md` dengan versi sasaran. Setiap perbaikan pagar
    dibuktikan: kasus uji MERAH di pagar lama, HIJAU di pagar baru; pemelihara tidak boleh menjadi satu-satunya penguji
    perubahan pagar.
+   **Irama rilis (ACC User 26 Des 2026):**
+   - Perubahan pagar dikumpulkan, paling sering sekali sebulan. Yang tidak menunggu: salah tolak yang menghalangi kerja harian dan
+     celah yang akibatnya tidak bisa dibatalkan.
+   - Rilis yang tidak menyentuh pagar (`.claude/hooks/`, `.agents/hooks*`, `tools/git-hooks/`, `tools/daftar_rahasia.py`) cukup diuji satu proyek.
+   - Sesudah uji cabang lulus, isi dibekukan. Temuan baru masuk versi berikut, kecuali yang menghalangi kerja harian atau tidak bisa dibatalkan.
 5. **Laporan agent proyek ke pemelihara:** bentuk tetap di `docs/standards/laporan.md` bagian "Laporan pembaruan
    kit" (temuan kit, keputusan yang diminta, hasil uji, diff perbaikan lokal).

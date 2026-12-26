@@ -59,8 +59,6 @@ LUAR_ATURAN = ("CHANGELOG.md", "RESOURCES.md", "playbook/", "tools/cek_kit.py")
 ATURAN_KUNCI = [
     ("HIGH-MANDIRI", "task HIGH dikerjakan mandiri + review wajib; hanya CRITICAL/daftar 11 yang menunggu ACC (25 Nov 2026)",
      re.compile(r"\bHIGH\b(?:/CRITICAL)?[^\n.]{0,80}\btunggu ACC", re.I), LUAR_ATURAN),
-    ("BATAS-SUBAGEN", "batas mutlak subagen paralel = 10 (25 Nov 2026)",
-     re.compile(r"(?:maks(?:imal|imum)?\.?|batas mutlak)\s*(?!10\b)\d+\s*subagen", re.I), LUAR_ATURAN),
     ("PLATFORM", "platform agent hanya Claude Code dan Antigravity; Cursor/Copilot dihapus (26 Nov 2026)",
      re.compile(r"\b(?:Cursor|Copilot)\b|cursorrules|copilot-instructions|windsurf", re.I),
      ("CHANGELOG.md", "RESOURCES.md", "tools/cek_kit.py", "ESSENTIAL_STACK.md")),
@@ -659,10 +657,6 @@ def uji() -> int:
         kasus.append(("HIGH tunggu ACC -> GAGAL", any("HIGH-MANDIRI" in x for x in jalankan(r, True).gagal)))
         (r / "AGENTS.md").write_text("Task CRITICAL: plan mode, tunggu ACC User.\n", encoding="utf-8")
         kasus.append(("CRITICAL tunggu ACC -> lolos", not jalankan(r, True).gagal))
-        (r / "AGENTS.md").write_text("Pakai maksimal 5 subagen.\n", encoding="utf-8")
-        kasus.append(("batas subagen selain 10 -> GAGAL", any("BATAS-SUBAGEN" in x for x in jalankan(r, True).gagal)))
-        (r / "AGENTS.md").write_text("Batas mutlak 10 subagen.\n", encoding="utf-8")
-        kasus.append(("batas 10 -> lolos", not jalankan(r, True).gagal))
         (r / "AGENTS.md").write_text("Pindah ke Cursor bila kuota habis.\n", encoding="utf-8")
         kasus.append(("platform Cursor -> GAGAL", any("PLATFORM" in x for x in jalankan(r, True).gagal)))
         (r / "AGENTS.md").write_text("Adapter: `.cursorrules`.\n", encoding="utf-8")

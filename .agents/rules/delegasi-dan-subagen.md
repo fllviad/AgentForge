@@ -73,11 +73,15 @@ menggantikan ketergantungan pada model kursi tetap yang kaku:
   yang tidak bentrok dikerjakan BERSAMAAN: Main Agent mengerjakan satu, sisanya masing-masing ke SATU subagen
   baru (1 subagen = 1 task), setiap task di worktree sendiri. Contoh: 5 task independen = Main Agent 1 task +
   4 subagen.
-- Batas MUTLAK 10 subagen paralel (keputusan User 25 Nov 2026). Angka 10 adalah plafon, bukan target: agent
-  memilih jumlah yang paling masuk akal (umumnya jauh di bawah 10) dengan menimbang bentrok tersembunyi antar task,
-  beban review dan penggabungan satu per satu, sumber daya komputer (CPU, disk, port, database tes), dan batas
-  kecepatan platform. Mendekati 10 hanya bila task-nya benar-benar banyak, kecil, dan terpisah. Sebutkan jumlah
-  dan alasannya di laporan.
+- **Tanpa batas angka** (keputusan User 26 Des 2026, menggantikan plafon 10): pakai subagen sebanyak yang membantu pekerjaan. Yang
+  membatasi hanya hal nyata: berkas yang beririsan, beban menggabungkan, dan komputer. Subagen yang menjalankan tes atau build dijadwalkan
+  menurut RAM bebas, slot database tes, dan folder build; tidak cukup = satu per satu. Subagen baca-saja tidak ikut antrean itu.
+- **Baris `Delegasi:` wajib** di rencana task ukuran M ke atas: `Delegasi: <bagian> ke <peran>` atau `Delegasi: tidak, karena <alasan>`.
+- **Bawaannya diserahkan ke subagen**, kecuali selesai dalam beberapa panggilan alat: (a) mencari pemanggil dan dampak SEBELUM menulis kode;
+  (b) sesudah satu bug berpola ditemukan, mencari pola yang sama di seluruh repo; (c) memperbarui dokumen sesudah kode final;
+  (d) skrip bantu atau daftar mutasi selama tes berjalan.
+- **Jalur ringan baca-saja** (`pencari`): brief 3-5 baris (tujuan, tempat mencari, bentuk jawaban), tanpa worktree, catatan task, atau
+  standar 44. Temuan yang dipakai tetap dicek ke kode.
 - Task yang bentrok dikerjakan berurutan (rantai), atau digabung menjadi satu task.
 
 ### Model & Effort per Peran (sejak DevAgentCore 1.4):
@@ -218,7 +222,7 @@ Rincian di `HANDOVER_PROTOCOL.md` 2.5.
 # 44. STANDAR PROMPT EKSEKUSI & DELEGASI TUGAS
 # ============================================================
 
-Setiap prompt delegasi dari Main Agent kepada Worker atau Specialist WAJIB mematuhi standar berikut:
+Setiap prompt delegasi dari Main Agent kepada Worker atau Specialist WAJIB mematuhi standar berikut (kecuali jalur ringan baca-saja, 43):
 
 1. **Target Sesi**:
    Baris teratas di dalam blok prompt mencantumkan identitas target:
