@@ -16,11 +16,12 @@ Baca modul `.agents/rules/git-dan-push.md` bagian 36B utuh lebih dulu. Skill ini
    bisa ditulis di skrip proyek). Perintah yang ditahan alat ini karena pagar: jangan diakali; lapor ke User.
    Tes berjalan di worktree lain: jalankan alat ini dari DALAM worktree itu dan beri `--hasil-tes` ke berkas di sana.
    Variabel lingkungan: `-- env NAMA=nilai <perintah>` (di Windows: dari Git Bash).
-   Sesudah tes hanya perubahan `.md` biasa (di akar repo atau `docs/`) yang tidak membatalkan bukti; perubahan lain, termasuk
-   `AGENTS.md`, `CLAUDE.md`, `GEMINI.md`, `.agents/`, `.claude/`, dan `.md` yang tercatat di `docs/PROJECT.md` baris
-   `Dokumen yang dibaca kode:`, = ulangi tes. Hal yang sama berlaku untuk review di langkah 3
-   (`docs/standards/` juga mewajibkan review ulang). Jangan membaca exit code lewat pipa
-   `tee`/`tail` (23B butir 1).
+   Sesudah tes, bukti itu tetap sah bila tambahannya hanya `.md` biasa (di akar repo atau `docs/`) atau CI (`.github/`).
+   Berkas tes (`tests/`, `test_*.py`, `*.test.*`, `*.spec.*`) dan berkas kit juga boleh, asal ada berkas bukti KEDUA di SHA
+   ujung yang menjalankan tes yang berubah dan uji kit; G3 menyebut perintah yang kurang. Perubahan lain, termasuk
+   `GEMINI.md` dan yang tercatat di `docs/PROJECT.md` baris `Dokumen yang dibaca kode:`, = ulangi regresi penuh.
+   Review di langkah 3 lebih ketat: hanya `.md` biasa (bukan berkas aturan atau `docs/standards/`) yang tidak
+   mewajibkan review ulang. Jangan membaca exit code lewat pipa `tee`/`tail` (23B butir 1).
 3. Review AI seluruh diff cabang (G9): `python tools/bukti_review.py --id sprint --basis <remote>/<default>
    --ujung <cabang> --default <default>`, lalu panggil subagen `independent-reviewer` BARU dengan templat
    `.agents/prompts/review-independen.md` untuk rentang itu (SHA ujung ditulis lengkap). Simpan jawabannya apa
