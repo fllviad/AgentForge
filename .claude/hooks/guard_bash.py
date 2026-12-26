@@ -243,8 +243,8 @@ def kandidat_cwd(cmd: str, cwd: str) -> list[str]:
         if not d:
             continue
         d = d.replace("\\", "/")
-        if "$" in d or "`" in d or "%" in d:
-            CWD_STATUS["tidak_pasti"] = True  # tujuan cd dari variabel (review 7, RENDAH-4)
+        if "$" in d or "`" in d or "%" in d or (ps and d[0] in "(["):
+            CWD_STATUS["tidak_pasti"] = True  # tujuan cd dari variabel (review 7, RENDAH-4) atau ekspresi `cd (Split-Path $PWD)`
             continue
         if ps and re.match(r"~(/|$)", d):
             d = os.path.expanduser(d).replace("\\", "/")
@@ -1634,7 +1634,7 @@ def cek_rm(tok: list[str]):
         else:
             target.append(a)
     if rekursif and paksa:
-        if not target or not all(map(_sementara_atau_artefak, target)):
+        if not target or not all(_sementara_atau_artefak(t) or _isi_artefak_proyek(t) for t in target):  # `node_modules/.cache` (1.7.2)
             tolak("`rm -rf` di luar folder sementara/artefak build dilarang (HANDOVER_PROTOCOL 4.4). "
                   "Hapus per berkas, atau sajikan tabel penghapusan dan minta ACC (AGENTS.md 18).")
 
@@ -1644,7 +1644,7 @@ _ARTEFAK = r"(^|[/\\])(node_modules|dist|build|\.pytest_cache|__pycache__|\.next
 
 def _sementara_atau_artefak(t: str) -> bool:
     return ".." not in t and bool(
-        re.match(r"^(/tmp/|/var/tmp/|\$TMPDIR|\$\{TMPDIR|%TEMP%|\$env:TEMP|.*[/\\]tmp[/\\])", t)
+        re.match(r"^(/tmp/|/var/tmp/|\$TMPDIR|\$\{TMPDIR|\$(?:TE?MP|\{TE?MP\})/(?!claude[/*]*$)[\w.]|%TEMP%|\$env:TEMP|.*[/\\]tmp[/\\])", t)
         or re.search(_ARTEFAK + "/?$", t)
         # subfolder folder Temp Windows (1.7.2; bentuk PowerShell-nya sudah lolos sejak 1.7.1), kecuali folder semua sesi Claude
         or re.match(r"(?:[A-Za-z]:|/[A-Za-z])/Users/[^/$`*?\[]+/AppData/Local/Temp/(?!claude[/*]*$)[^/$`*?\[]", t, re.IGNORECASE)
@@ -2013,6 +2013,10 @@ def _hanya_salinan(isi: str, nama: str, daftar: list[str]) -> bool:
     sisa = []
     for seg in pecah_segmen(isi):
         if not re.match(r"\s*(?:rm|unlink|remove-item|ri|del|erase)\s", seg, re.I):
+            # Perintah lain di badan yang sama harus dikenal; `dd of=$f`, `ln -sf`, `| xargs rm` = dinilai seperti biasa (uji cabang Spectrack)
+            if not re.match(r"[\s{}]*(?:$|#|(?:(?:do|then|else|if|!)\s+)*(?:cp|copy-item|echo|printf|write-(?:host|output)|cat|get-content|cmp|diff|grep|wc|ls|"
+                            r"head|tail|mkdir|test|test-path|\[{1,2}|sed|true|:|fi|done)(?![\w-]))", seg, re.I):
+                return False
             sisa.append(re.sub(r"'[^']*'|\"[^\"]*\"", lambda m: re.sub(r"[;|&]", "_", m.group(0)), seg))  # `sed -i 's/a;b/c/' $f`
             continue
         if ps and re.search(var + r"[.\[]", re.sub(r"\"[^\"]*\"", "", seg)):  # `$f.ToString()` = berkas itu sendiri
@@ -2694,7 +2698,9 @@ _PY_MENJALANKAN = re.compile(r"\b(?:exec\w*|eval|(?<!re\.)compile|system|popen|s
 _JS_MENJALANKAN = re.compile(r"\beval\b|\bFunction\b|\bimport\b|constructor|prototype|child_process|mainModule|\bmodule\b|global|\bthis\b|exec|spawn|"
                              r"\bfetch\b|__|\]\s*\(|\\x|\\u|process(?!\.(?:stdin|stdout|exit)\b)|"
                              r"require(?!\((['\"])(?:node:)?fs\1\)\.readFileSync\((?:0|(['\"])/dev/stdin\2)\s*[,)])")
-_EKOR_BACA = re.compile(r"(?:[ \t]*2>[ \t]*(?:&1|/dev/null|\$null))?(?:[ \t]*\|[ \t]*(?:head|tail|sort|uniq|wc|grep|cut|tr|column|jq)\b[^\n;|&<>()`$]*)*"
+_EKOR_BACA = re.compile(r"(?:[ \t]*2>[ \t]*(?:&1|/dev/null|\$null))?(?:[ \t]*\|[ \t]*(?:(?:head|tail|wc|grep|cut|tr|column|jq)\b[^\n;|&<>()`$]*|"
+                        # `sort -o berkas` dan `uniq masuk keluar` menulis berkas (uji cabang Pochi)
+                        r"sort\b(?![^\n;|&]*[ \t]['\"]?-(?:[A-Za-z]*o|-o))[^\n;|&<>()`$]*|uniq(?:[ \t]+-[\w-]+)*))*"
                         r"[ \t]*(?:$|[;\n]|&&|\|\|)")
 
 
