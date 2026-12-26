@@ -32,6 +32,9 @@ jobs:
       - name: Uji pagar Antigravity
         working-directory: kit
         run: python3 .agents/hooks/test_antigravity.py
+      - name: Uji hook Stop
+        working-directory: kit
+        run: python3 .claude/hooks/stop_check.py --uji
       - name: Sinkron adapter, rujukan, ukuran, aturan kunci
         working-directory: kit
         run: |
