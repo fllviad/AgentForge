@@ -1234,7 +1234,9 @@ KASUS_BASH = [
     ("find . -delete", "deny"), ("find -delete", "deny"), ("find . -type f -delete", "deny"),
     ("find src -delete", "ask"), ("find . -mindepth 1 -delete", "deny"), ("find . -newer x -delete", "ask"),
     # Review R1: folder awal sempit atau ada uji pembatas lain = DITANYA; folder lebar/pagar tanpa pembatas = DITOLAK
-    ("find node_modules/.cache -delete", "ask"), ("find build/x -type f -delete", "ask"),
+    # Isi folder artefak di dalam proyek lolos sejak 1.7.2, sama dengan `rm -rf build`; sasaran campuran atau di luar proyek tetap ditahan
+    ("find node_modules/.cache -delete", "allow"), ("find build/x -type f -delete", "allow"),
+    ("find build/x src -delete", "ask"), ("find build/../src -delete", "deny"), ("find ../build/x -delete", "deny"),
     ("find logs -type f -mtime +30 -delete", "ask"), ("find . -xtype l -delete", "ask"),
     ("find . -type f -size 0 -delete", "ask"), ("find C:/Users/x/AppData/Local/Temp/y -type f -delete", "allow"),
     ("find C:/Users/x/AppData/Local/Temp -type f -delete", "ask"),
@@ -1896,6 +1898,14 @@ _k171("Bash", "deny", *(f'{_U}python -c "\nimport sys\n{j}\n"' for j in (
           "sys.modules['os'].system(sys.stdin.read())", "from os import system as s; s(input())")),
       _U + "python", _U + "python -", _U + "sh", _U + "node", f'{_U}python -c "{_BACA}" | sh', f'eval "$({_U}python -c "{_BACA}")"',
       f'eval "$({_U}python -c "{_BACA}" ; )"', f'{{ {_U}python -c "{_BACA}"; }} | sh', f'{_U}python -i -c "{_BACA}"', f'{_U}python -c "{_BACA}"; cat .env')
+# Uji cabang 5dc3f82 (Pochi, Spectrack): perintah lain di badan perulangan salinan, penyaring yang menulis berkas, `cd (..)`, Temp
+_k171("Bash", "ask", *(f'for f in AGENTS.md; do rm "$f.bak"; {x}; done' for x in (
+    'dd if=/dev/null of="$f"', 'install /dev/null "$f"', 'ln -sf /dev/null "$f"', 'find . -name "$f" -delete', 'xargs rm <<< "$f"', 'echo "$f" | xargs rm')))
+_k171("Bash", "allow", 'for f in AGENTS.md; do rm "$f.bak"; echo "ok $f"; done', 'for f in AGENTS.md; do if [ -f "$f.bak" ]; then rm "$f.bak"; fi; done',
+      f'{_U}python -c "{_BACA}" | sort -k2,2 -r | uniq -c | sort -rn; echo ok', 'rm -rf "$TEMP/uji-x"', 'rm -rf "${TMP}/uji"', "rm -rf node_modules/.cache", "rm -rf .next/cache")
+_k171("Bash", "deny", *(f'{_U}python -c "{_BACA}" | {e}' for e in ("sort -o a.sh; sh a.sh", "sort -uo a.sh", "sort --output=a.sh", "uniq - a.sh; sh a.sh", "uniq -c - a.sh")),
+      'rm -rf "$TEMP"', 'rm -rf "$TEMP/*"', 'rm -rf "$TEMP/claude"', 'rm -rf "$TEMP/../x"', "rm -rf $TEMPAT/src", 'TEMP=src; rm -rf "$TEMP/a"', "rm -rf src/lama", "rm -rf ../dist/x", "cd $x && rm -rf dist/x")
+_k171("PowerShell", "deny", "cd (Get-Item ..); Remove-Item -Recurse -Force dist", "Push-Location (Split-Path $PWD); Remove-Item -Recurse -Force node_modules")
 # Kata sehari-hari sebagai pola nama bukan pola rahasia; `Test-Path` di posisi teks; syarat yang tidak memilih apa pun (review 6c36c2c)
 _k171("PowerShell", "allow", "Get-ChildItem -Recurse -Filter *.tsx | Where-Object { $_.FullName -match 'app' } | Select-String 'useState'",
       *(f"gci src -Recurse | ? {{ $_.Name -match '{k}' }} | gc" for k in ("server", "service", "release", "store", "account", "key", "server\\.", "local", "production|staging", "git", "npm", "pass", "id")),
