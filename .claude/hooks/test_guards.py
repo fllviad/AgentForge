@@ -1898,9 +1898,9 @@ _k171("Bash", "deny", *(f'{_U}python -c "\nimport sys\n{j}\n"' for j in (
       f'eval "$({_U}python -c "{_BACA}" ; )"', f'{{ {_U}python -c "{_BACA}"; }} | sh', f'{_U}python -i -c "{_BACA}"', f'{_U}python -c "{_BACA}"; cat .env')
 # Kata sehari-hari sebagai pola nama bukan pola rahasia; `Test-Path` di posisi teks; syarat yang tidak memilih apa pun (review 6c36c2c)
 _k171("PowerShell", "allow", "Get-ChildItem -Recurse -Filter *.tsx | Where-Object { $_.FullName -match 'app' } | Select-String 'useState'",
-      *(f"gci src -Recurse | ? {{ $_.Name -match '{k}' }} | gc" for k in ("server", "service", "release", "store", "account", "key", "server\\.")),
+      *(f"gci src -Recurse | ? {{ $_.Name -match '{k}' }} | gc" for k in ("server", "service", "release", "store", "account", "key", "server\\.", "local", "production|staging", "git", "npm", "pass", "id")),
       "foreach ($d in Get-ChildItem) { if (-not (Test-Path (Join-Path $d.FullName 'hapus.txt'))) { continue }; Remove-Item $d.FullName -Recurse }")
-_k171("PowerShell", "deny", *(f"gci | ? {{ $_.Name -match '{k}' }} | gc" for k in ("rsa", "p12", "credentials", "service-account", "keystore", "\\.key$")), "Select-String test-path .env")
+_k171("PowerShell", "deny", *(f"gci | ? {{ $_.Name -match '{k}' }} | gc" for k in ("rsa", "p12", "credentials", "service-account", "keystore", "\\.key$", "id_", "jks|pem","\\.env\\.local", "\\.env\\.production")), "Select-String test-path .env")
 _k171("PowerShell", "ask", "foreach ($d in Get-ChildItem) { if (-not (Test-Path $d.FullName)) { continue }; Remove-Item $d.FullName -Recurse }")
 # Kode tetap hanya milik Python dan Node:teks sesudah `sh -c` tetap bisa menjalankan unduhannya (audit 6c36c2c)
 _k171("Bash", "deny", *(_U + s for s in ('bash -c "sh"', 'bash -c "bash -s -- --yes"', 'sh -c "cat > /tmp/i.sh; sh /tmp/i.sh"', "bash -c 'tar xz && ./install.sh'",
@@ -1919,7 +1919,9 @@ _k171("Bash", "deny", 'G="."; git add $G', 'G="-A"; git add $G', 'G="a.py .env";
       '(S="/tmp/x"); rm -rf "$S/a"', 'if false; then S="/tmp/x"; fi; rm -rf "$S/a"', 'S="$(pwd)"; rm -rf "$S/a"', 'S="/tmp/x"; eval "S=src"; rm -rf "$S/a"',
       'S="/tmp/x"; declare -n R=S; R=src; rm -rf "$S/a"', 'S="/tmp/x"; S\\\n=src; rm -rf "$S"', 'cat <<\'E\'\nS="/tmp/x"\nE\nrm -rf "$S/a"',
       'B="main"; git push origin $B', 'F="--force"; git push $F origin kerja', 'P=".en"; cat ${P}v',
-      'rm -rf C:/Users/u/AppData/Local/Temp/claude', 'rm -rf "C:/Users/u/AppData/Local/Temp/claude/"')  # folder sementara SEMUA sesi
+      'rm -rf C:/Users/u/AppData/Local/Temp/claude', 'rm -rf "C:/Users/u/AppData/Local/Temp/claude/"',
+      'rm -rf C:/Users/u/AppData/Local/Temp/claude/*',  # folder sementara SEMUA sesi
+      '[ -d /tmp/uji ] ||\ncd /tmp/uji && rm -rf src', '[ -d /tmp/uji ] || \\\ncd /tmp/uji && rm -rf src')
 # Teks di dalam heredoc/string Python yang tidak bisa menjalankan perintah atau mendaftar berkas
 _k171("Bash", "allow", "python - <<'E'\ns = 'Contoh: `Remove-Item -Recurse -Force src` ditolak'\nopen('a.md','a').write(s)\nE",
       "python - <<'E'\nimport pathlib\np=pathlib.Path('a.md'); p.write_text(p.read_text().replace('.*?','(.*)'))\nE",
