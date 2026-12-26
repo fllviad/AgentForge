@@ -12,7 +12,8 @@ sebenarnya bisa diputuskan agent). Daftar ACC `AGENTS.md` 11 tidak berkurang.
 
 - **Lebih cepat**:
   - Tes penuh lama tetap sah bila sesudahnya hanya berubah tes, CI, atau berkas kit, asal tes yang berubah dan uji kit hijau di ujung cabang.
-    Gabung maju lurus tidak dites ulang (`git-dan-push.md` 36B).
+    Gabung maju lurus tidak dites ulang (`git-dan-push.md` 36B). `cek_gerbang_push.py` memeriksanya dan menyebut bukti yang kurang.
+  - Hook Stop melewati `tools/perintah-cek` bila isi proyek sama persis dengan cek hijau terakhir. Cek merah selalu diulang.
   - Review ulang sesudah perbaikan wajib hanya untuk login/izin akses, pagar, penghapusan data, uang, dan angka yang dilihat pengguna.
     Perbaikan lain ikut review seluruh cabang sebelum push.
   - Perubahan angka yang dilihat pengguna direview sebelum tes penuh. Sebagai gantinya, menyunting berkas panas tidak lagi otomatis HIGH.
@@ -34,6 +35,10 @@ sebenarnya bisa diputuskan agent). Daftar ACC `AGENTS.md` 11 tidak berkurang.
   - Dihapus: batas satu reviewer, reviewer wajib membaca HANDOVER, batas 20 langkah alat, dan pengulangan durasi sprint di 8 tempat.
   - Status Ponytail, I Have ADHD, dan Anti-Slop di `ESSENTIAL_STACK.md` dibetulkan sesuai kenyataan. `antislop-ui` dipanggil sebelum menyunting
     tampilan, `owasp-security` saat menyentuh login, input, atau API.
+  - `specialist-security` tidak lagi punya shell; agent utama yang menjalankan pindai rahasia dan audit dependensi. `/review-independen` menjadi
+    3 langkah. `kandidat_pelajaran.py` dihapus karena tidak pernah dipakai.
+- **Pengingat**: sesudah percakapan diringkas otomatis, hook `ingat_clear.py` mengingatkan agent menawarkan `/clear`. `cek_kit.py` memperingatkan
+  bila HANDOVER di atas 20.000 byte atau TASKS di atas 150.000 byte.
 - **Baru**: templat pertanyaan calon klien UMKM di `templates/usaha/` (11 jenis usaha, mulai dari `INDEKS.md`).
 - **Rilis kit**: calon rilis diuji satu proyek bergantian; perubahan pagar dikumpulkan paling sering sebulan sekali (`KIT_UPDATE.md` bagian 4).
 

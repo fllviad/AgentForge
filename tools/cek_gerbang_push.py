@@ -754,7 +754,7 @@ def _uji() -> int:
                     if p.is_file() and "__pycache__" not in p.parts and not p.name.startswith(("pagar_proyek", "daftar_rahasia_proyek"))]
         lupa = [n for n in nama_kit if not _MILIK_KIT.fullmatch(n.lower())]
         kasus.append((f"semua berkas tools/ dan .claude/hooks/ kit dikenali sebagai milik kit {lupa or ''}", not lupa))
-    pola =_pola_dokumen("Dokumen yang dibaca kode: <jalur atau glob, dipisah koma>\n"
+    pola = _pola_dokumen("Dokumen yang dibaca kode: <jalur atau glob, dipisah koma>\n"
                          "| Dokumen yang dibaca kode | docs/**/emas.md, prompt.md |\n")
     kasus.append(("daftar: placeholder diabaikan; baris tabel, `**/`, dan nama tanpa folder dikenali",
                   pola == ["docs/**/emas.md", "prompt.md"] and not _hanya_dokumen("docs/emas.md", pola)

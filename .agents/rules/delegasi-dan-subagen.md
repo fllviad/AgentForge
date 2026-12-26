@@ -51,7 +51,7 @@ menggantikan ketergantungan pada model kursi tetap yang kaku:
 ### 5. Specialist (Sub-Agent Keahlian Khusus Sementara)
 - Sub-agent sementara yang dipanggil untuk menangani domain keahlian tertentu, seperti:
   - **Specialist Security**: audit dependensi, pemindaian secret, konfigurasi sandbox,
-    dan analisis postur keamanan (read-only).
+    dan analisis postur keamanan (baca-saja, tanpa shell: Main Agent menjalankan pindai dan audit, lalu memberi jalur hasilnya).
   - **Specialist QA / Testing**: penyusunan test case mendalam, mutation testing,
     analisis cakupan uji, dan pengujian regresi.
   - **Specialist UI/UX**: analisis layout responsif, kepatuhan design system,

@@ -11,4 +11,5 @@ Argumen: $ARGUMENTS  (urutan: ID task, basis, perintah tes opsional dalam tanda 
    `python tools/bukti_review.py --id <ID> --basis <basis> --default <default branch dari docs/PROJECT.md> --tes "<perintah tes>"`
 2. Panggil subagen `independent-reviewer` yang BARU dengan templat `.agents/prompts/review-independen.md`
    (model: tabel bagian 43; task yang menyentuh keamanan memakai `model: opus`).
-3. Simpan jawabannya apa adanya ke `logs/review/<ID>/HASIL.md`. Verdict reviewer tidak disunting.
+3. Simpan jawabannya apa adanya ke `logs/review/<ID>/HASIL.md`. Verdict reviewer tidak disunting;
+   catat verdict dan jalur berkasnya di kolom Bukti `docs/TASKS.md`.

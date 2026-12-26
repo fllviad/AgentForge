@@ -97,7 +97,7 @@ Aturan ini memfasilitasi integrasi rilis yang aman dan nyaman bagi User:
      Pengecualian: `.md` di sana yang dibaca aplikasi atau tes (prompt AI, konten, golden file) didaftarkan di `docs/PROJECT.md`, baris
      `Dokumen yang dibaca kode:` (jalur atau pola, dipisah koma); perubahannya mewajibkan tes ulang.
      Tes penuh lama juga tetap sah bila sesudahnya hanya berubah berkas tes, CI (`.github/`), atau berkas milik kit, asal tes yang berubah
-     dan uji kit punya bukti hijau di ujung cabang; kode aplikasi berubah satu berkas = tes penuh diulang (ACC User 26 Des 2026).
+     dan uji kit punya bukti hijau di ujung cabang (`--hasil-tes` kedua; G3 menyebut yang kurang); kode aplikasi berubah satu berkas = tes penuh diulang (ACC User 26 Des 2026).
      Gabung maju lurus (SHA sama dengan yang sudah lulus) tidak dites ulang.
      Inilah arti "pohon yang sama" di inti 34. Tes yang berjalan di worktree lain: jalankan alatnya dari DALAM worktree itu,
      supaya SHA yang tercatat adalah pohon yang dites. Batas: mencegah lupa atau salah cabang, bukan pemalsuan yang disengaja.
