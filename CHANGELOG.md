@@ -38,8 +38,8 @@ lebih baru.
   - pola `git grep` dengan garis miring sebelum `.*` (alat Grep);
   - `git add "docs/$f"` di perulangan (tulis jalur lengkapnya di daftar, lalu `git add "$f"`).
 - **Aturan, uji coba**: jalur cepat task LOW (`siklus-task-dan-prioritas.md` 7 rincian, ditunjuk `AGENTS.md` 7). Perubahan satu tempat yang
-  penyebabnya terlihat dan terbukti dengan satu cek tidak perlu rencana, modul tambahan, skill, atau subagen. Tidak berlaku untuk uang, login, data,
-  keamanan, dan fungsi yang dipakai di banyak tempat. Diuji pada tiga bug lama Pochi yang menipu: ketiganya ditolak dari jalur cepat dengan
+  penyebabnya terlihat dan terbukti dengan satu cek tidak perlu rencana, modul tambahan (kecuali modul `proyek-*` yang diwajibkan proyek), skill, subagen,
+  atau baris baru di `TASKS.md`. Tidak berlaku untuk perhitungan, pencatatan, dan angka harga atau tarif, login, data, keamanan, dan fungsi yang dipakai di banyak tempat. Diuji pada tiga bug lama Pochi yang menipu: ketiganya ditolak dari jalur cepat dengan
   alasan yang tepat. Penghematannya belum terukur.
 - **Alat**:
   - `jalankan_regresi.py` menolak `git push`, juga lewat shell atau pembungkus (laporan Databeat). Sebelumnya push ke cabang kerja di balik alat

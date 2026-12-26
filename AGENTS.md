@@ -98,7 +98,7 @@ Bila ragu antara dua kelas, pilih yang lebih tinggi.
 
 | Kelas | Contoh singkat | Cara kerja |
 |---|---|---|
-| LOW | teks/typo, styling minor, bug terisolasi, tes baru, dokumentasi | Kerjakan mandiri; yang memenuhi syarat jalur cepat (modul `siklus-task-dan-prioritas.md`, "7 rincian") tidak wajib membaca modul lain |
+| LOW | teks/typo, styling minor, bug terisolasi, tes baru, dokumentasi | Kerjakan mandiri; yang memenuhi syarat jalur cepat (modul `siklus-task-dan-prioritas.md`, "7 rincian") tidak wajib membaca modul lain, kecuali modul `proyek-*` yang diwajibkan proyek |
 | MEDIUM | struktur komponen, logika query internal, beberapa berkas satu modul, menambah dependensi biasa | Kerjakan mandiri; laporkan apa yang berubah dan buktinya |
 | HIGH | skema baru tanpa data aktif, refaktor multi-berkas, auth/otorisasi/konfigurasi keamanan aplikasi, berkas panas | Kerjakan mandiri dengan analisis dampak di rencana, model/effort tinggi, dan WAJIB review independen sebelum integrasi. ACC hanya bila menyentuh daftar bagian 11 |
 | CRITICAL | migrasi ke database aktif, ubah/hapus data penting, konfigurasi produksi/deploy, git destruktif, rahasia/kredensial | BERHENTI, jelaskan risiko dan mitigasi, WAJIB ACC eksplisit User |
