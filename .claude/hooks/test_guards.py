@@ -8,6 +8,13 @@ harian yang harus LOLOS; hasil dicatat sebagai bukti dan diperiksa Independent R
 Jalankan dari root proyek:
     python .claude/hooks/test_guards.py            -> ringkasan + exit 0 bila semua sesuai
     python .claude/hooks/test_guards.py --rinci    -> tampilkan setiap kasus
+    ... --penuh      -> SEMUA kasus lewat run_hook.sh (lambat). Wajib di CI dan sebelum rilis kit.
+    ... --paralel N (atau variabel AGENTFORGE_PARALEL) -> kasus serentak; bawaan paling banyak 8, turunkan bila RAM
+    sempit. Uji waktu selalu berjalan sendirian, sesudah semua yang serentak selesai.
+
+Bawaan (mode cepat): kasus massal dinilai proses pekerja Python tetap lewat main() pagar yang sama dengan jalur
+`--anak`, tanpa sh/python baru per kasus; contoh tiap (alat, putusan) juga dijalankan lewat run_hook.sh dan harus sama.
+Kasus konfigurasi, kontrak pagar_proyek, nama 8.3, dan uji waktu selalu lewat proses asli. Jumlah kasus sama.
 
 Tidak membaca berkas rahasia apa pun: kasus rahasia memakai nama yang COCOK POLA tetapi
 tidak ada di disk (mis. `.env.uji-kunci`), sesuai PROMPT_PROYEK_BARU Langkah 3B butir 0.
@@ -15,13 +22,18 @@ tidak ada di disk (mis. `.env.uji-kunci`), sesuai PROMPT_PROYEK_BARU Langkah 3B 
 from __future__ import annotations
 
 import copy
+import io
 import json
+import locale
+import multiprocessing
 import os
 import re
 import shutil
 import subprocess
 import sys
 import tempfile
+import time
+import types
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
@@ -2155,17 +2167,74 @@ def jalankan(script: Path, payload: dict, cwd: str, env_tambahan: dict | None = 
             JUMLAH_TENGGAT[0] += 1
             print(f"TENGGAT: pemeriksaan melewati 10 detik dua kali (mesin sibuk/lambat?): "
                   f"{str(payload.get('tool_input'))[:100]}")
-    if r.returncode == 2:
+    return putusan(r.returncode, r.stdout, r.stderr)
+
+
+def putusan(kode: int, keluar: str, galat: str) -> str:
+    """Exit code dan keluaran hook -> putusan yang dibaca Claude Code."""
+    if kode == 2:
         return "deny"
-    if r.returncode == 0 and r.stdout.strip():
+    if kode == 0 and keluar.strip():
         try:
-            d = json.loads(r.stdout)
-            return d["hookSpecificOutput"]["permissionDecision"]
+            return json.loads(keluar)["hookSpecificOutput"]["permissionDecision"]
         except Exception:
-            return f"keluaran-aneh:{r.stdout[:60]}"
-    if r.returncode == 0:
+            return f"keluaran-aneh:{keluar[:60]}"
+    if kode == 0:
         return "allow"
-    return f"error-{r.returncode}:{r.stderr[:80]}"
+    return f"error-{kode}:{galat[:80]}"
+
+
+KOLAM = [None]  # proses pekerja mode cepat; None = --penuh (semua lewat run_hook.sh)
+LEWAT_PEKERJA = [0, 0]  # [kasus massal di proses pekerja, di antaranya juga lewat peluncur]
+CONTOH_PER_JENIS = 2  # per kelompok dan per (alat, putusan): sekian kasus juga dijalankan lewat peluncur
+_KODE_PAGAR: dict = {}  # per proses pekerja: jalur pagar -> kode terkompilasi
+
+
+def nilai_di_pekerja(tugas: tuple) -> str | None:
+    """Putusan satu kasus lewat main() pagar, fungsi yang sama dengan jalur `--anak`. Modul pagar dijalankan ulang dari
+    kode terkompilasi untuk tiap kasus, jadi KONTEKS, cache, dan variabel modul tidak terbawa antar-kasus. None = lebih
+    dari setengah tenggat pagar; proses asli (peluncur) yang memutuskan."""
+    skrip, payload, cwd, akar = tugas
+    jalur = str(akar / ".claude" / "hooks" / skrip.name)
+    sandi = (os.environ.get("PYTHONIOENCODING") or "").split(":")[0] or locale.getpreferredencoding(False)
+    lingkungan, folder, jalur_impor = dict(os.environ), os.getcwd(), sys.path[:]
+    aliran = sys.stdin, sys.stdout, sys.stderr
+    pagar = sys.modules["pagar_uji"] = types.ModuleType("pagar_uji")
+    pagar.__file__ = jalur
+    masuk = io.TextIOWrapper(io.BytesIO(json.dumps(payload).encode("utf-8")))
+    keluar = io.TextIOWrapper(io.BytesIO(), encoding=sandi)  # encoding stdout hook asli
+    galat = io.TextIOWrapper(io.BytesIO(), encoding="utf-8", errors="backslashreplace")
+    mulai = time.monotonic()
+    try:
+        os.environ["CLAUDE_PROJECT_DIR"] = str(akar)
+        os.chdir(cwd)
+        sys.stdin, sys.stdout, sys.stderr = masuk, keluar, galat
+        try:
+            if jalur not in _KODE_PAGAR:
+                _KODE_PAGAR[jalur] = compile(Path(jalur).read_bytes(), jalur, "exec")
+            exec(_KODE_PAGAR[jalur], pagar.__dict__)
+            if "ANAK" in pagar.__dict__:  # guard_bash: periksa di sini, jangan membuat proses anak
+                pagar.ANAK.update(ya=True, mulai=mulai)
+            kode = pagar.main()
+            keluar.flush()
+            teks = keluar.buffer.getvalue().decode(keluar.encoding)
+            teks.encode(sandi)  # induk guard_bash menulis ulang keluaran anak dengan encoding ini; gagal = ditahan
+        except SystemExit as e:
+            kode, teks = e.code, ""
+        except BaseException:  # sama dengan blok __main__ pagar: galat = ditahan
+            kode, teks = 2, ""
+    finally:
+        sys.stdin, sys.stdout, sys.stderr = aliran
+        os.chdir(folder)
+        sys.path[:] = jalur_impor
+        sys.modules.pop("daftar_rahasia", None)  # diimpor pagar dari tools/ milik akar kasus ini
+        if dict(os.environ) != lingkungan:
+            os.environ.clear()
+            os.environ.update(lingkungan)
+    if time.monotonic() - mulai > pagar.__dict__.get("TENGGAT_DETIK", 10) / 2:
+        return None
+    # sys.exit(None) = 0; run_hook.sh mengubah exit selain 0/2 dari guard_* menjadi 2 (ditahan)
+    return putusan(0 if kode is None else kode if kode in (0, 2) else 2, teks, "")
 
 
 HOOK_KIT = (("PreToolUse", "Bash|PowerShell", "guard_bash.py", True),
@@ -2181,20 +2250,69 @@ def hook_kit_lengkap(cfg: dict) -> bool:
                    for e in cfg["hooks"].get(ev, []) for h in e["hooks"]) for ev, matcher, nama, blok in HOOK_KIT)
 
 
-def jalankan_banyak(tugas: list, akar: Path) -> list:
-    """Jalankan banyak kasus paralel (tiap kasus = proses Python sendiri, jadi lambat bila berurutan; di Windows
-    sekitar 0,6 detik per proses). Urutan hasil sama dengan urutan `tugas`: (skrip, payload, cwd)."""
-    pekerja = max(1, min(8, (os.cpu_count() or 2)))
-    with ThreadPoolExecutor(max_workers=pekerja) as kolam:
-        return list(kolam.map(lambda t: jalankan(t[0], t[1], t[2], root=akar), tugas))
+PEKERJA = [min(8, os.cpu_count() or 2)]  # kasus serentak; diubah main() lewat --paralel / AGENTFORGE_PARALEL
+
+
+def baca_paralel(argv: list[str]) -> int | None:
+    """--paralel N (atau --paralel=N) mengalahkan AGENTFORGE_PARALEL; tanpa keduanya bawaan. None = nilai tidak sah."""
+    nilai = os.environ.get("AGENTFORGE_PARALEL") or None
+    for i, a in enumerate(argv):
+        if a == "--paralel":
+            nilai = "".join(argv[i + 1:i + 2])
+        elif a.startswith("--paralel="):
+            nilai = a.partition("=")[2]
+    if nilai is None:
+        return PEKERJA[0]
+    return int(nilai) if nilai.isdecimal() and int(nilai) > 0 else None
+
+
+def jalankan_banyak(tugas: list, akar: Path | None) -> list:
+    """Jalankan banyak kasus paralel; urutan hasil sama dengan urutan `tugas`: (skrip, payload, cwd). Mode cepat
+    (kasus massal, `akar` diisi) memakai proses pekerja; selain itu tiap kasus lewat run_hook.sh."""
+    def lewat_peluncur(t):
+        return jalankan(t[0], t[1], t[2], root=akar)
+    with ThreadPoolExecutor(max_workers=PEKERJA[0]) as kolam:
+        if KOLAM[0] is None or akar is None:
+            return list(kolam.map(lewat_peluncur, tugas))
+        antrean = KOLAM[0].imap(nilai_di_pekerja, [(*t, akar) for t in tugas])
+        hasil = []
+        for t in tugas:
+            try:
+                hasil.append(antrean.next(BATAS_UJI))  # pagar macet = galat, bukan menggantung selamanya
+            except multiprocessing.TimeoutError:
+                print(f"TIMEOUT: proses pekerja tidak menjawab {BATAS_UJI} detik: {str(t[1].get('tool_input'))[:200]}")
+                raise
+        per_jenis: dict = {}
+        for i, (t, h) in enumerate(zip(tugas, hasil)):
+            per_jenis.setdefault((t[1]["tool_name"], h), []).append(i)
+        ulang = []
+        for (_, h), isi in per_jenis.items():
+            ulang += isi if h is None else isi[::max(1, len(isi) // CONTOH_PER_JENIS)][:CONTOH_PER_JENIS]
+        for i, h in zip(ulang, kolam.map(lewat_peluncur, [tugas[i] for i in ulang])):
+            hasil[i] = h if hasil[i] in (None, h) else f"beda: pekerja={hasil[i]} peluncur={h}"
+        LEWAT_PEKERJA[0] += len(tugas)
+        LEWAT_PEKERJA[1] += len(ulang)
+        return hasil
 
 
 def main() -> int:
     # Keluaran dialihkan ke berkas di Windows memakai cp1252 dan gagal pada label non-ASCII (P9, laporan Databeat).
     sys.stdout.reconfigure(encoding="utf-8", errors="replace")
     rinci = "--rinci" in sys.argv
+    pekerja = baca_paralel(sys.argv[1:])
+    if pekerja is None:
+        print("--paralel / AGENTFORGE_PARALEL harus angka bulat 1 atau lebih.", file=sys.stderr)
+        return 2
+    PEKERJA[0] = pekerja
     with tempfile.TemporaryDirectory() as tmp_umum:
-        return jalankan_semua(rinci, buat_salinan_umum(tmp_umum))
+        akar_umum = buat_salinan_umum(tmp_umum)
+        KOLAM[0] = None if "--penuh" in sys.argv else multiprocessing.get_context("spawn").Pool(pekerja)
+        try:
+            return jalankan_semua(rinci, akar_umum)
+        finally:
+            if KOLAM[0] is not None:
+                KOLAM[0].terminate()
+                KOLAM[0].join()
 
 
 def jalankan_semua(rinci: bool, akar_umum: Path) -> int:
@@ -2518,7 +2636,7 @@ def jalankan_semua(rinci: bool, akar_umum: Path) -> int:
                        (BASH, {"tool_name": "Bash", "tool_input": {"command": f"cd {s_git.split('/')[0]} && echo x > config"},
                                "cwd": t83}, "deny"),
                        (BASH, {"tool_name": "Bash", "tool_input": {"command": f"cd {s_cl} && ls"}, "cwd": t83}, "allow")]
-                hasil83 = [jalankan(sk, pl, t83) for sk, pl, _ in k83]
+                hasil83 = jalankan_banyak([(sk, pl, t83) for sk, pl, _ in k83], None)  # pagar hanya menilai teks
                 cek.append((f"nama pendek 8.3 ({s_set}, {s_env}, {s_cl}, {s_git}): Bash/Write/Read dinilai sebagai nama panjang "
                             f"(dapat {hasil83})", hasil83 == [h for _, _, h in k83]))
             else:
@@ -2536,20 +2654,24 @@ def jalankan_semua(rinci: bool, akar_umum: Path) -> int:
     # Kontrak pagar_proyek.py (AgentForge 1.0, butir 3d): di folder proyek SEMENTARA.
     import shutil as _shp
     with tempfile.TemporaryDirectory() as tmpp:
-        (Path(tmpp) / ".claude" / "hooks").mkdir(parents=True)
-        (Path(tmpp) / "tools").mkdir()
-        _shp.copy(HERE / "guard_bash.py", Path(tmpp) / ".claude" / "hooks" / "guard_bash.py")
-        _shp.copy(ROOT / "tools" / "daftar_rahasia.py", Path(tmpp) / "tools" / "daftar_rahasia.py")
-        pp = Path(tmpp) / ".claude" / "hooks" / "pagar_proyek.py"
-        def proyek(isi, cmd):
-            if isi is None:
-                pp.unlink(missing_ok=True)
-            else:
-                pp.write_text(isi, encoding="utf-8")
-            r = subprocess.run([sys.executable, str(Path(tmpp) / ".claude" / "hooks" / "guard_bash.py")],
-                               input=json.dumps({"tool_name": "Bash", "tool_input": {"command": cmd}, "cwd": tmpp}),
-                               capture_output=True, text=True, timeout=BATAS_UJI, cwd=tmpp,
-                               env=dict(os.environ, CLAUDE_PROJECT_DIR=tmpp))
+        def proyek(k):
+            nomor, (isi, cmd) = k
+            akar_p = Path(tmpp) / str(nomor)  # satu folder proyek per kasus: pagar_proyek.py tiap kasus berbeda
+            (akar_p / ".claude" / "hooks").mkdir(parents=True)
+            (akar_p / "tools").mkdir()
+            _shp.copy(HERE / "guard_bash.py", akar_p / ".claude" / "hooks" / "guard_bash.py")
+            _shp.copy(ROOT / "tools" / "daftar_rahasia.py", akar_p / "tools" / "daftar_rahasia.py")
+            (akar_p / ".claude" / "hooks" / "pagar_proyek_daftar.txt").write_text(
+                "# daftar putih uji\nssh -i ~/.ssh/id_ed25519 -o BatchMode=yes ubuntu@10.0.0.5 docker ps\n", encoding="utf-8")
+            if isi is not None:
+                (akar_p / ".claude" / "hooks" / "pagar_proyek.py").write_text(isi, encoding="utf-8")
+            for _ in (1, 2):  # tenggat 10 s pagar di mesin sibuk: ulang sekali, sama seperti jalankan()
+                r = subprocess.run([sys.executable, str(akar_p / ".claude" / "hooks" / "guard_bash.py")],
+                                   input=json.dumps({"tool_name": "Bash", "tool_input": {"command": cmd}, "cwd": str(akar_p)}),
+                                   capture_output=True, text=True, timeout=BATAS_UJI, cwd=akar_p,
+                                   env=dict(os.environ, CLAUDE_PROJECT_DIR=str(akar_p)))
+                if not (r.returncode == 2 and "pemeriksaan perintah melewati" in r.stderr):
+                    break
             if r.returncode == 2:
                 return "deny"
             if r.stdout.strip():
@@ -2586,8 +2708,9 @@ def jalankan_semua(rinci: bool, akar_umum: Path) -> int:
             ("proyek gagal impor modul = deny", "import modul_yang_tidak_ada\n", "ssh host uptime", "deny"),
             ("keluaran bukan JSON = deny", "print('halo')\n", "ls", "deny"),
         ]
-        for label, isi, cmd, harap in kontrak:
-            hasil = proyek(isi, cmd)
+        with ThreadPoolExecutor(max_workers=PEKERJA[0]) as kolam:
+            hasil_k = list(kolam.map(proyek, enumerate((isi, cmd) for _, isi, cmd, _ in kontrak)))
+        for (label, _, _, harap), hasil in zip(kontrak, hasil_k):
             cek.append((f"kontrak pagar_proyek: {label} -> {harap} (dapat {hasil})", hasil == harap))
         # Templat kit (cocok persis dengan daftar putih)
         # Templat ada di `templates/` (kit) atau `docs/standards/` (proyek hasil KIT_UPDATE / banding_kit).
@@ -2597,15 +2720,13 @@ def jalankan_semua(rinci: bool, akar_umum: Path) -> int:
             print("PERINGATAN: templat pagar_proyek.contoh.py tidak ditemukan (templates/ atau docs/standards/); "
                   "4 kasus uji templat DILEWATI. Salin dari kit lewat banding_kit.py (kelas TIMPA).")
         contoh = jalur_contoh.read_text(encoding="utf-8") if jalur_contoh else ""
-        (Path(tmpp) / ".claude" / "hooks" / "pagar_proyek_daftar.txt").write_text(
-            "# daftar putih uji\nssh -i ~/.ssh/id_ed25519 -o BatchMode=yes ubuntu@10.0.0.5 docker ps\n", encoding="utf-8")
-        for label, cmd, harap in [
+        for nomor, (label, cmd, harap) in enumerate([
             ("templat: entri daftar putih persis -> allow", "ssh -i ~/.ssh/id_ed25519 -o BatchMode=yes ubuntu@10.0.0.5 docker ps", "allow"),
             ("templat: entri + perintah sisipan -> ask", "ssh -i ~/.ssh/id_ed25519 -o BatchMode=yes ubuntu@10.0.0.5 docker ps; rm x", "ask"),
             ("templat: entri + ekspansi -> ask", "ssh -i ~/.ssh/id_ed25519 -o BatchMode=yes ubuntu@10.0.0.5 docker ps $(id)", "ask"),
             ("templat: perintah lain -> ask", "ssh ubuntu@10.0.0.5 docker ps", "ask"),
-        ] if contoh else []:
-            hasil = proyek(contoh, cmd)
+        ] if contoh else [], start=len(kontrak)):
+            hasil = proyek((nomor, (contoh, cmd)))
             cek.append((f"kontrak pagar_proyek: {label} (dapat {hasil})", hasil == harap))
         # AgentForge 1.2.2: kasus umum tidak boleh terpengaruh pagar proyek yang MENAMBAH larangan.
         with tempfile.TemporaryDirectory() as tmpu:
@@ -2891,12 +3012,15 @@ def jalankan_semua(rinci: bool, akar_umum: Path) -> int:
             print(f"{'LULUS' if ok else 'GAGAL'}  konf  {label}")
     for label in lambat:
         print(f"LAMBAT  konf  {label} (putusannya benar; laporkan waktunya, dan bandingkan dengan versi sebelumnya)")
-    print(f"\nRINGKASAN: {total - gagal}/{total} kasus sesuai harapan, {gagal} gagal."
+    mode = "penuh (semua lewat peluncur)" if KOLAM[0] is None else (
+        f"cepat ({LEWAT_PEKERJA[0]} kasus massal di proses pekerja, {LEWAT_PEKERJA[1]} di antaranya juga lewat peluncur)")
+    print(f"\nRINGKASAN: {total - gagal}/{total} kasus sesuai harapan, {gagal} gagal. Mode: {mode}."
           + (f" ({len(lambat)} uji waktu LAMBAT: lewat 10 s, putusannya benar)" if lambat else "")
           + (f" ({JUMLAH_TIMEOUT[0]} panggilan hook habis waktu lalu diulang)" if JUMLAH_TIMEOUT[0] else "")
           + (f" ({JUMLAH_TENGGAT[0]} kasus kena tenggat 10 s pagar dua kali: mesin sibuk/lambat, lapor waktunya)"
              if JUMLAH_TENGGAT[0] else ""))
-    print("Perintah: python .claude/hooks/test_guards.py" + (" --rinci" if rinci else ""))
+    print("Perintah: python .claude/hooks/test_guards.py" + (" --rinci" if rinci else "")
+          + (" --penuh" if KOLAM[0] is None else ""))
     return 0 if gagal == 0 else 1
 
 
