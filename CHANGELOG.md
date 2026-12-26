@@ -12,6 +12,21 @@ lebih baru.
 - **CI hanya di Pull Request**: CI repo kit dan templat `templates/ci/` tidak lagi berjalan di setiap push, merge, dan tag, supaya menit GitHub
   Actions repo privat tidak habis untuk menguji komit yang sama dua kali. Tombol "Run workflow" tetap ada. Modul `siklus-hidup-proyek.md` 50 C.1
   dan Playbook AP.3 disesuaikan. Repo publik atau proyek tim boleh menambah pemicu push.
+- **Pagar, dilonggarkan** (perintah harian yang selama ini salah ditolak atau ditanya):
+  - Hasil `curl` yang dibaca kode Python/Node tetap (`python -c`, `node -e`) yang hanya mengolah teks. Kode yang datang dari unduhannya tetap ditolak.
+  - Variabel yang diisi teks tetap sekali di perintah yang sama (`S=/tmp/uji; rm -rf "$S/lama"`) dinilai seperti jalurnya ditulis langsung.
+  - Contoh perintah hapus dan pola teks di dalam heredoc Python yang tidak menjalankan perintah; `>` di dalam pesan commit atau merge.
+  - Nama dan riwayat berkas rahasia tanpa isinya: `Get-ChildItem`, `Test-Path`, `git log --oneline`, `git diff --stat`. `git log -p` tetap ditolak.
+  - `Remove-Item -Recurse -Force` pada artefak build di dalam proyek (`dist`, `node_modules`), sama dengan `rm -rf dist` di Bash. Juga `-WhatIf`,
+    `__pycache__` di folder pagar, dan isi subfolder sementara.
+  - `grep -rn --include=*.md`, `git grep` dengan pola wajar, `git add` di dalam perulangan dengan nama berkas yang ditulis langsung, dan perulangan
+    yang menghapus salinan `.bak` berkas aturan.
+- **Pagar, celah ditutup**: hapus lebar lewat perulangan, pipa, blok, atau sasaran yang dihitung perintah lain; berkas aturan atau pagar yang
+  dihapus lewat perulangan yang masukannya bukan pipa; push polos sesudah pindah cabang yang belum tentu terjadi; push di dalam hashtable dan `trap`
+  PowerShell; `npm publish` yang dry-run-nya sebenarnya tidak aktif; `gh repo create --push`; folder proyek yang dipindah atau dihapus dari Python;
+  alat Grep dengan folder induk dan glob ke folder rahasia; nama rahasia yang dipilih lewat pola lalu dibuka.
+- **Pagar, batas yang tersisa** (langka atau terpulihkan lewat git, sengaja tidak dikejar): batas 1.7.1 yang tidak disebut di atas tetap berlaku.
+  Daftar nama yang dibaca dari berkas lain tidak terlihat pagar. `Remove-Item` huruf kecil lewat alias (`rm src -r -fo`) ditolak, bukan ditanya.
 - **Aturan, uji coba**: jalur cepat task LOW (`siklus-task-dan-prioritas.md` 7 rincian, ditunjuk `AGENTS.md` 7). Perubahan satu tempat yang
   penyebabnya terlihat dan terbukti dengan satu cek tidak perlu rencana, modul tambahan, skill, atau subagen. Tidak berlaku untuk uang, login, data,
   keamanan, dan fungsi yang dipakai di banyak tempat. Diuji pada tiga bug lama Pochi yang menipu: ketiganya ditolak dari jalur cepat dengan
