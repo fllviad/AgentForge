@@ -1945,7 +1945,44 @@ _k171("Bash", "ask", "gh repo create a/b --private --source=. --push", "npm publ
 _k171("Bash", "allow", "gh repo create a/b --private", "npm publish --dry-run --tag next", "npm publish --access public --dry-run")
 _k171("PowerShell", "deny", "if ($a) { git switch main } else { git switch kerja }; git push", "$r = try { git switch main } catch { git switch kerja }; git push")
 _k171("PowerShell", "allow", "if ($a) { git switch kerja } else { git switch -c kerja }; git push", "if ($a) { git switch main } else { git switch kerja }; git push origin HEAD:sprint/sprint-1")
+# 1.7.2 putaran 2: sisa catatan review dan uji cabang 1.7.1. Hapus lebar lewat perulangan, pipa, dan blok:
+_k171("PowerShell", "ask", "foreach ($d in Get-ChildItem) { Remove-Item (Join-Path $PWD $d.Name) -Recurse }", "if ($a) { 'x' | Out-Null } else { Get-ChildItem | ri -r }", "Get-ChildItem -Directory | ? { -not $_.GetFiles() } | Remove-Item -Recurse",
+      "Get-ChildItem | ? { -not ($_.Name -in 'src','docs') } | Remove-Item -Recurse", "foreach ($d in Get-ChildItem) { if ($d.Name -in 'src','docs') { continue }; Remove-Item $d.FullName -Recurse }",
+      "Get-ChildItem | % { if ($_.Name -eq 'src') { return }; Remove-Item $_ -Recurse }", "'a' | %{ gci . | ri -r }", "'a' | % { gci . } | Get-Item | ri -r", "rm -Recurse -Force $x/dist", "rm -Recurse -Force HKCU:\\Software\\Vendor\\dist",
+      "echo \"a > \"; rm -Recurse -Force src", "foreach ($d in 'src') { rm $d -Recurse -Force }; foreach ($d in 'dist') { rm $d -Recurse -Force }", "Remove-Item -Recurse \"FileSystem::@CWD@\"")
+_k171("PowerShell", "allow", "Get-ChildItem -Directory | %{ gci \"$_/dist\" | ri -r }", "'a','b' | % { \"logs/$_\" } | Get-Item | Remove-Item -Recurse", "try { Get-ChildItem | Out-File a.txt } catch { 'dist' | Remove-Item -Recurse }",
+      "Get-ChildItem . -Recurse -Filter *.tmp | ? { -not ($_.FullName -like '*\\.git\\*') } | Remove-Item", "Get-ChildItem | ? { -not $_.Length } | Remove-Item -Recurse", "foreach ($d in Get-ChildItem) { if ($d.Name -notlike 'tmp*') { continue }; Remove-Item $d.FullName -Recurse }",
+      "$root = 'C:/kerja'; rm -Recurse -Force $root/dist", "Get-ChildItem packages -Directory | % { rm \"$_/dist\" -Recurse -Force }", "rm -Recurse -Force Microsoft.PowerShell.Core\\FileSystem::@CWD@\\dist")
+# `-WhatIf` hanya menampilkan rencana; `-Exclude .` bukan sasaran; `__pycache__` pagar dibuat ulang sendiri
+_k171("PowerShell", "allow", "Get-ChildItem | Remove-Item -Recurse -WhatIf", "Remove-Item -Recurse -Force src -WhatIf", "Remove-Item -Recurse logs/uji -Exclude .", "Get-ChildItem .claude -Recurse -Filter __pycache__ | Remove-Item -Recurse")
+_k171("PowerShell", "deny", "Remove-Item -Recurse -Force src -WhatIf:$false", "Remove-Item -Recurse -Force src, -WhatIf", "Remove-Item x -WhatIf; Remove-Item -Recurse -Force src")
+_k171("PowerShell", "ask", "Get-ChildItem | Remove-Item -Recurse -WhatIf:$false", "Remove-Item -Recurse .. -Exclude .")
+_k171("Bash", "allow", "rm -rf .claude/hooks/__pycache__")
+_k171("Bash", "deny", "rm -rf .claude/hooks/__pycache__/..", "rm -rf .claude/hooks/__pycache__ .claude/hooks/guard_bash.py")
+# Perulangan Bash yang masukannya bukan daftar harfiah atau pipa
+_k171("Bash", "ask", "for d in $(ls); do rm -r \"$d\"; done", "while read f; do rm \"$f\"; done < <(ls .claude/hooks/*.py)", "while read f; do rm \"$f\"; done <<EOF\nAGENTS.md\nCLAUDE.md\nEOF",
+      "while read f; do rm \"$f\"; done <<< \"$(ls .claude/hooks/*.py)\"", "mapfile -t A < <(ls .claude/hooks/*.py); rm \"${A[@]}\"", "for f in AGENTS CLAUDE; do rm $f.md; done", "for f in AGENTS.md.bak; do rm ${f%.bak}; done")
+_k171("Bash", "deny", "find . -type f | while read f; do rm \"$f\"; done")
+_k171("Bash", "allow", "for d in $(ls logs); do rm -r logs/$d; done", "for d in $(ls | grep '^tmp-'); do rm -r $d; done", "while read f; do rm \"$f\"; done < <(ls logs/*.txt)", "while read f; do wc -l \"$f\"; done < <(ls .claude/hooks/*.py)",
+      "find . -name '*.tmp' | while read f; do rm \"$f\"; done", "find . -type f | while read f; do grep -q usang \"$f\" && rm \"$f\"; done", "for f in AGENTS CLAUDE; do rm logs/$f.txt; done", "for i in 1 2 3; do rm logs/$i.log; done",
+      "cat > x.sh <<'EOF'\nwhile read f; do rm \"$f\"; done <<X\nAGENTS.md\nX\nEOF")
+# Python yang memindah folder proyek, git di hashtable/trap, cabang di `if` tanpa `else`
+_k171("Bash", "ask", "python -c \"import shutil; shutil.move('.','../x')\"", "python -c \"import os; os.rename('.git','x')\"", "python -c \"import os; os.removedirs('..')\"")
+_k171("Bash", "allow", "python -c \"import os; os.rename('a.txt','b.txt')\"", "python -c \"import shutil; shutil.move('dist','logs/dist')\"")
+_k171("PowerShell", "deny", "$h = @{ a = git push origin main }", "$h = @{ b = 1; a = git push origin main }", "trap { 'x' } $r = git push origin main", "if ($a) { git switch main }; git push")
+_k171("PowerShell", "allow", "$h = @{ cabang = git branch --show-current; sha = git rev-parse HEAD }", "$h = @{ a = 'git push origin main' }", "if ($a) { git switch kerja }; git push")
+# Pola git grep wajar, nama yang dipilih pola lalu dibuka, git add dan rm dengan sasaran harfiah
+_k171("Bash", "allow", "git grep -n -E 'process.env .*' -- lib", "git grep -c 'npm run .*'", "git grep -n '.*(langganan|invoice) x' src", "for f in a.py b.py; do git add \"$f\"; done", "cd /tmp/uji && rm -rf lama",
+      "cd C:/Users/u/AppData/Local/Temp/claude/x && rm -rf lama && mkdir lama", "python - <<'E'\nimport os,re\nfor f in os.listdir('.'):\n    if re.match(r'\\..*', f): print(f)\nE")
+_k171("Bash", "deny", "git grep -c 'npm run .*' .e*", "git grep -n 'x y' {.env,a}", "for f in a.py .; do git add \"$f\"; done", "for f in .env a.py; do git add $f; done", "cd /tmp/uji; rm -rf src", "cd /tmp/uji && rm -rf ../../src", "true || cd /tmp/uji && rm -rf src",
+      "echo x | cd /tmp/uji && rm -rf src", "python - <<'E'\nimport os,re\nfor f in os.listdir('.'):\n    if re.match(r'\\..*', f): print(open(f).read())\nE")
+_k171("PowerShell", "deny", "gci -Force | ? { $_.Name -match '^\\..*' } | gc", "gci | ? { $_.Name -match '.*rsa$' } | gc")
+_k171("PowerShell", "allow", "gci -Force | ? { $_.Name -match '^\\..*' } | select Name", "gci src -Recurse | ? { $_.Name -match '\\.ts$' } | gc")
 KASUS_171_FILES = [
+    ({"tool_name": "Grep", "tool_input": {"pattern": "KEY", "path": "deploy", "glob": "secrets/**"}}, "deny"),
+    ({"tool_name": "Grep", "tool_input": {"pattern": "KEY", "path": "deploy", "glob": "{secrets,x}/**"}}, "deny"),
+    ({"tool_name": "Grep", "tool_input": {"pattern": "KEY", "path": "deploy", "glob": "!secrets/**"}}, "allow"),
+    ({"tool_name": "Grep", "tool_input": {"pattern": "KEY", "path": "deploy", "glob": "**/*.yml"}}, "allow"),
     ({"tool_name": "Grep", "tool_input": {"pattern": "KEY", "path": "deploy/secrets", "output_mode": "content"}}, "deny"),
     ({"tool_name": "Glob", "tool_input": {"pattern": "*", "path": "deploy/secrets"}}, "allow"),
     ({"tool_name": "Grep", "tool_input": {"pattern": "KEY", "path": "deploy"}}, "allow"),
@@ -2197,7 +2234,10 @@ def jalankan_semua(rinci: bool, akar_umum: Path) -> int:
                       ("git pull --ff-only origin main 2>&1 | tail -2", "allow"), ("git pull origin sprint 2>&1", "deny"),
                       ("git pull --ff-only origin sprint 2>&1 | tail -2", "deny"), ("git pull 2>&1 origin sprint", "deny"),
                       ("git pull --ff-only origin main 2> origin", "allow"), ("git pull --ff-only 2> x origin sprint", "deny"),
-                      ("git push -u origin HEAD:sprint/sprint-2", "allow"), ("git status", "allow")]
+                      ("git push -u origin HEAD:sprint/sprint-2", "allow"), ("git status", "allow"),
+                      # 1.7.2: pindah cabang hanya di dalam `if`, jadi push polos bisa tetap dari main
+                      ("if a; then git switch kerja; fi; git push", "deny"), ("if a; then git switch kerja; fi; git push origin HEAD:kerja", "allow"),
+                      ("git switch kerja; git push", "allow")]
         # AgentForge 1.2.2: menarik repo LAIN (folder kit acuan) diizinkan; semua celah ke repo proyek ditolak.
         P2 = Path(tmp2).as_posix()
         subprocess.run(["git", "-C", tmp2, "-c", "user.email=u@x", "-c", "user.name=u", "commit", "-q", "--allow-empty", "-m", "a"],
@@ -2757,7 +2797,9 @@ def jalankan_semua(rinci: bool, akar_umum: Path) -> int:
         cek.append((label, nilai != "gagal"))
     for label_w, cmd_w in (("env -S x 5400 (~16 KB)", "env " + "-S " * 5400 + "cat .env"),
                            ("find -exec x x 8100 (~16 KB)", "find . -exec " + "x " * 8100 + ";"),
-                           ("find -exec kata berbeda (~16 KB)", "find . -exec " + " ".join(f"k{i}" for i in range(2900)) + " ;")):
+                           ("find -exec kata berbeda (~16 KB)", "find . -exec " + " ".join(f"k{i}" for i in range(2900)) + " ;"),
+                           # Isi heredoc perulangan `while` dicari di luar regex (1.7.2; di dalam regex 170 detik)
+                           ("while read .. done <<E x 420 (~16 KB)", "while read f; do rm $f; done <<E\n" * 420)):
         _uji_waktu(f"tepat di bawah batas panjang ({label_w})", cmd_w)
     # Review putaran 6: pipa unduhan tepat di bawah 16 KB (uji ReDoS putaran 4 kini terpotong batas panjang), dan kelas
     # pengalihan + `$()` + `<#` yang lambat sejak 1.4.1: harus selesai sebelum batas waktu hook (30 s) dengan DENY
