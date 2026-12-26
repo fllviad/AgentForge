@@ -253,7 +253,8 @@ Prinsip Kunci Takeover: "Your version wins, tapi dengan hormat."
 2. Cantumkan tautan rujukan. Bedakan tegas: "fakta terverifikasi" vs
    "informasi belum dipastikan".
 
-3. Sebelum mengakses atau mengirim data ke layanan eksternal: jelaskan nama
+3. Membaca web publik bebas (AGENTS.md 19C). Sebelum MENGIRIM data proyek,
+   login, atau memakai layanan berbiaya: jelaskan nama
    layanan, tujuan, data yang dikirim, estimasi biaya, dan risikonya, lalu
    minta keputusan pengguna [ACC].
 

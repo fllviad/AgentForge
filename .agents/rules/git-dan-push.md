@@ -139,8 +139,9 @@ Aturan ini memfasilitasi integrasi rilis yang aman dan nyaman bagi User:
    - DILARANG memakai `--force` atau `--force-with-lease`.
    - DILARANG push ke default branch.
    - **Tag rilis ikut kata "push" yang sama** (ACC User 26 Des 2026): bila yang di-push adalah cabang rilis berversi, izinnya berlaku juga
-     untuk SATU tag versi itu. Tag dibuat dan dikirim sesudah User me-merge PR, dan hanya bila isi default branch sama dengan
-     isi yang diuji (`git diff --quiet <SHA yang diuji> origin/<default>`). Berbeda = jangan kirim, tanya User.
+     untuk SATU tag versi itu. Tag dibuat pada `origin/<default>` dan dikirim sesudah User me-merge PR, dan hanya bila isi default branch
+     sama dengan isi yang diuji (`git diff --quiet <SHA yang diuji> origin/<default>`). Berbeda = jangan kirim, tanya User. Tag yang
+     memicu deploy tetap butuh ACC tersendiri (11 butir 5).
 
 4. **Pembuatan Log PR HTML** (contoh; sesuaikan dengan peramban/forge/platform proyek: GitHub dan `logs/buka_pr_<id>.html` hanya contoh):
    - Buat file `logs/buka_pr_<id>.html` (pastikan folder `logs/` diabaikan oleh Git).

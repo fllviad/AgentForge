@@ -230,9 +230,9 @@ menggantikannya.
    daftar host persis diperbarui bersamaan.
 6. **Sisa data uji**: tes yang gagal di tahap penyiapan fixture bisa meninggalkan
    data di database tes. Seluruh penyiapan fixture dibungkus try/finally supaya
-   teardown berjalan walau penyiapan gagal. Penghapusan sisa data lama tetap
-   butuh ACC (usulkan daftar baris persis, buktikan tanpa turunan dengan SELECT,
-   hapus dalam satu transaksi dengan pemeriksaan jumlah baris).
+   teardown berjalan walau penyiapan gagal. Sisa data lama di database TES
+   dihapus tanpa ACC (11): pastikan dulu databasenya memang database tes, periksa turunannya dengan SELECT,
+   lalu hapus dalam satu transaksi dengan pemeriksaan jumlah baris.
 7. **Skrip sekali-pakai** (pengisian ulang data, pembersihan, PoC, penguji buatan agent) DILARANG berada di
    folder terlacak: taruh di luar repositori atau di folder yang diabaikan git, jangan dikomit, hapus setelah
    dipakai; tetap tunduk bagian 16 (utamakan SELECT/dry-run). Pengecualian alat berulang hanya bila: tidak
@@ -263,7 +263,7 @@ menggantikannya.
    dipakai. Buktikan dengan sidik jari skema (kolom + constraint) dan salin skema
    dari slot referensi, jangan mengandalkan penyiapan awal dari berkas skema dasar:
    slot baru yang tertinggal dari migrasi menghasilkan puluhan kegagalan palsu.
-   Membuat slot dan mengubah skemanya = DDL di database (ACC User).
+   Membuat slot tes dan mengubah skemanya tidak butuh ACC (11), selama bukan di server database produksi.
 4. **Tes yang menetapkan nama lingkungan atau nomor versi** (nama database, versi
    aset) membaca dari sumber tunggal, bukan literal; literal membuat tes merah
    begitu infrastruktur berubah.

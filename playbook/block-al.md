@@ -11,7 +11,7 @@ Kualitas kerja agent turun bila konteksnya penuh aturan yang tidak relevan, riwa
 3. **Bukti sebagai berkas, bukan tempelan:** diff, log tes, dan keluaran pemeriksa disimpan di `logs/` (diabaikan Git) dan ditunjuk lewat jalur. Reviewer membaca berkas mentah (baris pertama = perintah persis).
 4. **Prompt delegasi ringkas + Blok Aturan Keras Baku** (`AGENTS.md` 44 butir 2) daripada menyuruh subagen membaca seluruh aturan.
 5. **Kompaksi & /clear:** saat platform meringkas otomatis, aturan yang tidak ada di berkas instruksi bisa hilang. Simpan keputusan penting ke `HANDOVER.md`/`TASKS.md` sebelum konteks penuh; peringatan /clear mengikuti HANDOVER_PROTOCOL 2.5.
-6. **Batas sesi:** tetapkan batas langkah (mis. 10–20 iterasi per subtask), waktu, dan biaya. Melewati batas = berhenti dan lapor (AF.5).
+6. **Batas sesi:** tetapkan batas waktu dan biaya sesuai ukuran task. Melewati batas = berhenti dan lapor (AF.5).
 7. **Satu ruang chat = satu tugas** (preferensi User): pekerjaan lain dibuka di sesi terpisah, bukan dicampur.
 
 ## AL.3 Pemetaan tingkat model

@@ -18,7 +18,7 @@ berkas lain merujuk. `tools/cek_kit.py` memaksa rujukan, ukuran berkas, dan atur
 | `git-dan-push.md` | 32, 33, 36B | **WAJIB**: User mengetik "push" atau push ditawarkan. Bila ragu: cabang, worktree, penggabungan |
 | `sprint-dan-siklus-task.md` | 43B | Merencanakan/menutup sprint, Sprint Calendar, metrik sprint |
 | `siklus-task-dan-prioritas.md` | 7 (rincian), 43C-43E | Status, prioritas, risiko, estimasi task; batas WIP |
-| `delegasi-dan-subagen.md` | 43, 43F, 44 | Delegasi ke subagen, menjadi pekerja/peninjau, kerja paralel |
+| `delegasi-dan-subagen.md` | 43, 43F, 44 | Rencana task M ke atas, delegasi, menjadi pekerja/peninjau |
 | `dokumentasi-dan-laporan.md` | 28-31 | Membuat/mengubah dokumen .md, menulis laporan |
 | `ui-desain-dan-visual.md` | 20-22, 26, 27 | **WAJIB**: mengubah tampilan (templat, CSS, JS antarmuka). Bila ragu: tangkapan layar, DOM |
 | `bootstrap-dan-kit.md` | 1B-1D | Adapter platform, menerapkan/memperbarui kit, pindah platform |
@@ -104,7 +104,7 @@ Bila ragu antara dua kelas, pilih yang lebih tinggi.
 | HIGH | skema baru tanpa data aktif, refaktor multi-berkas, auth/otorisasi/konfigurasi keamanan aplikasi | Kerjakan mandiri dengan analisis dampak di rencana, model/effort tinggi, dan WAJIB review independen sebelum integrasi. ACC hanya bila menyentuh daftar bagian 11 |
 | CRITICAL | migrasi ke database aktif, ubah/hapus data penting, konfigurasi produksi/deploy, git destruktif, rahasia/kredensial | BERHENTI, jelaskan risiko dan mitigasi, WAJIB ACC eksplisit User |
 
-Perubahan hitungan atau angka yang dilihat pengguna atau klien direview SEBELUM tes penuh, apa pun kelasnya (ACC User 26 Des 2026).
+Perubahan hitungan atau angka yang dilihat pengguna atau klien direview independen SEBELUM tes penuh, apa pun kelasnya (ACC User 26 Des 2026).
 
 # 8. ATURAN LAPOR DULU
 

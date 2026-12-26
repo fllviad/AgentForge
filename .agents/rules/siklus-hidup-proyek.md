@@ -189,8 +189,8 @@ Praktik tim besar: masalah di produksi kembali menjadi pekerjaan secara teratur,
    memutus kecocokan. Dimulai `0.1.0` sejak awal pengembangan; `1.0.0` = rilis stabil pertama untuk pengguna.
 3. Lingkungan (development, staging, production) BUKAN versi: versi yang sama naik dari staging ke production.
    Kandidat di staging diberi akhiran `-rc.N` (mis. `1.2.0-rc.1`); setelah lulus, rilis production `1.2.0`.
-4. Saat rilis: naikkan versi di manifest dan PROJECT.md, tulis Release Notes (modul dokumentasi-dan-laporan bagian 29 F), buat
-   tag anotasi lokal `v<x.y.z>` pada komit rilis. Tag ikut di-push hanya bersama kata "push" User (36B).
+4. Saat rilis: naikkan versi di manifest dan PROJECT.md, tulis Release Notes (modul dokumentasi-dan-laporan bagian 29 F).
+   Tag anotasi `v<x.y.z>` dibuat dan dikirim SESUDAH PR rilis di-merge, menurut 36B butir 3.
 
 ### D4. Saat model AI baru rilis (keputusan User 22 Des 2026)
 

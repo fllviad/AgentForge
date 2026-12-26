@@ -275,7 +275,7 @@ lokasinya dicatat di `docs/PROJECT.md`), `PROMPT_PROYEK_BARU.txt`, `CHANGELOG.md
      diganti nama keluarga, kecuali User sengaja mematoknya.
   2. Samakan aturan lama di `docs/` dan modul `proyek-*`: worktree hanya untuk kerja paralel, library proyek dan CI yang
      hanya menguji tanpa ACC. Aturan proyek yang memang sengaja lebih ketat dipertahankan.
-  3. `docs/standards/laporan.md` memuat kartu ACC dan baris Skill UI; salin dari templat.
+  3. `docs/standards/laporan.md` berubah; salin dari templat.
   4. Jalankan `python tools/cek_pembaruan.py` sekali. Skill global tanpa catatan dibuatkan `ASAL-PEMASANGAN.txt`; versi
      yang tidak diketahui ditulis "tidak diketahui", bukan ditebak.
   5. Proyek ber-UI: matikan telemetri Modern Web Guidance (`ESSENTIAL_STACK.md` blok E, Catatan).

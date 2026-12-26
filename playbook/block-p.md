@@ -46,7 +46,7 @@ DILARANG force push (`--force`, `--force-with-lease`), hard reset (`git reset --
 - DILARANG `git stash` di repositori yang memakai worktree paralel (stash dipakai bersama semua worktree).
 - DILARANG `--no-verify` pada commit/push: melewati git hook sama dengan mematikan pagar pengaman.
 - DILARANG push dengan refspec berawalan `+` (bentuk lain force push) dan `git push --mirror`/`--delete`.
-- Perintah yang ditolak hook TIDAK diakali (shell lain, alias, `eval`, base64, memecah perintah). Berhenti dan lapor.
+- Perintah yang ditolak hook TIDAK diakali (shell lain, alias, `eval`, base64, memecah perintah). Bila pesannya menyebut bentuk aman, pakai bentuk itu; bila tidak, berhenti dan lapor.
 
 ## P.5 Pemulihan saat terjadi kesalahan (BARU 1.5.0)
 *Prinsip: berhenti dulu, jangan menumpuk perintah perbaikan. Hampir semua yang pernah dikomit masih bisa diambil. Aturan ACC tidak berubah (`AGENTS.md` 11, 19D, 35): panduan ini tidak mengizinkan force push, `git reset --hard`, atau agent merotasi kunci. Server atau data produksi: `OPERATIONS.md` bagian 5 dan 6A.*

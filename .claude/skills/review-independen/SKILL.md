@@ -10,6 +10,6 @@ Argumen: $ARGUMENTS  (urutan: ID task, basis, perintah tes opsional dalam tanda 
 1. Siapkan bukti (pekerjaan task sudah di-commit):
    `python tools/bukti_review.py --id <ID> --basis <basis> --default <default branch dari docs/PROJECT.md> --tes "<perintah tes>"`
 2. Panggil subagen `independent-reviewer` yang BARU dengan templat `.agents/prompts/review-independen.md`
-   (model: tabel bagian 43; task yang menyentuh keamanan memakai `model: opus`).
+   (model: tabel bagian 43; task yang menyentuh keamanan memakai `model: opus` dan memanggil `specialist-security` juga).
 3. Simpan jawabannya apa adanya ke `logs/review/<ID>/HASIL.md`. Verdict reviewer tidak disunting;
-   catat verdict dan jalur berkasnya di kolom Bukti `docs/TASKS.md`.
+   catat verdict dan jalur berkasnya di kolom Bukti `docs/TASKS.md`. Temuan TINGGI/SEDANG diperbaiki sebelum task DONE.

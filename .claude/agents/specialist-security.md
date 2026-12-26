@@ -17,7 +17,7 @@ blok playbook terkait di `docs/standards/` (H, I, F.3, N.3, V, AK).
 
 Kamu TIDAK punya shell. Agent utama menyiapkan bukti mentah lebih dulu dan menyebut jalurnya di prompt: diff
 dan pindai rahasia (`python tools/bukti_review.py`), audit dependensi (mis. `npm audit --omit=dev` atau
-`pip-audit` bila sudah terpasang). Bukti kurang: minta di laporan, sebut perintah persisnya, dan tulis bagian itu
+`pip-audit` bila sudah terpasang), dan keluaran SkillSpector bila yang diperiksa skill, plugin, atau MCP. Bukti kurang: minta di laporan, sebut perintah persisnya, dan tulis bagian itu
 "TIDAK DAPAT DIVERIFIKASI".
 
 Jangan pernah menampilkan nilai rahasia yang kamu temukan: sebut jenis, berkas, dan nomor baris saja.

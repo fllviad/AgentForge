@@ -77,7 +77,7 @@ akuntabilitas, dan keamanan pekerjaan:
   boleh beberapa sekaligus, masing-masing untuk lingkup yang berbeda (modul
   `delegasi-dan-subagen.md` 43).
 - Beberapa task READY yang tidak bentrok dikerjakan PARALEL sebagai bawaan
-  (syarat tidak bentrok dan batas jumlahnya: modul `delegasi-dan-subagen.md` 43).
+  (syarat tidak bentrok: modul `delegasi-dan-subagen.md` 43).
 - Task yang saling bergantung atau berkasnya beririsan dikerjakan berurutan.
 - Jangan memecah satu task kecil hanya karena beberapa agent tersedia.
 
@@ -275,7 +275,8 @@ Syarat aman (selesaikan dulu, baru menawarkan):
    atau pertanyaan yang menggantung, langkah berikutnya.
 5. Bila ada bug yang lolos ke data asli atau pengguna, insiden, review TIDAK
    LULUS, atau kesalahan yang terulang: satu entri di `docs/LESSONS.md`.
-6. Session log ditutup (`CLOSED`).
+6. Session log ditutup (`CLOSED`); memori agent diperbarui bila ada yang
+   perlu diingat.
 
 Membersihkan konteks adalah keputusan User; agent tidak menjalankannya
 sendiri. Sesi sesudahnya mengikuti Prosedur Takeover (bagian 2.2).

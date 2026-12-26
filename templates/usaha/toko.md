@@ -23,7 +23,7 @@ SISTEM TOKO (harus login)
 11. Retur dan tukar barang
 12. Hitung stok fisik (stok opname)
 13. Laporan penjualan, barang paling laku, dan untung
-14. Stok nyambung ke marketplace
+14. Stok nyambung ke marketplace (tahap lanjut)
 
 Dari yang "perlu", 3 mana yang paling kamu butuhin duluan?
 Ada yang kamu butuh tapi belum ada di sini?

@@ -25,9 +25,9 @@
 - *Sumber tunggal:* tabel model di `AGENTS.md` 43 (modul `delegasi-dan-subagen.md`). Keamanan, database, payment, dan deployment tidak pernah memakai effort di bawah high.
 
 ## AF.3 Format visual laporan & Prompt (Aturan Copy-Paste Block)
-Setiap kali AI Agent menyajikan draf laporan resmi, prompt delegasi untuk sub-agent, instruksi serah terima (*handover*), atau blok teks yang ditujukan untuk disalin oleh User:
+Setiap kali AI Agent menyajikan prompt delegasi untuk sub-agent, instruksi serah terima (*handover*), perintah, atau teks lain yang ditujukan untuk disalin oleh User (laporan dan jawaban ke User sendiri adalah teks biasa, `AGENTS.md` 8B):
 - **WAJIB meletakkan teks tersebut secara utuh di dalam SATU blok kode Markdown tunggal (fenced code block).**
-- Dilarang membiarkan format laporan berceceran di luar blok kode.
+- Dilarang membiarkan teks yang akan disalin tercecer di luar blok kode.
 - Tujuannya agar antarmuka chat selalu memunculkan tombol **"Copy"** satu klik, sehingga User tidak perlu melakukan seleksi teks manual yang rawan terpotong.
 - **Label tujuan wajib (ver.claude, dari preferensi User):** baris pertama di dalam setiap blok yang akan ditempel ke agent/platform lain menyebut tujuannya dengan huruf besar, mis. `UNTUK GEMINI`, `UNTUK REVIEWER BARU`, `UNTUK WORKER T102`. Bila dalam satu jawaban tidak ada yang perlu ditempel ke salah satu agent, katakan eksplisit (mis. "tidak ada untuk Gemini"). Ini setara dengan baris `TARGET:` di `AGENTS.md` bagian 44 butir 1 (tanpa emoji sejak DevAgentCore 1.8).
 - **Satu blok = satu tujuan.** Jangan menggabungkan instruksi untuk dua agent di satu blok.
