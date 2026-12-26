@@ -17,6 +17,9 @@ sebenarnya bisa diputuskan agent). Daftar ACC `AGENTS.md` 11 tidak berkurang.
     Perbaikan lain ikut review seluruh cabang sebelum push.
   - Perubahan angka yang dilihat pengguna direview sebelum tes penuh. Sebagai gantinya, menyunting berkas panas tidak lagi otomatis HIGH.
   - Sesudah sebab bug ditemukan, pola yang sama dicari di seluruh repo sebelum tes penuh (bagian 25).
+  - `test_guards.py` memakai mode cepat: kasus massal dinilai proses Python tetap lewat fungsi pagar yang sama, tanpa menyalakan proses baru per kasus.
+    Jumlah kasus sama; contoh tiap jenis dan semua kasus konfigurasi tetap lewat peluncur asli. Terukur di laptop yang sama: 19,5 menit menjadi 3,9
+    menit (beban saat itu tidak persis sama). `--penuh` = cara lama, dipakai CI kit dan sebelum rilis kit.
   - Subagen tanpa batas angka, baris `Delegasi:` di rencana task M ke atas, dan jalur ringan baca-saja untuk `pencari`.
 - **Lebih sedikit bertanya**: `AGENTS.md` 11 memuat contoh nyata yang tidak butuh ACC. Biaya dianggap Rp0. Membaca web publik bebas; ACC tetap
   untuk mengirim data proyek, login, dan layanan berbiaya. Kata "push" untuk cabang rilis berlaku juga untuk satu tag versinya, sesudah

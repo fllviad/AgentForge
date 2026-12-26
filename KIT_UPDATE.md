@@ -456,7 +456,7 @@ lokasinya dicatat di `docs/PROJECT.md`), `PROMPT_PROYEK_BARU.txt`, `CHANGELOG.md
 1. **Nomor versi:** `MAYOR.MINOR.0` untuk rilis fitur (1.3.0, 1.4.0), `MAYOR.MINOR.PATCH` untuk perbaikan (1.3.1).
    Nilai aktif di `.agentforge-version`, sama dengan rilis teratas `CHANGELOG.md` (`tools/cek_kit.py --kit` memaksa).
    Penanda di kepala berkas tidak memuat nomor versi (cukup "AgentForge"), supaya rilis tidak perlu menyapu berkas.
-2. **Sebelum rilis:** semua uji kit lulus (`.github/workflows/uji-kit.yml`), `python tools/cek_kit.py --kit` LULUS,
+2. **Sebelum rilis:** semua uji kit lulus (`.github/workflows/uji-kit.yml`; uji pagar dengan `--penuh`), `python tools/cek_kit.py --kit` LULUS,
    lalu review lintas berkas oleh Independent Reviewer baru: cari aturan yang saling bertentangan yang tidak
    tertangkap `ATURAN_KUNCI`; aturan baru yang ternyata bisa dipaksa ditambahkan ke `ATURAN_KUNCI` di
    `tools/cek_kit.py` atau ke uji pagar.
