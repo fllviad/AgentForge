@@ -6,13 +6,14 @@ Berkas ini adalah sumber resmi nomor versi kit. Proyek mencatat versi kit yang d
 
 ## AgentForge 1.7.3 — 27 Desember 2026
 
-Status: **Belum diuji di proyek.** Isi di-ACC User 26 Desember 2026. Dasar banding: v1.7.2. Butuh Claude Code 2.1.314 atau lebih baru.
+Status: **Belum diuji di proyek.** Isi di-ACC User 26 dan 27 Desember 2026. Dasar banding: v1.7.2. Butuh Claude Code 2.1.314 atau lebih baru.
 Dasarnya: audit pemakaian aturan, alat, dan skill di Pochi, Databeat, dan Spectrack, dan 132 pertanyaan agent ke User (53 di antaranya
 sebenarnya bisa diputuskan agent). Daftar ACC `AGENTS.md` 11 tidak berkurang.
 
 - **Lebih cepat**:
   - Tes penuh lama tetap sah bila sesudahnya hanya berubah tes, CI, atau berkas kit, asal tes yang berubah dan uji kit hijau di ujung cabang.
     Gabung maju lurus tidak dites ulang (`git-dan-push.md` 36B). `cek_gerbang_push.py` memeriksanya dan menyebut bukti yang kurang.
+    Yang dihitung hanya penjalan tes tanpa penyaring; lint atau tes yang disaring (`-k`, `--ignore`) tidak.
   - Hook Stop melewati `tools/perintah-cek` bila isi proyek sama persis dengan cek hijau terakhir. Cek merah selalu diulang.
   - Review ulang sesudah perbaikan wajib hanya untuk login/izin akses, pagar, penghapusan data, uang, dan angka yang dilihat pengguna.
     Perbaikan lain ikut review seluruh cabang sebelum push.

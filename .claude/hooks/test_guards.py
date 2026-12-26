@@ -2246,8 +2246,8 @@ _KODE_PAGAR: dict = {}  # per proses pekerja: jalur pagar -> kode terkompilasi
 
 def nilai_di_pekerja(tugas: tuple) -> str | None:
     """Putusan satu kasus lewat main() pagar, fungsi yang sama dengan jalur `--anak`. Modul pagar dijalankan ulang dari
-    kode terkompilasi untuk tiap kasus, jadi KONTEKS, cache, dan variabel modul tidak terbawa antar-kasus. None = lebih
-    dari setengah tenggat pagar; proses asli (peluncur) yang memutuskan."""
+    kode terkompilasi untuk tiap kasus, jadi KONTEKS, cache, dan variabel modul tidak terbawa antar-kasus. None = galat
+    atau lebih dari setengah tenggat pagar; proses asli (peluncur) yang memutuskan."""
     skrip, payload, cwd, akar = tugas
     jalur = str(akar / ".claude" / "hooks" / skrip.name)
     sandi = (os.environ.get("PYTHONIOENCODING") or "").split(":")[0] or locale.getpreferredencoding(False)
@@ -2275,8 +2275,8 @@ def nilai_di_pekerja(tugas: tuple) -> str | None:
             teks.encode(sandi)  # induk guard_bash menulis ulang keluaran anak dengan encoding ini; gagal = ditahan
         except SystemExit as e:
             kode, teks = e.code, ""
-        except BaseException:  # sama dengan blok __main__ pagar: galat = ditahan
-            kode, teks = 2, ""
+        except BaseException:  # galat bisa berasal dari pekerja, bukan pagar: peluncur asli yang memutuskan
+            return None
     finally:
         sys.stdin, sys.stdout, sys.stderr = aliran
         os.chdir(folder)

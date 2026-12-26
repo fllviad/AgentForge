@@ -19,8 +19,9 @@ Baca modul `.agents/rules/git-dan-push.md` bagian 36B utuh lebih dulu. Skill ini
    Tes berjalan di worktree lain: jalankan alat ini dari DALAM worktree itu dan beri `--hasil-tes` ke berkas di sana.
    Variabel lingkungan: `-- env NAMA=nilai <perintah>` (di Windows: dari Git Bash).
    Sesudah tes, bukti itu tetap sah bila tambahannya hanya `.md` biasa (di akar repo atau `docs/`) atau CI (`.github/`).
-   Berkas tes (`tests/`, `test_*.py`, `*.test.*`, `*.spec.*`) dan berkas kit juga boleh, asal ada berkas bukti KEDUA di SHA
-   ujung yang menjalankan tes yang berubah dan uji kit; G3 menyebut perintah yang kurang. Perubahan lain, termasuk
+   Berkas tes (`tests/` di akar, `test_*.py`, `*.test.*`, `*.spec.*`) dan berkas kit juga boleh, asal ada berkas bukti KEDUA di SHA
+   ujung: penjalan tes (bukan lint) atas tes yang berubah atau foldernya, tanpa penyaring (`-k`, `--ignore`), dan uji kit;
+   G3 menyebut yang kurang. `conftest.py`, data tes, dan tes yang dihapus: jalankan foldernya. Perubahan lain, termasuk
    `GEMINI.md` dan yang tercatat di `docs/PROJECT.md` baris `Dokumen yang dibaca kode:`, = ulangi regresi penuh.
    Review di langkah 3 lebih ketat: hanya `.md` biasa (bukan berkas aturan atau `docs/standards/`) yang tidak
    mewajibkan review ulang. Jangan membaca exit code lewat pipa `tee`/`tail` (23B butir 1).

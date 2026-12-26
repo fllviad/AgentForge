@@ -18,9 +18,10 @@ Gerbang yang butuh bukti dari agent (dilaporkan sebagai PERLU-BUKTI, bukan LULUS
      bukan AGENTS.md, CLAUDE.md, GEMINI.md, .agents/, .claude/, dan tidak terdaftar di docs/PROJECT.md pada baris
      `Dokumen yang dibaca kode: <jalur atau glob, dipisah koma>` (1.7.1). Log buatan tangan ditolak. Bila docs/PROJECT.md
      memuat `Perintah regresi: <perintah>`, G3 mengingatkan bila perintah itu tidak ada buktinya (1.7.2; tidak menggagalkan).
-     Sejak 1.7.3 bukti lama juga tetap sah bila tambahannya hanya CI (.github/), berkas tes (tests/, test_*.py, *.test.*,
-     *.spec.*), atau berkas kit, ASAL ada bukti hijau di SHA ujung yang perintahnya menyebut tiap tes yang berubah
-     (berkas atau foldernya) dan uji kit untuk berkas kit yang berubah. Berkas lain = regresi penuh di ujung.
+     Sejak 1.7.3 bukti lama juga tetap sah bila tambahannya hanya CI (.github/), berkas tes (tests/ di akar, test_*.py,
+     *.test.*, *.spec.*), atau berkas kit, ASAL ada bukti hijau di SHA ujung dari penjalan tes (pytest, unittest, vitest,
+     jest, playwright, node --test, npm test) atas tiap tes yang berubah atau foldernya, tanpa opsi penyaring (-k, --ignore),
+     dan uji kit untuk berkas kit yang berubah. Berkas lain = regresi penuh di ujung.
   G6 semua .md sinkron -> daftar .md yang berubah ditampilkan; agent melampirkan `git grep` kalimat usang
   G9 review AI seluruh diff cabang (sejak 1.4.0) -> beri --review <berkas> hasil subagen independent-reviewer untuk
      rentang <default>...<cabang>; berkas harus memuat SHA ujung cabang dan baris "VERDICT: LULUS" atau
@@ -199,8 +200,30 @@ _MILIK_KIT = re.compile(
     r"tools/(?:banding_kit|buat_pdf|buka_tautan|bukti_review|cek_akhir_baris|cek_gerbang_push|cek_kit|cek_pembaruan|"
     r"cek_proteksi_branch|daftar_rahasia|jalankan_regresi|kandidat_pelajaran|pecah_playbook|pindai_rahasia|"
     r"ringkas_delegasi|siapkan_workspace|sinkron_adapter)\.py")
-# Berkas tes (pola sempit): isi folder tests/, plus berkas yang namanya sendiri menyebut dirinya tes
+# Berkas tes (pola sempit): isi tests/ di akar, plus berkas yang namanya sendiri menyebut dirinya tes. Folder `tests` di tempat lain
+# bisa berisi halaman aplikasi (src/app/tests/page.tsx): isinya yang tidak bernama tes = regresi penuh.
 _NAMA_TES = r"(?:^|/)test_[^/]*\.py$|\.(?:test|spec)\.[cm]?[jt]sx?$"
+_PENJALAN_TES = re.compile(
+    r"(?:^|[\s/])(?!test_)[\w-]*(?:pytest|unittest|vitest|jest|playwright)(?:\.(?:exe|cmd|py|m?js))?(?=\s|$)|\s--test(?=\s|$)|"
+    r"(?:^|[\s/])(?:npm|pnpm|yarn|bun)(?:\.cmd)?\s+(?:run\s+)?test\S*")
+# Opsi yang membuat sebagian tes tidak jalan, dan opsi yang nilainya jalur tetapi bukan tes yang dijalankan
+_OPSI_SARING = re.compile(
+    r"(?:^|\s)(?:-[kmtg]\S*|list|--(?:deselect|ignore|ignore-glob|exclude|co|collect-only|lf|last-failed|sw|stepwise|testNamePattern|"
+    r"testPathIgnorePatterns|grep|grep-invert|shard|list|listTests|changed|onlyChanged|onlyFailures|setup-plan|setup-only|fixtures|help|"
+    r"version|passWithNoTests))(?=[=\s]|$)")
+_OPSI_BERNILAI = re.compile(r"(?:^|\s)(?:-[cpo]|--(?:cov|rootdir|confcutdir|root|dir|config|project|basetemp))\s+\S+")
+
+
+def _jalur_dites(perintah: str) -> set[str]:
+    """Jalur yang diberikan ke penjalan tes tanpa penyaring; kosong bila kegagalannya bisa tertutup (`||`, `;`, pipa)."""
+    if re.search(r"[|;]", perintah):
+        return set()
+    hasil: set[str] = set()
+    for ruas in perintah.split("&&"):
+        m = _PENJALAN_TES.search(ruas)
+        if m and not _OPSI_SARING.search(ruas[m.end():]):
+            hasil |= {re.sub(r"^\./", "", k).rstrip("/") for k in _OPSI_BERNILAI.sub(" ", ruas[m.end():]).split()}
+    return hasil - {"", "."}
 
 
 def _rapi(perintah: str) -> str:
@@ -209,8 +232,8 @@ def _rapi(perintah: str) -> str:
 
 def periksa_ubahan(ubah: list[str], ujung: str, dibaca: list[str], di_ujung: list[str]) -> tuple[list[str], list[str]]:
     """(berkas yang membatalkan bukti lama, bukti yang belum ada di SHA ujung) untuk berkas yang berubah sesudah tes (1.7.3).
-    Dokumen biasa dan CI (.github/) bebas; berkas tes wajib disebut (berkasnya atau foldernya) oleh perintah bukti di ujung;
-    berkas kit wajib uji kit di ujung; selain itu, atau yang didaftarkan proyek sebagai dibaca kode = regresi penuh."""
+    Dokumen biasa dan CI (.github/) bebas; berkas tes wajib dijalankan (berkasnya atau foldernya) oleh penjalan tes di ujung,
+    pembantunya (conftest, data) lewat seluruh tests/; berkas kit wajib uji kit di ujung; selain itu, atau yang didaftarkan proyek sebagai dibaca kode = regresi penuh."""
     kode, isi = git("ls-tree", "-r", "-z", "--name-only", ujung, boleh_gagal=True)
     ada = set(isi.split("\0")) if kode == 0 else set(ubah)
     penuh, tes, kit = [], [], []
@@ -224,20 +247,20 @@ def periksa_ubahan(ubah: list[str], ujung: str, dibaca: list[str], di_ujung: lis
             kit.append(f)
         elif j.startswith(".github/"):
             continue
-        elif re.search(r"(?:^|/)tests/|" + _NAMA_TES, j):
-            if f in ada or not re.search(_NAMA_TES, j):  # berkas tes yang dihapus tidak bisa dijalankan; pembantunya bisa
-                tes.append(f)
+        elif re.search(r"^tests/|" + _NAMA_TES, j):
+            tes.append(f)
         else:
             penuh.append(f)
-    sebut = {re.sub(r"^\./", "", k).rstrip("/") for p in di_ujung for k in p.split()} - {"", "."}
-    belum = [f for f in tes if not any(f == k or f.startswith(k + "/") for k in sebut)]
+    dites = {k for p in di_ujung for k in _jalur_dites(p)}
+    belum = [f for f in tes if not (any(f == k or f.startswith(k + "/") for k in dites) if re.search(_NAMA_TES, f.lower())
+                                    else f.split("/")[0] in dites)]
     if kit:
         wajib = [".claude/hooks/test_guards.py", "tools/git-hooks/test_git_hooks.py", "tools/sinkron_adapter.py --cek",
                  "tools/cek_kit.py"]
         if "PROMPT_PROYEK_BARU.txt" in ada:  # repo kit; proyek memasang rilis jadi (uji kitnya = KIT_UPDATE.md langkah 6)
-            if any(f.startswith(".agents/hooks") for f in kit):
+            if any(f.startswith((".agents/hooks", ".claude/hooks/guard_", "tools/daftar_rahasia")) for f in kit):
                 wajib.append(".agents/hooks/test_antigravity.py")
-            wajib += [f"{f} --uji" for f in kit if re.fullmatch(r"tools/\w+\.py", f)
+            wajib += [f"{f} --uji" for f in kit if re.fullmatch(r"tools/\w+\.py|\.claude/hooks/stop_check\.py", f)
                       and "--uji" in git("show", f"{ujung}:{f}", boleh_gagal=True)[1]]
         belum += [w for w in wajib  # `x.py --uji` menguji alatnya, bukan menjalankan `x.py` atas proyek
                   if not any(re.search(rf"(?:^|\s)(?:\./)?{re.escape(w)}(?!\s+--uji)(?=\s|$)", p) for p in di_ujung)]
@@ -678,8 +701,9 @@ def _uji() -> int:
         tinjau("cabang hanya dokumen, berkas review hanya memuat SHA basis -> GAGAL", False, "bukan untuk ujung", "b" * 40)
 
         # G3 (1.7.3 A1/A2): bukti lama tetap sah bila sesudahnya hanya dokumen, tes, CI, atau berkas kit
-        def ujung_tes(*arg: str, kode: str = "pass") -> None:
-            subprocess.run([sys.executable, str(alat), "--keluar", "logs/ujung.txt", "--", sys.executable, "-c", kode, *arg], **sp)
+        def ujung_tes(*arg: str, kode: str = "pass", penjalan: str = "pytest") -> None:
+            subprocess.run([sys.executable, str(alat), "--keluar", "logs/ujung.txt", "--", sys.executable, "-c", kode,
+                            *penjalan.split(), *arg], **sp)
 
         def ubah_isi(nama: str, isi: str) -> None:
             tulis(nama, isi)
@@ -693,13 +717,29 @@ def _uji() -> int:
         cek("gabung maju lurus (SHA sama) -> bukti cabang task tetap sah", True, "SHA = ujung")
         mulai(); tes(); komit(".github/workflows/uji.yml", "docs/a.md")
         cek("sesudah tes hanya CI dan dokumen -> LULUS", True, "dokumen, tes, CI, atau berkas kit")
-        for berkas in ("tests/test_a.py", "src/test_b.py", "web/a.test.ts", "web/b.spec.tsx", "tests/conftest.py"):
+        for berkas in ("tests/test_a.py", "src/test_b.py", "web/a.test.ts", "web/b.spec.tsx"):
             mulai(); tes(); komit(berkas)
             cek(f"tes berubah ({berkas}) tanpa bukti di ujung -> GAGAL", False, belum + berkas)
             ujung_tes(berkas)
             cek(f"tes berubah ({berkas}) dan hijau di ujung -> LULUS", True, "dokumen, tes, CI", dua)
         mulai(); tes(); komit("tests/test_a.py"); ujung_tes("./tests/")
         cek("bukti ujung menyebut folder tesnya -> LULUS", True, "dokumen, tes, CI", dua)
+        for perintah in ("ruff check tests", "npx eslint src tests", "ruff check tests && pytest lain", "pytest -q --ignore tests/test_a.py",
+                         "pytest tests -k satu", "pytest tests -m cepat", "pytest --collect-only tests", "pytest tests || true",
+                         "pytest --cov tests lain", "npm run lint tests", "vitest list tests"):
+            ujung_tes(penjalan=perintah)
+            cek(f"bukti ujung `{perintah}` tidak menjalankan tes yang berubah -> GAGAL", False, belum + "tests/test_a.py", dua)
+        for perintah in ("-m pytest -q tests", "scripts/jalankan_pytest.py tests/test_a.py", "npx vitest run tests", "npm run test:unit -- tests",
+                         "ruff check src && pytest -x tests", "node --test tests/test_a.py", "npx playwright test tests"):
+            ujung_tes(penjalan=perintah)
+            cek(f"bukti ujung `{perintah}` -> LULUS", True, "dokumen, tes, CI", dua)
+        mulai(); tes(); komit("tests/conftest.py"); ujung_tes("tests/conftest.py")
+        cek("pembantu tes berubah, bukti hanya menyebut dirinya -> GAGAL", False, belum + "tests/conftest.py", dua)
+        ujung_tes("tests")
+        cek("pembantu tes berubah, seluruh tests/ hijau di ujung -> LULUS", True, "dokumen, tes, CI", dua)
+        for berkas in ("src/app/tests/page.tsx", "web/templates/tests/daftar.html"):
+            mulai(); tes(); komit(berkas); ujung_tes("src", "web")
+            cek(f"halaman aplikasi di folder bernama tests ({berkas}) -> tetap regresi penuh", False, f"berubah sesudah tes: {berkas}", dua)
         mulai(); tes(); komit("tests/test_a.py", "tests/test_b.py"); ujung_tes("tests/test_b.py")
         cek("bukti ujung menjalankan tes lain saja -> GAGAL", False, belum + "tests/test_a.py", dua)
         ujung_tes("tests/test_a.py::satu", "tests/test_b.py")
@@ -713,7 +753,9 @@ def _uji() -> int:
         mulai(); tes(); (r / "tests").mkdir(); sh("mv", "lama.py", "tests/lama.py"); sh("commit", "-q", "-m", "pindah"); ujung_tes("tests")
         cek("kode dipindah ke folder tes -> GAGAL (nama lama ikut diperiksa)", False, "lama.py", dua)
         mulai(); komit("tests/test_a.py"); tes(); sh("rm", "-q", "tests/test_a.py"); sh("commit", "-q", "-m", "hapus")
-        cek("berkas tes dihapus sesudah tes -> LULUS tanpa bukti tambahan", True, "dokumen, tes, CI")
+        cek("berkas tes dihapus sesudah tes tanpa bukti di ujung -> GAGAL", False, belum + "tests/test_a.py")
+        ujung_tes("tests")
+        cek("berkas tes dihapus, foldernya hijau di ujung -> LULUS", True, "dokumen, tes, CI", dua)
         mulai(); komit("tests/bantu.py"); tes(); sh("rm", "-q", "tests/bantu.py"); sh("commit", "-q", "-m", "hapus")
         cek("pembantu tes dihapus sesudah tes -> foldernya wajib dites di ujung", False, belum + "tests/bantu.py")
         mulai(); komit("tests/emas.json"); daftar("Dokumen yang dibaca kode: tests/emas.json\n"); tes()
@@ -744,6 +786,10 @@ def _uji() -> int:
         cek("di repo kit: alat berubah, uji mandirinya hijau di ujung -> LULUS", True, "dokumen, tes, CI", dua)
         mulai_kit(); komit(".agents/hooks/guard_antigravity.py"); ujung_tes(*uji_kit)
         cek("di repo kit: hook Antigravity berubah -> test_antigravity wajib", False, "test_antigravity.py", dua)
+        for berkas, uji in ((".claude/hooks/guard_files.py", "test_antigravity.py"), ("tools/daftar_rahasia.py", "test_antigravity.py"),
+                            (".claude/hooks/stop_check.py", "stop_check.py --uji")):
+            mulai_kit(); ubah_isi(berkas, "# --uji\n"); ujung_tes(*uji_kit)
+            cek(f"di repo kit: {berkas} berubah -> {uji} wajib", False, uji, dua)
         for berkas in ("tools/skrip_proyek.py", "tools/daftar_rahasia_proyek.py", ".claude/hooks/pagar_proyek.py",
                        ".agents/rules/proyek-x.md"):
             mulai(); tes(); komit(berkas); ujung_tes(*uji_kit)
