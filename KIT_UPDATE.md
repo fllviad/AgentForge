@@ -370,6 +370,7 @@ lokasinya dicatat di `docs/PROJECT.md`), `PROMPT_PROYEK_BARU.txt`, `CHANGELOG.md
   4. `docs/PROJECT.md`: tambahkan baris `Perintah regresi:` berisi perintah tes lengkap proyek dalam backtick (lebih dari satu dipisah koma).
      G3 lalu mengingatkan bila bukti yang diberikan hanya tes sebagian. Tanpa baris itu G3 bekerja seperti sebelumnya.
      Tes yang dibagi dengan `--shard` ikut diingatkan walau semua bagiannya sudah dijalankan; itu hanya catatan, sebutkan bagiannya di laporan.
+     Perintah dicocokkan sampai ujungnya. Bila ada bagian yang berubah-ubah (mis. `--pemilik <nama>`), pakai nilai tetap atau tulis ekor perintahnya saja.
 
 - **Naik dari DevAgentCore 1.7 atau 1.8 (temuan Spectrack, 23 Des 2026).** Butir "sekali jalan" 1.4.0, 1.4.2, 1.5.0, lalu
   1.5.1, 1.6.0, 1.7.0, 1.7.1, dan 1.7.2 di atas berlaku semua, berurutan. Tambahannya:
