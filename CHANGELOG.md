@@ -17,8 +17,8 @@ lebih baru.
   - Variabel yang diisi teks tetap sekali di perintah yang sama (`S=/tmp/uji; rm -rf "$S/lama"`) dinilai seperti jalurnya ditulis langsung.
   - Contoh perintah hapus dan pola teks di dalam heredoc Python yang tidak menjalankan perintah; `>` di dalam pesan commit atau merge.
   - Nama dan riwayat berkas rahasia tanpa isinya: `Get-ChildItem`, `Test-Path`, `git log --oneline`, `git diff --stat`. `git log -p` tetap ditolak.
-  - `Remove-Item -Recurse -Force` pada artefak build di dalam proyek (`dist`, `node_modules`), sama dengan `rm -rf dist` di Bash. Juga `-WhatIf`,
-    `__pycache__` di folder pagar, dan isi subfolder sementara.
+  - `Remove-Item -Recurse -Force` pada artefak build di dalam proyek (`dist`, `node_modules`), sama dengan `rm -rf dist` di Bash. `-WhatIf` lolos.
+    Di Bash, `rm -rf` pada `__pycache__` di folder pagar dan pada subfolder di Temp juga lolos.
   - `grep -rn --include=*.md`, `git grep` dengan pola wajar, `git add` di dalam perulangan dengan nama berkas yang ditulis langsung, dan perulangan
     yang menghapus salinan `.bak` berkas aturan.
 - **Pagar, celah ditutup**: hapus lebar lewat perulangan, pipa, blok, atau sasaran yang dihitung perintah lain; berkas aturan atau pagar yang
