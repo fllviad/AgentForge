@@ -16,7 +16,8 @@ Pemeriksaan:
                      DIKECUALIKAN] (PENANDA), OPERATIONS.md bagian 5/6A belum diisi atau LIVE tanpa OPERATIONS (PULIH),
              ada manifest kode tetapi belum ada CI (CI, 1.7.0; kecuali PROJECT.md `CI: Tidak berlaku: <alasan>`);
              1.7.1: git hook atau CI yang tercatat `Hook Git:`/`CI: ditunda sampai <syarat>` di PROJECT.md, dan
-             produk pribadi yang sprint Go Live-nya selesai tetapi README belum LIVE (FASE).
+             produk pribadi yang sprint Go Live-nya selesai tetapi README belum LIVE (FASE);
+             1.7.3: HANDOVER.md di atas 20.000 byte atau TASKS.md di atas 150.000 byte (ARSIP).
 Exit 0 = lulus (peringatan boleh ada), 1 = ada GAGAL. Hanya pustaka standar.
 """
 from __future__ import annotations
@@ -486,7 +487,16 @@ def cek_fase_live(root: Path, h: Hasil) -> None:
                             "`LIVE - Maintenance (siklus M-YYYY-MM)` (modul siklus-hidup-proyek 50 C.3) atau perbaiki Sprint Calendar")
 
 
+def cek_riwayat(root: Path, h: Hasil) -> None:
+    """PERINGATAN (1.7.3 D1): catatan serah terima dan daftar task yang membesar dibaca ulang tiap sesi."""
+    for rel, batas in (("docs/agent-operations/HANDOVER.md", 20_000), ("docs/TASKS.md", 150_000), ("TASKS.md", 150_000)):
+        f = root / rel
+        if f.is_file() and f.stat().st_size > batas:
+            h.peringatan.append(f"ARSIP: {rel} {f.stat().st_size} byte (di atas {batas}); pindahkan riwayat lama ke berkas arsip")
+
+
 def cek_proyek(root: Path, h: Hasil) -> None:
+    cek_riwayat(root, h)
     cek_templat_docs(root, h)
     cek_jalur_konteks(root, h)
     cek_penanda_dokumen(root, h)
@@ -1088,6 +1098,23 @@ def uji() -> int:
         kasus.append(("FASE: bukan pribadi, tujuan belum diisi, atau README tanpa baris Fase -> diam",
                       not fase("SELESAI", belum, "Tujuan produk: Komersial\n") and not fase("SELESAI", belum, "ok\n")
                       and not fase("SELESAI", belum, "Tujuan produk: [Pribadi / Komersial]\n") and not fase("SELESAI", "# x\n")))
+
+    with tempfile.TemporaryDirectory() as t6:  # 1.7.3 D1: HANDOVER/TASKS yang membesar
+        r = Path(t6)
+        (r / "docs" / "agent-operations").mkdir(parents=True)
+
+        def arsip(handover: int, tasks: int, di: str = "docs/TASKS.md", kit: bool = False) -> list[str]:
+            (r / "docs" / "agent-operations" / "HANDOVER.md").write_bytes(b"x" * handover)
+            (r / di).write_bytes(b"x" * tasks)
+            hx = jalankan(r, kit)
+            (r / di).unlink()
+            return [x.split()[1] for x in hx.peringatan if x.startswith("ARSIP")] + [x for x in hx.gagal if x.startswith("ARSIP")]
+
+        kasus.append(("ARSIP: HANDOVER dan TASKS tepat di batas -> diam", arsip(20_000, 150_000) == []))
+        kasus.append(("ARSIP: di atas batas -> dua PERINGATAN, bukan GAGAL",
+                      arsip(20_001, 150_001) == ["docs/agent-operations/HANDOVER.md", "docs/TASKS.md"]))
+        kasus.append(("ARSIP: TASKS.md di root proyek juga diperiksa", arsip(1, 150_001, "TASKS.md") == ["TASKS.md"]))
+        kasus.append(("ARSIP: mode --kit tidak memeriksa", arsip(20_001, 150_001, kit=True) == []))
     gagal = 0
     for label, ok in kasus:
         gagal += not ok
