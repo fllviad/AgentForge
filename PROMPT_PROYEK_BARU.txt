@@ -93,7 +93,7 @@ FILE SKIP (Tidak Dibawa ke Proyek Target):
 | RESOURCES.md (TIDAK disalin) | Katalog skill/plugin/MCP/alat milik User; tetap di folder kit acuan, tidak masuk repo proyek. Catat lokasi folder kit di `docs/PROJECT.md` ("Lokasi kit acuan"). Bila proyek butuh kemampuan yang belum ada, agen mencarinya di situ lebih dulu (label status dan [BAHAYA] wajib dipatuhi; pemasangan tetap ACC + SkillSpector). Bukan dokumen kebijakan wajib. |
 | PROMPT_PROYEK_BARU.txt | Bootstrap-only (digunakan sekali saat inisialisasi) |
 | CHANGELOG.md (milik kit) | Riwayat versi kit, bukan dokumen proyek |
-| templates/ (AgentForge 1.0) | Templat opsional; `templates/OPERATIONS.md` disalin ke root proyek HANYA di Sprint Hardening bila ada produksi |
+| templates/ (AgentForge 1.0) | Templat opsional; `templates/OPERATIONS.md` disalin ke root proyek HANYA di Sprint Hardening bila ada produksi; `templates/usaha/` dibaca dari folder kit di Langkah 3A |
 
 ---
 
@@ -142,6 +142,11 @@ B. Jika Proyek EXISTING (sudah ada developer):
 
 2. Sesuaikan jumlah pertanyaan dengan kebutuhan. Hindari membebani pengguna
    pemula dengan pertanyaan teknis rumit tanpa penjelasan.
+
+   Proyek untuk usaha kecil atau pesanan klien yang belum punya brief: pakai
+   `templates/usaha/INDEKS.md` di folder kit acuan. Isinya daftar fitur dan
+   pertanyaan per jenis usaha yang siap dikirim User ke pemilik usaha.
+   Yang sudah terjawab tidak ditanyakan lagi.
 
 3. Berikan opsi pilihan beserta rekomendasimu dan alasannya. Jika ada yang
    belum diketahui, catat sebagai Open Questions, jangan mengarang.

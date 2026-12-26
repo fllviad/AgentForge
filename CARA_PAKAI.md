@@ -5,6 +5,7 @@
 | Situasi | Ketik di sesi agent | Yang terjadi |
 |---|---|---|
 | Proyek BARU | tempel isi `PROMPT_PROYEK_BARU.txt` + ide proyek | Agent menyusun dokumen Sprint 0, memasang kit dan alat wajib. Pakai model Opus |
+| Ada calon klien UMKM, belum ada brief | `<jalur folder AgentForge>/templates/usaha/INDEKS.md, siapkan pertanyaan untuk owner <jenis usaha>` | Agent menyiapkan pesan siap kirim ke WhatsApp: daftar fitur, lalu pertanyaan bertahap. Jawabannya diubah menjadi PRD |
 | Proyek BERJALAN, kit ada versi baru | `<jalur folder AgentForge> baca semua dan implementasikan` | Agent menarik versi kit terbaru (folder kit = hasil clone repo AgentForge), membaca semua berkas kit, membandingkan, menerapkan, memasang alat wajib, merekomendasikan alat dari RESOURCES, dan mengaudit playbook. Pakai model Opus |
 | Rilis kit baru (sesi pemelihara kit) | ketik `push` di sesi pemelihara, lalu tempel blok uji cabang ke agent proyek | Pemelihara push cabang `rilis/<versi>`; agent proyek menguji cabang itu dari GitHub dan melapor; setelah lulus pemelihara membuka tautan PR, kamu Create PR lalu Merge (pilih "Create a merge commit") |
 | Mulai/lanjut kerja harian | `/mulai-sesi` | Agent membaca HANDOVER, TASKS, cek alat, lalu melanjutkan task |
