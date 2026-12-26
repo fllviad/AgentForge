@@ -7,7 +7,7 @@ Berkas ini adalah sumber resmi nomor versi kit. Proyek mencatat versi kit yang d
 ## AgentForge 1.7.2 — 26 Desember 2026
 
 Status: **Uji cabang lulus (26 Desember 2026); diterima User lewat merge PR rilis ini.** Pochi, Databeat, dan Spectrack menguji 5dc3f82. Perbaikan
-kecil pagar dari laporan Pochi dan Spectrack diuji ulang Databeat di 42ac6dc; sesudah itu hanya teks. Isi di-ACC User 26 Desember 2026.
+kecil pagar dari laporan Pochi dan Spectrack diuji ulang Databeat di 42ac6dc; sesudah itu hanya teks dan satu pengetatan `$TEMP` dari review penutup. Isi di-ACC User 26 Desember 2026.
 Dasar banding: v1.7.1. Butuh Claude Code 2.1.314 atau lebih baru.
 
 - **CI hanya di Pull Request**: CI repo kit dan templat `templates/ci/` tidak lagi berjalan di setiap push, merge, dan tag, supaya menit GitHub
@@ -20,7 +20,7 @@ Dasar banding: v1.7.1. Butuh Claude Code 2.1.314 atau lebih baru.
   - Nama dan riwayat berkas rahasia tanpa isinya: `Get-ChildItem`, `Test-Path`, `git log --oneline`, `git diff --stat`. `git log -p` tetap ditolak.
   - `Remove-Item -Recurse -Force` pada artefak build di dalam proyek (`dist`, `node_modules`), sama dengan `rm -rf dist` di Bash. `-WhatIf` lolos.
     Di Bash, `rm -rf` pada `__pycache__` di folder pagar, pada subfolder Temp (jalur penuh atau `"$TEMP/uji"`), dan pada isi folder artefak
-    (`node_modules/.cache`, `.next/cache`) juga lolos.
+    (`node_modules/.cache`, `.next/cache`) juga lolos, begitu pula `find ... -delete` di sana. `$TEMP` yang diisi ulang di perintah yang sama tidak dipercaya.
   - `grep -rn --include=*.md`, `git grep` dengan pola wajar, `git add` di dalam perulangan dengan nama berkas yang ditulis langsung, dan perulangan
     yang hanya menghapus salinan `.bak` berkas aturan.
 - **Pagar, celah ditutup**: hapus lebar lewat perulangan, pipa, blok, atau sasaran yang dihitung perintah lain; berkas aturan atau pagar yang
@@ -30,7 +30,7 @@ Dasar banding: v1.7.1. Butuh Claude Code 2.1.314 atau lebih baru.
 - **Pagar, batas yang tersisa** (langka atau terpulihkan lewat git, sengaja tidak dikejar): batas 1.7.1 yang tidak disebut di atas tetap berlaku.
   Daftar nama dan skrip yang dibaca dari berkas lain atau disusun perintah lain tidak terlihat pagar. Cara tidak lazim menjalankan isi unduhan
   atau menambah semua berkas ke Git juga belum semuanya dikenali; periksa `git status` sebelum komit. Hapus paksa folder bernama artefak (`build`, `coverage`) lolos walau isinya
-  kode sumber, sama dengan `rm -rf` di Bash. Pencarian teks yang tidak menyebut berkas rahasianya tidak selalu ditanya. Push polos sesudah
+  kode sumber, sama dengan `rm -rf` di Bash. Pencarian teks dan penyaring nama berupa kata biasa di PowerShell yang tidak menyebut berkas rahasianya tidak selalu ditahan. Push polos sesudah
   pindah cabang di dalam `if` ditolak walau cabangnya dipindah lagi sesudahnya; tulis cabang tujuannya. `rm src -r -fo` di PowerShell ditolak, bukan ditanya.
 - **Pagar, masih ditolak walau aman** (laporan Pochi dan Spectrack; pakai cara di dalam kurung):
   - perintah PowerShell yang dititipkan lewat alat Bash (pakai alat PowerShell);
