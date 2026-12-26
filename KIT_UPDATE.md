@@ -473,13 +473,13 @@ lokasinya dicatat di `docs/PROJECT.md`), `PROMPT_PROYEK_BARU.txt`, `CHANGELOG.md
    Uji boleh dilakukan sebelum push: penguji mengambil cabang dari repo lokal pemelihara (`git fetch "<folder kit>"
    rilis/<versi>`), sehingga perbaikan selesai sebelum cabang terlihat di GitHub.
    Perbaikan dari putaran uji = komit baru di cabang yang sama lalu push lagi (tanpa force push). Setelah putaran
-   lulus: tag `v<versi>`, push tag, buka tautan PR (`tools/buka_tautan.py`); User membuat PR dan merge dengan
-   "Create a merge commit" (bukan squash, supaya tag tetap di riwayat `main`). Lalu pull di folder acuan dan
+   lulus: buka tautan PR (`tools/buka_tautan.py`); User membuat PR dan merge dengan
+   "Create a merge commit" (bukan squash). Sesudah merge: tag `v<versi>` pada `origin/main` bila isinya sama dengan yang diuji, pull di folder acuan, dan
    `git worktree remove` folder kerja. Push langsung ke `main` repo kit tetap DILARANG (pagar menolaknya). Gerbang
    push repo kit (pengganti G1-G9 proyek): semua uji `uji-kit.yml` lulus di cabang rilis (sebelum push pertama: uji
    lokal; CI berjalan di PR), `tools/cek_kit.py --kit` LULUS, review independen LULUS atas SHA ujung yang
    di-push, `tools/pindai_rahasia.py --diff main` bersih, dan User mengetik "push". Setiap push perbaikan mengulang
-   gerbang ini (komit baru = review ulang; repo kit sengaja lebih ketat daripada G9 proyek), dan push tag butuh "push" tersendiri. Khusus repo kit, tautan PR dibuka
+   gerbang ini (komit baru = review ulang; repo kit sengaja lebih ketat daripada G9 proyek), dan push tag butuh "push" tersendiri (lebih ketat daripada 36B butir 3). Khusus repo kit, tautan PR dibuka
    setelah putaran uji lulus, bukan setelah setiap push (pengecualian dari 36B). Jangan memuat contoh perintah
    pembobol untuk celah yang BELUM ditutup di berkas repo (dibaca semua proyek pemakai kit); simpan rinciannya di workspace.
 4. **Syarat lulus putaran uji (ACC User 14 Des 2026, dibakukan di 1.4.1):** semua uji kit lulus di setiap proyek

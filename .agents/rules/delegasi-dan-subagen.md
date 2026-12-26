@@ -1,6 +1,6 @@
 ---
 trigger: model_decision
-description: 'ARSITEKTUR AGENT, STANDAR PROMPT DELEGASI, PERAN, DAN KERJA PARALEL. Dibaca bila ragu saat: Mendelegasikan ke subagen, menjadi pekerja/peninjau, atau menjalankan tes/pekerjaan paralel.'
+description: 'ARSITEKTUR AGENT, STANDAR PROMPT DELEGASI, PERAN, DAN KERJA PARALEL. Dibaca saat menyusun rencana task ukuran M ke atas, mendelegasikan ke subagen, menjadi pekerja/peninjau, atau menjalankan tes/pekerjaan paralel.'
 ---
 # ARSITEKTUR AGENT, STANDAR PROMPT DELEGASI, PERAN, DAN KERJA PARALEL
 # Aturan inti `AGENTS.md` menang bila bertentangan.

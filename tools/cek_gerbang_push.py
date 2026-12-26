@@ -206,23 +206,25 @@ _NAMA_TES = r"(?:^|/)test_[^/]*\.py$|\.(?:test|spec)\.[cm]?[jt]sx?$"
 _PENJALAN_TES = re.compile(
     r"(?:^|[\s/])(?!test_)[\w-]*(?:pytest|unittest|vitest|jest|playwright)(?:\.(?:exe|cmd|py|m?js))?(?=\s|$)|\s--test(?=\s|$)|"
     r"(?:^|[\s/])(?:npm|pnpm|yarn|bun)(?:\.cmd)?\s+(?:run\s+)?test\S*")
-# Opsi yang membuat sebagian tes tidak jalan, dan opsi yang nilainya jalur tetapi bukan tes yang dijalankan
+# Opsi yang membuat sebagian tes tidak jalan: opsi panjang dikenali dari kata di namanya, di mana pun letaknya; opsi pendek dan
+# subperintah `list`/`related` hanya sesudah penjalannya (`python -m pytest` bukan penyaring). Lalu opsi yang nilainya jalur bukan tes.
 _OPSI_SARING = re.compile(
-    r"(?:^|\s)(?:-[kmtg]\S*|list|--(?:deselect|ignore|ignore-glob|exclude|co|collect-only|lf|last-failed|sw|stepwise|testNamePattern|"
-    r"testPathIgnorePatterns|grep|grep-invert|shard|list|listTests|changed|onlyChanged|onlyFailures|setup-plan|setup-only|fixtures|help|"
-    r"version|passWithNoTests))(?=[=\s]|$)")
+    r"(?i)\s--(?:co|lf|sw|stepwise|[\w-]*(?:pattern|only|grep|ignore|exclude|skip|deselect|shard|changed|failed|failures|collect|list|"
+    r"filter|related|notests|no-tests|fixtures|setup-plan|help|version)[\w-]*)(?=[=\s]|$)")
+_OPSI_SARING_PENDEK = re.compile(r"^\s+(?:list|related)(?=\s|$)|\s-[kmtg]\S*")
 _OPSI_BERNILAI = re.compile(r"(?:^|\s)(?:-[cpo]|--(?:cov|rootdir|confcutdir|root|dir|config|project|basetemp))\s+\S+")
 
 
 def _jalur_dites(perintah: str) -> set[str]:
-    """Jalur yang diberikan ke penjalan tes tanpa penyaring; kosong bila kegagalannya bisa tertutup (`||`, `;`, pipa)."""
-    if re.search(r"[|;]", perintah):
-        return set()
+    """Jalur yang diberikan ke penjalan tes tanpa penyaring."""
     hasil: set[str] = set()
     for ruas in perintah.split("&&"):
         m = _PENJALAN_TES.search(ruas)
-        if m and not _OPSI_SARING.search(ruas[m.end():]):
-            hasil |= {re.sub(r"^\./", "", k).rstrip("/") for k in _OPSI_BERNILAI.sub(" ", ruas[m.end():]).split()}
+        ekor = ruas[m.end():] if m else ""
+        saring = _OPSI_SARING.search(ruas) or _OPSI_SARING_PENDEK.search(ekor) or (
+            m and "unittest" in m[0] and re.search(r"\s-p", ekor))  # `-p` unittest = pola berkas; `-p` pytest = plugin
+        if m and not saring:
+            hasil |= {re.sub(r"^\./", "", k).rstrip("/") for k in _OPSI_BERNILAI.sub(" ", ekor).split()}
     return hasil - {"", "."}
 
 
@@ -251,6 +253,7 @@ def periksa_ubahan(ubah: list[str], ujung: str, dibaca: list[str], di_ujung: lis
             tes.append(f)
         else:
             penuh.append(f)
+    di_ujung = [p for p in di_ujung if not re.search(r"[|;]", p)]  # `|| true`, `;`, dan pipa bisa menutupi tes yang merah
     dites = {k for p in di_ujung for k in _jalur_dites(p)}
     belum = [f for f in tes if not (any(f == k or f.startswith(k + "/") for k in dites) if re.search(_NAMA_TES, f.lower())
                                     else f.split("/")[0] in dites)]
@@ -340,7 +343,8 @@ def periksa_regresi(berkas: list[str], ujung: str) -> tuple[str, str, str]:
                 masalah.append(f"dites di {tes[:12]}, ujung {ujung[:12]}; berubah sesudah tes: {_sebut(penuh)}")
             elif belum:
                 masalah.append(f"dites di {tes[:12]}, ujung {ujung[:12]}; berubah sesudah tes: {_sebut(lain)}; belum ada "
-                               f"bukti hijau di SHA ujung untuk: {', '.join(belum)}")
+                               f"bukti hijau di SHA ujung untuk: {', '.join(belum)} (tes dihitung bila dijalankan pytest, unittest, vitest, "
+                               "jest, playwright, node --test, atau npm test dengan jalur dari akar repo, tanpa penyaring, `||`, `;`, atau pipa)")
             elif daftar_salah(ujung):
                 masalah.append(daftar_salah(ujung))
             else:
@@ -726,11 +730,14 @@ def _uji() -> int:
         cek("bukti ujung menyebut folder tesnya -> LULUS", True, "dokumen, tes, CI", dua)
         for perintah in ("ruff check tests", "npx eslint src tests", "ruff check tests && pytest lain", "pytest -q --ignore tests/test_a.py",
                          "pytest tests -k satu", "pytest tests -m cepat", "pytest --collect-only tests", "pytest tests || true",
-                         "pytest --cov tests lain", "npm run lint tests", "vitest list tests"):
+                         "pytest --cov tests lain", "npm run lint tests", "vitest list tests", "npx playwright test --only-changed tests",
+                         "node --test-only --test tests", "node --test --test-name-pattern=satu tests/test_a.py",
+                         "npx jest --testPathPattern=b tests", "-m unittest discover -s tests -p test_b*.py"):
             ujung_tes(penjalan=perintah)
             cek(f"bukti ujung `{perintah}` tidak menjalankan tes yang berubah -> GAGAL", False, belum + "tests/test_a.py", dua)
         for perintah in ("-m pytest -q tests", "scripts/jalankan_pytest.py tests/test_a.py", "npx vitest run tests", "npm run test:unit -- tests",
-                         "ruff check src && pytest -x tests", "node --test tests/test_a.py", "npx playwright test tests"):
+                         "ruff check src && pytest -x tests", "node --test tests/test_a.py", "npx playwright test tests --reporter list",
+                         "-m unittest discover -s tests", "pytest -p no:cacheprovider tests"):
             ujung_tes(penjalan=perintah)
             cek(f"bukti ujung `{perintah}` -> LULUS", True, "dokumen, tes, CI", dua)
         mulai(); tes(); komit("tests/conftest.py"); ujung_tes("tests/conftest.py")
@@ -771,6 +778,8 @@ def _uji() -> int:
             cek(f"berkas kit {berkas} berubah, uji kit hijau di ujung -> LULUS", True, "dokumen, tes, CI", dua)
         mulai(); tes(); komit("AGENTS.md"); ujung_tes(*uji_kit[:2])
         cek("uji kit hanya sebagian -> GAGAL, sisanya disebut", False, "tools/sinkron_adapter.py --cek, tools/cek_kit.py", dua)
+        ujung_tes(*uji_kit, "||", "true")
+        cek("uji kit yang kegagalannya tertutup `|| true` -> GAGAL", False, belum + ".claude/hooks/test_guards.py", dua)
         ujung_tes(*uji_kit, "--uji")
         cek("cek_kit --uji bukan pemeriksaan proyek -> GAGAL", False, belum + "tools/cek_kit.py", dua)
         mulai(); tes(); ubah_isi("tools/pindai_rahasia.py", "# --uji\n"); komit(".agents/hooks/guard_antigravity.py")
