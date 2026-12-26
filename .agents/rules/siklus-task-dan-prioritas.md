@@ -211,7 +211,8 @@ hasilnya bisa dibuktikan dengan satu cek. Tidak berlaku untuk uang, login atau h
 keamanan, aturan atau pagar agent, dan fungsi yang dipakai di banyak tempat.
 
 Caranya: perbaiki, jalankan satu cek, komit, lapor dua atau tiga baris. Tidak perlu rencana tertulis, modul tambahan, skill, atau
-subagen. Perbaikan tampilan tetap dilihat hasilnya di layar.
+subagen. Bila bug-nya bisa dites, satu cek itu berupa tes yang gagal sebelum perbaikan dan lulus sesudahnya. Perbaikan tampilan tetap
+dilihat hasilnya di layar.
 
 Kembali ke cara biasa bila ceknya gagal dua kali, penyebabnya ternyata di tempat lain, atau perubahannya melebar. Aturan inti, pagar,
 dan pemeriksaan sebelum push tidak berubah.
