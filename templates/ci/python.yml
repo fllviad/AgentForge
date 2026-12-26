@@ -5,7 +5,8 @@
 # Hanya PR yang memicu CI; push tanpa PR sudah diuji regresi lokal di gerbang push. Repo publik atau proyek yang dikerjakan lebih dari
 # satu orang boleh menambah `push: branches: ["sprint/**", "task/**", "maint/**", "hotfix/**"]`; cabang yang punya PR lalu diuji dua kali.
 # Jangan menambah default branch ke pemicu push tanpa mengubah rentang pindai rahasia: di sana rentangnya kosong, jadi pakai
-# `${{ github.event.before }}..HEAD` dan grup `concurrency` per komit (`github.sha`).
+# `${{ github.event.before }}..HEAD` dan grup `concurrency` per komit (`github.sha`). Tombol manual di default branch juga tidak
+# memindai rahasia apa pun; jalankan dari cabang kerja.
 name: CI
 
 on:

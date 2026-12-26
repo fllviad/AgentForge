@@ -26,14 +26,17 @@ lebih baru.
   PowerShell; `npm publish` yang dry-run-nya sebenarnya tidak aktif; `gh repo create --push`; folder proyek yang dipindah atau dihapus dari Python;
   alat Grep dengan folder induk dan glob ke folder rahasia; nama rahasia yang dipilih lewat pola lalu dibuka.
 - **Pagar, batas yang tersisa** (langka atau terpulihkan lewat git, sengaja tidak dikejar): batas 1.7.1 yang tidak disebut di atas tetap berlaku.
-  Daftar nama yang dibaca dari berkas lain tidak terlihat pagar. `Remove-Item` huruf kecil lewat alias (`rm src -r -fo`) ditolak, bukan ditanya.
+  Daftar nama dan skrip yang dibaca dari berkas lain tidak terlihat pagar. Hapus paksa folder bernama artefak (`build`, `coverage`) lolos walau isinya
+  kode sumber, sama dengan `rm -rf` di Bash. Pencarian teks yang tidak menyebut berkas rahasianya tidak selalu ditanya. Push polos sesudah
+  pindah cabang di dalam `if` ditolak walau cabangnya dipindah lagi sesudahnya; tulis cabang tujuannya. `rm src -r -fo` di PowerShell ditolak, bukan ditanya.
 - **Aturan, uji coba**: jalur cepat task LOW (`siklus-task-dan-prioritas.md` 7 rincian, ditunjuk `AGENTS.md` 7). Perubahan satu tempat yang
   penyebabnya terlihat dan terbukti dengan satu cek tidak perlu rencana, modul tambahan, skill, atau subagen. Tidak berlaku untuk uang, login, data,
   keamanan, dan fungsi yang dipakai di banyak tempat. Diuji pada tiga bug lama Pochi yang menipu: ketiganya ditolak dari jalur cepat dengan
   alasan yang tepat. Penghematannya belum terukur.
 - **Alat**:
   - `jalankan_regresi.py` menolak `git push`, juga lewat shell atau pembungkus (laporan Databeat). Sebelumnya push ke cabang kerja di balik alat
-    ini berjalan tanpa dialog izin. Batas: skrip yang mem-push dari dalam berkasnya tidak dikenali.
+    ini berjalan tanpa dialog izin. Batas: skrip yang mem-push dari dalam berkasnya dan pembungkus yang tidak
+    lazim tidak dikenali.
   - `cek_gerbang_push.py`: G3 dan G9 menyebut entri `Dokumen yang dibaca kode:` yang terbaca, dan memberi catatan bila labelnya ada tetapi tidak
     ada entri yang terbaca. Baris baru `Perintah regresi:` di `docs/PROJECT.md` (boleh tidak ada): G3 mengingatkan bila perintah itu tidak ada
     buktinya, misalnya hanya tes sebagian yang dijalankan (laporan Databeat). Tidak menggagalkan gerbang.

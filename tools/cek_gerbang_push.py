@@ -210,6 +210,8 @@ def catatan_perintah(dipakai: list[str], ujung: str) -> str:
     tanpa = [p for p in daftar if not any(re.search(rf"(?:^|\s){re.escape(rapi(p))}(?:\s*&&.*)?$", rapi(d)) for d in dipakai)]
     if tanpa:
         return f"; PERHATIKAN: `Perintah regresi:` di docs/PROJECT.md belum ada buktinya: {_sebut(tanpa)}"
+    if not daftar and kode == 0 and re.search(r"(?im)^[ \t>|*_`-]*Perintah regresi[*_`]*(?:[ \t]*\([^)\n]*\))?[*_` \t]*:[*_` \t]*$", isi):
+        return "; PERHATIKAN: `Perintah regresi:` di docs/PROJECT.md kosong; tulis perintahnya di baris yang sama"
     return "; sesuai `Perintah regresi:` di docs/PROJECT.md" if daftar else ""
 
 
@@ -572,6 +574,8 @@ def _uji() -> int:
         cek("satu dari dua perintah regresi tanpa bukti -> tetap LULUS dengan PERHATIKAN", True, sebagian)
         mulai(); daftar(f"Perintah regresi (lengkap): {lengkap}\n"); tes(kode="pass; pass")
         cek("bukti memakai perintah lain -> tetap LULUS dengan PERHATIKAN", True, "PERHATIKAN: `Perintah regresi:`")
+        mulai(); daftar("- **Perintah regresi:**\n  - `npm test`\n"); tes()
+        cek("perintah regresi ditulis di bawah label -> tetap LULUS dengan PERHATIKAN", True, "tulis perintahnya di baris yang sama")
         mulai(); daftar("Perintah regresi: <perintah tes lengkap>\n"); tes()
         kasus.append(("perintah regresi masih placeholder -> tanpa catatan", "Perintah regresi" not in gerbang()[1]))
         mulai(); komit(*ada); daftar("Dokumen yang dibaca kode:\n- `docs/emas.md`\n- docs/tes/ (golden)\n- **Lain:** x\n"); tes(); komit("docs/tes/baru.md")
