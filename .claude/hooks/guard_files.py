@@ -101,7 +101,17 @@ def main() -> int:
                             "Perbaiki pagar dulu (lapor ke User).")
 
     DR.DASAR_NAMA_PENDEK[:] = [data.get("cwd") or os.getcwd()]  # nama pendek 8.3 (1.5.0 A)
-    for p in kumpulkan_jalur(tool, inp):
+    jalur = kumpulkan_jalur(tool, inp)
+    if tool == "Grep" and len(jalur) == 2 and inp.get("glob"):  # folder induk + glob ke folder rahasia di dalamnya (1.7.2)
+        induk = jalur[0].replace("\\", "/").rstrip("/")
+        for g in re.split(r"[\s,]+(?![^{]*\})", jalur[1].replace("\\", "/")):
+            m = re.search(r"\{([^{}]*)\}", g)
+            for alt in ([g[:m.start()] + a + g[m.end():] for a in m.group(1).split(",")] if m else [g]):
+                gabung = posixpath.normpath(f"{induk}/{re.sub(r'^(?:/|[*][*]/)+', '', alt)}")
+                folder = re.sub(r"/[^/]*[*?\[].*$", "", gabung)
+                if alt[:1] != "!" and (DR.adalah_folder_rahasia(folder) or DR.adalah_folder_rahasia(gabung) or DR.adalah_berkas_rahasia(gabung)):
+                    return keluar_tolak("Pola pencarian menyasar folder rahasia proyek (AGENTS.md 19C).")
+    for p in jalur:
         norm = p.replace("\\", "/")
         if norm and (tool not in ("Glob", "Grep") or not any(ch in norm for ch in "*?[{")):
             # Read/Edit/Write: SELALU dinormalkan (jalur berkarakter glob pun; review 6, B4)

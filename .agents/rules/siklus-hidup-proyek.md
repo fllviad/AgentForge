@@ -68,9 +68,10 @@ tambahan yang belum ada sebelum produk dibagikan. Dicatat di `docs/PROJECT.md`: 
 ### C. Standar minimum yang dipasang agent (rincian di playbook)
 
 **C.1 CI minimum (paling lambat sebelum fitur pertama digabung di Sprint 1)** — Playbook N.1, N.3, I.5:
-1. Dipicu pada push ke cabang kerja (`sprint/*`, `task/*`, `maint/*`, `hotfix/*`) dan pada Pull Request ke default
-   branch. Checkout dengan riwayat penuh (mis. `fetch-depth: 0` di GitHub Actions) supaya pemindai yang
-   membandingkan dengan default branch bisa jalan.
+1. Dipicu pada Pull Request ke default branch, ditambah tombol jalankan manual. Push tanpa PR tidak memicu CI: regresi lokal di
+   gerbang push (36B) sudah mengujinya, dan memicu keduanya menguji komit yang sama dua kali. Repo publik (gratis) atau proyek yang
+   dikerjakan lebih dari satu orang boleh menambah pemicu push. Checkout dengan riwayat penuh (mis. `fetch-depth: 0` di GitHub
+   Actions) supaya pemindai yang membandingkan dengan default branch bisa jalan.
 2. Langkah: instal dari lockfile -> lint/format -> type check (bila bahasa mendukung) -> tes unit/integrasi ->
    pemindaian rahasia (`python tools/pindai_rahasia.py --range "origin/<default>..HEAD"`, tiap komit, atau alat setara) -> audit
    dependensi (mis. `npm audit --omit=dev`, `pip-audit`) -> build.

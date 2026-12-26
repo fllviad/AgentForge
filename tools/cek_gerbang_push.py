@@ -16,7 +16,8 @@ Gerbang yang butuh bukti dari agent (dilaporkan sebagai PERLU-BUKTI, bukan LULUS
      SHA tes = ujung cabang. SHA lain dihitung pohon yang sama HANYA bila ia leluhur ujung cabang dan semua berkas yang
      berubah di antaranya (termasuk yang dihapus atau diganti nama) adalah dokumen biasa: .md di akar repo atau docs/,
      bukan AGENTS.md, CLAUDE.md, GEMINI.md, .agents/, .claude/, dan tidak terdaftar di docs/PROJECT.md pada baris
-     `Dokumen yang dibaca kode: <jalur atau glob, dipisah koma>` (1.7.1). Log buatan tangan ditolak.
+     `Dokumen yang dibaca kode: <jalur atau glob, dipisah koma>` (1.7.1). Log buatan tangan ditolak. Bila docs/PROJECT.md
+     memuat `Perintah regresi: <perintah>`, G3 mengingatkan bila perintah itu tidak ada buktinya (1.7.2; tidak menggagalkan).
   G6 semua .md sinkron -> daftar .md yang berubah ditampilkan; agent melampirkan `git grep` kalimat usang
   G9 review AI seluruh diff cabang (sejak 1.4.0) -> beri --review <berkas> hasil subagen independent-reviewer untuk
      rentang <default>...<cabang>; berkas harus memuat SHA ujung cabang dan baris "VERDICT: LULUS" atau
@@ -151,6 +152,18 @@ def daftar_salah(ujung: str) -> str:
             "tulis jalur atau glob dipisah koma, atau `tidak ada`") if salah else ""
 
 
+def daftar_terbaca(ujung: str) -> str:
+    """Catatan untuk G3/G9 (1.7.2): entri yang benar-benar terbaca, supaya daftar yang ditulis dengan bentuk tidak baku ketahuan."""
+    kode, isi = git("show", f"{ujung}:docs/PROJECT.md", boleh_gagal=True)
+    if kode != 0 or "dokumen yang dibaca kode" not in isi.lower() or re.search(
+            r"(?i)dokumen yang dibaca kode[^\n]*(?:tidak ada|belum ada|<)", isi):  # sengaja kosong, atau placeholder templat
+        return ""
+    pola = _pola_dokumen(isi)
+    return f"; dokumen yang dibaca kode: {_sebut(pola)}" if pola else (
+        "; PERHATIKAN: docs/PROJECT.md menyebut `Dokumen yang dibaca kode` tetapi tidak ada entri yang terbaca; bila seharusnya ada, "
+        "tulis `Dokumen yang dibaca kode: <jalur>, <jalur>` di satu baris")
+
+
 def _hanya_dokumen(jalur: str, dibaca_kode: list[str]) -> bool:
     """.md biasa (akar repo atau docs/): perubahannya tidak mengubah yang dites atau aturan agent."""
     j = jalur.lower()
@@ -174,6 +187,34 @@ def _sebut(berkas: list[str]) -> str:
     return ", ".join(berkas[:5]) + (f" (+{len(berkas) - 5} lagi)" if len(berkas) > 5 else "")
 
 
+_LABEL_PERINTAH = re.compile(r"(?im)^[ \t>|*_`-]*Perintah regresi[*_`]*(?:[ \t]*\([^)\n]*\))?[*_`]*[ \t]*[:|](?:[*_]+|`(?=\s))?[ \t]*(\S.*?)[ \t]*\|?[ \t]*$")
+
+
+def perintah_terdaftar(isi: str) -> list[str]:
+    """Isi `Perintah regresi:` di docs/PROJECT.md: tiap potongan berbacktick satu perintah; tanpa backtick, seluruh isinya satu perintah."""
+    hasil = []
+    for nilai in _LABEL_PERINTAH.findall(isi):
+        if not re.match(r"[`(]*(?:<|tidak ada|belum ada|-$|[*_]+$)", nilai, re.I):  # kosong, sengaja kosong, atau placeholder templat
+            hasil += re.findall(r"`([^`]+)`", nilai) or [nilai]
+    return hasil
+
+
+def catatan_perintah(dipakai: list[str], ujung: str) -> str:
+    """Catatan G3 (1.7.2): perintah regresi proyek yang tidak ada buktinya. Hanya mengingatkan, supaya tes sebagian ketahuan."""
+    def rapi(p: str) -> str:
+        return " ".join(re.sub(r"[\"'`]", "", p).replace("\\", "/").split())
+
+    kode, isi = git("show", f"{ujung}:docs/PROJECT.md", boleh_gagal=True)
+    daftar = perintah_terdaftar(isi) if kode == 0 else []
+    # Sesudahnya hanya boleh `&&`: `pytest -q tests/satu.py` bukan `pytest -q`, dan `pytest -q || true` menutupi kegagalan
+    tanpa = [p for p in daftar if not any(re.search(rf"(?:^|\s){re.escape(rapi(p))}(?:\s*&&.*)?$", rapi(d)) for d in dipakai)]
+    if tanpa:
+        return f"; PERHATIKAN: `Perintah regresi:` di docs/PROJECT.md belum ada buktinya: {_sebut(tanpa)}"
+    if not daftar and kode == 0 and re.search(r"(?im)^[ \t>|*_`-]*Perintah regresi[*_`]*(?:[ \t]*\([^)\n]*\))?[*_` \t]*:[*_` \t]*$", isi):
+        return "; PERHATIKAN: `Perintah regresi:` di docs/PROJECT.md kosong; tulis perintahnya di baris yang sama"
+    return "; sesuai `Perintah regresi:` di docs/PROJECT.md" if daftar else ""
+
+
 def periksa_regresi(berkas: list[str], ujung: str) -> tuple[str, str, str]:
     """G3: tiap berkas bukti buatan jalankan_regresi.py harus hijau pada pohon yang sama dengan ujung cabang."""
     nama = "G3 regresi hijau"
@@ -185,7 +226,7 @@ def periksa_regresi(berkas: list[str], ujung: str) -> tuple[str, str, str]:
         import jalankan_regresi as JR  # noqa: PLC0415 - hanya dibutuhkan bila ada bukti
     except Exception as e:  # noqa: BLE001
         return (nama, "GAGAL", f"tools/jalankan_regresi.py tidak dapat dimuat: {e}")
-    lulus, gagal = [], []
+    lulus, gagal, dipakai = [], [], []
     for b in berkas:
         try:
             isi = JR.baca_bukti(Path(b).read_text(encoding="utf-8", errors="replace"))
@@ -224,9 +265,10 @@ def periksa_regresi(berkas: list[str], ujung: str) -> tuple[str, str, str]:
             gagal.append(f"{b}: {'; '.join(masalah)}")
         else:
             lulus.append(f"{b} (`{ringkas}`, exit code 0, {sama})")
+            dipakai.append(perintah)
     if gagal:
         return (nama, "GAGAL", " | ".join(gagal) + ". Komit dulu, lalu jalankan ulang tes")
-    return (nama, "LULUS", "; ".join(lulus))
+    return (nama, "LULUS", "; ".join(lulus) + catatan_perintah(dipakai, ujung) + daftar_terbaca(ujung))
 
 
 def _review_lama(isi: str, ujung: str, basis: str) -> tuple[str, str]:
@@ -267,7 +309,7 @@ def periksa_review(berkas: str, sha: str, basis: str) -> tuple[str, str, str]:
         lama, alasan = _review_lama(isi, sha, basis) if sha else ("", "")
         if not lama:
             return (nama, "GAGAL", f"review bukan untuk ujung cabang {sha[:12]}{alasan}; ulangi review setelah komit terakhir")
-        untuk = f"{lama[:12]}, sesudahnya hanya dokumen biasa sampai ujung {sha[:12]}"
+        untuk = f"{lama[:12]}, sesudahnya hanya dokumen biasa sampai ujung {sha[:12]}{daftar_terbaca(sha)}"
     m = re.findall(r"^\s*VERDICT:\s*(LULUS DENGAN CATATAN|LULUS|TIDAK LULUS|TIDAK DAPAT DIVERIFIKASI)", isi, re.MULTILINE)
     if not m:
         return (nama, "GAGAL", f"{berkas} tidak memuat baris VERDICT")
@@ -519,6 +561,23 @@ def _uji() -> int:
         ada = ("docs/prompt/a.md", "docs/emas.md", "docs/tes/b.md")
         mulai(); komit(*ada); daftar(baris_daftar); tes(); komit("docs/lain.md")
         cek("dokumen yang tidak terdaftar berubah -> tetap LULUS", True, "pohon yang sama")
+        cek("LULUS menyebut entri daftar yang terbaca (1.7.2)", True, "dokumen yang dibaca kode: docs/prompt/*.md, docs/emas.md, docs/tes/")
+        mulai(); daftar("# Proyek\nDokumen yang dibaca kode\n- docs/emas.md\n"); tes()
+        cek("label ada, entrinya tidak terbaca -> catatan PERHATIKAN (1.7.2)", True, "PERHATIKAN")
+        mulai(); daftar("- **Dokumen yang dibaca kode:** tidak ada\n"); tes()
+        kasus.append(("daftar sengaja `tidak ada` -> tanpa catatan (1.7.2)", "PERHATIKAN" not in gerbang()[1]))
+        # Perintah regresi proyek (1.7.2): hanya catatan, tidak menggagalkan G3
+        lengkap, sebagian = f"{sys.executable} -c pass", "belum ada buktinya: npm test"
+        mulai(); daftar(f"- **Perintah regresi:** `{lengkap}`\n"); tes()
+        cek("bukti memakai perintah regresi proyek -> LULUS, disebut sesuai", True, "sesuai `Perintah regresi:`")
+        mulai(); daftar(f"| Perintah regresi | `{lengkap}`, `npm test` |\n"); tes()
+        cek("satu dari dua perintah regresi tanpa bukti -> tetap LULUS dengan PERHATIKAN", True, sebagian)
+        mulai(); daftar(f"Perintah regresi (lengkap): {lengkap}\n"); tes(kode="pass; pass")
+        cek("bukti memakai perintah lain -> tetap LULUS dengan PERHATIKAN", True, "PERHATIKAN: `Perintah regresi:`")
+        mulai(); daftar("- **Perintah regresi:**\n  - `npm test`\n"); tes()
+        cek("perintah regresi ditulis di bawah label -> tetap LULUS dengan PERHATIKAN", True, "tulis perintahnya di baris yang sama")
+        mulai(); daftar("Perintah regresi: <perintah tes lengkap>\n"); tes()
+        kasus.append(("perintah regresi masih placeholder -> tanpa catatan", "Perintah regresi" not in gerbang()[1]))
         mulai(); komit(*ada); daftar("Dokumen yang dibaca kode:\n- `docs/emas.md`\n- docs/tes/ (golden)\n- **Lain:** x\n"); tes(); komit("docs/tes/baru.md")
         cek("daftar ditulis sebagai butir di bawah label -> tetap berlaku, GAGAL", False, "docs/tes/baru.md")
         mulai(); komit(*ada); daftar("`Dokumen yang dibaca kode:` docs/emas.md dan docs/tes/\n"); tes(); komit("docs/lain.md")

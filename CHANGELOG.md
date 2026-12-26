@@ -4,6 +4,55 @@ Berkas ini adalah sumber resmi nomor versi kit. Proyek mencatat versi kit yang d
 
 ---
 
+## AgentForge 1.7.2 — 26 Desember 2026
+
+Status: **Uji cabang lulus (26 Desember 2026); diterima User lewat merge PR rilis ini.** Pochi, Databeat, dan Spectrack menguji 5dc3f82. Perbaikan
+kecil pagar dari laporan Pochi dan Spectrack diuji ulang Databeat di 42ac6dc; sesudah itu hanya teks dan satu pengetatan `$TEMP` dari review penutup. Isi di-ACC User 26 Desember 2026.
+Dasar banding: v1.7.1. Butuh Claude Code 2.1.314 atau lebih baru.
+
+- **CI hanya di Pull Request**: CI repo kit dan templat `templates/ci/` tidak lagi berjalan di setiap push, merge, dan tag, supaya menit GitHub
+  Actions repo privat tidak habis untuk menguji komit yang sama dua kali. Tombol "Run workflow" tetap ada. Modul `siklus-hidup-proyek.md` 50 C.1
+  dan Playbook AP.3 disesuaikan. Repo publik atau proyek tim boleh menambah pemicu push.
+- **Pagar, dilonggarkan** (perintah harian yang selama ini salah ditolak atau ditanya):
+  - Hasil `curl` yang dibaca kode Python/Node tetap (`python -c`, `node -e`) yang hanya mengolah teks. Kode yang datang dari unduhannya tetap ditolak.
+  - Variabel yang diisi teks tetap sekali di perintah yang sama (`S=/tmp/uji; rm -rf "$S/lama"`) dinilai seperti jalurnya ditulis langsung.
+  - Contoh perintah hapus dan pola teks di dalam heredoc Python yang tidak menjalankan perintah; `>` di dalam pesan commit atau merge.
+  - Nama dan riwayat berkas rahasia tanpa isinya: `Get-ChildItem`, `Test-Path`, `git log --oneline`, `git diff --stat`. `git log -p` tetap ditolak.
+  - `Remove-Item -Recurse -Force` pada artefak build di dalam proyek (`dist`, `node_modules`), sama dengan `rm -rf dist` di Bash. `-WhatIf` lolos.
+    Di Bash, `rm -rf` pada `__pycache__` di folder pagar, pada subfolder Temp (jalur penuh atau `"$TEMP/uji"`), dan pada isi folder artefak
+    (`node_modules/.cache`, `.next/cache`) juga lolos, begitu pula `find ... -delete` di sana. `$TEMP` yang diisi ulang di perintah yang sama tidak dipercaya.
+  - `grep -rn --include=*.md`, `git grep` dengan pola wajar, `git add` di dalam perulangan dengan nama berkas yang ditulis langsung, dan perulangan
+    yang hanya menghapus salinan `.bak` berkas aturan.
+- **Pagar, celah ditutup**: hapus lebar lewat perulangan, pipa, blok, atau sasaran yang dihitung perintah lain; berkas aturan atau pagar yang
+  dihapus lewat perulangan dengan daftar yang terlihat di perintahnya; push polos sesudah pindah cabang di dalam `if` atau sesudah `||`; push di dalam hashtable dan `trap`
+  PowerShell; `npm publish` yang dry-run-nya sebenarnya tidak aktif; `gh repo create --push`; folder proyek yang dipindah atau dihapus dari Python;
+  alat Grep dengan folder induk dan glob ke folder rahasia; nama rahasia yang dipilih lewat pola lalu dibuka.
+- **Pagar, batas yang tersisa** (langka atau terpulihkan lewat git, sengaja tidak dikejar): batas 1.7.1 yang tidak disebut di atas tetap berlaku.
+  Daftar nama dan skrip yang dibaca dari berkas lain atau disusun perintah lain tidak terlihat pagar. Cara tidak lazim menjalankan isi unduhan
+  atau menambah semua berkas ke Git juga belum semuanya dikenali; periksa `git status` sebelum komit. Hapus paksa folder bernama artefak (`build`, `coverage`) lolos walau isinya
+  kode sumber, sama dengan `rm -rf` di Bash. Pencarian teks dan penyaring nama berupa kata biasa di PowerShell yang tidak menyebut berkas rahasianya tidak selalu ditahan. Push polos sesudah
+  pindah cabang di dalam `if` ditolak walau cabangnya dipindah lagi sesudahnya; tulis cabang tujuannya. `rm src -r -fo` di PowerShell ditolak, bukan ditanya.
+- **Pagar, masih ditolak walau aman** (laporan Pochi dan Spectrack; pakai cara di dalam kurung):
+  - perintah PowerShell yang dititipkan lewat alat Bash (pakai alat PowerShell);
+  - folder `target` Rust (`cargo clean`), dan hapus paksa subfolder Temp di PowerShell (alat Bash);
+  - artefak di PowerShell yang jalurnya memuat `@`, diakhiri komentar, atau dihapus lewat perulangan atau pipa (tulis jalurnya satu per satu);
+  - pola `git grep` dengan garis miring sebelum `.*` (alat Grep);
+  - `git add "docs/$f"` di perulangan (tulis jalur lengkapnya di daftar, lalu `git add "$f"`).
+- **Aturan, uji coba**: jalur cepat task LOW (`siklus-task-dan-prioritas.md` 7 rincian, ditunjuk `AGENTS.md` 7). Perubahan satu tempat yang
+  penyebabnya terlihat dan terbukti dengan satu cek tidak perlu rencana, modul tambahan (kecuali modul `proyek-*` yang diwajibkan proyek), skill, subagen,
+  atau baris baru di `TASKS.md`. Tidak berlaku untuk perhitungan, pencatatan, dan angka harga atau tarif, login, data, keamanan, dan fungsi yang dipakai di banyak tempat. Diuji pada tiga bug lama Pochi yang menipu: ketiganya ditolak dari jalur cepat dengan
+  alasan yang tepat. Penghematannya belum terukur.
+- **Alat**:
+  - `jalankan_regresi.py` menolak `git push`, juga lewat shell atau pembungkus (laporan Databeat). Sebelumnya push ke cabang kerja di balik alat
+    ini berjalan tanpa dialog izin. Batas: skrip yang mem-push dari dalam berkasnya dan pembungkus yang tidak
+    lazim tidak dikenali.
+  - `cek_gerbang_push.py`: G3 dan G9 menyebut entri `Dokumen yang dibaca kode:` yang terbaca, dan memberi catatan bila labelnya ada tetapi tidak
+    ada entri yang terbaca. Baris baru `Perintah regresi:` di `docs/PROJECT.md` (boleh tidak ada): G3 mengingatkan bila perintah itu tidak ada
+    buktinya, misalnya hanya tes sebagian yang dijalankan (laporan Databeat). Tidak menggagalkan gerbang.
+  - `cek_kit.py`: `ditunda sampai <syarat>` dikenali juga di tabel berkolom lebih dari dua dan pada label `Hook Git kit` (laporan Spectrack).
+
+---
+
 ## AgentForge 1.7.1 — 24 Desember 2026
 
 Status: **Uji cabang lulus (25 Desember 2026); diterima User lewat merge PR rilis ini.** Pochi, Databeat, dan Spectrack menguji 0eb04d4. Dari

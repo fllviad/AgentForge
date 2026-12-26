@@ -463,7 +463,8 @@ def syarat_tunda(root: Path, label: str) -> str:
     """Syarat di baris `<label>: ditunda sampai <syarat>` docs/PROJECT.md (1.7.1); "" bila tidak ada, kosong, placeholder,
     atau di dalam blok kode."""
     pj = root / "docs" / "PROJECT.md"
-    m = pj.is_file() and re.search(rf"(?im)^\s*(?:[-*]\s+|\|\s*)?(?:\*\*)?{label}(?:\*\*)?\s*[:|]\s*(?:\*\*)?\s*ditunda sampai"
+    # Baris tabel boleh punya kolom lain di antara label dan syaratnya, dan label `Hook Git kit` (1.7.2, laporan Spectrack)
+    m = pj.is_file() and re.search(rf"(?im)^\s*(?:[-*]\s+|\|\s*)?(?:\*\*)?{label}(?: kit)?(?:\*\*)?\s*(?::|\|(?:[^|\n]*\|)*?)\s*(?:\*\*)?\s*ditunda sampai"
                                    r"[ \t]+(\w[^|\n]*)", _tanpa_kode(pj.read_text(encoding="utf-8", errors="replace")))
     return m.group(1).strip("* .\r") if m else ""
 
@@ -1058,9 +1059,12 @@ def uji() -> int:
                       not g and len(p) == 1 and "laptop kantor siap" in p[0]))
         g, p = hook("| **Hook Git** | Ditunda sampai T014 selesai |\n")
         kasus.append(("hook Git ditunda, bentuk baris tabel -> PERINGATAN", not g and len(p) == 1 and "T014 selesai" in p[0]))
+        g, p = hook("| Hook Git kit | 8B butir 2 | Ditunda sampai push pertama | catatan |\n")
+        kasus.append(("hook Git ditunda, syarat di kolom ketiga (1.7.2) -> PERINGATAN", not g and len(p) == 1 and "push pertama" in p[0]))
         for isi in ("Hook Git: ditunda\n", "Hook Git: ditunda sampai\n", "Hook Git: ditunda sampai <syarat>\n", "ok\n",
                     "Hook Git: ditunda sampai ...\n", "```\nHook Git: ditunda sampai contoh\n```\n",
-                    "Hook Git: tidak ditunda sampai besok\n"):
+                    "Hook Git: tidak ditunda sampai besok\n", "| Hook Git | 8B | tidak ditunda sampai besok |\n",
+                    "| Hook Git | 8B | aktif |\n| Lain | x | ditunda sampai besok |\n"):
             g, p = hook(isi)
             kasus.append((f"hook Git tanpa syarat sah ({isi.splitlines()[0]!r}) -> tetap GAGAL", len(g) == 1 and not p))
 

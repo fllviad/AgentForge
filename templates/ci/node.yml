@@ -1,20 +1,17 @@
 # CI minimum proyek Node.js/Next.js (modul siklus-hidup-proyek 50 C.1). HANYA menguji: tanpa deploy, tanpa rahasia.
 # Salin ke .github/workflows/ci.yml lalu sesuaikan setiap baris bertanda SESUAIKAN. Action hanya `actions/*`, dipatok
 # SHA commit penuh. Deploy, rahasia, `permissions` tulis, `pull_request_target`, atau action pihak lain = ACC User.
-# Menit runner di repo privat bisa berbayar. Cabang yang sedang punya PR diuji dua kali per push; hitung menitnya.
-# Rentang pindai rahasia kosong bila workflow ini berjalan di default branch. Pemicu di bawah memang tidak memuatnya; proyek
-# yang menambahkannya memindai rentang push (`${{ github.event.before }}..HEAD`) dan memakai grup `concurrency` per komit
-# (`github.sha`) di cabang itu, karena komit di run yang dibatalkan atau tergeser dari antrean tidak terpindai.
+# Menit runner di repo privat bisa berbayar.
+# Hanya PR yang memicu CI; push tanpa PR sudah diuji regresi lokal di gerbang push. Repo publik atau proyek yang dikerjakan lebih dari
+# satu orang boleh menambah `push: branches: ["sprint/**", "task/**", "maint/**", "hotfix/**"]`; cabang yang punya PR lalu diuji dua kali.
+# Jangan menambah default branch ke pemicu push tanpa mengubah rentang pindai rahasia: di sana rentangnya kosong, jadi pakai
+# `${{ github.event.before }}..HEAD` dan grup `concurrency` per komit (`github.sha`). Tombol manual di default branch juga tidak
+# memindai rahasia apa pun; jalankan dari cabang kerja.
 name: CI
 
 on:
-  push:
-    branches:
-      - "sprint/**"
-      - "task/**"
-      - "maint/**"
-      - "hotfix/**" # SESUAIKAN: tambahkan cabang integrasi proyek bila namanya lain
   pull_request:
+  workflow_dispatch: # tombol "Run workflow" di tab Actions
 
 permissions:
   contents: read
