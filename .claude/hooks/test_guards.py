@@ -1906,6 +1906,12 @@ _k171("Bash", "allow", 'for f in AGENTS.md; do rm "$f.bak"; echo "ok $f"; done',
 _k171("Bash", "deny", *(f'{_U}python -c "{_BACA}" | {e}' for e in ("sort -o a.sh; sh a.sh", "sort -uo a.sh", "sort --output=a.sh", "uniq - a.sh; sh a.sh", "uniq -c - a.sh")),
       'rm -rf "$TEMP"', 'rm -rf "$TEMP/*"', 'rm -rf "$TEMP/claude"', 'rm -rf "$TEMP/../x"', "rm -rf $TEMPAT/src", 'TEMP=src; rm -rf "$TEMP/a"', "rm -rf src/lama", "rm -rf ../dist/x", "cd $x && rm -rf dist/x")
 _k171("PowerShell", "deny", "cd (Get-Item ..); Remove-Item -Recurse -Force dist", "Push-Location (Split-Path $PWD); Remove-Item -Recurse -Force node_modules")
+# `$TMP`/`$TEMP` yang diisi perintah itu sendiri bukan folder sementara (review 65bfad5)
+_k171("Bash", "deny", 'TMP="$HOME"; rm -rf "$TMP/Documents"', 'TEMP=$(pwd); rm -rf "$TEMP/src"', 'export TMP=$HOME && rm -rf "$TMP/Documents"', 'for TMP in ~ ..; do rm -rf "$TMP/src"; done',
+      'read TMP < x; rm -rf "$TMP/src"', 'printf -v TMP %s "$HOME"; rm -rf "${TMP}/src"', 'unset TMP; rm -rf "$TMP/etc"', 'TMP=$(mktemp -d); TMP=$HOME; rm -rf "$TMP/a"',
+      'bash -c \'TMP=$HOME; rm -rf "$TMP/a"\'')
+_k171("Bash", "ask", 'TMP=$HOME; find "$TMP/src" -delete')
+_k171("Bash", "allow", 'TMP=$(mktemp -d); rm -rf "$TMP/a"', 'TEMP=/tmp/a; rm -rf "$TEMP/uji"', 'cp a.txt "$TEMP/uji/" && rm -rf "$TEMP/uji"', 'ls C:/Users/x/AppData/Local/TEMP; rm -rf "$TEMP/uji"')
 # Kata sehari-hari sebagai pola nama bukan pola rahasia; `Test-Path` di posisi teks; syarat yang tidak memilih apa pun (review 6c36c2c)
 _k171("PowerShell", "allow", "Get-ChildItem -Recurse -Filter *.tsx | Where-Object { $_.FullName -match 'app' } | Select-String 'useState'",
       *(f"gci src -Recurse | ? {{ $_.Name -match '{k}' }} | gc" for k in ("server", "service", "release", "store", "account", "key", "server\\.", "local", "production|staging", "git", "npm", "pass", "id")),

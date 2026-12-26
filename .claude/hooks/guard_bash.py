@@ -1642,7 +1642,13 @@ def cek_rm(tok: list[str]):
 _ARTEFAK = r"(^|[/\\])(node_modules|dist|build|\.pytest_cache|__pycache__|\.next|coverage|\.venv|venv|\.tox|\.mypy_cache|\.ruff_cache)"
 
 
+# Perintah yang mengisi `TMP`/`TEMP` sendiri (`TMP="$HOME"`, `for TMP in ..`, `read TMP`), kecuali dari `mktemp` (review 65bfad5)
+_ISI_TEMP = re.compile(r"(?<![\w$:{%/\\.-])TE?MP(?![\w./\\%-])(?!=[\"']?\$\(mktemp\b)")
+
+
 def _sementara_atau_artefak(t: str) -> bool:
+    if KONTEKS["isi_temp"] and re.match(r"\$\{?TE?MP\b", t):
+        return False
     return ".." not in t and bool(
         re.match(r"^(/tmp/|/var/tmp/|\$TMPDIR|\$\{TMPDIR|\$(?:TE?MP|\{TE?MP\})/(?!claude[/*]*$)[\w.]|%TEMP%|\$env:TEMP|.*[/\\]tmp[/\\])", t)
         or re.search(_ARTEFAK + "/?$", t)
@@ -3718,7 +3724,7 @@ def pisah_skrip(tok: list[str]) -> tuple[list[str], list[str]]:
 
 # Menyebut nama berkas/folder rahasia tanpa isinya (1.7.2): `git log --oneline -- deploy/secrets`, `Get-ChildItem deploy/secrets`
 # disamakan dengan `ls`. Berlaku hanya bila keluaran seluruh perintah tidak bisa sampai ke pembaca (`_hanya_menampilkan`).
-KONTEKS = {"menampilkan": False}
+KONTEKS = {"menampilkan": False, "isi_temp": False}
 _PIPA_TAMPIL = {"head", "tail", "wc", "sort", "uniq", "cat", "grep", "egrep", "cut", "tr", "column", "nl", "select-object", "select", "sort-object",
                 "measure-object", "measure", "format-table", "format-list", "format-wide", "ft", "fl", "out-string", "out-host"}
 _GIT_RINGKAS = re.compile(r"--(?:stat|shortstat|numstat|name-only|name-status|summary|dirstat|quiet)(?:=\S*)?")
@@ -5115,6 +5121,7 @@ def tulis_sasaran(cmd: str) -> str:
 def periksa_payload(data: dict, cmd: str, cwd: str) -> int:
     cmd = tulis_sasaran(sisipkan_tetap(cmd))
     KONTEKS["menampilkan"] = _hanya_menampilkan(cmd)
+    KONTEKS["isi_temp"] = bool(_ISI_TEMP.search(cmd))
     # Periksa dua bentuk: (1) sambungan baris digabung seperti shell, (2) apa adanya (baris baru = pemisah).
     # Keputusan digabung; tolak menang. Bentuk kedua menangkap backtick-baris-baru yang di bash bukan sambungan.
     # Bentuk ketiga (review 6, B1): `#` TIDAK dianggap komentar dan `\`+LF tetap pemisah, supaya `#` yang di shell
