@@ -31,6 +31,8 @@ sebenarnya bisa diputuskan agent). Daftar ACC `AGENTS.md` 11 tidak berkurang.
     Bagian 40 berisi 5 baris gaya jawaban.
   - WAJIB dibaca hanya untuk push, kode berisiko (login, data, uang, database, unggahan, dependensi), dan tampilan. Modul lain dibuka bila
     ragu; poin pentingnya ada di definisi worker.
+  - Ditolak pagar: bila pesannya menyebut bentuk aman, agent memakai bentuk itu tanpa bertanya; bila tidak, berhenti dan lapor (19F butir 4,
+    disamakan dengan `HANDOVER_PROTOCOL.md` 4.4).
   - Skill `/tutup-sesi` dihapus (tidak pernah dipakai). Gantinya satu daftar syarat aman `/clear` di `HANDOVER_PROTOCOL.md` 2.5.
   - Dihapus: batas satu reviewer, reviewer wajib membaca HANDOVER, batas 20 langkah alat, dan pengulangan durasi sprint di 8 tempat.
   - Status Ponytail, I Have ADHD, dan Anti-Slop di `ESSENTIAL_STACK.md` dibetulkan sesuai kenyataan. `antislop-ui` dipanggil sebelum menyunting
