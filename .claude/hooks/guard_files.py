@@ -105,8 +105,11 @@ def folder_rahasia_sebagian(jalur: str) -> bool:
     bagian = jalur.lower().split("/")
     for pola in DR.POLA_FOLDER_RAHASIA:
         p = pola.strip("/").split("/")
-        for j in range(len(bagian) - len(p) + 1):
-            kata = bagian[j:j + len(p)]
+        jendela = [bagian[j:j + len(p)] for j in range(len(bagian) - len(p) + 1)]
+        a = bagian.index("**") if "**" in bagian else len(p)
+        if a < len(p) and len(bagian) > a + 2:  # `**/secret*/**`, `deploy/**/secret*/**`: `**` mewakili folder di antaranya
+            jendela.append(bagian[:a] + p[a:-1] + [bagian[a + 1]])
+        for kata in jendela:
             if all(map(fnmatch.fnmatchcase, p, kata)) and all(
                     max(map(len, re.split(r"\[[^\]]*\]|[*?]", k))) >= 4 for k, asli in zip(kata, p) if k != asli):
                 return True
@@ -131,7 +134,7 @@ def main() -> int:
                 gabung = posixpath.normpath(f"{induk}/{re.sub(r'^(?:/|[*][*]/)+', '', alt)}")
                 folder = re.sub(r"/[^/]*[*?\[].*$", "", gabung)
                 if alt[:1] != "!" and (DR.adalah_folder_rahasia(folder) or DR.adalah_folder_rahasia(gabung) or DR.adalah_berkas_rahasia(gabung)
-                                       or folder_rahasia_sebagian(gabung)):
+                                       or folder_rahasia_sebagian(gabung) or folder_rahasia_sebagian(posixpath.normpath(f"{induk}/{alt}"))):
                     return keluar_tolak(PESAN_POLA)
     for p in jalur:
         norm = p.replace("\\", "/")

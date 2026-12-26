@@ -54,16 +54,17 @@ LAPOR = "Tidak ada bentuk lain yang boleh dicoba: berhenti dan lapor; hanya User
 SARAN_PANJANG = ("Boleh: pecah menjadi beberapa perintah, atau tulis DATA panjang (pesan commit, teks) ke berkas lewat alat "
                  "Write lalu rujuk berkasnya (mis. `git commit -F <berkas>`). Perintah terlarang tetap dilarang di "
                  "dalam skrip.")
-SARAN_SEBUT = ("Boleh: `ls`/`test -f` untuk memeriksa keberadaannya, dan `.env.example` untuk NAMA variabel. Bila nama itu hanya "
+SARAN_SEBUT = ("Boleh: `ls` atau `test -f` (PowerShell: `Test-Path`) untuk memeriksa keberadaannya, dan `.env.example` untuk NAMA variabel. Bila nama itu hanya "
                "teks (pesan commit, catatan, pola pencarian): tulis teksnya ke berkas lewat alat Write (mis. lalu "
                "`git commit -F <berkas>`), atau cari dengan alat Grep.")
 SARAN_ADD = "Boleh: `git add <berkas> <berkas>` dengan nama yang tertulis satu per satu (daftarnya dari `git status --short`)."
 SARAN_KOMIT = "Boleh: `git add <berkas>` lalu `git commit -m \"...\" -- <berkas>`, nama berkas tertulis satu per satu."
 SARAN_PUSH = "Boleh: sesudah User mengetik \"push\", satu perintah tersendiri dengan cabang literal, mis. `git push -u origin HEAD:sprint/sprint-1`."
-SARAN_HAPUS = ("Boleh: `rm <berkas>` dengan nama yang tertulis satu per satu, atau hapus folder sementara, `logs/<subfolder>`, dan "
-               "artefak build (`dist`, `node_modules`) di dalam proyek.")
+SARAN_HAPUS = ("Boleh: `rm <berkas>` dengan nama yang tertulis satu per satu. Folder hanya `logs/<subfolder>`, folder sementara, dan artefak build "
+               "(`dist`, `node_modules`) di dalam proyek: di Bash `rm -rf <folder>`, di PowerShell `Remove-Item -Recurse <folder>` tanpa `-Force`.")
+SARAN_LANGSUNG = "Boleh: tulis perintahnya langsung, tanpa pembungkus bersarang."
 SARAN_PAGAR = "Boleh: ubah lewat alat Edit atau Write; User akan ditanya."
-SARAN_ENV = "Boleh: baca NAMA variabel dari `.env.example`, atau `test -n \"$NAMA\"` untuk memeriksa satu variabel terisi."
+SARAN_ENV = "Boleh: baca NAMA variabel dari `.env.example`, atau `test -n \"$NAMA\"` (PowerShell: `Test-Path env:NAMA`) untuk memeriksa satu variabel terisi."
 SARAN_UNDUH = ("Boleh: simpan dulu ke berkas di `logs/` lalu baca isinya. Untuk data JSON: `curl ... | jq`, `curl ... | python -m json.tool`, "
                "atau `curl ... | python -c '<kode yang hanya membaca>'`.")
 
@@ -1491,7 +1492,7 @@ def cek_git(tok: list[str], cwd: str, dari_xargs: bool):
         wt = git_out(["worktree", "list"], cwd)
         if len([ln for ln in wt.splitlines() if ln.strip()]) > 1:
             tolak("`git stash` dilarang di repositori ber-worktree paralel karena isinya dipakai bersama (AGENTS.md 43F butir 1). Boleh: "
-                  "commit sementara di cabang task, `git add <berkas>` lalu `git commit -m \"wip: ...\" -- <berkas>`.")
+                  "commit sementara di cabang task, `git add <berkas>` lalu `git commit -m \"chore(<task>): simpan sementara <apa>\" -- <berkas>`.")
         if args and args[0] in ("drop", "clear"):
             tanya("`git stash drop/clear` membuang perubahan yang disimpan; butuh ACC User (AGENTS.md 35).")
         # stash biasa/push/pop/apply: boleh (1.3.2); tetap dilarang di repositori ber-worktree paralel (di atas).
@@ -2651,15 +2652,21 @@ def cek_pola_nama_ps(cmd: str):
 
 
 _PROP_KEY = r"(\$\w+(?:\.\w+|\[\d+\])*)\.Key"
-_KEY_PS = re.compile(r"'[^']*'|\"(?:[^\"`]|`.)*\"|`.|(?<![^\s;(){}])#[^\n]*|(?<![^\s;|&({\[=,!+])" + _PROP_KEY + r"(?=[\s;|)}\],=+]|\.\w+\(|$)",
-                     re.IGNORECASE | re.DOTALL)
+_KEY_PS = re.compile(r"'[^']*'|\"(?:[^\"`]|`.)*\"|(?<![^\s;|({])(?<!`.)" + _PROP_KEY + r"(?=[\s;|)},]|\.\w+\(|$)|`.", re.IGNORECASE | re.DOTALL)
 _KEY_DI_TEKS = re.compile(r"\$\(\s*" + _PROP_KEY + r"\s*\)", re.IGNORECASE)
+# Teks yang bisa dijalankan shell lain (di sana `$n.key` nama berkas) atau kutipnya tidak pasti: tidak ada yang dikecualikan
+_KEY_RAGU = re.compile(r"@['\"]|[\u2018-\u201e]|<#|#[^\n#]*['\"]|\"[^\"]*\$\([^)\"]*\"|--%|&\s*[$(\"']|-c\w*\s*\{|"
+                       r"\b(?:bash|sh|zsh|dash|ksh|fish|busybox|wsl|cmd|pwsh|powershell|ssh|docker|podman|kubectl|(?<!\$)env|eval|iex|"
+                       r"invoke-(?:expression|command)|start-process|scriptblock)\b|"
+                       # blok `{ }` sebagai argumen program luar diteruskan sebagai teks mentah; hanya blok cmdlet ini yang dikecualikan
+                       r"(?<![\w.$-])(?!(?:(?:foreach|where|sort|select|group|measure)(?:-object)?|else|try|finally|do)\s*\{)\w[\w.-]*\s*\{",
+                       re.IGNORECASE)
 
 
 def _tanpa_properti_key(cmd: str) -> str:
-    """PowerShell: `$_.Key` dan `$($_.Key)` = properti hashtable, bukan berkas `*.key`. `"$_.key"` dan `$dir/$_.key` memang nama berkas,
-    jadi tidak disentuh; begitu juga teks yang kutipnya tidak pasti (here-string, kutip tipografis) (1.7.3)."""
-    if ".key" not in cmd.lower() or re.search(f"@['\"]|[{KUTIP_TIPO_1}{KUTIP_TIPO_2}]", cmd):
+    """PowerShell: `$_.Key` yang berdiri sendiri dan `$($_.Key)` = properti hashtable, bukan berkas `*.key`. `"$_.key"`, `$dir/$_.key`, dan
+    `--key=$n.key` memang nama berkas, jadi tidak disentuh. Hanya untuk perintah tingkat atas alat PowerShell (1.7.3)."""
+    if ".key" not in cmd.lower() or _KEY_RAGU.search(cmd):
         return cmd
     return _KEY_PS.sub(lambda m: f"{m.group(1)}.Isian" if m.group(1) else _KEY_DI_TEKS.sub(r"$(\1.Isian)", m.group(0))
                        if m.group(0)[0] == '"' else m.group(0), cmd)
@@ -4610,8 +4617,8 @@ def cek_lapisan_kata(cmd: str, cwd: str, kedalaman: int, sudah: set, lapisan: in
             elif re.search(r"(?<!\$)\(", isi):
                 # Di batas kedalaman: `$(..)` polos tetap ditangani jalur lama (terdalam lebih dulu); hanya bentuk yang
                 # tidak dicakupnya (subshell `( )`, `<( )`, `>( )` di dalam substitusi) yang ditolak.
-                coba(tolak, "Substitusi perintah bersarang lebih dari 3 tingkat tidak bisa diperiksa pagar; tulis "
-                            "perintahnya langsung (HANDOVER_PROTOCOL 4.4).")
+                coba(tolak, "Substitusi perintah bersarang lebih dari 3 tingkat tidak bisa diperiksa pagar (HANDOVER_PROTOCOL 4.4). "
+                            + SARAN_LANGSUNG)
         for p in perintah:
             while p["kata"] and all(j == "u" for j, _ in p["kata"][0]):
                 # `if :; then rm AGENTS.md; fi` (review 1.5.0 A); `time -p`, `coproc [NAMA] {`, `function NAMA`
@@ -4789,8 +4796,8 @@ def _periksa_tok(tok_awal: list[str], cwd: str, kedalaman: int):
             if kedalaman < 3:
                 periksa_semua(inner, cwd, kedalaman + 1)
             else:  # di batas kedalaman: tolak, jangan lewati tanpa putusan (review 1.4.2 putaran 3)
-                coba(tolak, "Perintah bersarang lebih dari 3 tingkat (eval/bash -c/cmd /c) tidak bisa diperiksa pagar; "
-                            "tulis perintahnya langsung (HANDOVER_PROTOCOL 4.4).")
+                coba(tolak, "Perintah bersarang lebih dari 3 tingkat (eval/bash -c/cmd /c) tidak bisa diperiksa pagar "
+                            "(HANDOVER_PROTOCOL 4.4). " + SARAN_LANGSUNG)
             return
         # Tanpa perintah yang bisa dipastikan (mis. `sh -v <berkas>` mencetak isi berkas): jangan dilewati, periksa
         # argumen luarnya seperti perintah biasa (review 1.4.2 putaran 2).
@@ -4818,7 +4825,7 @@ def _periksa_tok(tok_awal: list[str], cwd: str, kedalaman: int):
                         _periksa_tok(isi_exec, cwd, kedalaman + 1)
                 elif sisa:  # di batas kedalaman: tolak, jangan lewati (review 1.4.2 putaran 4)
                     coba(tolak, "`find -exec` di dalam perintah bersarang lebih dari 3 tingkat tidak bisa diperiksa "
-                                "pagar; tulis perintahnya langsung (HANDOVER_PROTOCOL 4.4).")
+                                "pagar (HANDOVER_PROTOCOL 4.4). " + SARAN_LANGSUNG)
     if c.startswith("git-credential-"):
         # biner helper dipanggil langsung (`git-credential-manager get`, `/usr/lib/git-core/git-credential-store get`;
         # review R5 TINGGI)
@@ -4980,7 +4987,6 @@ def periksa_semua(cmd: str, cwd: str, kedalaman: int = 0, lapisan: int = 0):
     if cmd != asli:
         coba(cek_baca_masukan, asli, cmd)  # `while read f; do rm "$f"; done <<EOF`
     if ALAT["nama"] == "PowerShell":  # `*>` = semua keluaran dialihkan; bintangnya bukan nama berkas
-        cmd = _tanpa_properti_key(cmd)
         # `FileSystem::C:\x` = `C:\x` (1.7.2)
         cmd = _tanpa_hapus_artefak(re.sub(r"(?<![\w.\]\\/])(?:Microsoft\.PowerShell\.Core[\\/])?FileSystem::", "", re.sub(r"(?<!\S)\*>", ">", cmd), flags=re.I))
         coba(cek_pola_nama_ps, cmd)
@@ -5001,8 +5007,8 @@ def periksa_semua(cmd: str, cwd: str, kedalaman: int = 0, lapisan: int = 0):
                 periksa_semua(inner, cwd, kedalaman + 1, lapisan)
                 STATUS.update(simpan)
     elif any(s.strip() for s in re.findall(r"`([^`]*)`", cmd) + re.findall(r"\$\(([^()]*)\)", cmd)):
-        coba(tolak, "Substitusi perintah bersarang lebih dari 3 tingkat tidak bisa diperiksa pagar; tulis perintahnya "
-                    "langsung (HANDOVER_PROTOCOL 4.4; review 1.4.2 putaran 3).")
+        coba(tolak, "Substitusi perintah bersarang lebih dari 3 tingkat tidak bisa diperiksa pagar "
+                    "(HANDOVER_PROTOCOL 4.4). " + SARAN_LANGSUNG)
     if _cabang_dari_pilihan(cmd, cwd):
         STATUS["pilihan"] = True
     sudah: set = set()
@@ -5197,6 +5203,8 @@ def tulis_sasaran(cmd: str) -> str:
 
 
 def periksa_payload(data: dict, cmd: str, cwd: str) -> int:
+    if ALAT["nama"] == "PowerShell":
+        cmd = _tanpa_properti_key(cmd)
     cmd = tulis_sasaran(sisipkan_tetap(cmd))
     KONTEKS["menampilkan"] = _hanya_menampilkan(cmd)
     KONTEKS["isi_temp"] = _temp_diisi(cmd)
