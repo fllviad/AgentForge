@@ -677,7 +677,7 @@ def _uji() -> int:
         mulai(); daftar("- **Dokumen yang dibaca kode:** Tidak berlaku: web statis, tanpa prompt/konten\n"); tes(); komit("docs/lain.md")
         cek("daftar `Tidak berlaku: <alasan>`, lalu dokumen berubah -> LULUS (1.7.3, laporan Sootea)", True, "pohon yang sama")
         kasus.append(("daftar `Tidak berlaku: <alasan>` -> tanpa catatan (1.7.3)", "PERHATIKAN" not in gerbang()[1]))
-        mulai(); komit(*ada); daftar("- **Dokumen yang dibaca kode:** tidak berlaku untuk web, docs/emas.md\n"); tes(); komit("docs/emas.md")
+        mulai(); daftar("- **Dokumen yang dibaca kode:** tidak berlaku untuk web, docs/emas.md\n"); tes(); komit("docs/emas.md")
         cek("`tidak berlaku` yang tetap menyebut jalur: jalurnya dijaga (1.7.3)", False, "docs/emas.md")
         label = "- **Dokumen yang dibaca kode:** "
         for isi_daftar, terjaga in (("Tidak berlaku: web\n  - docs/emas.md", True), ("tidak berlaku kecuali docs/prompt", True),
