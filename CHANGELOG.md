@@ -14,6 +14,10 @@ Status: calon rilis. Isi di-ACC User 28 Desember 2026. Dasar banding: v1.7.3. Bu
   saja cukup jadi alasan (terjadi di Databeat: 32 berkas).
 - `cek_kit.py` memperingatkan bila `docs/arsip/` masih berisi atau dokumen arsip belum tercatat. Batasnya: yang dicek hanya nama berkas atau
   foldernya, bukan benar tidaknya keterangan isinya; tanpa workspace (CI) pemeriksaan kedua dilewati.
+- **Larangan proyek ikut tampil saat kit sudah menolak** (temuan dan tambalan Pochi, diminta User): sebelumnya `pagar_proyek.py` dilewati bila kit
+  menolak, jadi agent hanya melihat saran `Boleh:` dari kit walau proyek melarangnya. Putusan tidak berubah: penolakan kit tetap tidak bisa
+  dibatalkan proyek. Batasnya: bila keduanya memuat `Boleh:`, saran kit tampil lebih dulu. Perintah yang ditolak menyalakan satu proses
+  lagi di proyek yang punya pagar tambahan.
 
 ## AgentForge 1.7.3 — 27 Desember 2026
 

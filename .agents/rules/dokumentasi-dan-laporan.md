@@ -155,7 +155,8 @@ laporan, aturan khusus platform), KECUALI session log di
    satu dari 7 dokumen inti).
 2. Pastikan md lama sudah dikomit, lalu arahkan semua rujukan (dokumen lain, kode, konfigurasi, adapter) ke md baru.
 3. Salin md lama APA ADANYA ke `<repo>-workspace/arsip/dokumen/`, cocokkan isinya, catat di `docs/ARSIP.md` (butir 5), baru
-   hapus dari repo. Riwayat Git tetap menyimpannya. Sampaikan daftar berkas dan alasannya di laporan.
+   hapus dari repo. Bila di tujuan sudah ada berkas bernama sama, JANGAN timpa: pertahankan subfolder asalnya atau beri nama lain.
+   Riwayat Git tetap menyimpannya. Sampaikan daftar berkas dan alasannya di laporan.
 4. Banyak berkas sekaligus: usulkan dulu dan tunggu ACC User. Berkas di arsip tidak dihapus tanpa ACC User. Session
    log tidak ikut dipindah.
 5. `docs/ARSIP.md` (ACC User 28 Des 2026) adalah satu-satunya petunjuk arsip di repo. Dibuka hanya saat mencari riwayat, bukan tiap

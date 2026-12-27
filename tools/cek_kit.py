@@ -510,7 +510,7 @@ def cek_arsip(root: Path, h: Hasil) -> None:
     isi = f.read_text(encoding="utf-8", errors="replace") if f.is_file() else ""
 
     def tercatat(rel: Path) -> bool:
-        return any(re.search(r"(?<![\w.-])" + re.escape(n), isi)
+        return any(re.search(r"(?<![\w.-])" + re.escape(n) + r"(?![\w-])", isi)
                    for n in (rel.name, *(p.as_posix() + "/" for p in rel.parents if p.name)))
     belum = sorted(rel.as_posix() for rel in (p.relative_to(folder) for p in folder.rglob("*") if p.is_file()) if not tercatat(rel))
     if belum:
@@ -1198,6 +1198,9 @@ def uji() -> int:
         kasus.append(("ARSIP: semua tercatat (nama berkas, atau foldernya) -> diam",
                       daftar("`LAMA.md` `A1.md`") == [] and daftar("`LAMA.md`, `audit/`") == []))
         kasus.append(("ARSIP: nama yang hanya ekor nama lain belum dianggap tercatat", len(daftar("`TULAMA.md`, `audit/`")) == 1))
+        (ws / "audit" / "A2.md").write_text("x", encoding="utf-8")
+        satu = daftar("`LAMA.md`, `audit/A1.md`")
+        kasus.append(("ARSIP: menyebut satu berkas lewat jalurnya tidak mewakili seluruh folder", len(satu) == 1 and "1 berkas" in satu[0] and "audit/A2.md" in satu[0]))
         (r / "docs" / "arsip").mkdir()
         kosong = daftar("`LAMA.md`, `audit/`")
         (r / "docs" / "arsip" / "B.md").write_text("x", encoding="utf-8")

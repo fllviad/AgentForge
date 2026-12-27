@@ -405,13 +405,16 @@ lokasinya dicatat di `docs/PROJECT.md`), `PROMPT_PROYEK_BARU.txt`, `CHANGELOG.md
 
 - **Pembaruan ke 1.7.4.** Dari 1.7.3 cukup prosedur biasa. Dari versi lebih lama jalankan juga butir versi di antaranya. Tambahannya:
   1. `docs/arsip/` tidak lagi boleh tinggal di repo, juga bila disebut di komentar kode atau tes. Pindahkan ke
-     `<repo>-workspace/arsip/dokumen/` lewat alur 29 E: cari pemakaiannya (`git grep -n "docs/arsip"`), pisahkan berkas yang benar-benar
+     `<repo>-workspace/arsip/dokumen/` lewat alur 29 E: cari pemakaiannya (`git grep -n "docs/arsip"`, lalu kata `arsip` saja di kode dan tes untuk jalur yang dirakit), pisahkan berkas yang benar-benar
      dibaca kode, usulkan daftarnya ke User, lalu sesudah ACC salin, cocokkan, catat, dan baru hapus dari repo.
      Cabut juga baris di `docs/PROJECT.md` yang mengizinkannya tetap di repo.
   2. Buat `docs/ARSIP.md` (bentuk tabel di 29 E butir 5) untuk SEMUA dokumen yang sudah ada di `arsip/dokumen/`, bukan hanya yang baru dipindah.
      Isi kolom pertama dengan pertanyaan yang dijawab dokumen itu, supaya agent bisa memilih tanpa membukanya.
      Arsip kosong: berkasnya belum perlu dibuat.
   3. Selesai bila `python tools/cek_kit.py` tidak menampilkan peringatan `ARSIP` tentang `docs/arsip/` atau `docs/ARSIP.md`.
+  4. Proyek yang punya `.claude/hooks/pagar_proyek.py`: larangannya kini ikut tampil juga saat kit sudah menolak. Pesan proyek tanpa kata
+     `Boleh:` membuat saran kit disembunyikan dan diganti "berhenti dan lapor". Bila itu bukan maksudnya, tulis bentuk amannya di pesan proyek
+     (1.7.3 butir 9; butuh ACC User).
 
 - **Naik dari DevAgentCore 1.7 atau 1.8 (temuan Spectrack, 23 Des 2026).** Butir "sekali jalan" 1.4.0, 1.4.2, 1.5.0, lalu
   1.5.1, 1.6.0, 1.7.0, 1.7.1, 1.7.2, 1.7.3, dan 1.7.4 di atas berlaku semua, berurutan. Tambahannya:
