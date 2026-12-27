@@ -53,10 +53,11 @@ sebenarnya bisa diputuskan agent). Daftar ACC `AGENTS.md` 11 tidak berkurang.
     sesudah pindah ke luar proyek (hanya di alat PowerShell dengan `-Force`); pencarian yang menyasar sebagian nama folder rahasia; `git add docs/..`; unduhan yang dijalankan Python.
   - Batas: `$_.Key` masih ditolak bila menempel (`@{Nama=$_.Key}`) atau perintahnya juga menyebut `docker`, `ssh`, atau shell lain. Beri spasi atau
     pecah perintahnya. Folder bernama artefak build di luar proyek masih bisa terhapus tanpa ditanya, lewat jalur penuh atau sesudah pindah
-    folder, di alat Bash dan di PowerShell tanpa `-Force`. Variabel folder sementara yang namanya dirakit dari variabel lain tidak dikenali; di bagian
+    folder, di alat Bash maupun PowerShell, pada sebagian bentuk juga dengan `-Force`. Variabel folder sementara yang namanya dirakit dari variabel lain tidak dikenali; di bagian
     ini 1.7.3 lebih longgar dari 1.7.2. Sebagian bentuk lain dari `git add` folder induk dan unduhan yang dijalankan Python juga masih lolos. Semuanya
     dicatat untuk versi berikutnya. `rm -rf "$TMP"` tepat pada `mktemp -d` masih ditolak; hapus subfoldernya.
-  - Batas gerbang push: bukti tes penuh lama yang ikut diberikan bersama bukti baru bisa membuat G3 gagal; berikan bukti yang baru saja.
+  - Batas gerbang push: bila sudah ada bukti tes PENUH di ujung cabang, berikan itu saja, karena bukti lama yang tidak sah lagi membuat G3 gagal.
+    Bukti tes sebagian tidak pernah diberikan sendirian.
 - **Pengingat**: sesudah percakapan diringkas otomatis, hook `ingat_clear.py` mengingatkan agent menawarkan `/clear`. `cek_kit.py` memperingatkan
   bila HANDOVER di atas 20.000 byte atau TASKS di atas 150.000 byte.
 - **Tampilan** (ACC User 27 Des 2026; dasarnya riset di tiga proyek: aturan tampilan dibuka di 3 dari 14 pekerjaan, waktu muat tidak punya batas di
