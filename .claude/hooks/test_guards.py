@@ -2099,9 +2099,11 @@ _k171("Bash", "deny", *(a + '; rm -rf "$D"' for a in ("D=$(mktemp -d); D=$HOME",
 _k171("Bash", "deny", *("D=$(mktemp -d); " + c for c in ('rm -rf "$D/"*', 'rm -rf "${D}/"*', 'rm -rf "$D"*', "rm -rf $D*", 'rm -rf "$D"/.[!.]*', 'rm -rf "$D/a"', 'rm -rf "$D$X"', 'cd "$D" && rm -rf src', 'cd "$D" && rm -rf .git', "cd $D && rm -rf Documents",
       'rm -rf "$D"; rm -rf "$D/"*', "bash -c 'rm -rf \"$D\"'")), "rm -rf src>/tmp/a/b")
 _k171("Bash", "ask", "D=$(mktemp -d); find $D -delete", "D=$(mktemp -d); find $D -type f -delete", "rm -r ~/lain/build", "cd .. && rm -r dist")
-_k171("Bash", "allow", "cd /tmp/uji && rm -rf lama", "cd /tmp && rm -rf build", "rm -r dist", "cd @INDUK@/lain-workspace/worktree/T012 && rm -rf dist && npm run build", 'rm -rf "${TMPDIR:-$TEMP}/uji"', 'rm -rf "${TMPDIR:-${TEMP:-/tmp}}/x"')
-_k171("Bash", "deny", 'TEMP=$HOME; rm -rf "${TMPDIR:-$TEMP}/uji"', 'rm -rf "${TMPDIR:-$TEMPAT}/uji"')
-_k171("PowerShell", "ask", "cd..; Remove-Item dist -Recurse")
+_k171("Bash", "allow", "cd /tmp/uji && rm -rf lama", "cd /tmp && rm -rf build", "rm -r dist", "cd @CWD@-workspace/worktree/T012 && rm -rf dist && npm run build", 'docker export "$CID" -o a.tar; rm -rf "$TMP/x"', 'rm -rf "$TMPDIR/x"', 'rm -rf "${TMPDIR:-$TEMP}/uji"', 'rm -rf "${TMPDIR:-${TEMP:-/tmp}}/x"')
+_k171("Bash", "deny", 'TEMP=$HOME; rm -rf "${TMPDIR:-$TEMP}/uji"', 'rm -rf "${TMPDIR:-$TEMPAT}/uji"', 'rm -rf "$TMPDIR"/*', 'rm -rf "$TMPDIR/"', "rm -rf $TMPDIR*", "rm -rf ${TMPDIR}/*",
+      *(a + '; rm -rf "$TMP/x"' for a in ("X=TMP; if true; then export $X=$HOME; fi", "X=TMP; { export $X=$HOME; }", "X=TMP; IFS= read -r $X < a", "X=TMP; while read $X; do :; done < a", "X=TMP; command export $X=$HOME", "X=TMP; A=1 export $X=$HOME")))
+_k171("Bash", "ask", "cd ~/lain-workspace/worktree/T012 && rm -rf dist")
+_k171("PowerShell", "ask", *("rm -r -fo " + s for s in ("$env:TEMP", '"$env:TEMP\\*"', '"$env:TEMP\\claude"')),"cd..; Remove-Item dist -Recurse")
 _k171("PowerShell", "deny", "cd ..; Remove-Item -Recurse -Force dist", "cd..; Remove-Item -Recurse -Force dist","$env:TEMP, $x = 'C:\\Users\\x', 1; Remove-Item -Recurse -Force $env:TEMP\\Documents", "Remove-Item -Recurse -Force $env:TEMP\\claude\\proyek")
 # Ekor pengalihan lain pada perintah hapus; membaca core.hooksPath dengan ekor
 _k171("Bash", "allow", "rm -rf dist &>/dev/null", "rm -rf dist &> /dev/null", "rm -rf dist >& /dev/null", "rm -rf dist 2>&-", "rm -rf dist 2>logs/a.txt", "rm -rf dist > logs/uji/a.txt 2>&1", "git config core.hooksPath 2>&1", "git config --get core.hooksPath 2>/dev/null",
@@ -2446,7 +2448,7 @@ def jalankan_semua(rinci: bool, akar_umum: Path) -> int:
         gagal = 0
         total = 0
         def isi(c: str) -> str:  # penanda jalur repo sementara (kasus 1.7.0)
-            return c.replace("@CWD@", Path(tmp).as_posix()).replace("@INDUK@", Path(tmp).parent.as_posix()).replace("@NAMA@", Path(tmp).name).replace(
+            return c.replace("@CWD@", Path(tmp).as_posix()).replace("@NAMA@", Path(tmp).name).replace(
                 "@SH@", re.sub(r"^([A-Za-z]):", lambda m: "/" + m.group(1).lower(), Path(tmp).as_posix()))  # bentuk Git Bash `/c/..`
         tugas = [(BASH, {"tool_name": "Bash", "tool_input": {"command": isi(c)}, "cwd": tmp}, tmp) for c, _ in KASUS_BASH]
         for (cmd, harap), hasil in zip(KASUS_BASH, jalankan_banyak(tugas, akar_umum)):

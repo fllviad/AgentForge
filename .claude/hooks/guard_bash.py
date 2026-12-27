@@ -1689,7 +1689,7 @@ def _artefak_di_luar(t: str) -> bool:
         return False
     jalur = _jalur_banding(t, dasar)
     return not re.search(r"^(?:/var)?/tmp/.|/appdata/local/temp/[^/]+/.", jalur) and not any(  # worktree proyek ini: <proyek>-workspace/worktree/<nama>/
-        jalur.startswith(a + "/") or re.match(re.escape(posixpath.dirname(a)) + r"/[^/]+-workspace/worktree/[^/]+/", jalur)
+        jalur.startswith(a + "/") or re.match(re.escape(a) + r"-workspace/worktree/[^/]+/", jalur)
         for a in {*_akar_repo((ROOT, kerja)), _jalur_banding(kerja, "/")})
 
 
@@ -1733,9 +1733,11 @@ def _temp_diisi(cmd: str) -> set[str]:
     hasil = set(_ISI_TEMP_BAWAAN.findall(cmd))
     dibaca = _samaran(cmd)
     # Nama yang dirakit: `export $X=..`, `read $X`, `export T"M"P=..` (1.7.3)
-    for m in re.finditer(r"(?<![\w./-])(?:read|mapfile|readarray|unset|export|readonly|declare|typeset|local|(printf)(?=\s+-v))\b[^;&|\n<>(]*",dibaca[0] if dibaca else cmd):
-        kata = [k for k in _KATA_SH.findall(cmd[m.start():m.end()])[1:] if k[0] != "-" and k[:2] != "$'"]
-        for k in kata[:1] if m.group(1) else kata:
+    # Hanya di posisi perintah (`IFS= read ..`, `while read ..`): `docker export "$X"` tidak mengisi variabel
+    for m in re.finditer(r"(?:^|[;&|({\n`]|(?<![\w./-])(?:do|then|else|elif|while|until|if|!|time|builtin|command)(?=\s))\s*(?:[A-Za-z_]\w*=\S*\s+)*"
+                         r"((?:read|mapfile|readarray|unset|export|readonly|declare|typeset|local|(printf)(?=\s+-v))\b[^;&|\n<>(]*)", dibaca[0] if dibaca else cmd):
+        kata = [k for k in _KATA_SH.findall(cmd[m.start(1):m.end()])[1:] if k[0] != "-" and k[:2] != "$'"]
+        for k in kata[:1] if m.group(2) else kata:
             nama = re.sub(r"[\"'\\]", "", k).partition("=")[0]
             hasil |= {"TMPDIR", "TEMP", "TMP"} if re.search(r"[$`]", nama) else {nama} & {"TMPDIR", "TEMP", "TMP"}
     if dibaca is None or re.search(r"\(\(|\$\[", cmd) or re.search(
@@ -1760,7 +1762,8 @@ def _sementara_atau_artefak(t: str, artefak: bool = True) -> bool:
     return ".." not in t and bool(
         re.match(r"^(/tmp/|/var/tmp/|%TEMP%|\$env:TEMP|(?!\$\{\w+/).*[/\\]tmp[/\\])", t)  # `${TMPDIR/tmp/home}` mengganti teks
         # `${TMPDIR:-/tmp}` dan `${TMPDIR:?}` saja: nilai bawaan lain (`${TMPDIR:-$HOME}`) bukan folder sementara (1.7.3)
-        or (not ps and re.match(r"\$TMPDIR\b|\$\{TMPDIR(?::?-(?:/var)?/tmp(?:/[\w.-]+)*/?|:?\?[^$`{}]*)?\}|\$(?:TE?MP|\{TE?MP\})/(?!claude[/*]*$)[\w.]", t))
+        # Foldernya sendiri diikuti `/` atau `*` tidak termasuk: bila TMPDIR kosong, `"$TMPDIR"/*` = `/*`
+        or (not ps and re.match(r"(?:\$TMPDIR\b|\$\{TMPDIR(?::?-(?:/var)?/tmp(?:/[\w.-]+)*/?|:?\?[^$`{}]*)?\})(?![/*]+$)|\$(?:TE?MP|\{TE?MP\})/(?!claude[/*]*$)[\w.]", t))
         or (artefak and re.search(_ARTEFAK + "/?$", t))
         # subfolder folder Temp Windows (1.7.2; bentuk PowerShell-nya sudah lolos sejak 1.7.1), kecuali folder semua sesi Claude
         or re.match(r"(?:[A-Za-z]:|/[A-Za-z])/Users/[^/$`*?\[]+/AppData/Local/Temp/(?!claude[/*]*$)[^/$`*?\[]", t, re.IGNORECASE)
@@ -1902,6 +1905,9 @@ def cek_hapus_paksa_ps(cmd: str):
             sasaran = [b.strip("{}();'\"") for b in ",".join(_argumen_pipa(_gabung_join_path(t))).split(",")]
             for b in (k for b in sasaran for k in daftar.get(re.sub(r"\.(?:FullName|Name|PSPath)$", "", b, flags=re.I).lower(), [b])):
                 b = re.sub(r"/\*?$", "", b)
+                if re.fullmatch(r"\$\{?env:te?mp\}?(?:/claude)?", b, re.I):
+                    tanya("Ini menghapus seluruh folder sementara, termasuk milik sesi lain yang sedang berjalan; butuh ACC User. Hapus subfolder milik "
+                          "pekerjaan ini saja.")
                 # `$x/dist` dengan `$x` yang tidak pernah diisi = `/dist` di akar drive; `HKCU:/..` bukan folder (1.7.2)
                 m = re.match(r"\$\{?(\w+)\}?/", b)
                 asing = (m and m.group(1).lower() not in ("_", "psitem", "pwd", "home", "psscriptroot") and not re.search(
