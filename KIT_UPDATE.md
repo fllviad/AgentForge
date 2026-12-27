@@ -374,11 +374,13 @@ lokasinya dicatat di `docs/PROJECT.md`), `PROMPT_PROYEK_BARU.txt`, `CHANGELOG.md
 
 - **Pembaruan ke 1.7.3.** Dari 1.7.2 cukup prosedur biasa. Dari versi lebih lama jalankan juga butir versi di antaranya. Tambahannya:
   1. Hapus skill `tutup-sesi` di `.claude/skills/` dan `.agents/skills/`, dan alat `kandidat_pelajaran.py` di `tools/`, bila ada. Cari
-     rujukannya di dokumen dan modul `proyek-*` lebih dulu (`git grep -n "tutup-sesi\|kandidat_pelajaran"`), lalu betulkan.
+     rujukannya di dokumen dan modul `proyek-*` lebih dulu (`git grep -n "tutup-sesi\|kandidat_pelajaran"`), lalu betulkan. `banding_kit.py` menandainya HANYA-PROYEK "biarkan";
+     untuk berkas-berkas ini, butir ini yang berlaku.
   2. Modul `proyek-*` yang lebih ketat dari kit tetap berlaku. Tunjukkan ke User, dalam satu pertanyaan, butir yang meminta ACC untuk hal
      yang kini diputuskan agent sendiri (`AGENTS.md` 11, "TIDAK butuh ACC"); hanya User yang boleh melonggarkannya.
   3. `docs/agent-operations/HANDOVER.md` ditimpa tiap akhir sesi, bukan ditambah. Bila sekarang panjang, pindahkan riwayatnya ke session log
-     atau arsip di workspace, lalu sisakan keadaan terkini.
+     atau arsip di workspace, lalu sisakan keadaan terkini. Bila `cek_kit.py` memperingatkan ukuran `TASKS.md`, pindahkan task DONE dari
+     sprint yang sudah ditutup ke arsip di workspace; task yang belum selesai tetap di `TASKS.md`.
   4. Alat yang memang tidak dipasang: catat `ditunda sampai <syarat>` atau `tidak dipakai: <alasan>` di `docs/PROJECT.md` supaya
      `/mulai-sesi` tidak menanyakannya lagi.
   5. Tambahkan blok `SessionStart` (matcher `compact`, `ingat_clear.py`) dari `.claude/settings.json` kit ke berkas proyek. Hook ini hanya
@@ -390,6 +392,8 @@ lokasinya dicatat di `docs/PROJECT.md`), `PROMPT_PROYEK_BARU.txt`, `CHANGELOG.md
   8. Proyek ber-UI: pada pekerjaan tampilan berikutnya, ukur waktu muat sekali dan catat angka awalnya di `docs/PROJECT.md` (playbook D.7.7).
      Gerak yang sudah ada tidak perlu dirombak. Bila `DESIGN_SYSTEM.md` proyek masih menyuruh `ease-in-out` untuk semua gerak, samakan dengan
      templat kit bagian 5E (kurva dan durasi).
+  9. Pesan tolak di `.claude/hooks/pagar_proyek.py` yang menyarankan bentuk aman wajib memakai kata `Boleh:` di depan sarannya, mis.
+     `Boleh: pisahkan menjadi dua perintah.` Tanpa kata itu, pagar kit menambahkan "berhenti dan lapor" sesudah saran proyek.
 
 - **Naik dari DevAgentCore 1.7 atau 1.8 (temuan Spectrack, 23 Des 2026).** Butir "sekali jalan" 1.4.0, 1.4.2, 1.5.0, lalu
   1.5.1, 1.6.0, 1.7.0, 1.7.1, 1.7.2, dan 1.7.3 di atas berlaku semua, berurutan. Tambahannya:
