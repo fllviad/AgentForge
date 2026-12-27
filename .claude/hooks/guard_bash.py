@@ -1705,7 +1705,7 @@ def _catat_pindah(tok: list[str], cwd: str) -> None:
         return
     d = _rumah(next((a for a in tok[1:] if a[:1] != "-"), "~" if len(tok) == 1 and c == "cd" else "$"))
     dulu, mutlak = STATUS.get("folder_hapus") or cwd, re.match(r"[/~]|[A-Za-z]:", d)
-    STATUS["folder_hapus"] = "?" if re.search(r"[$`%]", d) or c.startswith("pop") or (dulu == "?" and not mutlak) else _jalur_banding(d, dulu)
+    STATUS["folder_hapus"] = "?" if re.search(r"[$`%]", d) or c.startswith("pop") or (dulu == "?" and not mutlak) else _jalur_banding(d, dulu) or "/"
 
 
 _ARTEFAK = r"(^|[/\\])(node_modules|dist|build|\.pytest_cache|__pycache__|\.next|coverage|\.venv|venv|\.tox|\.mypy_cache|\.ruff_cache)"

@@ -2102,7 +2102,8 @@ _k171("Bash", "ask", "D=$(mktemp -d); find $D -delete", "D=$(mktemp -d); find $D
 _k171("Bash", "allow", "cd /tmp/uji && rm -rf lama", "cd /tmp && rm -rf build", "rm -r dist", "cd @CWD@-workspace/worktree/T012 && rm -rf dist && npm run build", 'docker export "$CID" -o a.tar; rm -rf "$TMP/x"', 'rm -rf "$TMPDIR/x"', 'rm -rf "${TMPDIR:-$TEMP}/uji"', 'rm -rf "${TMPDIR:-${TEMP:-/tmp}}/x"')
 _k171("Bash", "deny", 'TEMP=$HOME; rm -rf "${TMPDIR:-$TEMP}/uji"', 'rm -rf "${TMPDIR:-$TEMPAT}/uji"', 'rm -rf "$TMPDIR"/*', 'rm -rf "$TMPDIR/"', "rm -rf $TMPDIR*", "rm -rf ${TMPDIR}/*",
       *(a + '; rm -rf "$TMP/x"' for a in ("X=TMP; if true; then export $X=$HOME; fi", "X=TMP; { export $X=$HOME; }", "X=TMP; IFS= read -r $X < a", "X=TMP; while read $X; do :; done < a", "X=TMP; command export $X=$HOME", "X=TMP; A=1 export $X=$HOME")))
-_k171("Bash", "ask", "cd ~/lain-workspace/worktree/T012 && rm -rf dist")
+_k171("Bash", "ask", "cd ~/lain-workspace/worktree/T012 && rm -rf dist", "cd / && rm -rf build", "cd / && cd c/Users/x/Documents && rm -rf build")  # akar `/` (uji Pochi)
+_k171("PowerShell", "ask", "cd /; Remove-Item -Recurse dist")
 _k171("PowerShell", "ask", *("rm -r -fo " + s for s in ("$env:TEMP", '"$env:TEMP\\*"', '"$env:TEMP\\claude"')),"cd..; Remove-Item dist -Recurse")
 _k171("PowerShell", "deny", "cd ..; Remove-Item -Recurse -Force dist", "cd..; Remove-Item -Recurse -Force dist","$env:TEMP, $x = 'C:\\Users\\x', 1; Remove-Item -Recurse -Force $env:TEMP\\Documents", "Remove-Item -Recurse -Force $env:TEMP\\claude\\proyek")
 # Ekor pengalihan lain pada perintah hapus; membaca core.hooksPath dengan ekor

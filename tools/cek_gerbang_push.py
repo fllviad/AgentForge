@@ -439,7 +439,9 @@ def periksa_regresi(berkas: list[str], ujung: str) -> tuple[str, str, str]:
             lulus.append(f"{b} (`{ringkas}`, exit code 0, {sama})")
             dipakai.append(perintah)
     if gagal:
-        saran = " Bila tes penuh sudah hijau di ujung cabang, jangan sertakan bukti lama untuk tes yang sama" if di_ujung else ""
+        kurang = [p for p in terdaftar if not any(_memuat(d, p) for d in di_ujung)]
+        saran = "" if not di_ujung else f" Belum hijau di ujung cabang: {_sebut(kurang)}" if kurang else (
+            " Bila tes penuh sudah hijau di ujung cabang, jangan sertakan bukti lama untuk tes yang sama")
         return (nama, "GAGAL", " | ".join(gagal) + ". Komit dulu, lalu jalankan ulang tes." + saran)
     ada = git("ls-tree", "-r", "-z", "--name-only", ujung, boleh_gagal=True)[1].split("\0")
     if not any(_memuat(d, p) for d in dipakai for p in terdaftar) and _hanya_sebagian(dipakai, ada):
@@ -828,7 +830,7 @@ def _uji() -> int:
         mulai(); daftar("Perintah regresi: `pytest -q`\n"); tes(); komit("app2.py"); ujung_tes("-q")
         cek("bukti lama usang + `Perintah regresi:` hijau di ujung -> LULUS, yang lama disebut diabaikan", True, "diabaikan", dua)
         mulai(); daftar("Perintah regresi: `pytest -q`, `npm test`\n"); tes(); komit("app2.py"); ujung_tes("-q")
-        cek("dua perintah terdaftar, hanya satu diulang di ujung -> GAGAL", False, "berubah sesudah tes: app2.py", dua)
+        cek("dua perintah terdaftar, hanya satu diulang di ujung -> GAGAL, yang kurang disebut", False, "Belum hijau di ujung cabang: npm test", dua)
         mulai(); tes(kode="import sys; sys.exit(1)"); komit("app2.py"); tes("logs/ujung.txt")
         cek("bukti lama merah + tes penuh hijau di ujung -> tetap GAGAL", False, "exit code 1", dua)
         mulai(); komit("tests/test_a.py", "tests/test_b.py"); ujung_tes("tests/test_a.py")

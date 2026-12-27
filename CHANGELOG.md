@@ -6,8 +6,8 @@ Berkas ini adalah sumber resmi nomor versi kit. Proyek mencatat versi kit yang d
 
 ## AgentForge 1.7.3 — 27 Desember 2026
 
-Status: **Uji calon rilis lulus di Pochi (27 Desember 2026, 1397e82). Sesudahnya catatan dari uji itu dikerjakan di versi ini juga (pagar, gerbang push,
-alat, kalimat aturan), dan uji susulannya belum dijalankan.** Belum dipasang di proyek mana pun. Isi di-ACC User 26 dan 27 Desember 2026. Dasar banding: v1.7.2. Butuh Claude Code 2.1.314 atau lebih baru.
+Status: **Uji calon rilis lulus di Pochi (27 Desember 2026, 1397e82, lalu susulan 104e505).** Sesudah susulan hanya catatan kecilnya yang dibetulkan
+(pindah ke akar `/`, pesan G3, dua kalimat dokumen). Belum dipasang di proyek mana pun. Isi di-ACC User 26 dan 27 Desember 2026. Dasar banding: v1.7.2. Butuh Claude Code 2.1.314 atau lebih baru.
 Dasarnya: audit pemakaian aturan, alat, dan skill di Pochi, Databeat, dan Spectrack, dan 132 pertanyaan agent ke User (53 di antaranya
 sebenarnya bisa diputuskan agent). Daftar ACC `AGENTS.md` 11 tidak berkurang.
 
@@ -79,7 +79,7 @@ sebenarnya bisa diputuskan agent). Daftar ACC `AGENTS.md` 11 tidak berkurang.
 - **Alat**: `cek_gerbang_push.py` menerima `Dokumen yang dibaca kode: Tidak berlaku: <alasan>` (laporan Sootea). `banding_kit.py` menandai berkas
   yang dihapus kit. `cek_kit.py` hanya memperingatkan soal `tools/perintah-cek` selama proyek belum punya kode.
 - **Aturan diperjelas** (laporan uji Pochi): arti "angka yang dilihat pengguna" (nilainya bisa berubah, bukan formatnya); ukuran foto layar proyek
-  ditulis di `DESIGN_SYSTEM.md` bagian 7; waktu buka aplikasi berlogin dicatat dua angka; `pagar_proyek.py` boleh menulis `Boleh:`.
+  ditulis di `DESIGN_SYSTEM.md`, baris `Ukuran foto:`; waktu buka aplikasi berlogin dicatat dua angka; `pagar_proyek.py` boleh menulis `Boleh:`.
 - **Baru**:
   - Templat pertanyaan calon klien UMKM di `templates/usaha/` (11 jenis usaha, mulai dari `INDEKS.md`).
   - Templat struktur folder kode di `templates/STRUKTUR_FOLDER.md`: pohon untuk Next.js, Vite + React, Astro, Python, Laravel, Tauri, Expo,
