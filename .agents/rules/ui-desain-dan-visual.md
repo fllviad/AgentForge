@@ -1,6 +1,6 @@
 ---
 trigger: model_decision
-description: 'DESAIN/UI, LARANGAN VISUAL, RESPONSIF, ATURAN MEREK PROYEK, VERIFIKASI VISUAL HEADLESS, UKUR DOM. Wajib dibaca bila: membuat halaman, komponen, atau gaya baru. Bila ragu: ubahan kecil, tangkapan layar, mengukur DOM.'
+description: 'DESAIN/UI, LARANGAN VISUAL, RESPONSIF, ATURAN MEREK PROYEK, VERIFIKASI VISUAL HEADLESS, UKUR DOM. Wajib dibaca bila: membuat halaman, komponen, gaya baru, atau perombakan. Bila ragu: ubahan kecil, tangkapan layar, mengukur DOM.'
 ---
 # DESAIN/UI, LARANGAN VISUAL, RESPONSIF, ATURAN MEREK PROYEK, VERIFIKASI VISUAL HEADLESS, UKUR DOM
 # Aturan inti `AGENTS.md` menang bila bertentangan.
@@ -13,7 +13,7 @@ description: 'DESAIN/UI, LARANGAN VISUAL, RESPONSIF, ATURAN MEREK PROYEK, VERIFI
 dipakai hanya bila tugasnya cocok, dan tidak di pekerjaan tanpa tampilan.
 
 Takaran menurut besarnya perubahan (ACC User 27 Des 2026):
-- **Halaman, komponen, atau gaya baru:** modul ini, `DESIGN_SYSTEM.md`, dan skill dipakai penuh; hasilnya difoto di desktop, tablet, dan HP
+- **Halaman, komponen, gaya baru, atau perombakan** (termasuk mengubah token atau CSS yang dipakai banyak halaman): modul ini, `DESIGN_SYSTEM.md`, dan skill dipakai penuh; hasilnya difoto di desktop, tablet, dan HP
   (atau ukuran yang ditetapkan proyek).
 - **Ubahan teks atau satu dua baris:** tanpa skill. Cukup pakai token yang ada, kontras terjaga, dan satu foto bila tampilannya berubah.
 - **User meminta tampilan baru:** jalankan langkah kerja skill, bukan hanya daftar larangannya, dan tanyakan dulu apakah gaya lama boleh diganti.

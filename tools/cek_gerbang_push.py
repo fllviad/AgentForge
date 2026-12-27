@@ -22,7 +22,7 @@ Gerbang yang butuh bukti dari agent (dilaporkan sebagai PERLU-BUKTI, bukan LULUS
      *.test.*, *.spec.*), atau berkas kit, ASAL ada bukti hijau di SHA ujung dari penjalan tes (pytest, unittest, vitest,
      jest, playwright, node --test, npm test) atas tiap tes yang berubah atau foldernya, tanpa opsi penyaring (-k, --ignore),
      dan uji kit untuk berkas kit yang berubah. Berkas lain = regresi penuh di ujung.
-  G6 semua .md sinkron -> daftar .md yang berubah ditampilkan; agent melampirkan `git grep` kalimat usang
+  G6 .md tanpa kalimat usang yang menyesatkan -> daftar .md yang berubah ditampilkan; agent melampirkan `git grep` kalimat usang
   G9 review AI seluruh diff cabang (sejak 1.4.0) -> beri --review <berkas> hasil subagen independent-reviewer untuk
      rentang <default>...<cabang>; berkas harus memuat SHA ujung cabang dan baris "VERDICT: LULUS" atau
      "VERDICT: LULUS DENGAN CATATAN". SHA lain (ditulis penuh) diterima bila ia komit cabang ini dan sesudahnya hanya
@@ -104,15 +104,18 @@ def _pola_dokumen(isi: str) -> list[str]:
         if not m or not (m[3] or m[4] or "#" in (m[2] or "")):
             continue
         nilai = re.sub(r"<br\s*/?>", ",", _tanpa_catatan(m[5]), flags=re.I).split("|")[0].strip()
-        entri, sisa = [], baris[i + 1:]
+        entri, sisa, bebas = [], baris[i + 1:], None
         if nilai:
             while sisa and sisa[0].strip() and not re.match(r"\s*(?:[-*#|>]\s|\|)", sisa[0]) and (  # baris yang dilipat
                     nilai.endswith(",") or (sisa[0][:1].isspace() and _jalur_di_teks(sisa[0]))):
                 nilai += "," + _tanpa_catatan(sisa.pop(0).strip())
             isian = re.sub(r"<[^<>]*>", "", nilai)  # placeholder templat
-            if not isian.strip(" ,`") or (re.match(r"[`*\s]*tidak berlaku\b", isian, re.I) and not re.search(r"\*|\.\w|/(?:[\s,`]|$)", isian)):
+            if not isian.strip(" ,`"):
                 continue
-            entri = [_tanpa_tebal(p.strip().strip("` ")).rstrip(".") for p in isian.split(",")]
+            # `Tidak berlaku: <alasan>` (1.7.3): hanya bila alasannya, termasuk isi kurung, tidak menyebut dokumen atau pengecualian
+            bebas = re.match(r"[`*\s]*tidak berlaku\b", isian, re.I) and not re.search(
+                r"\w\*(?!\*)|\*[/.]|[\w-]\.md\b|\bdocs\b|\bkecuali\b", f"{m[5].split('|')[0]} {isian}", re.I)
+            entri = [] if bebas else [_tanpa_tebal(p.strip().strip("` ")).rstrip(".") for p in isian.split(",")]
         for bawah in sisa:
             butir = re.match(r"(\s*)(?:[-*]|\d+[.)])\s+(.*)", bawah)
             if butir and len(butir[1]) <= len(m[1]) and re.match(r"[-*]", m[2] or ""):
@@ -132,6 +135,8 @@ def _pola_dokumen(isi: str) -> list[str]:
                 break
         entri = [p.replace("\\", "/").lower() for p in entri if p]
         entri = [p[2:] if p.startswith("./") else p for p in entri]
+        if bebas and not entri:
+            continue
         pola += [p for p in entri if p not in ("-", "tidak ada", "belum ada")] if entri else ["(kosong)"]
     return pola
 
@@ -159,10 +164,12 @@ def daftar_salah(ujung: str) -> str:
 def daftar_terbaca(ujung: str) -> str:
     """Catatan untuk G3/G9 (1.7.2): entri yang benar-benar terbaca, supaya daftar yang ditulis dengan bentuk tidak baku ketahuan."""
     kode, isi = git("show", f"{ujung}:docs/PROJECT.md", boleh_gagal=True)
-    if kode != 0 or "dokumen yang dibaca kode" not in isi.lower() or re.search(
-            r"(?i)dokumen yang dibaca kode[^\n]*(?:tidak ada|belum ada|tidak berlaku|<)", isi):  # sengaja kosong, atau placeholder templat
+    if kode != 0 or "dokumen yang dibaca kode" not in isi.lower():
         return ""
     pola = _pola_dokumen(isi)
+    if not pola and re.search(  # sengaja kosong, atau placeholder templat
+            r"(?i)dokumen yang dibaca kode[^\n]*(?:tidak ada|belum ada|tidak berlaku|<)", isi):
+        return ""
     return f"; dokumen yang dibaca kode: {_sebut(pola)}" if pola else (
         "; PERHATIKAN: docs/PROJECT.md menyebut `Dokumen yang dibaca kode` tetapi tidak ada entri yang terbaca; bila seharusnya ada, "
         "tulis `Dokumen yang dibaca kode: <jalur>, <jalur>` di satu baris")
@@ -672,6 +679,12 @@ def _uji() -> int:
         kasus.append(("daftar `Tidak berlaku: <alasan>` -> tanpa catatan (1.7.3)", "PERHATIKAN" not in gerbang()[1]))
         mulai(); komit(*ada); daftar("- **Dokumen yang dibaca kode:** tidak berlaku untuk web, docs/emas.md\n"); tes(); komit("docs/emas.md")
         cek("`tidak berlaku` yang tetap menyebut jalur: jalurnya dijaga (1.7.3)", False, "docs/emas.md")
+        label = "- **Dokumen yang dibaca kode:** "
+        for isi_daftar, terjaga in (("Tidak berlaku: web\n  - docs/emas.md", True), ("tidak berlaku kecuali docs/prompt", True),
+                                    ("tidak berlaku (kecuali docs/emas.md)", True), ("Tidak berlaku: aplikasi tidak membaca .md", False),
+                                    ("Tidak berlaku: web statis Next.js\n- **CI:** ada", False), ("**Tidak berlaku**: web statis", False)):
+            kasus.append((f"daftar `{isi_daftar!r}` {'tetap dijaga' if terjaga else 'kosong'} (1.7.3)",
+                          bool(_pola_dokumen(label + isi_daftar + "\n")) is terjaga))
         # Perintah regresi proyek (1.7.2): hanya catatan, tidak menggagalkan G3
         lengkap, sebagian = f"{sys.executable} -c pass", "belum ada buktinya: npm test"
         mulai(); daftar(f"- **Perintah regresi:** `{lengkap}`\n"); tes()

@@ -87,16 +87,16 @@ Skeleton sesuai bentuk konten; optimistic update dengan rollback bila server gag
 | Isian tombol mengikuti arah kursor | Tombol utama terasa menanggapi | Lapisan di dalam tombol digeser dengan `transform`; kontras teks cukup di kedua keadaan |
 | Tombol terbelah (aksi utama + pilihan lain) | Satu aksi dengan beberapa varian, mis. Simpan / Simpan dan kirim | Dua `<button>` dengan label sendiri; menunya bisa dipakai dengan keyboard |
 | Pilihan warna yang menandai diri | Memilih warna atau varian produk | `radio` asli; pilihan ditandai bentuk (cincin atau centang) dan nama, bukan warna saja |
-| Kolom isian yang membesar sesuai isi | Catatan, pesan, pencarian | `field-sizing: content` dengan tinggi maksimum; tingginya tidak dianimasikan |
-| Garis fokus yang berpindah antar-isian | Menunjukkan isian yang aktif | Satu garis digeser dengan `transform`; penanda `:focus-visible` tetap ada |
+| Kolom isian yang membesar sesuai isi | Catatan, pesan, pencarian | `field-sizing: content` dengan lebar dan tinggi minimum serta maksimum, supaya isian kosong tidak menyusut dan tidak melebar di HP; ukurannya tidak dianimasikan |
+| Garis fokus yang berpindah antar-isian | Menunjukkan isian yang aktif | Satu garis digeser dengan `transform` saat isian diklik atau disentuh; perpindahan lewat tombol Tab langsung (butir 2); penanda `:focus-visible` tetap ada |
 | Garis bawah tautan yang tergambar | Tautan di menu atau judul | `transform: scaleX` pada garisnya; tautan di dalam paragraf tetap bergaris bawah saat diam |
 | Cincin membesar | Memastikan pilihan atau sentuhan diterima | Sekali jalan dengan `transform` dan `opacity`, tidak berulang |
 | Kartu masuk dari sisi | Isi baru akibat tindakan pengguna | Hanya saat isinya memang baru datang, bukan di setiap scroll |
 | Bingkai bidik di sudut gambar | Menandai gambar yang bisa dibuka | Hanya galeri, toko, atau portofolio; ada tanda lain untuk layar sentuh |
-| Stempel berputar | Hiasan merek | Hanya halaman promosi, paling banyak satu, di luar batas durasi; diam bila pengguna mengurangi gerak |
-| Baris daftar berubah menjadi tiket | FAQ, pesanan, atau tiket yang dibuka | `<details>` atau tombol dengan `aria-expanded`; bentuk bergerigi hanya bila cocok dengan produknya |
+| Stempel berputar | Hiasan merek | Hanya halaman promosi dan bila `DESIGN_SYSTEM.md` mencatatnya, paling banyak satu; berhenti sendiri dalam 5 detik atau punya tombol jeda (WCAG 2.2.2); diam bila pengguna mengurangi gerak |
+| Baris daftar berubah menjadi tiket | FAQ, pesanan, atau tiket yang dibuka pelanggan | `<details>` atau tombol dengan `aria-expanded`; bentuk bergerigi hanya bila cocok dengan produknya |
 
-Tiga pola terakhir hanya untuk halaman promosi atau toko, tidak untuk dasbor, kasir, atau formulir kerja. Semua pola: 100 sampai 250 ms, memakai `transform` dan `opacity`, tetap berguna tanpa hover di layar sentuh, bisa disela, dan menjadi perubahan langsung pada `prefers-reduced-motion`. Efek yang bisa dibuat dengan CSS tidak memasang pustaka animasi.
+Tiga pola terakhir hanya untuk halaman yang dilihat pelanggan (promosi, toko, portofolio), tidak untuk dasbor, kasir, atau formulir kerja. Semua pola kecuali stempel: 100 sampai 250 ms, memakai `transform` dan `opacity`, tetap berguna tanpa hover di layar sentuh, bisa disela, dan menjadi perubahan langsung pada `prefers-reduced-motion`. Efek yang bisa dibuat dengan CSS tidak memasang pustaka animasi.
 
 ### D.7.6 Pola halaman (#101) dan istilah desain (#157)
 - **Pola halaman umum**: landing (hero, bukti, fitur, harga, FAQ, CTA), dasbor (navigasi samping, kartu metrik, tabel), daftar-detail, formulir bertahap (wizard), pengaturan (navigasi kiri + panel), halaman kosong pertama kali (onboarding). Pilih pola dari kebutuhan alur di `APP_FLOW.md`.

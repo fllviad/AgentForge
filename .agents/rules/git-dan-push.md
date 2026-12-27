@@ -112,13 +112,14 @@ Aturan ini memfasilitasi integrasi rilis yang aman dan nyaman bagi User:
      LULUS / LULUS DENGAN CATATAN. Komit baru setelah review = review ulang, kecuali selisihnya hanya `.md` biasa
      (ukuran yang sama dengan bukti regresi di atas, dan bukan `docs/standards/`; diperiksa alat, jadi hasil review memuat SHA ujung 40 karakter). Ini review per PR seperti tim besar
      (setiap PR direview AI sebelum User me-merge); review per task (bagian 43) tetap berlaku.
-   - SEMUA berkas .md proyek sinkron dengan keadaan repo. Tawaran push wajib
-     melampirkan bukti: hasil pencarian kalimat usang yang bersih (`git grep` per
+   - Berkas .md proyek diperbarui sesuai keadaan repo. Tawaran push wajib
+     melampirkan bukti: hasil pencarian kalimat usang (`git grep` per
      fitur yang berubah), SHA komit dokumen, dan hasil regresi pada pohon yang sama.
      Deskripsi UI di dokumentasi mengikuti aplikasi yang berjalan, bukan rencana.
      Tanpa bukti ini agent TIDAK menawarkan push. Yang menggagalkan gerbang ini hanya kalimat usang yang bisa membuat
-     orang salah bertindak: perintah, keamanan, data, status rilis, atau cara memakai fitur. Sisanya dicatat sebagai
-     satu task di `docs/TASKS.md` dan push jalan; peninjau G9 memakai ukuran yang sama (ACC User 27 Des 2026).
+     orang salah bertindak: perintah, keamanan, data, status rilis, atau cara memakai fitur; bila ragu, anggap menahan. Sisanya
+     dicatat sebagai satu task di `docs/TASKS.md`, disebut di tawaran push (berkas dan barisnya), dan push jalan; peninjau G9 memakai
+     ukuran yang sama (ACC User 27 Des 2026). Bug yang lolos ke pengguna atau terulang sejak push terakhir sudah punya entri `docs/LESSONS.md`.
    - Pemeriksaan `git merge-tree` terhadap default branch bersih tanpa konflik.
    - Default branch proyek sudah ada di remote dan sesuai catatan: nama default branch
      proyek tercatat di `docs/PROJECT.md` (proyek baru dari kit = `main`; proyek lama =

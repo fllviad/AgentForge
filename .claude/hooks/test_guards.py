@@ -2622,15 +2622,17 @@ def jalankan_semua(rinci: bool, akar_umum: Path) -> int:
                     and log_d[0]["deskripsi"] == "ubah format"))
     # 1.7.3: pengingat standar tampilan, sekali per sesi dan per subagen; tidak pernah memblokir.
     with tempfile.TemporaryDirectory() as tmp_ui:
-        env_ui = dict(os.environ, CLAUDE_PROJECT_DIR=tmp_ui, TEMP=tmp_ui, TMP=tmp_ui, TMPDIR=tmp_ui)
+        # cp1252 = bawaan Python di Windows; isi berkas memuat byte yang tidak dikenalnya
+        env_ui = dict(os.environ, CLAUDE_PROJECT_DIR=tmp_ui, TEMP=tmp_ui, TMP=tmp_ui, TMPDIR=tmp_ui, PYTHONUTF8="0", PYTHONIOENCODING="cp1252")
         salah_ui = []
         for berkas_ui, sesi_ui, agen_ui, harap_ui in (
                 ("src/app.py", "s1", "", False), ("logs/buka_pr_1.html", "s1", "", False), ("src/Kartu.tsx", "s1", "", True), ("src/gaya.css", "s1", "", False),
                 ("web/dasbor.html", "s1", "a1", True), ("web/dasbor.html", "s1", "a1", False), ("resources/views/toko.blade.php", "s2", "", True),
-                ("src\\Kartu.VUE", "s3", "", True), (None, "s4", "", False), ("src/Kartu.tsx", "", "", False)):
-            r_ui = subprocess.run([sys.executable, str(HERE / "ingat_tampilan.py")], capture_output=True, text=True, timeout=BATAS_UJI, env=env_ui,
-                                  input="bukan json" if berkas_ui is None else json.dumps(
-                                      {"tool_name": "Edit", "session_id": sesi_ui, "agent_id": agen_ui, "tool_input": {"file_path": berkas_ui}}))
+                ("src\\Kartu.VUE", "s3", "", True), (None, "s4", "", False), ("src/Kartu.tsx", "", "", False), ("src/app/logs/page.tsx", "s5", "", True)):
+            r_ui = subprocess.run([sys.executable, str(HERE / "ingat_tampilan.py")], capture_output=True, timeout=BATAS_UJI, env=env_ui,
+                                  input=b"bukan json" if berkas_ui is None else json.dumps(
+                                      {"tool_name": "Edit", "session_id": sesi_ui, "agent_id": agen_ui, "tool_input": {
+                                          "file_path": berkas_ui, "new_string": "\u201cx\u201d \u2190 \u00c1"}}, ensure_ascii=False).encode())
             try:
                 muncul = "D.7.5" in json.loads(r_ui.stdout)["hookSpecificOutput"]["additionalContext"] if r_ui.stdout.strip() else False
             except (ValueError, KeyError):

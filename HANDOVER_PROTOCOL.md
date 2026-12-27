@@ -484,7 +484,7 @@ stabilitas:
   2. Kata "push" TIDAK BOLEH mengabaikan gerbang verifikasi (Quality Gates):
      cabang target bukan default branch, diff bersih, regresi relevan hijau,
      pindai rahasia, akhir baris, merge-tree bersih, default branch remote sesuai
-     catatan, dan semua .md sinkron. Daftar lengkap dan rinciannya ada di satu
+     catatan, dan .md tanpa kalimat usang yang menyesatkan. Daftar lengkap dan rinciannya ada di satu
      tempat saja: modul `.agents/rules/git-dan-push.md`, Bagian 36B butir 2; jangan menyalinnya ke sini.
   3. Setelah push berhasil, Main Agent membuat file log `logs/buka_pr_<id>.html`
      berisi tautan compare PR GitHub yang terisi otomatis dan membukanya di

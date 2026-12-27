@@ -29,7 +29,7 @@
   3. Seluruh pengujian regresi berstatus hijau (PASS).
   4. Pemindaian secret pada diff bersih 100% (tidak ada token, API key, webhook URL, connection string).
   5. Line endings (CR/LF) konsisten sesuai `.gitattributes`; hitung byte-level line ending secara deterministik.
-  6. Seluruh dokumen Markdown proyek (`README.md`, `PROJECT.md`, `TASKS.md`, dll.) telah sinkron dengan kondisi kode aktual.
+  6. Dokumen Markdown proyek (`README.md`, `PROJECT.md`, `TASKS.md`, dll.) sudah diperbarui; tidak ada kalimat usang yang bisa membuat orang salah bertindak (ukurannya di 36B butir 2).
   7. Pemeriksaan simulasi penggabungan (`git merge-tree`) terhadap **default branch** bersih tanpa konflik. *(Koreksi ver.claude: v3.5 menulis "terhadap basis cabang"; AgentForge 36B memeriksa terhadap default branch, karena PR akan di-merge ke sana.)*
   8. Default branch proyek sudah ada di remote dan sesuai catatan di `docs/PROJECT.md` (cek `git ls-remote --symref origin HEAD`). Remote belum punya default branch, atau menunjuk cabang lain: BERHENTI dan lapor; agent tidak pernah mem-push default branch dan tidak mengubah pengaturan repositori.
   9. Review AI atas seluruh diff cabang oleh reviewer independen baru, tanpa temuan yang menghalangi.

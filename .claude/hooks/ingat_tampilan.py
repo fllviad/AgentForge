@@ -13,17 +13,17 @@ import tempfile
 from pathlib import Path
 
 TAMPILAN = re.compile(r"\.(?:tsx|jsx|vue|svelte|astro|css|scss|html|jinja|blade\.php)$", re.I)
-PESAN = ("AgentForge: berkas tampilan baru saja diubah. Halaman, komponen, atau gaya baru: buka .agents/rules/ui-desain-dan-visual.md "
-         "bagian 20 dan DESIGN_SYSTEM.md, lalu panggil skill antislop-ui bila terpasang. Ubahan teks atau satu dua baris: cukup token "
+PESAN = ("AgentForge: berkas tampilan baru saja diubah. Halaman, komponen, gaya baru, atau perombakan: buka .agents/rules/"
+         "ui-desain-dan-visual.md bagian 20 dan DESIGN_SYSTEM.md, lalu panggil skill antislop-ui bila terpasang. Ubahan teks atau satu dua baris: cukup token "
          "yang ada, kontras, dan satu foto. Menambah gerak: playbook D.7.5. Menambah halaman, gambar, font, atau pustaka: ukur waktu "
          "muat (D.7.7).")
 
 
 def main() -> None:
-    data = json.loads(sys.stdin.read())
+    data = json.loads(sys.stdin.buffer.read().decode("utf-8"))  # bukan sys.stdin.read(): di Windows bawaannya cp1252
     berkas = str((data.get("tool_input") or {}).get("file_path") or "").replace("\\", "/")
     sesi = data.get("session_id")
-    if not sesi or not TAMPILAN.search(berkas) or "logs" in berkas.split("/"):
+    if not sesi or not TAMPILAN.search(berkas) or re.search(r"(?:^|/)logs/.*\.html$", berkas, re.I):  # laporan HTML di logs/
         return
     kunci = hashlib.sha256(f"{sesi}/{data.get('agent_id') or ''}".encode()).hexdigest()[:20]
     (Path(tempfile.gettempdir()) / f"agentforge-tampilan-{kunci}").touch(exist_ok=False)  # sudah ada = sudah diingatkan

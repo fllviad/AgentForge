@@ -54,8 +54,9 @@ sebenarnya bisa diputuskan agent). Daftar ACC `AGENTS.md` 11 tidak berkurang.
   bila HANDOVER di atas 20.000 byte atau TASKS di atas 150.000 byte.
 - **Tampilan** (ACC User 27 Des 2026; dasarnya riset di tiga proyek: aturan tampilan dibuka di 3 dari 14 pekerjaan, waktu muat tidak punya batas di
   satu proyek pun):
-  - Hook `ingat_tampilan.py` mengingatkan sekali per sesi saat berkas tampilan pertama kali diubah. Tidak menolak dan tidak bertanya.
-  - Aturan penuh (modul, `DESIGN_SYSTEM.md`, skill, foto tiga ukuran) hanya untuk halaman, komponen, atau gaya baru. Ubahan kecil cukup cek singkat.
+  - Hook `ingat_tampilan.py` mengingatkan sekali per sesi saat berkas tampilan pertama kali diubah. Tidak menolak dan tidak bertanya. Hanya di
+    Claude Code; di Antigravity yang berlaku indeks `AGENTS.md`.
+  - Aturan penuh (modul, `DESIGN_SYSTEM.md`, skill, foto tiga ukuran) hanya untuk halaman, komponen, gaya baru, atau perombakan. Ubahan kecil cukup cek singkat.
   - Playbook D.7.5 memuat 11 pola animasi kecil sebagai menu pilihan, dan D.7.7 (baru) memuat batas serta cara mengukur waktu muat.
   - `DESIGN_SYSTEM.md` 5E tidak lagi bertentangan dengan playbook soal kurva gerak.
 - **Push**: kalimat dokumen yang usang menahan push hanya bila bisa membuat orang salah bertindak (perintah, keamanan, data, status rilis, cara memakai

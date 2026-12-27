@@ -13,7 +13,7 @@ Hasilnya usulan task.
 Lingkup: (teks yang User tulis setelah /cek-siap-rilis; kosong bila tidak ada) (kosong = semua daftar di bawah)
 
 1. **Baca daftar yang ada, jangan menyalin isinya ke laporan:** `docs/TASKS.md` fase Hardening, syarat UAT di modul
-   `sprint-dan-siklus-task.md` (43B), Playbook D.7.3 (web), I.7 (keamanan), R.3 (web publik), V.2 (data pribadi), modul `fitur-ai-dalam-produk.md` bila produk memanggil model AI,
+   `sprint-dan-siklus-task.md` (43B), Playbook D.7.3 (web), D.7.7 (waktu muat), I.7 (keamanan), R.3 (web publik), V.2 (data pribadi), modul `fitur-ai-dalam-produk.md` bila produk memanggil model AI,
    dan Playbook R.4 bila `Tujuan produk:` di `docs/PROJECT.md` memuat Komersial.
 
 2. **Beri status tiap butir:**

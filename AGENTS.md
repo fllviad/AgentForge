@@ -20,7 +20,7 @@ berkas lain merujuk. `tools/cek_kit.py` memaksa rujukan, ukuran berkas, dan atur
 | `siklus-task-dan-prioritas.md` | 7 (rincian), 43C-43E | Status, prioritas, risiko, estimasi task; batas WIP |
 | `delegasi-dan-subagen.md` | 43, 43F, 44 | Rencana task M ke atas, delegasi, menjadi pekerja/peninjau |
 | `dokumentasi-dan-laporan.md` | 28-31 | Membuat/mengubah dokumen .md, menulis laporan |
-| `ui-desain-dan-visual.md` | 20-22, 26, 27 | **WAJIB**: halaman, komponen, atau gaya baru. Bila ragu: ubahan kecil, foto layar, DOM |
+| `ui-desain-dan-visual.md` | 20-22, 26, 27 | **WAJIB**: halaman, komponen, gaya baru, atau perombakan. Bila ragu: ubahan kecil, foto layar, DOM |
 | `bootstrap-dan-kit.md` | 1B-1D | Adapter platform, menerapkan/memperbarui kit, pindah platform |
 | `standar-rekayasa.md` | 9, 10 (rincian), 19E, 23B, 46-46D | **WAJIB**: login/izin akses, data pribadi, uang, database/migrasi, unggahan, dependensi baru. Bila ragu: kode dan tes lain, `ARCHITECTURE.md`, API |
 | `keamanan-agent-dan-konteks.md` | 47, 47B | Konten dari luar repo, MCP/plugin/skill, sesi panjang, prompt subagen |
