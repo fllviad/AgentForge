@@ -7,7 +7,7 @@ Berkas ini adalah sumber resmi nomor versi kit. Proyek mencatat versi kit yang d
 ## AgentForge 1.7.3 — 27 Desember 2026
 
 Status: **Uji calon rilis lulus di Pochi (27 Desember 2026, 1397e82, lalu susulan 104e505).** Sesudah susulan hanya catatan kecilnya yang dibetulkan
-(pindah ke akar `/`, pesan G3, dua kalimat dokumen). Belum dipasang di proyek mana pun. Isi di-ACC User 26 dan 27 Desember 2026. Dasar banding: v1.7.2. Butuh Claude Code 2.1.314 atau lebih baru.
+(pindah ke akar `/`, pesan G3, dua kalimat dokumen) dan satu aturan ditambah (AgentForge menang atas aturan proyek). Belum dipasang di proyek mana pun. Isi di-ACC User 26 dan 27 Desember 2026. Dasar banding: v1.7.2. Butuh Claude Code 2.1.314 atau lebih baru.
 Dasarnya: audit pemakaian aturan, alat, dan skill di Pochi, Databeat, dan Spectrack, dan 132 pertanyaan agent ke User (53 di antaranya
 sebenarnya bisa diputuskan agent). Daftar ACC `AGENTS.md` 11 tidak berkurang.
 
@@ -30,6 +30,9 @@ sebenarnya bisa diputuskan agent). Daftar ACC `AGENTS.md` 11 tidak berkurang.
   untuk mengirim data proyek, login, dan layanan berbiaya. Kata "push" untuk cabang rilis berlaku juga untuk satu tag versinya, sesudah
   PR di-merge dan isi default branch terbukti sama dengan yang diuji. Paket di folder proyek mengikuti bagian 14 dan 46D; 14B hanya untuk
   skill, plugin, MCP, dan alat global.
+- **AgentForge menang atas aturan proyek** (ACC User 27 Des 2026): bila keduanya mengatur hal yang sama, AgentForge yang berlaku; aturan proyek yang
+  tidak disebut AgentForge tetap berlaku. Sebelumnya aturan proyek yang lebih ketat dipertahankan. Risikonya, syarat tambahan yang sengaja dibuat
+  proyek ikut kalah; karena itu yang bentrok ditunjukkan dulu ke User (`KIT_UPDATE.md` 1.7.3 butir 2). Daftar ACC dan `pagar_proyek.py` tidak berubah.
 - **Aturan disederhanakan**:
   - Laporan ke User adalah teks biasa: hasil, bukti, satu langkah atau satu pertanyaan di akhir. Blok kode hanya untuk teks yang disalin.
     Bagian 40 berisi 5 baris gaya jawaban.

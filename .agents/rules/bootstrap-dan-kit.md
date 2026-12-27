@@ -131,7 +131,7 @@ Proses bootstrap WAJIB bersifat idempoten (idempotent):
    - Proyek existing yang sudah punya `AGENTS.md` sendiri memakai STRUKTUR STANDAR kit (keputusan User 26 Nov 2026;
      opsi lama "tetap satu berkas" dihapus di AgentForge 1.2): (1) buat PETA tertulis bagian `AGENTS.md` lama ke
      nomor bagian kit, tandai aturan yang berbeda dari teks kit; (2) aturan khusus proyek dipindah ke
-     `.agents/rules/proyek-*.md` (boleh lebih ketat, tidak boleh melonggarkan) dan identitas ke
+     `.agents/rules/proyek-*.md` (hanya hal yang tidak diatur kit; bila bentrok, kit menang, `AGENTS.md` 11) dan identitas ke
      `proyek-identitas.md`, perbaikan umum diusulkan ke kit; (3) `AGENTS.md`, modul kit, dan adapter diambil UTUH dari
      kit; (4) buktikan dengan alat deterministik (perbandingan baris `AGENTS.md` lama terhadap kit + `proyek-*`)
      bahwa tidak ada baris aturan yang hilang, simpan di `docs/PROJECT.md`. Peta + bukti = butir gate 2a (Tata

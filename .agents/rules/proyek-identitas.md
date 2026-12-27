@@ -14,8 +14,8 @@ description: 'IDENTITAS PROYEK (milik proyek, tidak pernah ditimpa kit): nama, p
 ## Modul aturan khusus proyek
 
 Aturan khusus proyek ditulis di `.agents/rules/proyek-<topik>.md`, bukan di `AGENTS.md` atau modul kit. Frontmatter
-`trigger: always_on` bila wajib selalu dibaca, `model_decision` bila hanya untuk tugas tertentu. Aturan proyek
-boleh LEBIH KETAT dari kit, tidak boleh melonggarkan (kecuali lewat mekanisme resmi, mis. `pagar_proyek.py`).
+`trigger: always_on` bila wajib selalu dibaca, `model_decision` bila hanya untuk tugas tertentu. Isinya hal
+yang tidak diatur kit; bila bentrok, kit menang (`AGENTS.md` 11). Pagar kit hanya dilonggarkan lewat `pagar_proyek.py`.
 Tambahan teknis proyek lainnya: `.claude/hooks/pagar_proyek.py`, `.claude/hooks/test_pagar_proyek.py`,
 `tools/daftar_rahasia_proyek.py`.
 

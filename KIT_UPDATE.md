@@ -1,7 +1,7 @@
 # KIT UPDATE: jalur pembaruan proyek berjalan
 
 Cara memperbarui proyek yang SUDAH berjalan  ke versi AgentForge yang lebih baru tanpa
-menghapus aturan milik proyek dan tanpa melonggarkan pagar. Proyek baru tetap memakai `PROMPT_PROYEK_BARU.txt`.
+menghapus aturan proyek yang tidak diatur kit dan tanpa melonggarkan pagar. Proyek baru tetap memakai `PROMPT_PROYEK_BARU.txt`.
 Di proyek, berkas ini disalin ke `docs/standards/KIT_UPDATE.md`.
 
 Setiap platform mengurus dirinya sendiri: agent Claude Code tidak mengecek, memasang, atau menguji hal khusus
@@ -274,7 +274,7 @@ lokasinya dicatat di `docs/PROJECT.md`), `PROMPT_PROYEK_BARU.txt`, `CHANGELOG.md
      samakan tabel model dengan modul `platform-claude-code.md`. Nomor versi model di agen, skill, atau settings proyek
      diganti nama keluarga, kecuali User sengaja mematoknya.
   2. Samakan aturan lama di `docs/` dan modul `proyek-*`: worktree hanya untuk kerja paralel, library proyek dan CI yang
-     hanya menguji tanpa ACC. Aturan proyek yang memang sengaja lebih ketat dipertahankan.
+     hanya menguji tanpa ACC. Bila bentrok, kit menang (1.7.3 butir 2).
   3. `docs/standards/laporan.md` berubah; salin dari templat.
   4. Jalankan `python tools/cek_pembaruan.py` sekali. Skill global tanpa catatan dibuatkan `ASAL-PEMASANGAN.txt`; versi
      yang tidak diketahui ditulis "tidak diketahui", bukan ditebak.
@@ -376,8 +376,10 @@ lokasinya dicatat di `docs/PROJECT.md`), `PROMPT_PROYEK_BARU.txt`, `CHANGELOG.md
   1. Hapus skill `tutup-sesi` di `.claude/skills/` dan `.agents/skills/`, dan alat `kandidat_pelajaran.py` di `tools/`, bila ada. Cari
      rujukannya di dokumen dan modul `proyek-*` lebih dulu (`git grep -n "tutup-sesi\|kandidat_pelajaran"`), lalu betulkan. `banding_kit.py` menandainya "dihapus dari
      kit 1.7.3", tetapi tidak menghapusnya sendiri.
-  2. Modul `proyek-*` yang lebih ketat dari kit tetap berlaku. Tunjukkan ke User, dalam satu pertanyaan, butir yang meminta ACC untuk hal
-     yang kini diputuskan agent sendiri (`AGENTS.md` 11, "TIDAK butuh ACC"); hanya User yang boleh melonggarkannya.
+  2. Aturan proyek dan kit mengatur hal yang sama = kit yang berlaku, juga bila aturan proyek lebih ketat (`AGENTS.md` 11). Kumpulkan yang bentrok
+     (aturan proyek, aturan kit, akibatnya) dalam satu daftar, tunjukkan ke User sekali, lalu hapus atau sesuaikan sesudah ACC. Ganti juga kalimat
+     "boleh LEBIH KETAT dari kit" di `proyek-identitas.md` dengan kalimat templat kit. Yang tetap: aturan yang tidak disebut kit, `pagar_proyek.py`, dan
+     daftar rahasia proyek.
   3. `docs/agent-operations/HANDOVER.md` ditimpa tiap akhir sesi, bukan ditambah. Bila sekarang panjang, pindahkan riwayatnya ke session log
      atau arsip di workspace, lalu sisakan keadaan terkini. Bila `cek_kit.py` memperingatkan ukuran `TASKS.md`, komit dulu berkas itu,
      salin task DONE dari sprint yang sudah ditutup ke `arsip/dokumen/` di workspace, cocokkan salinannya, baru hapus dari `TASKS.md`. Task yang belum
