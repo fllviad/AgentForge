@@ -94,8 +94,10 @@ Inisialisasi atau integrasi Starter Kit ke dalam proyek WAJIB menggunakan alur:
   dengan referensi Starter Kit.
 - Pertahankan keputusan proyek yang valid dan terbukti berjalan baik.
 - Integrasikan aturan dan referensi yang saling melengkapi.
-- Jika terdapat konflik penting antara aturan Starter Kit dan kondisi proyek:
+- Jika terdapat konflik penting antara Starter Kit dan kondisi proyek (konfigurasi, arsitektur, stack):
   BERHENTI, jelaskan konfliknya secara objektif, dan minta keputusan User.
+- Aturan agent yang bentrok dengan kit: kit menang (`AGENTS.md` 11). Tunjukkan ke User sekali dalam satu daftar; yang User minta tetap berlaku
+  dicatat di `docs/PROJECT.md` sebagai pembatasan User (`AGENTS.md` 11 butir 10).
 
 ### Untuk Proyek Baru:
 - Ikuti spesifikasi teknologi (stack), batasan, dan kebutuhan yang telah
@@ -131,7 +133,7 @@ Proses bootstrap WAJIB bersifat idempoten (idempotent):
    - Proyek existing yang sudah punya `AGENTS.md` sendiri memakai STRUKTUR STANDAR kit (keputusan User 26 Nov 2026;
      opsi lama "tetap satu berkas" dihapus di AgentForge 1.2): (1) buat PETA tertulis bagian `AGENTS.md` lama ke
      nomor bagian kit, tandai aturan yang berbeda dari teks kit; (2) aturan khusus proyek dipindah ke
-     `.agents/rules/proyek-*.md` (hanya hal yang tidak diatur kit; bila bentrok, kit menang, `AGENTS.md` 11) dan identitas ke
+     `.agents/rules/proyek-*.md` (tambahan atas kit; yang bentrok tidak dipindah, kit menang, `AGENTS.md` 11) dan identitas ke
      `proyek-identitas.md`, perbaikan umum diusulkan ke kit; (3) `AGENTS.md`, modul kit, dan adapter diambil UTUH dari
      kit; (4) buktikan dengan alat deterministik (perbandingan baris `AGENTS.md` lama terhadap kit + `proyek-*`)
      bahwa tidak ada baris aturan yang hilang selain yang kalah karena bentrok (tandai di peta, tunjukkan ke User sekali), simpan di `docs/PROJECT.md`. Peta + bukti = butir gate 2a (Tata

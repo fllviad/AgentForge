@@ -212,7 +212,8 @@ B. Jika Proyek EXISTING (sudah ada developer):
    - Identifikasi GAP (apa yang hilang dari existing).
    - Identifikasi KONFLIK (aturan lama vs standar baru).
    - Tunjukkan semua konflik ke User dalam SATU daftar (aturan lama, aturan kit,
-     akibatnya). Kit yang berlaku, kecuali User menyebut mana yang tetap dibatasi.
+     akibatnya). Kit yang berlaku, kecuali User menyebut mana yang tetap dibatasi;
+     itu dicatat di docs/PROJECT.md sebagai pembatasan User (AGENTS.md 11 butir 10).
 
 3. PRESERVE IMPORTANT (Hari 2-3):
    - PERTAHANKAN aturan lama yang tidak disebut kit.
@@ -226,8 +227,8 @@ B. Jika Proyek EXISTING (sudah ada developer):
      bagian 29 E (satukan ke satu md, arahkan rujukan, md lama disalin apa
      adanya ke `<repo>-workspace/arsip/dokumen/`, baru dihapus dari repo).
    - Aturan khusus platform lama (mis. berkas rules platform) yang
-     menduplikasi AGENTS.md: kalimat yang belum ada dipindah ke AGENTS.md
-     dulu, lalu teksnya dibuang lewat alur konsolidasi AGENTS.md 29 E (modul dokumentasi-dan-laporan)
+     menduplikasi AGENTS.md: kalimat yang belum ada dan tidak bentrok dipindah ke
+     `.agents/rules/proyek-*.md` dulu, lalu teksnya dibuang lewat alur konsolidasi AGENTS.md 29 E (modul dokumentasi-dan-laporan)
      (salinan asli ke `<repo>-workspace/arsip/dokumen/`, atas ACC pengguna); konfigurasi kunci
      teknisnya dipertahankan (AGENTS.md 19C).
    - Proyek existing yang sudah punya `AGENTS.md` sendiri: STRUKTUR STANDAR kit (peta, pindahkan aturan khusus ke
