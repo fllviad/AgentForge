@@ -16,10 +16,10 @@ repositori hingga siap masuk Sprint 1.
 
 UNTUK PROYEK EXISTING (sudah ada developer sebelumnya):
 Jika proyek sudah punya konfigurasi developer sebelumnya (misalnya sudah ada
-AGENTS.md, PRD.md, atau aturan lain), aturan yang sudah ada akan dihormati
-dan dipertahankan. Main Agent WAJIB menanyakan apakah ada aturan penting
-yang harus dipertahankan, membandingkan dengan AI Starter Kit, dan
-mengusulkan kombinasi terbaik. Keputusan akhir tetap di tangan User.
+AGENTS.md, PRD.md, atau aturan lain), aturan lama yang tidak disebut kit
+dipertahankan. Aturan lama yang bentrok dengan kit: kit yang berlaku
+(AGENTS.md 11). Main Agent membandingkan keduanya dan menunjukkan yang
+bentrok ke User sekali, dalam satu daftar, sebelum dihapus.
 
 ================================================================================
 ================================================================================
@@ -211,11 +211,11 @@ B. Jika Proyek EXISTING (sudah ada developer):
    - Bandingkan dengan standar AI Starter Kit.
    - Identifikasi GAP (apa yang hilang dari existing).
    - Identifikasi KONFLIK (aturan lama vs standar baru).
-   - WAJIB TANYA USER untuk setiap konflik:
-     "Aturan X ini penting? Boleh dipertahankan, diganti, atau digabung?"
+   - Tunjukkan semua konflik ke User dalam SATU daftar (aturan lama, aturan kit,
+     akibatnya). Kit yang berlaku, kecuali User menyebut mana yang tetap dibatasi.
 
 3. PRESERVE IMPORTANT (Hari 2-3):
-   - PERTAHANKAN aturan penting dari developer sebelumnya.
+   - PERTAHANKAN aturan lama yang tidak disebut kit.
    - JANGAN hapus tanpa izin User.
    - Dokumentasikan mengapa dipertahankan (di docs/SPRINT_LOG.md; buat folder docs/ bila belum ada).
 
@@ -231,7 +231,7 @@ B. Jika Proyek EXISTING (sudah ada developer):
      (salinan asli ke `<repo>-workspace/arsip/dokumen/`, atas ACC pengguna); konfigurasi kunci
      teknisnya dipertahankan (AGENTS.md 19C).
    - Proyek existing yang sudah punya `AGENTS.md` sendiri: STRUKTUR STANDAR kit (peta, pindahkan aturan khusus ke
-     `.agents/rules/proyek-*.md`, ambil `AGENTS.md` dan modul kit utuh, bukti tanpa baris hilang); prosedur lengkap
+     `.agents/rules/proyek-*.md`, ambil `AGENTS.md` dan modul kit utuh, bukti tanpa baris hilang selain yang kalah karena bentrok); prosedur lengkap
      di modul bootstrap-dan-kit 1D (satu tempat).
    - Isi gap dengan dokumentasi baru.
    - Reorganisasi folder sesuai standar (atau adaptasi dengan hormat).
@@ -239,8 +239,6 @@ B. Jika Proyek EXISTING (sudah ada developer):
 5. VERIFY (Hari 5):
    - Review ulang semua dokumen.
    - Lanjut ke Langkah 4.
-
-Prinsip Kunci Takeover: "Your version wins, tapi dengan hormat."
 
 ---
 

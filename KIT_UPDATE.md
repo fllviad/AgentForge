@@ -65,7 +65,8 @@ lokasinya dicatat di `docs/PROJECT.md`), `PROMPT_PROYEK_BARU.txt`, `CHANGELOG.md
    lama, mis. subagen `reviewer-independen` vs `independent-reviewer`); `HANYA-PROYEK`.
 3. **Laporkan.** Sajikan laporan ke User: tabel berkas BEDA/BARU per kelas, berkas HANYA-PROYEK, dan temuan
    warisan. Untuk setiap berkas BANDING yang BEDA, sebutkan apakah perbedaannya perbaikan lokal proyek
-   (dibawa ke kit dulu), penyesuaian khusus proyek (dipertahankan), atau versi kit yang lebih baru (diambil).
+   (dibawa ke kit dulu), penyesuaian khusus proyek (dipertahankan), atau versi kit yang lebih baru (diambil). Sebutkan juga aturan
+   proyek yang kalah karena bentrok dengan aturan kit yang baru (`AGENTS.md` 11).
 4. **ACC.** User memilih per berkas atau per kelas. Tanpa ACC, tidak ada yang ditimpa.
 5. **Terapkan.** Pindahkan dulu isi khusus proyek dari berkas kit ke berkas PROYEK (temuan `banding_kit.py`
    menyebut tujuannya), lalu timpa berkas TIMPA yang di-ACC; untuk BANDING ambil versi kit dan tambahkan kembali
@@ -203,7 +204,7 @@ lokasinya dicatat di `docs/PROJECT.md`), `PROMPT_PROYEK_BARU.txt`, `CHANGELOG.md
   1. Essential Stack: alat baru sesuai jenis proyek (`ESSENTIAL_STACK.md` bagian 2: Playwright CLI, agent-browser,
      Impeccable, claude-code-owasp; skill UI blok E kini dipasang agent di Claude Code). Matikan telemetri dan
      cek pembaruan otomatis tiap alat (bagian 0B butir 5). Alat bagian 3H (REA) dan 3I TIDAK dipasang otomatis;
-     hanya diusulkan bila perlu (ACC User per proyek). Keputusan User atau aturan proyek yang lebih ketat di
+     hanya diusulkan bila perlu (ACC User per proyek). Keputusan User di
      `docs/PROJECT.md` (mis. alat yang ditolak) MENANG atas daftar ini; bila tidak jelas, tanya User sekali.
   2. Alat yang sudah terpasang: perintah SkillSpector kini `scan <path> --no-llm`; Graphify dipatok minimal
      0.9.70 dan `.graphifyignore` berisi Daftar Rahasia dibuat (bila belum ada; bila ada, dilengkapi) sebelum graf
@@ -376,10 +377,11 @@ lokasinya dicatat di `docs/PROJECT.md`), `PROMPT_PROYEK_BARU.txt`, `CHANGELOG.md
   1. Hapus skill `tutup-sesi` di `.claude/skills/` dan `.agents/skills/`, dan alat `kandidat_pelajaran.py` di `tools/`, bila ada. Cari
      rujukannya di dokumen dan modul `proyek-*` lebih dulu (`git grep -n "tutup-sesi\|kandidat_pelajaran"`), lalu betulkan. `banding_kit.py` menandainya "dihapus dari
      kit 1.7.3", tetapi tidak menghapusnya sendiri.
-  2. Aturan proyek dan kit mengatur hal yang sama = kit yang berlaku, juga bila aturan proyek lebih ketat (`AGENTS.md` 11). Kumpulkan yang bentrok
-     (aturan proyek, aturan kit, akibatnya) dalam satu daftar, tunjukkan ke User sekali, lalu hapus atau sesuaikan sesudah ACC. Ganti juga kalimat
-     "boleh LEBIH KETAT dari kit" di `proyek-identitas.md` dengan kalimat templat kit. Yang tetap: aturan yang tidak disebut kit, `pagar_proyek.py`, dan
-     daftar rahasia proyek.
+  2. Aturan proyek yang bentrok dengan kit kalah, juga bila lebih ketat (`AGENTS.md` 11). Bentrok = aturan proyek meminta hal lain atau syarat lebih
+     (ACC, larangan) untuk hal yang sudah diputuskan kit. Rincian yang hanya menambah (nama, format, angka), aturan yang tidak disebut kit,
+     `pagar_proyek.py`, dan daftar rahasia proyek tetap. Kumpulkan yang bentrok (aturan proyek, aturan kit, akibatnya) dalam satu daftar, tunjukkan ke
+     User sekali, lalu hapus atau sesuaikan sesudah ACC. Yang User minta tetap berlaku dicatat di `docs/PROJECT.md` sebagai pembatasan User
+     (`AGENTS.md` 11 butir 10). Ganti juga kalimat "boleh LEBIH KETAT dari kit" di `proyek-identitas.md` dengan kalimat templat kit.
   3. `docs/agent-operations/HANDOVER.md` ditimpa tiap akhir sesi, bukan ditambah. Bila sekarang panjang, pindahkan riwayatnya ke session log
      atau arsip di workspace, lalu sisakan keadaan terkini. Bila `cek_kit.py` memperingatkan ukuran `TASKS.md`, komit dulu berkas itu,
      salin task DONE dari sprint yang sudah ditutup ke `arsip/dokumen/` di workspace, cocokkan salinannya, baru hapus dari `TASKS.md`. Task yang belum

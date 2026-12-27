@@ -30,7 +30,7 @@ sebenarnya bisa diputuskan agent). Daftar ACC `AGENTS.md` 11 tidak berkurang.
   untuk mengirim data proyek, login, dan layanan berbiaya. Kata "push" untuk cabang rilis berlaku juga untuk satu tag versinya, sesudah
   PR di-merge dan isi default branch terbukti sama dengan yang diuji. Paket di folder proyek mengikuti bagian 14 dan 46D; 14B hanya untuk
   skill, plugin, MCP, dan alat global.
-- **AgentForge menang atas aturan proyek** (ACC User 27 Des 2026): bila keduanya mengatur hal yang sama, AgentForge yang berlaku; aturan proyek yang
+- **AgentForge menang atas aturan proyek** (ACC User 27 Des 2026): bila keduanya bentrok, juga bila aturan proyek lebih ketat, AgentForge yang berlaku; aturan proyek yang
   tidak disebut AgentForge tetap berlaku. Sebelumnya aturan proyek yang lebih ketat dipertahankan. Risikonya, syarat tambahan yang sengaja dibuat
   proyek ikut kalah; karena itu yang bentrok ditunjukkan dulu ke User (`KIT_UPDATE.md` 1.7.3 butir 2). Daftar ACC dan `pagar_proyek.py` tidak berubah.
 - **Aturan disederhanakan**:

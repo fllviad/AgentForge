@@ -134,5 +134,5 @@ Proses bootstrap WAJIB bersifat idempoten (idempotent):
      `.agents/rules/proyek-*.md` (hanya hal yang tidak diatur kit; bila bentrok, kit menang, `AGENTS.md` 11) dan identitas ke
      `proyek-identitas.md`, perbaikan umum diusulkan ke kit; (3) `AGENTS.md`, modul kit, dan adapter diambil UTUH dari
      kit; (4) buktikan dengan alat deterministik (perbandingan baris `AGENTS.md` lama terhadap kit + `proyek-*`)
-     bahwa tidak ada baris aturan yang hilang, simpan di `docs/PROJECT.md`. Peta + bukti = butir gate 2a (Tata
+     bahwa tidak ada baris aturan yang hilang selain yang kalah karena bentrok (tandai di peta, tunjukkan ke User sekali), simpan di `docs/PROJECT.md`. Peta + bukti = butir gate 2a (Tata
      kelola) di `TASKS.md`.
