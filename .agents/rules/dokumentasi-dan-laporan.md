@@ -156,7 +156,9 @@ laporan, aturan khusus platform), KECUALI session log di
 2. Pastikan md lama sudah dikomit, lalu arahkan semua rujukan (dokumen lain, kode, konfigurasi, adapter) ke md baru.
 3. Salin md lama APA ADANYA ke `<repo>-workspace/arsip/dokumen/`, cocokkan isinya, catat di `docs/ARSIP.md` (butir 5), baru
    hapus dari repo. Bila di tujuan sudah ada berkas bernama sama, JANGAN timpa: pertahankan subfolder asalnya atau beri nama lain.
-   Riwayat Git tetap menyimpannya. Sampaikan daftar berkas dan alasannya di laporan.
+   Dokumen yang hanya diringkas: salin utuh dulu, lalu hapus bagian lamanya saja. `HANDOVER.md` diarsipkan hanya saat diringkas karena
+   terlalu besar (peringatan `ARSIP` di `cek_kit.py`), bukan tiap pembaruan. Riwayat Git tetap menyimpannya. Sampaikan daftar berkas dan
+   alasannya di laporan.
 4. Banyak berkas sekaligus: usulkan dulu dan tunggu ACC User. Berkas di arsip tidak dihapus tanpa ACC User. Session
    log tidak ikut dipindah.
 5. `docs/ARSIP.md` (ACC User 28 Des 2026) adalah satu-satunya petunjuk arsip di repo. Dibuka hanya saat mencari riwayat, bukan tiap
@@ -166,7 +168,8 @@ laporan, aturan khusus platform), KECUALI session log di
    |---|---|---|---|---|
    | Audit login Oktober: celah yang ditemukan dan perbaikannya | mengubah login | `AUDIT-LOGIN.md` | `docs/arsip/AUDIT-LOGIN.md` | `<sha>` |
 
-   Komit Git = komit terakhir yang masih memuat berkasnya. Bila workspace tidak ada, baca dengan `git show <sha>:<jalur lama>`.
+   Komit Git = komit terakhir yang isinya masih SAMA dengan salinan di arsip (dokumen yang diringkas: komit tepat sebelum diringkas).
+   Cocokkan dengan `git show <sha>:<jalur lama>`; perintah itu juga cara membacanya bila workspace tidak ada.
    Berkas yang tidak pernah dikomit ditulis `-`. Rahasia dan data pribadi tidak ditulis di daftar ini.
 6. `docs/arsip/` tidak dipakai lagi. Disebut di komentar kode, tes, atau dokumen bukan alasan untuk tetap di repo: jalur lamanya
    tercatat di `docs/ARSIP.md`, jadi komentar kode tidak perlu diubah. Berkas yang benar-benar DIBACA kode, tes, atau aplikasi

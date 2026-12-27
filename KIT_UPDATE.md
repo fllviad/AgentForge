@@ -414,7 +414,8 @@ lokasinya dicatat di `docs/PROJECT.md`), `PROMPT_PROYEK_BARU.txt`, `CHANGELOG.md
   3. Selesai bila `python tools/cek_kit.py` tidak menampilkan peringatan `ARSIP` tentang `docs/arsip/` atau `docs/ARSIP.md`.
   4. Proyek yang punya `.claude/hooks/pagar_proyek.py`: larangannya kini ikut tampil juga saat kit sudah menolak. Pesan proyek tanpa kata
      `Boleh:` membuat saran kit disembunyikan dan diganti "berhenti dan lapor". Bila itu bukan maksudnya, tulis bentuk amannya di pesan proyek
-     (1.7.3 butir 9; butuh ACC User).
+     (1.7.3 butir 9; butuh ACC User). Pagar proyek yang galat juga menyembunyikan saran kit; perintahnya tetap ditolak.
+     Berkas itu kini ikut berjalan untuk perintah yang sudah ditolak, jadi pastikan ia tidak berefek samping, misalnya mencatat isi perintah ke log.
 
 - **Naik dari DevAgentCore 1.7 atau 1.8 (temuan Spectrack, 23 Des 2026).** Butir "sekali jalan" 1.4.0, 1.4.2, 1.5.0, lalu
   1.5.1, 1.6.0, 1.7.0, 1.7.1, 1.7.2, 1.7.3, dan 1.7.4 di atas berlaku semua, berurutan. Tambahannya:

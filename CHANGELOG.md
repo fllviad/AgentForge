@@ -6,11 +6,11 @@ Berkas ini adalah sumber resmi nomor versi kit. Proyek mencatat versi kit yang d
 
 ## AgentForge 1.7.4 — 28 Desember 2026
 
-Status: calon rilis. Isi di-ACC User 28 Desember 2026. Dasar banding: v1.7.3. Butuh Claude Code 2.1.314 atau lebih baru.
+Status: **uji calon rilis lulus di Pochi (28 Desember 2026, b485b88).** Sesudahnya hanya kalimat panduan yang dibetulkan. Isi di-ACC User 28 Desember 2026. Dasar banding: v1.7.3. Butuh Claude Code 2.1.314 atau lebih baru.
 
 - **Arsip selalu di luar repo, daftar isinya di repo** (`dokumentasi-dan-laporan.md` 29 E): dokumen lama disimpan di `<repo>-workspace/arsip/dokumen/`.
-  Repo cukup memuat `docs/ARSIP.md`: isi tiap dokumen, kapan dibaca, nama berkas, jalur lama, dan komit Git untuk mengambilnya bila
-  workspace hilang. Sebelumnya aturan 1.7.1 membolehkan `docs/arsip/` tetap di repo bila dirujuk kode atau tes, sehingga komentar kode
+  Repo cukup memuat `docs/ARSIP.md`: isi tiap dokumen, kapan dibaca, nama berkas, jalur lama, dan komit Git yang isinya sama, untuk mengambilnya
+  bila workspace hilang. Sebelumnya aturan 1.7.1 membolehkan `docs/arsip/` tetap di repo bila dirujuk kode atau tes, sehingga komentar kode
   saja cukup jadi alasan (terjadi di Databeat: 32 berkas).
 - `cek_kit.py` memperingatkan bila `docs/arsip/` masih berisi atau dokumen arsip belum tercatat. Batasnya: yang dicek hanya nama berkas atau
   foldernya, bukan benar tidaknya keterangan isinya; tanpa workspace (CI) pemeriksaan kedua dilewati.
