@@ -396,8 +396,8 @@ lokasinya dicatat di `docs/PROJECT.md`), `PROMPT_PROYEK_BARU.txt`, `CHANGELOG.md
   9. Pesan tolak di `.claude/hooks/pagar_proyek.py` yang menyarankan bentuk aman wajib memakai kata `Boleh:` di depan sarannya, mis.
      `Boleh: pisahkan menjadi dua perintah.` Tanpa kata itu, pagar kit menambahkan "berhenti dan lapor" sesudah saran proyek.
      Mengubah berkas ini butuh ACC User, lalu jalankan `.claude/hooks/test_pagar_proyek.py` bila ada.
-  10. Tulis perintah tes penuh proyek, persis seperti dijalankan, di baris `Perintah regresi:` `docs/PROJECT.md`. Tanpa itu, G3 menolak tes penuh
-      yang memakai penyaring karena dikira tes sebagian.
+  10. Tulis semua perintah tes penuh proyek (mis. Python dan web), persis seperti dijalankan, di baris `Perintah regresi:` `docs/PROJECT.md`. Tanpa
+      itu, G3 menolak tes penuh yang memakai penyaring karena dikira tes sebagian.
 
 - **Naik dari DevAgentCore 1.7 atau 1.8 (temuan Spectrack, 23 Des 2026).** Butir "sekali jalan" 1.4.0, 1.4.2, 1.5.0, lalu
   1.5.1, 1.6.0, 1.7.0, 1.7.1, 1.7.2, dan 1.7.3 di atas berlaku semua, berurutan. Tambahannya:

@@ -101,7 +101,7 @@ Aturan ini memfasilitasi integrasi rilis yang aman dan nyaman bagi User:
      Berkas tes dikenali dari namanya: `tests/` di akar, `test_*.py`, serta `*.test.*` dan `*.spec.*` JavaScript/TypeScript; nama lain (mis. `*.e2e.ts`)
      = tes penuh. Bukti sebagian (memakai penyaring, atau hanya sebagian berkas tes disebut) mendampingi bukti tes penuh, tidak cukup sendirian. Bila tes
      penuh proyek memang memakai penyaring, tulis perintahnya persis di baris `Perintah regresi:` `docs/PROJECT.md`. Bukti lama yang SHA-nya tidak sah
-     lagi diabaikan bila tes penuh sudah hijau di ujung cabang; bukti merah, pohon kotor, atau rusak tetap menggagalkan (ACC User 27 Des 2026).
+     lagi diabaikan bila di ujung cabang sudah hijau perintah yang sama, atau semua perintah di `Perintah regresi:`; bukti merah, pohon kotor, atau rusak tetap menggagalkan (ACC User 27 Des 2026).
      Gabung maju lurus (SHA sama dengan yang sudah lulus) tidak dites ulang.
      Inilah arti "pohon yang sama" di inti 34. Tes yang berjalan di worktree lain: jalankan alatnya dari DALAM worktree itu,
      supaya SHA yang tercatat adalah pohon yang dites. Batas: mencegah lupa atau salah cabang, bukan pemalsuan yang disengaja.

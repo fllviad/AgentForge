@@ -1669,8 +1669,8 @@ def cek_rm(tok: list[str]):
     if rekursif and paksa:
         if not target or not all(_sementara_atau_artefak(t) or _isi_artefak_proyek(t) for t in target):  # `node_modules/.cache` (1.7.2)
             tolak("`rm -rf` di luar folder sementara/artefak build dilarang (HANDOVER_PROTOCOL 4.4). " + SARAN_HAPUS)
-        if any(map(_artefak_di_luar, target)):
-            tanya(PESAN_ARTEFAK_LUAR)
+    if rekursif and any(map(_artefak_di_luar, target)):
+        tanya(PESAN_ARTEFAK_LUAR)
 
 
 PESAN_ARTEFAK_LUAR = ("Folder `build`, `dist`, `coverage`, atau `venv` di luar proyek ini bisa berisi pekerjaan asli dan tidak bisa dipulihkan; "
@@ -1688,8 +1688,9 @@ def _artefak_di_luar(t: str) -> bool:
     if not re.match(r"[/~]|[A-Za-z]:", t) and (dasar == "?" or (ALAT["nama"] == "PowerShell" and CWD_STATUS["tidak_pasti"])):
         return False
     jalur = _jalur_banding(t, dasar)
-    return not re.search(r"^(?:/var)?/tmp/[^/]+/.|/appdata/local/temp/[^/]+/.", jalur) and not any(
-        jalur.startswith(a + "/") for a in {*_akar_repo((ROOT, kerja)), _jalur_banding(kerja, "/")})
+    return not re.search(r"^(?:/var)?/tmp/.|/appdata/local/temp/[^/]+/.", jalur) and not any(  # worktree proyek ini: <proyek>-workspace/worktree/<nama>/
+        jalur.startswith(a + "/") or re.match(re.escape(posixpath.dirname(a)) + r"/[^/]+-workspace/worktree/[^/]+/", jalur)
+        for a in {*_akar_repo((ROOT, kerja)), _jalur_banding(kerja, "/")})
 
 
 def _rumah(t: str) -> str:
@@ -1718,7 +1719,7 @@ _MKTEMP = r"\$\(mktemp(?:[ \t](?:[^;|&()`\n\\<>]|2>[ \t]*/dev/null)*)?\)"
 _TEMP_AMAN = rf"(?:{_MKTEMP}|/(?:var/)?tmp(?![\w.-])){_SUBFOLDER}"
 _ISI_TEMP_AMAN = re.compile(rf"{_NAMA_TEMP}=(?:{_TEMP_AMAN}|\"{_TEMP_AMAN}\"|\"{_MKTEMP}\"{_SUBFOLDER})(?=[\s;&|)]|$)")
 _ISI_TEMP_BAWAAN = re.compile(r"\$\{(TMPDIR|TE?MP):?=")
-# `D=$(mktemp -d)` ditulis sebagai folder sementara harfiah; syarat "diisi sekali, sebelum dipakai" ada di sisipkan_tetap (1.7.3)
+# `D=$(mktemp -d)`; dipakai _tulis_mktemp (1.7.3)
 _ISI_MKTEMP = re.compile(rf"((?:^|[;\n&])[ \t]*([A-Za-z_]\w*)=)(\"?){_MKTEMP}\3(?:[ \t]*\|\|[ \t]*(?:exit|return)(?:[ \t]+\d+)?)?(?=[ \t]*(?:;|\n|&&|$))")
 _KATA_SH = re.compile(r"(?:\"(?:\\.|[^\"\\])*\"|'[^']*'|\\.|[^\s\"'\\])+")
 
@@ -1754,6 +1755,8 @@ def _sementara_atau_artefak(t: str, artefak: bool = True) -> bool:
     m = re.match(r"\$\{?(TMPDIR|TE?MP)\b", t)
     if m and m.group(1) in KONTEKS["isi_temp"] and not ps:
         return False
+    if not ps and not KONTEKS["isi_temp"]:  # `${TMPDIR:-$TEMP}`, `${TMPDIR:-${TEMP:-/tmp}}`: nilai bawaannya juga folder sementara
+        t = re.sub(r"^\$\{TMPDIR:?-(?:\$TE?MP|\$\{TE?MP(?::?-/tmp)?\})\}(?=/)", "$TMP", t)
     return ".." not in t and bool(
         re.match(r"^(/tmp/|/var/tmp/|%TEMP%|\$env:TEMP|(?!\$\{\w+/).*[/\\]tmp[/\\])", t)  # `${TMPDIR/tmp/home}` mengganti teks
         # `${TMPDIR:-/tmp}` dan `${TMPDIR:?}` saja: nilai bawaan lain (`${TMPDIR:-$HOME}`) bukan folder sementara (1.7.3)
@@ -1790,7 +1793,7 @@ _HAPUS_PS = re.compile(
 
 
 # Subfolder nyata folder sementara (`$env:TEMP/uji`), bukan foldernya sendiri dan bukan folder semua sesi Claude (1.7.3)
-_SUB_TEMP_PS = re.compile(r"\$(?:env:te?mp|\{env:te?mp\})/(?!claude/*$)\w[\w.-]*(?: [\w.-]+)*(?:/\w[\w.-]*(?: [\w.-]+)*)*", re.IGNORECASE)
+_SUB_TEMP_PS = re.compile(r"\$(?:env:te?mp|\{env:te?mp\})/(?!claude(?:/|$))\w[\w.-]*(?: [\w.-]+)*(?:/\w[\w.-]*(?: [\w.-]+)*)*", re.IGNORECASE)
 
 
 def _hanya_whatif(args: list[str]) -> bool:
@@ -1824,7 +1827,7 @@ def _tanpa_hapus_artefak(cmd: str) -> str:
             (_isi_artefak_proyek(s, folder=True) or temp and _SUB_TEMP_PS.fullmatch(s)) and not (DR is not None and DR.adalah_berkas_rahasia(s)) for s in sasaran)
         return m.group(1) + "Write-Output x" if aman else m.group(0)
     # `$env:TEMP` yang diisi ulang di perintah yang sama bukan folder sementara
-    temp = not re.search(r"env:te?mp\}?[ \t]*[-+?]*=|(?<![${])\benv:[\\/]?te?mp|['\"]te?mp['\"]", cmd, re.I)
+    temp = not re.search(r"env:te?mp\}?[ \t]*(?:[-+?]*=|,)|(?<![${])\benv:[\\/]?te?mp|['\"]te?mp['\"]", cmd, re.I)
     return _HAPUS_PS.sub(nilai, cmd)
 
 
@@ -5277,11 +5280,23 @@ def tulis_sasaran(cmd: str) -> str:
     return hasil if len(hasil.encode("utf-8")) <= BATAS_PANJANG_PERINTAH else cmd
 
 
+def _tulis_mktemp(cmd: str) -> str:
+    """`D=$(mktemp -d); ..; rm -rf "$D"`: sasaran `"$D"` PERSIS ditulis sebagai folder sementara. Bentuk lain (`"$D/"*`, `cd "$D" && rm -rf src`)
+    tetap dinilai apa adanya: bila mktemp gagal, D kosong dan yang terhapus `/*` atau isi proyek, sedangkan `rm -rf ""` tidak menghapus apa pun (1.7.3)."""
+    ditandai = sisipkan_tetap(_ISI_MKTEMP.sub(r"\1/tmp/hasil-mktemp-\2", cmd))  # hanya terisi bila D diisi sekali, sebelum dipakai
+    for nama in {m.group(2) for m in _ISI_MKTEMP.finditer(cmd)}:
+        tanda, bentuk = f"/tmp/hasil-mktemp-{nama}", r"(\brm[ \t]+-(?:rf|fr)[ \t]+)(\"?){}\2(?=[ \t]*(?:[;\n)]|&&|\|\||\d?>|&>|$))"
+        dipakai = re.compile(bentuk.replace("{}", rf"\$(?:{nama}|\{{{nama}\}})"))
+        if len(dipakai.findall(cmd)) == len(re.findall(bentuk.replace("{}", tanda), ditandai)):
+            cmd = dipakai.sub(rf"\g<1>{tanda}", cmd)
+    return cmd
+
+
 def periksa_payload(data: dict, cmd: str, cwd: str) -> int:
     if ALAT["nama"] == "PowerShell":
-        cmd = _tanpa_properti_key(cmd)
-    elif "mktemp" in cmd:  # `"$D"/*` dibiarkan: bila mktemp gagal, itu `/*`
-        cmd = _ISI_MKTEMP.sub(lambda m, asli=cmd: m.group(0) if re.search(rf"\$\{{?{m.group(2)}\}}?\"?/+[*?\[]", asli) else m.group(1) + "/tmp/hasil-mktemp", cmd)
+        cmd = re.sub(r"(?i)((?:^|[;\n&|{(])[ \t]*cd)(?=\.\.[ \t]*(?:[;\r\n&|)}]|$))", r"\1 ", _tanpa_properti_key(cmd))  # `cd..` = `cd ..`
+    elif "mktemp" in cmd:
+        cmd = _tulis_mktemp(cmd)
     cmd = tulis_sasaran(sisipkan_tetap(cmd))
     KONTEKS["menampilkan"] = _hanya_menampilkan(cmd)
     KONTEKS["isi_temp"] = _temp_diisi(cmd)

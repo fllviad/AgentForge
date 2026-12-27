@@ -22,8 +22,8 @@ Gerbang yang butuh bukti dari agent (dilaporkan sebagai PERLU-BUKTI, bukan LULUS
      *.test.*, *.spec.*), atau berkas kit, ASAL ada bukti hijau di SHA ujung dari penjalan tes (pytest, unittest, vitest,
      jest, playwright, node --test, npm test) atas tiap tes yang berubah atau foldernya, tanpa opsi penyaring (-k, --ignore),
      dan uji kit untuk berkas kit yang berubah. Berkas lain = regresi penuh di ujung.
-     Bukti lama yang SHA-nya tidak sah lagi diabaikan bila di ujung ada tes penuh hijau: perintah yang sama, `Perintah regresi:`, atau
-     penjalan tes tanpa jalur dan penyaring. Bukti merah, pohon kotor, atau rusak tetap menggagalkan. Bila semua bukti jelas sebagian
+     Bukti lama yang SHA-nya tidak sah lagi diabaikan bila di ujung ada bukti hijau dari perintah yang sama, atau dari SEMUA perintah di
+     `Perintah regresi:`. Bukti merah, pohon kotor, atau rusak tetap menggagalkan. Bila semua bukti jelas sebagian
      (opsi penyaring, atau hanya sebagian berkas tes disebut) = GAGAL, kecuali perintahnya sama dengan `Perintah regresi:`.
   G6 .md tanpa kalimat usang yang menyesatkan -> daftar .md yang berubah ditampilkan; agent melampirkan `git grep` kalimat usang
   G9 review AI seluruh diff cabang (sejak 1.4.0) -> beri --review <berkas> hasil subagen independent-reviewer untuk
@@ -279,7 +279,8 @@ def _ruas_sebagian(ruas: str, ada: list[str]) -> bool:
     lain = [k for s, k in zip(["", *kata], kata) if k[:1] != "-" and k not in berkas and not re.match(r"--\w[^=]*$|-[nrW]$", s)]
     if saring or not berkas or lain:
         return saring
-    semua = [f for f in ada if re.search(_BERKAS_TES, f) and f.endswith(".py") == berkas[0].endswith(".py")]
+    semua = [f for f in ada if re.search(_BERKAS_TES, f) and f.endswith(".py") == berkas[0].endswith(".py")
+             and not _MILIK_KIT.fullmatch(f.lower())]
     return not semua or any(not f"/{f}".endswith(tuple(f"/{k}" for k in berkas)) for f in semua)
 
 
@@ -288,13 +289,6 @@ def _hanya_sebagian(perintah: list[str], ada: list[str]) -> bool:
     ruas = [r for p in perintah for r in re.split(r"&&|;", _rapi(p)) if r.strip() and not _BUKAN_TES.match(r)
             and (_urai_tes(r)[0] or not any(_MILIK_KIT.fullmatch(k.lower()) for k in r.split()))]
     return bool(ruas) and all(_ruas_sebagian(r, ada) for r in ruas)
-
-
-def _jelas_penuh(perintah: str) -> bool:
-    """Ada penjalan tes tanpa penyaring dan tanpa jalur (`pytest -q`, `npm test`); `;`, pipa, dan `||` bisa menutupi tes yang merah."""
-    urai = [] if re.search(r"[|;]", perintah) else [_urai_tes(r) for r in perintah.split("&&") if not _BUKAN_TES.match(r)]
-    return any(re.fullmatch(r"(?:pytest|unittest|vitest|jest|playwright)(?:\.\w+)?|--test|.*\stest", p) and not saring
-               and all(k[0] == "-" or k.isdigit() for k in kata) for p, saring, kata in urai)
 
 
 def _sudah_dites(f: str, dites: set[tuple[bool, str]]) -> bool:
@@ -434,8 +428,8 @@ def periksa_regresi(berkas: list[str], ujung: str) -> tuple[str, str, str]:
                 apa = ("dokumen, tes, CI, atau berkas kit" if lain else "dokumen biasa")
                 sama = (f"SHA tes {tes[:12]} leluhur ujung {ujung[:12]}; sesudahnya hanya {apa} "
                         f"({len(ubah)} berkas), dihitung pohon yang sama")
-            # Hanya SHA-nya yang lama, dan di ujung ada tes penuh hijau: perintah yang sama, yang terdaftar, atau penjalan tes tanpa jalur
-            if masalah and not rusak and any(d == _rapi(perintah) or _jelas_penuh(d) or any(_memuat(d, p) for p in terdaftar) for d in di_ujung):
+            # Hanya SHA-nya yang lama, dan di ujung hijau: perintah yang sama, atau semua yang terdaftar (`npm test` tidak menggantikan `pytest`)
+            if masalah and not rusak and (_rapi(perintah) in di_ujung or terdaftar and all(any(_memuat(d, p) for d in di_ujung) for p in terdaftar)):
                 diabaikan.append(f"{b} ({masalah[0]})")
                 continue
         ringkas = "".join(c if c.isprintable() else "?" for c in perintah)[:80]
@@ -826,13 +820,19 @@ def _uji() -> int:
         mulai(); tes(); komit("app2.py"); tes("logs/ujung.txt")
         cek("bukti lama usang + perintah yang sama hijau di ujung -> LULUS, yang lama disebut diabaikan", True, "diabaikan", dua)
         ujung_tes("-q")
-        cek("bukti lama usang + `pytest -q` hijau di ujung -> LULUS, yang lama disebut diabaikan", True, "diabaikan", dua)
+        cek("bukti lama usang + perintah lain yang tidak terdaftar di ujung -> GAGAL", False, "berubah sesudah tes: app2.py", dua)
         ujung_tes("-q", "-k", "satu")
         cek("bukti lama usang + bukti sebagian di ujung -> GAGAL", False, "berubah sesudah tes: app2.py", dua)
+        mulai(); daftar("Perintah regresi: `pytest -q`\n"); tes(); komit("app2.py"); ujung_tes("-q")
+        cek("bukti lama usang + `Perintah regresi:` hijau di ujung -> LULUS, yang lama disebut diabaikan", True, "diabaikan", dua)
+        mulai(); daftar("Perintah regresi: `pytest -q`, `npm test`\n"); tes(); komit("app2.py"); ujung_tes("-q")
+        cek("dua perintah terdaftar, hanya satu diulang di ujung -> GAGAL", False, "berubah sesudah tes: app2.py", dua)
         mulai(); tes(kode="import sys; sys.exit(1)"); komit("app2.py"); tes("logs/ujung.txt")
         cek("bukti lama merah + tes penuh hijau di ujung -> tetap GAGAL", False, "exit code 1", dua)
         mulai(); komit("tests/test_a.py", "tests/test_b.py"); ujung_tes("tests/test_a.py")
         cek("bukti di ujung hanya satu berkas tes -> GAGAL", False, "hanya tes sebagian", dua[1:])
+        komit(".claude/hooks/test_guards.py"); ujung_tes("tests/test_a.py", "tests/test_b.py")
+        cek("semua berkas tes proyek disebut, tes milik kit tidak ikut dihitung -> LULUS", True, "SHA = ujung", dua[1:])
         daftar("Perintah regresi: `pytest tests/test_a.py`\n"); ujung_tes("tests/test_a.py")
         cek("perintah yang sama tetapi terdaftar sebagai `Perintah regresi:` -> LULUS", True, "sesuai `Perintah regresi:`", dua[1:])
         mulai(); tes(); komit("test/a.spec.ts"); ujung_tes(penjalan="npx playwright test e2e")

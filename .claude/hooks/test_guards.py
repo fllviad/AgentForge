@@ -2091,10 +2091,18 @@ _k171("Bash", "allow", 'rm -rf "${TMPDIR:-/tmp}/x"', "rm -rf ${TMPDIR-/tmp/a}/x"
 _k171("Bash", "deny", "git add docs/../*", "git add src/../*", "git add ./*", "git add :/docs/..", "git commit -m x -- docs/../*", "git commit -m x -- ./*", "git add a/../docs/../*")
 _k171("Bash", "allow", "git add ./a.py", "git add :/docs/a.md", "git commit -m x -- ./docs/a.md", "git add docs/../lib/*.py")
 # Folder dari `mktemp` utuh di perintah yang sama
-_k171("Bash", "allow", 'TMP=$(mktemp -d); rm -rf "$TMP"', 'D=$(mktemp -d); cp a.txt "$D"; rm -rf "$D"', 'D="$(mktemp -d -t uji.XXXX)"\nls "$D"\nrm -rf "${D}"', 'D=$(mktemp -d) && cd "$D" && ls && rm -rf "$D"', 'D=$(mktemp -d 2>/dev/null); rm -rf "$D/a"',
-      'D=$(mktemp -d) || exit 1; cp a.txt "$D"; rm -rf "$D"', 'D="$(mktemp -d)" || exit\nrm -rf "$D"')
+_k171("Bash", "allow", 'TMP=$(mktemp -d); rm -rf "$TMP"', 'D=$(mktemp -d); cp a.txt "$D"; rm -rf "$D"', 'D="$(mktemp -d -t uji.XXXX)"\nls "$D"\nrm -rf "${D}"', 'D=$(mktemp -d) && cd "$D" && ls && rm -rf "$D"', 'D=$(mktemp -d 2>/dev/null); rm -rf "$D" 2>/dev/null || true',
+      'A=$(mktemp -d); B=$(mktemp -d); cat "$A"/*.txt > "$B/x"; rm -rf "$A"; rm -rf $B', 'TMP=$(mktemp -d); rm -rf "$TMP/a"; rm -rf "$TMP"', 'D=$(mktemp -d) || exit 1; cp a.txt "$D"; rm -rf "$D"', 'D="$(mktemp -d)" || exit\nrm -rf "$D"')
 _k171("Bash", "deny", *(a + '; rm -rf "$D"' for a in ("D=$(mktemp -d); D=$HOME", "D=$(mktemp -d)/..", "D=$(mktemp -d; pwd)", "D=$(mktemp -d)$HOME", "D=$(mktemp -d); read D < x", "if a; then D=$(mktemp -d); fi", "D=$(mktemp -d); X=D; export $X=$HOME", "D=$(echo ..)",
       "D=$(mktemp -d); eval D=..", "D=$(mktemp -d) || D=$HOME", "D=$(mktemp -d) || exit 1; D=$HOME", "D=$(mktemp -d) || cd ~")),'D=$(mktemp -d); rm -rf "$D"/*', 'D=$(mktemp -d); rm -rf "$D/.."', 'rm -rf "$D"; D=$(mktemp -d)', 'D=$(mktemp -d); rm -rf "$D" src')
+# Bila `mktemp` gagal (mis. `-t uji` di Git Bash), D kosong: hanya `rm -rf "$D"` persis yang tidak berbahaya (review 4258e33)
+_k171("Bash", "deny", *("D=$(mktemp -d); " + c for c in ('rm -rf "$D/"*', 'rm -rf "${D}/"*', 'rm -rf "$D"*', "rm -rf $D*", 'rm -rf "$D"/.[!.]*', 'rm -rf "$D/a"', 'rm -rf "$D$X"', 'cd "$D" && rm -rf src', 'cd "$D" && rm -rf .git', "cd $D && rm -rf Documents",
+      'rm -rf "$D"; rm -rf "$D/"*', "bash -c 'rm -rf \"$D\"'")), "rm -rf src>/tmp/a/b")
+_k171("Bash", "ask", "D=$(mktemp -d); find $D -delete", "D=$(mktemp -d); find $D -type f -delete", "rm -r ~/lain/build", "cd .. && rm -r dist")
+_k171("Bash", "allow", "cd /tmp/uji && rm -rf lama", "cd /tmp && rm -rf build", "rm -r dist", "cd @INDUK@/lain-workspace/worktree/T012 && rm -rf dist && npm run build", 'rm -rf "${TMPDIR:-$TEMP}/uji"', 'rm -rf "${TMPDIR:-${TEMP:-/tmp}}/x"')
+_k171("Bash", "deny", 'TEMP=$HOME; rm -rf "${TMPDIR:-$TEMP}/uji"', 'rm -rf "${TMPDIR:-$TEMPAT}/uji"')
+_k171("PowerShell", "ask", "cd..; Remove-Item dist -Recurse")
+_k171("PowerShell", "deny", "cd ..; Remove-Item -Recurse -Force dist", "cd..; Remove-Item -Recurse -Force dist","$env:TEMP, $x = 'C:\\Users\\x', 1; Remove-Item -Recurse -Force $env:TEMP\\Documents", "Remove-Item -Recurse -Force $env:TEMP\\claude\\proyek")
 # Ekor pengalihan lain pada perintah hapus; membaca core.hooksPath dengan ekor
 _k171("Bash", "allow", "rm -rf dist &>/dev/null", "rm -rf dist &> /dev/null", "rm -rf dist >& /dev/null", "rm -rf dist 2>&-", "rm -rf dist 2>logs/a.txt", "rm -rf dist > logs/uji/a.txt 2>&1", "git config core.hooksPath 2>&1", "git config --get core.hooksPath 2>/dev/null",
       "git config --get core.hooksPath 2>&1 | head -1", "git config core.hooksPath || true", "git config core.hooksPath 2>/dev/null || echo kosong")
@@ -2438,7 +2446,7 @@ def jalankan_semua(rinci: bool, akar_umum: Path) -> int:
         gagal = 0
         total = 0
         def isi(c: str) -> str:  # penanda jalur repo sementara (kasus 1.7.0)
-            return c.replace("@CWD@", Path(tmp).as_posix()).replace("@NAMA@", Path(tmp).name).replace(
+            return c.replace("@CWD@", Path(tmp).as_posix()).replace("@INDUK@", Path(tmp).parent.as_posix()).replace("@NAMA@", Path(tmp).name).replace(
                 "@SH@", re.sub(r"^([A-Za-z]):", lambda m: "/" + m.group(1).lower(), Path(tmp).as_posix()))  # bentuk Git Bash `/c/..`
         tugas = [(BASH, {"tool_name": "Bash", "tool_input": {"command": isi(c)}, "cwd": tmp}, tmp) for c, _ in KASUS_BASH]
         for (cmd, harap), hasil in zip(KASUS_BASH, jalankan_banyak(tugas, akar_umum)):
