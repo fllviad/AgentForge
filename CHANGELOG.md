@@ -15,7 +15,8 @@ sebenarnya bisa diputuskan agent). Daftar ACC `AGENTS.md` 11 tidak berkurang.
   - Tes penuh lama tetap sah bila sesudahnya hanya berubah tes, CI, atau berkas kit, asal tes yang berubah dan uji kit hijau di ujung cabang.
     Gabung maju lurus tidak dites ulang (`git-dan-push.md` 36B). `cek_gerbang_push.py` memeriksanya dan menyebut bukti yang kurang.
     Yang dihitung hanya penjalan tes tanpa penyaring; lint atau tes yang disaring (`-k`, `--ignore`) tidak.
-    Berkas tes dikenali dari namanya: `tests/` di akar, `test_*.py`, `*.test.*`, `*.spec.*`. Nama lain, misalnya `*.e2e.ts`, tetap butuh tes penuh.
+    Berkas tes dikenali dari namanya: `tests/` di akar, `test_*.py`, serta `*.test.*` dan `*.spec.*` untuk
+    JavaScript/TypeScript. Nama lain, misalnya `*.e2e.ts`, tetap butuh tes penuh.
   - Hook Stop melewati `tools/perintah-cek` bila isi proyek sama persis dengan cek hijau terakhir. Cek merah selalu diulang.
   - Review ulang sesudah perbaikan wajib hanya untuk login/izin akses, pagar, penghapusan data, uang, dan angka yang dilihat pengguna.
     Perbaikan lain ikut review seluruh cabang sebelum push.
@@ -49,10 +50,13 @@ sebenarnya bisa diputuskan agent). Daftar ACC `AGENTS.md` 11 tidak berkurang.
   - Tidak lagi salah ditolak: ekor `2>&1` dan `2>/dev/null` (misalnya `rm -rf dist 2>/dev/null`); properti `$_.Key` di PowerShell; menghitung atau
     melihat nama isi folder rahasia tanpa membukanya; kata TMP di pesan commit atau pola pencarian; menghapus isi `TMP=/tmp/x`.
   - Kini ditolak atau ditanya: hapus paksa lewat variabel folder sementara yang diisi ulang; `$TEMP` tanpa `env:` di PowerShell; artefak build
-    sesudah pindah ke luar proyek (hanya di alat PowerShell); pencarian yang menyasar sebagian nama folder rahasia; `git add docs/..`; unduhan yang dijalankan Python.
+    sesudah pindah ke luar proyek (hanya di alat PowerShell dengan `-Force`); pencarian yang menyasar sebagian nama folder rahasia; `git add docs/..`; unduhan yang dijalankan Python.
   - Batas: `$_.Key` masih ditolak bila menempel (`@{Nama=$_.Key}`) atau perintahnya juga menyebut `docker`, `ssh`, atau shell lain. Beri spasi atau
-    pecah perintahnya. Di alat Bash, artefak build yang dihapus sesudah pindah ke folder induk masih lolos. Variabel folder sementara yang namanya
-    dirakit dari variabel lain tidak dikenali; di bagian ini 1.7.3 lebih longgar dari 1.7.2. `rm -rf "$TMP"` tepat pada `mktemp -d` masih ditolak; hapus subfoldernya.
+    pecah perintahnya. Folder bernama artefak build di luar proyek masih bisa terhapus tanpa ditanya, lewat jalur penuh atau sesudah pindah
+    folder, di alat Bash dan di PowerShell tanpa `-Force`. Variabel folder sementara yang namanya dirakit dari variabel lain tidak dikenali; di bagian
+    ini 1.7.3 lebih longgar dari 1.7.2. Sebagian bentuk lain dari `git add` folder induk dan unduhan yang dijalankan Python juga masih lolos. Semuanya
+    dicatat untuk versi berikutnya. `rm -rf "$TMP"` tepat pada `mktemp -d` masih ditolak; hapus subfoldernya.
+  - Batas gerbang push: bukti tes penuh lama yang ikut diberikan bersama bukti baru bisa membuat G3 gagal; berikan bukti yang baru saja.
 - **Pengingat**: sesudah percakapan diringkas otomatis, hook `ingat_clear.py` mengingatkan agent menawarkan `/clear`. `cek_kit.py` memperingatkan
   bila HANDOVER di atas 20.000 byte atau TASKS di atas 150.000 byte.
 - **Tampilan** (ACC User 27 Des 2026; dasarnya riset di tiga proyek: aturan tampilan dibuka di 3 dari 14 pekerjaan, waktu muat tidak punya batas di
