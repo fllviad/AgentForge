@@ -6,8 +6,8 @@ Berkas ini adalah sumber resmi nomor versi kit. Proyek mencatat versi kit yang d
 
 ## AgentForge 1.7.3 — 27 Desember 2026
 
-Status: **Uji calon rilis lulus di Pochi (27 Desember 2026, 1397e82); sesudah itu hanya catatan ini dan `KIT_UPDATE.md` yang berubah.** Belum dipasang
-di proyek mana pun. Isi di-ACC User 26 dan 27 Desember 2026. Dasar banding: v1.7.2. Butuh Claude Code 2.1.314 atau lebih baru.
+Status: **Uji calon rilis lulus di Pochi (27 Desember 2026, 1397e82). Sesudahnya catatan dari uji itu dikerjakan di versi ini juga (pagar, gerbang push,
+alat, kalimat aturan), dan uji susulannya belum dijalankan.** Belum dipasang di proyek mana pun. Isi di-ACC User 26 dan 27 Desember 2026. Dasar banding: v1.7.2. Butuh Claude Code 2.1.314 atau lebih baru.
 Dasarnya: audit pemakaian aturan, alat, dan skill di Pochi, Databeat, dan Spectrack, dan 132 pertanyaan agent ke User (53 di antaranya
 sebenarnya bisa diputuskan agent). Daftar ACC `AGENTS.md` 11 tidak berkurang.
 
@@ -48,16 +48,20 @@ sebenarnya bisa diputuskan agent). Daftar ACC `AGENTS.md` 11 tidak berkurang.
 - **Pagar**:
   - Pesan penolakan menyebut "Boleh: ..." bila ada bentuk aman. "Berhenti dan lapor" hanya untuk larangan mutlak atau wewenang User.
   - Tidak lagi salah ditolak: ekor `2>&1` dan `2>/dev/null` (misalnya `rm -rf dist 2>/dev/null`); properti `$_.Key` di PowerShell; menghitung atau
-    melihat nama isi folder rahasia tanpa membukanya; kata TMP di pesan commit atau pola pencarian; menghapus isi `TMP=/tmp/x`.
-  - Kini ditolak atau ditanya: hapus paksa lewat variabel folder sementara yang diisi ulang; `$TEMP` tanpa `env:` di PowerShell; artefak build
-    sesudah pindah ke luar proyek (hanya di alat PowerShell dengan `-Force`); pencarian yang menyasar sebagian nama folder rahasia; `git add docs/..`; unduhan yang dijalankan Python.
+    melihat nama isi folder rahasia tanpa membukanya; kata TMP di pesan commit atau pola pencarian; menghapus isi `TMP=/tmp/x` atau folder dari
+    `D=$(mktemp -d)`; ekor `&>/dev/null`, `2>&-`, dan `2>logs/...`; membaca `core.hooksPath`; `Remove-Item -Recurse -Force $env:TEMP\uji`;
+    `sed -i` pada berkas di `logs/` yang hanya menyebut nama pagar di teksnya.
+  - Kini ditolak atau ditanya: hapus paksa lewat variabel folder sementara yang diisi ulang, juga bila namanya dirakit atau nilai bawaannya bukan
+    `/tmp`; `$TEMP` tanpa `env:` di PowerShell; pencarian yang menyasar sebagian nama folder rahasia; `git add` folder induk yang tersamar;
+    unduhan yang dijalankan Python.
+  - Menghapus folder `build`, `dist`, `coverage`, atau `venv` di luar proyek kini ditanya, karena bisa berisi pekerjaan asli. Folder yang selalu bisa
+    dibuat ulang (`node_modules`, `.next`, `__pycache__`, dan sejenisnya) tetap lolos.
   - Batas: `$_.Key` masih ditolak bila menempel (`@{Nama=$_.Key}`) atau perintahnya juga menyebut `docker`, `ssh`, atau shell lain. Beri spasi atau
-    pecah perintahnya. Folder bernama artefak build di luar proyek masih bisa terhapus tanpa ditanya, lewat jalur penuh atau sesudah pindah
-    folder, di alat Bash maupun PowerShell, pada sebagian bentuk juga dengan `-Force`. Variabel folder sementara yang namanya dirakit dari variabel lain tidak dikenali; di bagian
-    ini 1.7.3 lebih longgar dari 1.7.2. Sebagian bentuk lain dari `git add` folder induk dan unduhan yang dijalankan Python juga masih lolos. Semuanya
-    dicatat untuk versi berikutnya. `rm -rf "$TMP"` tepat pada `mktemp -d` masih ditolak; hapus subfoldernya.
-  - Batas gerbang push: bila sudah ada bukti tes PENUH di ujung cabang, berikan itu saja, karena bukti lama yang tidak sah lagi membuat G3 gagal.
-    Bukti tes sebagian tidak pernah diberikan sendirian.
+    pecah perintahnya. `(cd ../lain && ...); rm -rf dist` ditanya karena pagar tidak melacak subshell. Folder artefak di luar proyek masih lolos bila
+    jalurnya berasal dari variabel yang tidak dikenal, dan sebagian bentuk unduhan yang dijalankan Python juga masih lolos.
+  - `test_guards.py --help` dan argumen yang tidak dikenal mencetak cara pakai, tidak lagi menjalankan semua uji (laporan Databeat).
+  - Gerbang push (G3): bukti lama yang tidak sah lagi diabaikan bila tes penuh sudah hijau di ujung cabang. Bukti tes sebagian tidak cukup
+    sendirian. Bila tes penuh proyek memang memakai penyaring, tulis perintahnya persis di `Perintah regresi:` `docs/PROJECT.md`.
 - **Pengingat**: sesudah percakapan diringkas otomatis, hook `ingat_clear.py` mengingatkan agent menawarkan `/clear`. `cek_kit.py` memperingatkan
   bila HANDOVER di atas 20.000 byte atau TASKS di atas 150.000 byte.
 - **Tampilan** (ACC User 27 Des 2026; dasarnya riset di tiga proyek: aturan tampilan dibuka di 3 dari 14 pekerjaan, waktu muat tidak punya batas di
@@ -70,7 +74,10 @@ sebenarnya bisa diputuskan agent). Daftar ACC `AGENTS.md` 11 tidak berkurang.
 - **Push**: kalimat dokumen yang usang menahan push hanya bila bisa membuat orang salah bertindak (perintah, keamanan, data, status rilis, cara memakai
   fitur); sisanya menjadi satu task. Risikonya, kalimat usang yang ringan bisa bertahan lebih lama. Sebelum push, agent juga memeriksa bug yang lolos atau terulang
   tanpa entri `LESSONS.md`.
-- **Alat**: `cek_gerbang_push.py` menerima `Dokumen yang dibaca kode: Tidak berlaku: <alasan>` (laporan Sootea).
+- **Alat**: `cek_gerbang_push.py` menerima `Dokumen yang dibaca kode: Tidak berlaku: <alasan>` (laporan Sootea). `banding_kit.py` menandai berkas
+  yang dihapus kit. `cek_kit.py` hanya memperingatkan soal `tools/perintah-cek` selama proyek belum punya kode.
+- **Aturan diperjelas** (laporan uji Pochi): arti "angka yang dilihat pengguna" (nilainya bisa berubah, bukan formatnya); ukuran foto layar proyek
+  ditulis di `DESIGN_SYSTEM.md` bagian 7; waktu buka aplikasi berlogin dicatat dua angka; `pagar_proyek.py` boleh menulis `Boleh:`.
 - **Baru**:
   - Templat pertanyaan calon klien UMKM di `templates/usaha/` (11 jenis usaha, mulai dari `INDEKS.md`).
   - Templat struktur folder kode di `templates/STRUKTUR_FOLDER.md`: pohon untuk Next.js, Vite + React, Astro, Python, Laravel, Tauri, Expo,

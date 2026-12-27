@@ -1205,8 +1205,9 @@ def buang_jalan_pulang(sub: str, args: list[str]) -> bool:
 
 
 def _akar_lewat_induk(a: str) -> bool:
-    """`docs/..`, `a/b/../..` = `.` (1.7.3, laporan Spectrack C11)."""
-    return bool(re.search(r"[/\\]\.\.(?:[/\\]|$)", a)) and posixpath.normpath(a.replace("\\", "/")).split("/")[0] in (".", "..")
+    """`docs/..`, `a/b/../..`, `:/docs/..` = `.`; `docs/../*`, `./*` = `*` (1.7.3, laporan Spectrack C11)."""
+    n = posixpath.normpath(re.sub(r"^:/", "", a.replace("\\", "/")))
+    return n in ("*", "**") or bool(re.search(r"[/\\]\.\.(?:[/\\]|$)", a)) and n.split("/")[0] in (".", "..")
 
 
 def cek_git(tok: list[str], cwd: str, dari_xargs: bool):
@@ -1555,7 +1556,7 @@ def cek_git(tok: list[str], cwd: str, dari_xargs: bool):
               "berkas pagar (butuh ACC User).")
 
     elif sub == "config":
-        pos_c = posisional(args, {"--file", "-f", "--blob", "--type", "--default", "--comment", "--value"})
+        pos_c = posisional(_tanpa_pengalihan(args), {"--file", "-f", "--blob", "--type", "--default", "--comment", "--value"})
         hapus = any(opsi(a, "--unset", "--unset-all", "--remove-section", "--rename-section") for a in args)
         if pos_c and pos_c[0] in ("set", "unset", "get", "list", "edit", "rename-section", "remove-section"):
             perintah_c = pos_c.pop(0)  # git >= 2.46: `git config set|unset|get <kunci>`
@@ -1638,11 +1639,15 @@ def cek_gh(tok: list[str]):
         tanya("`gh api` dapat mengubah repositori/remote; butuh ACC User.")
 
 
+_ALIH = r"(?:\d*>>?|&>>?|>&)"
+_KE_LOG = r"(?:/dev/null|(?:\./)?logs(?:/[\w-][\w.-]*)+)"  # tanpa `..`; berkasnya sendiri tetap dinilai cek_pengalihan
+
+
 def _tanpa_pengalihan(args: list[str]) -> list[str]:
-    """Buang `2>&1`, `2>/dev/null`, dan `> /dev/null`: ekor perintah, bukan sasarannya (1.7.3)."""
+    """Buang `2>&1`, `2>&-`, dan pengalihan ke `/dev/null` atau berkas di `logs/`: ekor perintah, bukan sasarannya (1.7.3)."""
     return [a for i, a in enumerate(args) if not (
-        re.fullmatch(r"\d*>(?:&\d+|>?/dev/null)", a) or (re.fullmatch(r"\d*>>?", a) and args[i + 1:i + 2] == ["/dev/null"])
-        or (a == "/dev/null" and i and re.fullmatch(r"\d*>>?", args[i - 1])))]
+        re.fullmatch(rf"\d*>&(?:\d+|-)|{_ALIH}{_KE_LOG}", a) or (re.fullmatch(_ALIH, a) and re.fullmatch(_KE_LOG, "".join(args[i + 1:i + 2])))
+        or (i and re.fullmatch(_KE_LOG, a) and re.fullmatch(_ALIH, args[i - 1])))]
 
 
 def cek_rm(tok: list[str]):
@@ -1664,6 +1669,42 @@ def cek_rm(tok: list[str]):
     if rekursif and paksa:
         if not target or not all(_sementara_atau_artefak(t) or _isi_artefak_proyek(t) for t in target):  # `node_modules/.cache` (1.7.2)
             tolak("`rm -rf` di luar folder sementara/artefak build dilarang (HANDOVER_PROTOCOL 4.4). " + SARAN_HAPUS)
+        if any(map(_artefak_di_luar, target)):
+            tanya(PESAN_ARTEFAK_LUAR)
+
+
+PESAN_ARTEFAK_LUAR = ("Folder `build`, `dist`, `coverage`, atau `venv` di luar proyek ini bisa berisi pekerjaan asli dan tidak bisa dipulihkan; "
+                      "butuh ACC User (AGENTS.md 11 butir 3).")
+
+
+def _artefak_di_luar(t: str) -> bool:
+    """`~/lain/build`, atau `dist` sesudah `cd ..`: nama artefak yang bisa folder sungguhan, di luar proyek (ROOT dan folder kerja) dan bukan
+    folder sementara. Sasaran atau folder kerja dari variabel tidak ditebak (1.7.3)."""
+    t = re.sub(r"^\$\{?PWD\}?(?:\.Path)?(?=/)", ".", _rumah(t.replace("\\", "/")), flags=re.I)
+    if not re.search(r"(?:^|/)(?:dist|build|coverage|venv)/?$", t) or re.search(r"[$`%]", t) or _sementara_atau_artefak(t, artefak=False):
+        return False
+    kerja = (CWD_KANDIDAT or [ROOT])[0]
+    dasar = STATUS.get("folder_hapus") or kerja
+    if not re.match(r"[/~]|[A-Za-z]:", t) and (dasar == "?" or (ALAT["nama"] == "PowerShell" and CWD_STATUS["tidak_pasti"])):
+        return False
+    jalur = _jalur_banding(t, dasar)
+    return not re.search(r"^(?:/var)?/tmp/[^/]+/.|/appdata/local/temp/[^/]+/.", jalur) and not any(
+        jalur.startswith(a + "/") for a in {*_akar_repo((ROOT, kerja)), _jalur_banding(kerja, "/")})
+
+
+def _rumah(t: str) -> str:
+    return re.sub(r"^\$\{?(?:env:)?(?:HOME|USERPROFILE)\}?(?=/|$)", "~", t, flags=re.I)
+
+
+def _catat_pindah(tok: list[str], cwd: str) -> None:
+    """Folder kerja untuk _artefak_di_luar sesudah `cd`. "?" = tidak pasti (`cd $x`, `cd -`, `popd`), dan tetap begitu sesudah `cd ..`. Terpisah
+    dari `cwd_efektif` karena itu dipakai cek cabang dan tidak mengenal `~` dan `/c/..` (1.7.3)."""
+    c = tok[0].lower() if tok else ""
+    if c not in ("cd", "chdir", "pushd", "popd", "set-location", "sl", "push-location", "pop-location"):
+        return
+    d = _rumah(next((a for a in tok[1:] if a[:1] != "-"), "~" if len(tok) == 1 and c == "cd" else "$"))
+    dulu, mutlak = STATUS.get("folder_hapus") or cwd, re.match(r"[/~]|[A-Za-z]:", d)
+    STATUS["folder_hapus"] = "?" if re.search(r"[$`%]", d) or c.startswith("pop") or (dulu == "?" and not mutlak) else _jalur_banding(d, dulu)
 
 
 _ARTEFAK = r"(^|[/\\])(node_modules|dist|build|\.pytest_cache|__pycache__|\.next|coverage|\.venv|venv|\.tox|\.mypy_cache|\.ruff_cache)"
@@ -1677,6 +1718,9 @@ _MKTEMP = r"\$\(mktemp(?:[ \t](?:[^;|&()`\n\\<>]|2>[ \t]*/dev/null)*)?\)"
 _TEMP_AMAN = rf"(?:{_MKTEMP}|/(?:var/)?tmp(?![\w.-])){_SUBFOLDER}"
 _ISI_TEMP_AMAN = re.compile(rf"{_NAMA_TEMP}=(?:{_TEMP_AMAN}|\"{_TEMP_AMAN}\"|\"{_MKTEMP}\"{_SUBFOLDER})(?=[\s;&|)]|$)")
 _ISI_TEMP_BAWAAN = re.compile(r"\$\{(TMPDIR|TE?MP):?=")
+# `D=$(mktemp -d)` ditulis sebagai folder sementara harfiah; syarat "diisi sekali, sebelum dipakai" ada di sisipkan_tetap (1.7.3)
+_ISI_MKTEMP = re.compile(rf"((?:^|[;\n&])[ \t]*([A-Za-z_]\w*)=)(\"?){_MKTEMP}\3(?:[ \t]*\|\|[ \t]*(?:exit|return)(?:[ \t]+\d+)?)?(?=[ \t]*(?:;|\n|&&|$))")
+_KATA_SH = re.compile(r"(?:\"(?:\\.|[^\"\\])*\"|'[^']*'|\\.|[^\s\"'\\])+")
 
 
 def _temp_diisi(cmd: str) -> set[str]:
@@ -1687,6 +1731,12 @@ def _temp_diisi(cmd: str) -> set[str]:
     cmd = _ISI_TEMP_AMAN.sub(lambda m: " " * len(m.group(0)), cmd.replace("\\\n", "  "))
     hasil = set(_ISI_TEMP_BAWAAN.findall(cmd))
     dibaca = _samaran(cmd)
+    # Nama yang dirakit: `export $X=..`, `read $X`, `export T"M"P=..` (1.7.3)
+    for m in re.finditer(r"(?<![\w./-])(?:read|mapfile|readarray|unset|export|readonly|declare|typeset|local|(printf)(?=\s+-v))\b[^;&|\n<>(]*",dibaca[0] if dibaca else cmd):
+        kata = [k for k in _KATA_SH.findall(cmd[m.start():m.end()])[1:] if k[0] != "-" and k[:2] != "$'"]
+        for k in kata[:1] if m.group(1) else kata:
+            nama = re.sub(r"[\"'\\]", "", k).partition("=")[0]
+            hasil |= {"TMPDIR", "TEMP", "TMP"} if re.search(r"[$`]", nama) else {nama} & {"TMPDIR", "TEMP", "TMP"}
     if dibaca is None or re.search(r"\(\(|\$\[", cmd) or re.search(
             r"(?<![\w.-])(?:bash|sh|zsh|dash|ksh|fish|eval|source|trap|alias|xargs|parallel)\b|(?:^|[\s;&|({])\.\s|"
             r"\b(?:declare|typeset|local)\s[^;\n]*?-\w*n", dibaca[0]):
@@ -1699,15 +1749,16 @@ def _temp_diisi(cmd: str) -> set[str]:
     return hasil
 
 
-def _sementara_atau_artefak(t: str) -> bool:
+def _sementara_atau_artefak(t: str, artefak: bool = True) -> bool:
     ps = ALAT["nama"] == "PowerShell"  # di sana `$TEMP` tanpa `env:` variabel biasa (1.7.3)
     m = re.match(r"\$\{?(TMPDIR|TE?MP)\b", t)
     if m and m.group(1) in KONTEKS["isi_temp"] and not ps:
         return False
     return ".." not in t and bool(
-        re.match(r"^(/tmp/|/var/tmp/|%TEMP%|\$env:TEMP|.*[/\\]tmp[/\\])", t)
-        or (not ps and re.match(r"\$TMPDIR\b|\$\{TMPDIR\b|\$(?:TE?MP|\{TE?MP\})/(?!claude[/*]*$)[\w.]", t))
-        or re.search(_ARTEFAK + "/?$", t)
+        re.match(r"^(/tmp/|/var/tmp/|%TEMP%|\$env:TEMP|(?!\$\{\w+/).*[/\\]tmp[/\\])", t)  # `${TMPDIR/tmp/home}` mengganti teks
+        # `${TMPDIR:-/tmp}` dan `${TMPDIR:?}` saja: nilai bawaan lain (`${TMPDIR:-$HOME}`) bukan folder sementara (1.7.3)
+        or (not ps and re.match(r"\$TMPDIR\b|\$\{TMPDIR(?::?-(?:/var)?/tmp(?:/[\w.-]+)*/?|:?\?[^$`{}]*)?\}|\$(?:TE?MP|\{TE?MP\})/(?!claude[/*]*$)[\w.]", t))
+        or (artefak and re.search(_ARTEFAK + "/?$", t))
         # subfolder folder Temp Windows (1.7.2; bentuk PowerShell-nya sudah lolos sejak 1.7.1), kecuali folder semua sesi Claude
         or re.match(r"(?:[A-Za-z]:|/[A-Za-z])/Users/[^/$`*?\[]+/AppData/Local/Temp/(?!claude[/*]*$)[^/$`*?\[]", t, re.IGNORECASE)
         # subfolder logs/<sub> (diabaikan Git; bukti review, skrip sekali-pakai). Dari Databeat, 24 Nov 2026:
@@ -1738,6 +1789,10 @@ _HAPUS_PS = re.compile(
     r"[ \t]*(?:2>[ \t]*\$null[ \t]*)?(?:\|[ \t]*Out-Null[ \t]*)?(?=;|\r?\n|\}|&&|\|\||$)", re.IGNORECASE)
 
 
+# Subfolder nyata folder sementara (`$env:TEMP/uji`), bukan foldernya sendiri dan bukan folder semua sesi Claude (1.7.3)
+_SUB_TEMP_PS = re.compile(r"\$(?:env:te?mp|\{env:te?mp\})/(?!claude/*$)\w[\w.-]*(?: [\w.-]+)*(?:/\w[\w.-]*(?: [\w.-]+)*)*", re.IGNORECASE)
+
+
 def _hanya_whatif(args: list[str]) -> bool:
     """`-WhatIf` (PowerShell) hanya menampilkan rencana hapus. Bukan bila ia nilai opsi lain (`-Exclude -WhatIf`) atau `-WhatIf:$false`."""
     return any(re.fullmatch(r"-whatif(?::\$true)?", b, re.I) and a[-1:] != "," and (a[:1] != "-" or _REKURSIF_PS.fullmatch(a) or re.fullmatch(
@@ -1766,8 +1821,10 @@ def _tanpa_hapus_artefak(cmd: str) -> str:
             else:
                 sasaran.append(re.sub(r"(?<=.)/$", "", a.strip("'\"").replace("\\", "/")))
         aman = sasaran and not nilai_ea and re.search(r"\s-r", m.group(2), re.I) and re.search(r"\s-fo", m.group(2), re.I) and all(
-            _isi_artefak_proyek(s, folder=True) and not (DR is not None and DR.adalah_berkas_rahasia(s)) for s in sasaran)
+            (_isi_artefak_proyek(s, folder=True) or temp and _SUB_TEMP_PS.fullmatch(s)) and not (DR is not None and DR.adalah_berkas_rahasia(s)) for s in sasaran)
         return m.group(1) + "Write-Output x" if aman else m.group(0)
+    # `$env:TEMP` yang diisi ulang di perintah yang sama bukan folder sementara
+    temp = not re.search(r"env:te?mp\}?[ \t]*[-+?]*=|(?<![${])\benv:[\\/]?te?mp|['\"]te?mp['\"]", cmd, re.I)
     return _HAPUS_PS.sub(nilai, cmd)
 
 
@@ -1792,6 +1849,10 @@ def cek_hapus_rekursif(tok: list[str]):
                 folder_lebar(_sasaran_kurung(b) if ps else b.strip("'\"")) for a in (_argumen_pipa(tok) if ps else tok[1:]) if not a.startswith("-")
                 for b in a.split(pisah) if b):
             tanya(PESAN_HAPUS_LEBAR)
+        # `cd ..; Remove-Item dist -Recurse` (1.7.3); yang ber-`-Force` dinilai cek_hapus_paksa_ps
+        if ps and tok[0].lower() in _PENGHAPUS_FOLDER and any(map(_REKURSIF_PS.fullmatch, tok[1:])) and any(
+                _artefak_di_luar(_sasaran_kurung(b)) for a in _argumen_pipa(tok) for b in a.split(",")):
+            tanya(PESAN_ARTEFAK_LUAR)
 
 
 def _sasaran_kurung(t: str) -> str:
@@ -1848,6 +1909,8 @@ def cek_hapus_paksa_ps(cmd: str):
                         ".." not in b and re.search(r"^\$\{?env:te?mp\}?/|/AppData/Local/Temp/[^/]", b, re.I)) and not _isi_artefak_proyek(b, folder=not asing):
                     tanya("Hapus folder paksa di luar folder sementara/artefak build tidak bisa dibatalkan; butuh ACC User (AGENTS.md 11 "
                           "butir 3 dan 18).")
+                if _artefak_di_luar(b):  # jalur penuh `C:/x/lain/build` (1.7.3)
+                    tanya(PESAN_ARTEFAK_LUAR)
 
 
 _UJI_NAMA_FIND = ("-name", "-iname", "-path", "-ipath", "-wholename")
@@ -2855,6 +2918,8 @@ def cek_teks_mentah(cmd: str):
         tolak("`iex (irm ...)` = pipe-to-shell versi PowerShell; dilarang. Boleh: simpan ke berkas di `logs/` (`irm ... -OutFile`) lalu baca isinya.")
     if re.search(r"base64\s+(-d|--decode)[^|]*\|\s*(bash|sh|zsh|python3?|node)", low):
         tolak("Menjalankan muatan base64 terdekode dilarang (mengakali pagar, HANDOVER_PROTOCOL 4.4).")
+    if re.search(r"core\.hookspath['\"]?\s+(?:['\"]|\S{0,40}\\)\S{0,40}>", low):  # `'2>&1'` berkutip = nilai, bukan ekor perintah (1.7.3)
+        tolak("Mengubah/menghapus core.hooksPath selain ke `tools/git-hooks` mematikan git hook (AGENTS.md 34; HANDOVER_PROTOCOL 4.4).")
     if "--dangerously-skip-permissions" in low or "bypasspermissions" in low:
         tolak("Mode tanpa izin hanya di kontainer sekali pakai atas ACC User (Playbook AK.5, AC).")
     # Pesan commit `-m "..."` tanpa `$`/backtick adalah teks, bukan penyetelan (review R2: positif palsu)
@@ -3304,6 +3369,9 @@ def _cek_penulis_cadangan(c: str, args: list[str]):
         tanya("`curl -K` membaca opsi (termasuk `output`) dari berkas/stdin; tidak bisa diperiksa pagar.")
 
 
+_SATU_S = re.compile(r"s([#|,@/])(?:(?!\1)[^\\\n]|\\[^\n])*\1(?:(?!\1)[^\\\n]|\\[^\n])*\1[gpI0-9]*")
+
+
 def cek_berkas_pagar(tok: list[str]):
     """rm/mv/cp/sed -i/... yang menyasar berkas aturan atau pagar agent."""
     c, args = tok[0], _tanpa_pengalihan(tok[1:])  # `cp a b 2>&1`: tujuannya `b` (1.7.3)
@@ -3380,6 +3448,10 @@ def cek_berkas_pagar(tok: list[str]):
     elif c in ("sed", "perl") and any(a.startswith("--in-place") or ("i" in kluster_pendek(a) and not a.startswith("-e"))
                                       for a in args):
         target = pos
+        # `sed -i 's#a#".claude/hooks/x.py"#' logs/x.py`: satu perintah `s` tanpa `w`/`e`, semua sasarannya di logs/ (1.7.3)
+        if c == "sed" and pos[1:] and set(args) - set(pos) <= {"-i", "-E", "-r"} and _SATU_S.fullmatch(pos[0]) and all(
+                re.fullmatch(r"logs(?:/[\w-][\w.-]*)+", a) for a in pos[1:]):
+            target = pos[1:]
     elif c in ("tar", "unzip", "7z", "expand-archive"):
         # Ekstrak arsip ke folder pagar (review 7, RENDAH)
         tujuan = [args[j + 1] for j, a in enumerate(args) if a in ("-C", "-d", "--directory", "-o", "-DestinationPath")
@@ -4026,7 +4098,7 @@ def jalankan_pagar_proyek(data: dict, kumpulan: list[Keputusan]) -> list[Keputus
                            capture_output=True, timeout=max(0.5, sisa), cwd=ROOT)
     except Exception as e:  # fail-closed
         return kumpulan + [Keputusan("deny", f"{PAGAR_PROYEK} galat ({type(e).__name__}); perintah ditahan.")]
-    galat = r.stderr.decode("utf-8", "replace").strip()[:300]
+    galat = r.stderr.decode("utf-8", "replace").strip()[:1000]  # `Boleh:` sesudah alasan panjang tidak ikut terpotong (1.7.3)
     if r.returncode == 2:
         return kumpulan + [Keputusan("deny", f"{PAGAR_PROYEK}: {galat or 'ditolak pagar proyek.'}")]
     if r.returncode != 0:
@@ -5016,12 +5088,15 @@ def periksa_semua(cmd: str, cwd: str, kedalaman: int = 0, lapisan: int = 0):
     coba(cek_find_xargs_rm, cmd, segmen)
     coba(cek_hapus_lewat_alur, cmd, segmen)
     coba(cek_hapus_paksa_ps, cmd)
+    folder = STATUS.get("folder_hapus")
     for seg in segmen:
         tok = token_dari(seg)
         sudah.add((tuple(tok), False))
         _periksa_tok(tok, cwd, kedalaman)
         for inti in isi_penugasan(seg):
             periksa_semua(inti, cwd, kedalaman, lapisan)
+        _catat_pindah(token_dari(seg.replace("\\", "/")) if ALAT["nama"] == "PowerShell" else tok, cwd)
+    STATUS["folder_hapus"] = folder  # `bash -c 'cd ..'` tidak memindah folder perintah luarnya; lapisan kata tidak mengikuti urutan segmen
     cek_lapisan_kata(cmd, cwd, kedalaman, sudah, lapisan)
 
 
@@ -5205,6 +5280,8 @@ def tulis_sasaran(cmd: str) -> str:
 def periksa_payload(data: dict, cmd: str, cwd: str) -> int:
     if ALAT["nama"] == "PowerShell":
         cmd = _tanpa_properti_key(cmd)
+    elif "mktemp" in cmd:  # `"$D"/*` dibiarkan: bila mktemp gagal, itu `/*`
+        cmd = _ISI_MKTEMP.sub(lambda m, asli=cmd: m.group(0) if re.search(rf"\$\{{?{m.group(2)}\}}?\"?/+[*?\[]", asli) else m.group(1) + "/tmp/hasil-mktemp", cmd)
     cmd = tulis_sasaran(sisipkan_tetap(cmd))
     KONTEKS["menampilkan"] = _hanya_menampilkan(cmd)
     KONTEKS["isi_temp"] = _temp_diisi(cmd)

@@ -374,8 +374,8 @@ lokasinya dicatat di `docs/PROJECT.md`), `PROMPT_PROYEK_BARU.txt`, `CHANGELOG.md
 
 - **Pembaruan ke 1.7.3.** Dari 1.7.2 cukup prosedur biasa. Dari versi lebih lama jalankan juga butir versi di antaranya. Tambahannya:
   1. Hapus skill `tutup-sesi` di `.claude/skills/` dan `.agents/skills/`, dan alat `kandidat_pelajaran.py` di `tools/`, bila ada. Cari
-     rujukannya di dokumen dan modul `proyek-*` lebih dulu (`git grep -n "tutup-sesi\|kandidat_pelajaran"`), lalu betulkan. `banding_kit.py` menandainya HANYA-PROYEK "biarkan";
-     untuk berkas-berkas ini, butir ini yang berlaku.
+     rujukannya di dokumen dan modul `proyek-*` lebih dulu (`git grep -n "tutup-sesi\|kandidat_pelajaran"`), lalu betulkan. `banding_kit.py` menandainya "dihapus dari
+     kit 1.7.3", tetapi tidak menghapusnya sendiri.
   2. Modul `proyek-*` yang lebih ketat dari kit tetap berlaku. Tunjukkan ke User, dalam satu pertanyaan, butir yang meminta ACC untuk hal
      yang kini diputuskan agent sendiri (`AGENTS.md` 11, "TIDAK butuh ACC"); hanya User yang boleh melonggarkannya.
   3. `docs/agent-operations/HANDOVER.md` ditimpa tiap akhir sesi, bukan ditambah. Bila sekarang panjang, pindahkan riwayatnya ke session log
@@ -396,6 +396,8 @@ lokasinya dicatat di `docs/PROJECT.md`), `PROMPT_PROYEK_BARU.txt`, `CHANGELOG.md
   9. Pesan tolak di `.claude/hooks/pagar_proyek.py` yang menyarankan bentuk aman wajib memakai kata `Boleh:` di depan sarannya, mis.
      `Boleh: pisahkan menjadi dua perintah.` Tanpa kata itu, pagar kit menambahkan "berhenti dan lapor" sesudah saran proyek.
      Mengubah berkas ini butuh ACC User, lalu jalankan `.claude/hooks/test_pagar_proyek.py` bila ada.
+  10. Tulis perintah tes penuh proyek, persis seperti dijalankan, di baris `Perintah regresi:` `docs/PROJECT.md`. Tanpa itu, G3 menolak tes penuh
+      yang memakai penyaring karena dikira tes sebagian.
 
 - **Naik dari DevAgentCore 1.7 atau 1.8 (temuan Spectrack, 23 Des 2026).** Butir "sekali jalan" 1.4.0, 1.4.2, 1.5.0, lalu
   1.5.1, 1.6.0, 1.7.0, 1.7.1, 1.7.2, dan 1.7.3 di atas berlaku semua, berurutan. Tambahannya:
