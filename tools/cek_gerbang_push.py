@@ -22,6 +22,9 @@ Gerbang yang butuh bukti dari agent (dilaporkan sebagai PERLU-BUKTI, bukan LULUS
      *.test.*, *.spec.*), atau berkas kit, ASAL ada bukti hijau di SHA ujung dari penjalan tes (pytest, unittest, vitest,
      jest, playwright, node --test, npm test) atas tiap tes yang berubah atau foldernya, tanpa opsi penyaring (-k, --ignore),
      dan uji kit untuk berkas kit yang berubah. Berkas lain = regresi penuh di ujung.
+     Bukti lama yang SHA-nya tidak sah lagi diabaikan bila di ujung ada tes penuh hijau: perintah yang sama, `Perintah regresi:`, atau
+     penjalan tes tanpa jalur dan penyaring. Bukti merah, pohon kotor, atau rusak tetap menggagalkan. Bila semua bukti jelas sebagian
+     (opsi penyaring, atau hanya sebagian berkas tes disebut) = GAGAL, kecuali perintahnya sama dengan `Perintah regresi:`.
   G6 .md tanpa kalimat usang yang menyesatkan -> daftar .md yang berubah ditampilkan; agent melampirkan `git grep` kalimat usang
   G9 review AI seluruh diff cabang (sejak 1.4.0) -> beri --review <berkas> hasil subagen independent-reviewer untuk
      rentang <default>...<cabang>; berkas harus memuat SHA ujung cabang dan baris "VERDICT: LULUS" atau
@@ -123,6 +126,11 @@ def _pola_dokumen(isi: str) -> list[str]:
             jalur = _jalur_di_teks(bawah) if butir or (bawah[:1].isspace() and entri) else []
             if nilai and not (butir and len(jalur) == 1 and re.fullmatch(
                     r"[*`]*" + re.escape(jalur[0]) + r"[*`.]*", _tanpa_catatan(butir[2]).strip())):
+                if bebas and butir and len(butir[1]) > len(m[1]):  # anak `Tidak berlaku`: `[label:] jalur dokumen` + keterangan apa pun
+                    if jalur and re.match(r"(?:[^:]{1,30}:[*\s]*)?[*`]*" + re.escape(jalur[0]), butir[2]) and re.search(
+                            r"\w\.md$|\w/$|\*", jalur[0], re.I):
+                        entri += jalur
+                    continue
                 break  # sesudah isi satu baris, hanya butir yang seluruhnya jalur
             if jalur:
                 entri += jalur
@@ -158,7 +166,8 @@ def daftar_salah(ujung: str) -> str:
     berkas = isi.lower().split("\0") if kode == 0 else []
     salah = [p for p in dokumen_dibaca_kode(ujung) if not any(_cocok(b, p) for b in berkas)]
     return (f"entri `Dokumen yang dibaca kode:` di docs/PROJECT.md tidak cocok berkas mana pun: {_sebut(salah)}; "
-            "tulis jalur atau glob dipisah koma, atau `tidak ada`") if salah else ""
+            "tulis jalur atau glob dipisah koma, atau `tidak ada`; `Tidak berlaku: <alasan>` juga boleh, asal alasannya tidak menyebut "
+            "jalur, `.md`, `docs`, atau kata \"kecuali\"") if salah else ""
 
 
 def daftar_terbaca(ujung: str) -> str:
@@ -214,26 +223,78 @@ _PENJALAN_TES = re.compile(
     r"(?:^|[\s/])(?!test_)[\w-]*(?:pytest|unittest|vitest|jest|playwright)(?:\.(?:exe|cmd|py|m?js))?(?=\s|$)|\s--test(?=\s|$)|"
     r"(?:^|[\s/])(?:npm|pnpm|yarn|bun)(?:\.cmd)?\s+(?:run\s+)?test\S*")
 # Opsi yang membuat sebagian tes tidak jalan: opsi panjang dikenali dari kata di namanya, di mana pun letaknya; opsi pendek dan
-# subperintah `list`/`related` hanya sesudah penjalannya (`python -m pytest` bukan penyaring). Lalu opsi yang nilainya jalur bukan tes.
+# subperintah `list`/`related` hanya sesudah penjalannya (`python -m pytest` bukan penyaring). Nama yang mirip tetapi tidak menyaring
+# dikecualikan di depan. Lalu opsi yang nilainya jalur bukan tes.
 _OPSI_SARING = re.compile(
-    r"(?i)\s--(?:co|lf|sw|stepwise|[\w-]*(?:pattern|only|grep|ignore|exclude|skip|deselect|shard|changed|failed|failures|collect|list|"
+    r"(?i)\s--(?!(?:pass-?with-?no-?tests|forbid-only|(?:no-)?allow-?only|only-rerun|ignore-(?:snapshots|scripts)|max-failures|failed-first|"
+    r"coverage\w*|collect-?(?:coverage\w*|in-virtualenv)|doctest-ignore-import-errors)(?:[=\s]|$))(?:co|lf|sw|stepwise|[\w-]*(?:pattern|only|grep|ignore|exclude|skip|deselect|shard|changed|failed|failures|collect|list|"
     r"filter|related|notests|no-tests|fixtures|setup-plan|help|version)[\w-]*)(?=[=\s]|$)")
 _OPSI_SARING_PENDEK = re.compile(r"^\s+(?:list|related)(?=\s|$)|\s-[kmtg]\S*")
-_OPSI_BERNILAI = re.compile(r"(?:^|\s)(?:-[cpo]|--(?:cov|rootdir|confcutdir|root|dir|config|project|basetemp))\s+\S+")
+_OPSI_BERNILAI = re.compile(r"(?:^|\s)(?:-[cpot]|--(?:cov|rootdir|confcutdir|root|dir|config|project|basetemp))\s+\S+")
+
+
+def _urai_tes(ruas: str) -> tuple[str, bool, list[str]]:
+    """(penjalan tes, disaring?, kata sesudahnya) untuk satu ruas perintah; ("", False, []) bila bukan penjalan yang dikenali."""
+    m = _PENJALAN_TES.search(ruas)
+    if not m:
+        return "", False, []
+    ekor = ruas[m.end():]
+    if "unittest" in m[0]:  # `-p` = pola berkas (menyaring, kecuali pola umum); `-t` = folder akar, bukan nama tes
+        saring = re.search(r"\s-k|\s-p(?!\s*test_?\*\.py(?:\s|$))", ekor)
+    else:
+        saring = _OPSI_SARING_PENDEK.search(ekor)
+    if re.search("vitest|playwright", m[0]):  # `vitest run`, `playwright test`: subperintah, bukan jalur
+        ekor = re.sub(r"^\s+(?:run|test)(?=\s|$)", "", ekor)
+    return m[0].strip(" /"), bool(saring or _OPSI_SARING.search(ruas)), _OPSI_BERNILAI.sub(" ", ekor).split()
 
 
 def _jalur_dites(perintah: str) -> set[tuple[bool, str]]:
     """(penjalan Python?, jalur) yang diberikan ke penjalan tes tanpa penyaring: `pytest tests` tidak menjalankan *.spec.ts di sana."""
     hasil: set[tuple[bool, str]] = set()
     for ruas in perintah.split("&&"):
-        m = _PENJALAN_TES.search(ruas)
-        ekor = ruas[m.end():] if m else ""
-        saring = _OPSI_SARING.search(ruas) or _OPSI_SARING_PENDEK.search(ekor) or (
-            m and "unittest" in m[0] and re.search(r"\s-p", ekor))  # `-p` unittest = pola berkas; `-p` pytest = plugin
-        if m and not saring:
-            python = bool(re.search("pytest|unittest", m[0]))
-            hasil |= {(python, re.sub(r"^\./", "", k).rstrip("/")) for k in _OPSI_BERNILAI.sub(" ", ekor).split()}
+        penjalan, saring, kata = _urai_tes(ruas)
+        if not saring:
+            hasil |= {(bool(re.search("pytest|unittest", penjalan)), re.sub(r"^\./", "", k).rstrip("/")) for k in kata}
     return hasil
+
+
+# Ruas yang jelas bukan tes: tidak membuat bukti sebagian terhitung penuh (`cd web && npx vitest run a.test.ts`)
+_BUKAN_TES = re.compile(
+    r"\s*(?:\S*sh(?:\.exe)?\s+-\w*c\s+)?(?:(?:cd|export|echo|true)(?=\s|$)|"
+    r"(?:npx\s+|\S*py(?:thon[\d.]*)?(?:\.exe)?\s+-m\s+)?(?:(?:ruff|eslint|tsc|mypy|prettier|black)(?=\s|$)|pip3?\s+install\s)|"
+    r"(?:npm|pnpm|yarn|bun)\s+(?:ci|i|add|install|(?:run\s+)?(?:lint|build|typecheck|format))(?=[\s:]|$))")
+_BERKAS_TES = _NAMA_TES + r"|_test\.py$"
+
+
+def _ruas_sebagian(ruas: str, ada: list[str]) -> bool:
+    """Penjalan tes yang dikenali dengan penyaring, atau yang hanya diberi berkas tes dan ada tes sebahasa di repo yang tidak disebut."""
+    penjalan, saring, kata = _urai_tes(re.split(r"\||\s\d?>", ruas)[0])
+    if not re.match(r"pytest|unittest|vitest|jest|playwright|npm|pnpm|yarn|bun|--test", penjalan):
+        return False  # tidak dikenali, atau skrip proyek seperti jalankan_pytest.py
+    kata = [re.sub(r"^\./|::.*|(?::\d+)+$", "", k) for k in kata]
+    if penjalan == "unittest" and "discover" not in kata:  # modul: tests.test_a.Kelas = tests/test_a.py
+        kata = [re.sub(r"^((?:\w+\.)*test_\w+)(?:\.[A-Z]\w*(?:\.\w+)?)?$", lambda m: m[1].replace(".", "/") + ".py", k) for k in kata]
+    berkas = [k for k in kata if re.search(_BERKAS_TES, k) and not re.search(r"^-|\*", k)]
+    # Kata lain = folder atau pola, kecuali nilai opsi (`--reporter verbose`, `-n 4`)
+    lain = [k for s, k in zip(["", *kata], kata) if k[:1] != "-" and k not in berkas and not re.match(r"--\w[^=]*$|-[nrW]$", s)]
+    if saring or not berkas or lain:
+        return saring
+    semua = [f for f in ada if re.search(_BERKAS_TES, f) and f.endswith(".py") == berkas[0].endswith(".py")]
+    return not semua or any(not f"/{f}".endswith(tuple(f"/{k}" for k in berkas)) for f in semua)
+
+
+def _hanya_sebagian(perintah: list[str], ada: list[str]) -> bool:
+    """Semua ruas tes di seluruh bukti jelas sebagian; ruas tak dikenali dihitung penuh, ruas bukan tes dan uji kit tidak ikut dihitung."""
+    ruas = [r for p in perintah for r in re.split(r"&&|;", _rapi(p)) if r.strip() and not _BUKAN_TES.match(r)
+            and (_urai_tes(r)[0] or not any(_MILIK_KIT.fullmatch(k.lower()) for k in r.split()))]
+    return bool(ruas) and all(_ruas_sebagian(r, ada) for r in ruas)
+
+
+def _jelas_penuh(perintah: str) -> bool:
+    """Ada penjalan tes tanpa penyaring dan tanpa jalur (`pytest -q`, `npm test`); `;`, pipa, dan `||` bisa menutupi tes yang merah."""
+    urai = [] if re.search(r"[|;]", perintah) else [_urai_tes(r) for r in perintah.split("&&") if not _BUKAN_TES.match(r)]
+    return any(re.fullmatch(r"(?:pytest|unittest|vitest|jest|playwright)(?:\.\w+)?|--test|.*\stest", p) and not saring
+               and all(k[0] == "-" or k.isdigit() for k in kata) for p, saring, kata in urai)
 
 
 def _sudah_dites(f: str, dites: set[tuple[bool, str]]) -> bool:
@@ -298,12 +359,16 @@ def perintah_terdaftar(isi: str) -> list[str]:
     return hasil
 
 
+def _memuat(dipakai: str, terdaftar: str) -> bool:
+    # Sesudahnya hanya boleh `&&`: `pytest -q tests/satu.py` bukan `pytest -q`, dan `pytest -q || true` menutupi kegagalan
+    return bool(re.search(rf"(?:^|\s){re.escape(_rapi(terdaftar))}(?:\s*&&.*)?$", _rapi(dipakai)))
+
+
 def catatan_perintah(dipakai: list[str], ujung: str) -> str:
-    """Catatan G3 (1.7.2): perintah regresi proyek yang tidak ada buktinya. Hanya mengingatkan, supaya tes sebagian ketahuan."""
+    """Catatan G3 (1.7.2): perintah regresi proyek yang tidak ada buktinya. Hanya mengingatkan."""
     kode, isi = git("show", f"{ujung}:docs/PROJECT.md", boleh_gagal=True)
     daftar = perintah_terdaftar(isi) if kode == 0 else []
-    # Sesudahnya hanya boleh `&&`: `pytest -q tests/satu.py` bukan `pytest -q`, dan `pytest -q || true` menutupi kegagalan
-    tanpa = [p for p in daftar if not any(re.search(rf"(?:^|\s){re.escape(_rapi(p))}(?:\s*&&.*)?$", _rapi(d)) for d in dipakai)]
+    tanpa = [p for p in daftar if not any(_memuat(d, p) for d in dipakai)]
     if tanpa:
         return f"; PERHATIKAN: `Perintah regresi:` di docs/PROJECT.md belum ada buktinya: {_sebut(tanpa)}"
     if not daftar and kode == 0 and re.search(r"(?im)^[ \t>|*_`-]*Perintah regresi[*_`]*(?:[ \t]*\([^)\n]*\))?[*_` \t]*:[*_` \t]*$", isi):
@@ -322,7 +387,7 @@ def periksa_regresi(berkas: list[str], ujung: str) -> tuple[str, str, str]:
         import jalankan_regresi as JR  # noqa: PLC0415 - hanya dibutuhkan bila ada bukti
     except Exception as e:  # noqa: BLE001
         return (nama, "GAGAL", f"tools/jalankan_regresi.py tidak dapat dimuat: {e}")
-    lulus, gagal, dipakai, bukti = [], [], [], []
+    lulus, gagal, dipakai, bukti, diabaikan = [], [], [], [], []
     for b in berkas:
         try:
             isi = JR.baca_bukti(Path(b).read_text(encoding="utf-8", errors="replace"))
@@ -344,8 +409,9 @@ def periksa_regresi(berkas: list[str], ujung: str) -> tuple[str, str, str]:
         bukti.append((b, isi, perintah, masalah))
     # Hanya bukti hijau yang SHA-nya persis ujung cabang yang boleh menutup perubahan sesudah bukti lama
     di_ujung = [_rapi(p) for _, isi, p, masalah in bukti if not masalah and isi["sha-sebelum"] == ujung]
+    terdaftar = perintah_terdaftar(git("show", f"{ujung}:docs/PROJECT.md", boleh_gagal=True)[1])
     for b, isi, perintah, masalah in bukti:
-        tes, sama = isi["sha-sebelum"], "SHA = ujung cabang"
+        tes, sama, rusak = isi["sha-sebelum"], "SHA = ujung cabang", bool(masalah)
         if not re.fullmatch(r"[0-9a-f]{40}|[0-9a-f]{64}", tes) or not ujung:
             masalah.append("SHA tes atau ujung cabang tidak bisa dipastikan")
         elif tes != ujung:
@@ -368,6 +434,10 @@ def periksa_regresi(berkas: list[str], ujung: str) -> tuple[str, str, str]:
                 apa = ("dokumen, tes, CI, atau berkas kit" if lain else "dokumen biasa")
                 sama = (f"SHA tes {tes[:12]} leluhur ujung {ujung[:12]}; sesudahnya hanya {apa} "
                         f"({len(ubah)} berkas), dihitung pohon yang sama")
+            # Hanya SHA-nya yang lama, dan di ujung ada tes penuh hijau: perintah yang sama, yang terdaftar, atau penjalan tes tanpa jalur
+            if masalah and not rusak and any(d == _rapi(perintah) or _jelas_penuh(d) or any(_memuat(d, p) for p in terdaftar) for d in di_ujung):
+                diabaikan.append(f"{b} ({masalah[0]})")
+                continue
         ringkas = "".join(c if c.isprintable() else "?" for c in perintah)[:80]
         if masalah:
             gagal.append(f"{b}: {'; '.join(masalah)}")
@@ -376,7 +446,12 @@ def periksa_regresi(berkas: list[str], ujung: str) -> tuple[str, str, str]:
             dipakai.append(perintah)
     if gagal:
         return (nama, "GAGAL", " | ".join(gagal) + ". Komit dulu, lalu jalankan ulang tes")
-    return (nama, "LULUS", "; ".join(lulus) + catatan_perintah(dipakai, ujung) + daftar_terbaca(ujung))
+    ada = git("ls-tree", "-r", "-z", "--name-only", ujung, boleh_gagal=True)[1].split("\0")
+    if not any(_memuat(d, p) for d in dipakai for p in terdaftar) and _hanya_sebagian(dipakai, ada):
+        return (nama, "GAGAL", f"hanya tes sebagian ({_sebut([_rapi(d)[-80:] for d in dipakai])}); beri juga bukti tes penuh. Bila itu memang tes "
+                "penuh proyek, tulis perintahnya persis di `Perintah regresi:` docs/PROJECT.md")
+    lewat = f"; diabaikan karena SHA-nya lama: {', '.join(diabaikan)}" if diabaikan else ""
+    return (nama, "LULUS", "; ".join(lulus) + lewat + catatan_perintah(dipakai, ujung) + daftar_terbaca(ujung))
 
 
 def _review_lama(isi: str, ujung: str, basis: str) -> tuple[str, str]:
@@ -510,7 +585,7 @@ def main() -> int:
     md = [f for f in daftar if f.lower().endswith(".md")]
     hasil.append(("G6 dokumen sinkron", "PERLU-BUKTI",
                   f".md berubah: {', '.join(md) if md else 'TIDAK ADA - pastikan memang tidak ada dokumen yang usang'}; "
-                  "lampirkan `git grep` kalimat usang per fitur + SHA komit dokumen"))
+                  "lampirkan `git grep` kalimat usang yang menyesatkan per fitur + SHA komit dokumen"))
 
     # G7
     if not git_baru:
@@ -588,11 +663,16 @@ def _uji() -> int:
             (r / nama).parent.mkdir(parents=True, exist_ok=True)
             (r / nama).write_text(isi, encoding="utf-8", newline="\n")
 
+        def catat(*nama: str) -> None:
+            sh("add", "--", *nama)
+            p = subprocess.run(["git", "commit", "-q", "-m", "ubah"], **sp)
+            if p.returncode:
+                raise RuntimeError(f"penyiapan uji: git commit {', '.join(nama)} gagal (exit {p.returncode}): {(p.stderr or p.stdout).strip()}")
+
         def komit(*nama: str) -> None:
             for n in nama:
                 tulis(n, f"{n} baru\n")
-            sh("add", "--", *nama)
-            sh("commit", "-q", "-m", "ubah")
+            catat(*nama)
 
         def mulai() -> None:  # cabang sprint/x = basis + satu komit kode; tanpa sisa bukti
             sh("checkout", "-q", "-f", "-B", "sprint/x", "main")
@@ -660,8 +740,7 @@ def _uji() -> int:
 
         def daftar(isi: str) -> None:
             tulis("docs/PROJECT.md", isi)
-            sh("add", "docs/PROJECT.md")
-            sh("commit", "-q", "-m", "daftar")
+            catat("docs/PROJECT.md")
 
         for berkas in ("docs/prompt/a.md", "docs/emas.md", "docs/tes/dalam/b.md"):
             mulai(); daftar(baris_daftar); tes(); komit(berkas)
@@ -678,12 +757,12 @@ def _uji() -> int:
         cek("daftar `Tidak berlaku: <alasan>`, lalu dokumen berubah -> LULUS (1.7.3, laporan Sootea)", True, "pohon yang sama")
         kasus.append(("daftar `Tidak berlaku: <alasan>` -> tanpa catatan (1.7.3)", "PERHATIKAN" not in gerbang()[1]))
         mulai(); daftar("- **Dokumen yang dibaca kode:** tidak berlaku untuk web, docs/emas.md\n"); tes(); komit("docs/emas.md")
-        cek("`tidak berlaku` yang tetap menyebut jalur: jalurnya dijaga (1.7.3)", False, "docs/emas.md")
-        label = "- **Dokumen yang dibaca kode:** "
+        cek("`tidak berlaku` yang tetap menyebut jalur: jalurnya dijaga (1.7.3)", False, "berubah sesudah tes: docs/emas.md")
+        label ="- **Dokumen yang dibaca kode:** "
         for isi_daftar, terjaga in (("Tidak berlaku: web\n  - docs/emas.md", True), ("tidak berlaku kecuali docs/prompt", True),
                                     ("tidak berlaku (kecuali docs/emas.md)", True), ("Tidak berlaku: aplikasi tidak membaca .md", False),
                                     ("Tidak berlaku: web statis Next.js\n- **CI:** ada", False), ("**Tidak berlaku**: web statis", False)):
-            kasus.append((f"daftar `{isi_daftar!r}` {'tetap dijaga' if terjaga else 'kosong'} (1.7.3)",
+            kasus.append((f"daftar `{isi_daftar!r}` {'tetap menghasilkan entri' if terjaga else 'kosong'} (1.7.3)",
                           bool(_pola_dokumen(label + isi_daftar + "\n")) is terjaga))
         # Perintah regresi proyek (1.7.2): hanya catatan, tidak menggagalkan G3
         lengkap, sebagian = f"{sys.executable} -c pass", "belum ada buktinya: npm test"
@@ -739,11 +818,25 @@ def _uji() -> int:
 
         def ubah_isi(nama: str, isi: str) -> None:
             tulis(nama, isi)
-            sh("add", "--", nama)
-            sh("commit", "-q", "-m", "ubah")
+            catat(nama)
 
         dua = ("logs/regresi.txt", "logs/ujung.txt")
         belum = "belum ada bukti hijau di SHA ujung untuk: "
+        # Bukti lama yang usang di samping tes penuh di ujung, dan bukti sebagian yang berdiri sendiri (1.7.3)
+        mulai(); tes(); komit("app2.py"); tes("logs/ujung.txt")
+        cek("bukti lama usang + perintah yang sama hijau di ujung -> LULUS, yang lama disebut diabaikan", True, "diabaikan", dua)
+        ujung_tes("-q")
+        cek("bukti lama usang + `pytest -q` hijau di ujung -> LULUS, yang lama disebut diabaikan", True, "diabaikan", dua)
+        ujung_tes("-q", "-k", "satu")
+        cek("bukti lama usang + bukti sebagian di ujung -> GAGAL", False, "berubah sesudah tes: app2.py", dua)
+        mulai(); tes(kode="import sys; sys.exit(1)"); komit("app2.py"); tes("logs/ujung.txt")
+        cek("bukti lama merah + tes penuh hijau di ujung -> tetap GAGAL", False, "exit code 1", dua)
+        mulai(); komit("tests/test_a.py", "tests/test_b.py"); ujung_tes("tests/test_a.py")
+        cek("bukti di ujung hanya satu berkas tes -> GAGAL", False, "hanya tes sebagian", dua[1:])
+        daftar("Perintah regresi: `pytest tests/test_a.py`\n"); ujung_tes("tests/test_a.py")
+        cek("perintah yang sama tetapi terdaftar sebagai `Perintah regresi:` -> LULUS", True, "sesuai `Perintah regresi:`", dua[1:])
+        mulai(); tes(); komit("test/a.spec.ts"); ujung_tes(penjalan="npx playwright test e2e")
+        cek("`test` pada `playwright test e2e` bukan folder test/ -> GAGAL", False, belum + "test/a.spec.ts", dua)
         mulai(); sh("checkout", "-q", "-B", "task/x"); komit("fitur.py"); tes(); sh("checkout", "-q", "sprint/x")
         sh("merge", "-q", "--ff-only", "task/x")
         cek("gabung maju lurus (SHA sama) -> bukti cabang task tetap sah", True, "SHA = ujung")
@@ -844,6 +937,19 @@ def _uji() -> int:
                     if p.is_file() and "__pycache__" not in p.parts and not p.name.startswith(("pagar_proyek", "daftar_rahasia_proyek"))]
         lupa = [n for n in nama_kit if not _MILIK_KIT.fullmatch(n.lower())]
         kasus.append((f"semua berkas tools/ dan .claude/hooks/ kit dikenali sebagai milik kit {lupa or ''}", not lupa))
+    pohon = ["app.py", "tests/test_a.py", "tests/test_b.py", "web/satu.test.ts", "web/dua.test.ts"]
+    ringan = ("npm test -- satu.test.ts", "pytest -k x", "pytest tests/test_a.py::uji -q", "python -m unittest tests.test_a", "pytest -m cepat; true",
+              "cd web && npx vitest run satu.test.ts --reporter verbose", "bash -c cd web && npx jest -t nama", "npx playwright test --shard=1/2",
+              "ruff check src && pytest tests/test_a.py | tee logs/a.txt", "node --test web/satu.test.ts")
+    berat = ("npm test", "npm run test:unit", "pytest", "pytest ./", "pytest -q tests","python -m pytest -n 4 tests tests/test_a.py", "python run_tests.py -k x",
+             "make test", "python tools/jalankan_pytest.py --skip-build", "pytest -k x && npm test", "make test && pytest -k x",
+             "npx vitest run --passWithNoTests", "npx playwright test --forbid-only --max-failures 1", "npx jest --collectCoverage",
+             "python -m unittest discover -s tests -t . -p test_*.py", "node --test web/*.test.ts", "node --test web/satu.test.ts web/dua.test.ts",
+             "ruff check .", "python .claude/hooks/test_guards.py")
+    salah = [p for p in ringan if not _hanya_sebagian([p], pohon)] + [p for p in berat if _hanya_sebagian([p], pohon)]
+    kasus.append((f"tes sebagian dan tes penuh dibedakan dari perintahnya {salah or ''}", not salah))
+    kasus.append(("uji kit di samping tes sebagian tidak membuatnya penuh; tes penuh di bukti lain membuatnya sah",
+                  _hanya_sebagian(["pytest -k x", "python .claude/hooks/test_guards.py"], pohon) and not _hanya_sebagian(["pytest -k x", "pytest"], pohon)))
     pola = _pola_dokumen("Dokumen yang dibaca kode: <jalur atau glob, dipisah koma>\n"
                          "| Dokumen yang dibaca kode | docs/**/emas.md, prompt.md |\n")
     kasus.append(("daftar: placeholder diabaikan; baris tabel, `**/`, dan nama tanpa folder dikenali",
@@ -867,7 +973,11 @@ def _uji() -> int:
               f"{L}:\n- docs/emas.md\n- Prompt AI:\n  - docs/tes/": e, f"{L}:\n- `docs/Panduan Baru.md`": ["docs/panduan baru.md"],
               f"- {L}:\n  - Prompt: docs/emas.md, golden: docs/tes/": e, f"{L}: docs/emas.md\n- docs/tes/ (golden)": e,
               f"{L}: docs/emas.md (golden, docs/tes/": ["docs/emas.md (golden", "docs/tes/"],  # kurung lupa ditutup: disebut, bukan hilang
-              f"## 7. {L}\n- docs/emas.md\n- docs/tes/": e, f"- [x] *{L}:* docs/emas.md, docs/tes/": e, f"{L}: belum ada\n- src/app memuat aplikasi": []}
+              f"## 7. {L}\n- docs/emas.md\n- docs/tes/": e, f"- [x] *{L}:* docs/emas.md, docs/tes/": e, f"{L}: belum ada\n- src/app memuat aplikasi": [],
+              # anak `Tidak berlaku` (1.7.3): jalur dengan keterangan apa pun terbaca, kalimat biasa tidak
+              f"- **{L}:** Tidak berlaku: web\n  - alasan: statis\n  - docs/emas.md: golden\n  - docs/tes/ dipakai test_x\n- docs/zz.md": e,
+              f"- {L}: Tidak berlaku: web\n  - Golden: docs/emas.md, docs/tes/ (test_x)": e, f"- {L}: Tidak berlaku: web\n  - docs/emas.md (golden)\n  - `docs/tes/` - data": e,
+              f"- {L}: Tidak berlaku: web\n  - dibuat dengan Next.js 15\n  - aplikasi tidak membaca .md": []}
     beda = {k: _pola_dokumen(k) for k, v in bentuk.items() if _pola_dokumen(k) != v}
     for k, v in beda.items():
         print(f"  bentuk: {k!r} -> {v}")
