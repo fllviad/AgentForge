@@ -168,6 +168,7 @@ Panduan bagaimana tata letak antarmuka menyesuaikan diri secara mulus di berbaga
 - **Mobile**: `< 640px` (fokus pada tata letak satu kolom vertikal, navigasi bawah atau menu geser).
 - **Tablet**: `640px - 1024px` (tata letak dua kolom adaptif).
 - **Desktop**: `> 1024px` (tata letak multi-kolom penuh dengan bilah samping/sidebar).
+- **Ukuran foto:** `390`, `768`, `1440` px. Ganti bila proyek tidak mendukung semuanya, mis. aplikasi desktop: lebar jendela terkecil dan yang biasa dipakai.
 
 **Prinsip Desain Responsif:**
 - **Bukan Sekadar Mengecilkan Tampilan**: Desain untuk ponsel bukan mengecilkan antarmuka desktop, melainkan menyusun ulang hierarki prioritas konten secara ergonomis untuk pengoperasian satu tangan.

@@ -41,7 +41,7 @@ Fakta dari dokumentasi resmi Claude Code (code.claude.com/docs; cek ulang saat p
 | `agents/pencari.md` | Pencari/perangkum murah, kembalikan `berkas:baris`; `omitClaudeMd` (konteks kecil, pagar tetap aktif) | 43 (tabel model), 47B |
 | `hooks/catat_delegasi.py` | Hook PreToolUse Agent: catat subagen + model ke `logs/delegasi.jsonl`; tidak pernah memblokir. Ringkasan: `tools/ringkas_delegasi.py` | 43 |
 | `hooks/ingat_clear.py` | Hook SessionStart `compact`: sesudah percakapan diringkas, satu baris pengingat menawarkan `/clear` | HANDOVER 2.5 |
-| `hooks/ingat_tampilan.py` | Hook PostToolUse Edit/Write: satu pengingat standar tampilan per sesi (dan per subagen); tidak pernah memblokir | 20 |
+| `hooks/ingat_tampilan.py` | Hook PostToolUse Edit/Write: satu pengingat standar tampilan per sesi (dan per subagen); tidak pernah memblokir (tanpa Python peluncur keluar exit 2, tetapi berkasnya sudah tersimpan) | 20 |
 | `skills/*/SKILL.md` | `/mulai-sesi`, `/gerbang-push`, `/review-independen`, `/delegasi`, `/audit-kembali`, `/cek-spesifikasi` (mutu & konsistensi PRD/APP_FLOW/DESIGN_SYSTEM/ARCHITECTURE/TASKS sebelum kode; baca-saja), `/dokumen-manusia` (dokumen developer/engineer + PDF ke workspace), `/cek-produksi` (sinyal produksi -> usulan task), `/cek-siap-rilis` (sebelum Go Live) | HANDOVER 2.2-2.4, 36B, 43-44, 43B, dokumentasi 29 F-G, siklus 50 D2 |
 
 Daftar rahasia teknis yang dipakai hook dan git hook: `tools/daftar_rahasia.py` (salinan teknis daftar bawaan 19C;
@@ -182,7 +182,8 @@ diakali dari mesin lokal:
 Kontrak (diuji di `test_guards.py` dan `test_antigravity.py`):
 1. Dijalankan oleh `guard_bash.py` SETELAH pemeriksaan kit, di Claude Code dan Antigravity (lewat `guard_antigravity.py`).
 2. DENY kit selalu menang: bila kit menolak, pagar proyek tidak dijalankan.
-3. Pagar proyek boleh MENAMBAH deny/ask untuk apa pun.
+3. Pagar proyek boleh MENAMBAH deny/ask untuk apa pun. Penolakan yang punya bentuk aman wajib memuat `Boleh: <bentuknya>`; tanpa itu
+   pagar kit menambahkan "berhenti dan lapor" (1.7.3).
 4. Pagar proyek hanya boleh MELONGGARKAN satu hal: ASK aturan `ssh`/`scp`/`sftp` (kode `jarak-jauh`) menjadi allow,
    dengan keluaran `{"penanda": "allow-ssh-bacasaja"}`. Penanda diabaikan bila masih ada ASK lain, atau bila
    teks perintah bukan SATU perintah utuh (ada `;`, `&`, `|`, baris baru, substitusi, pengalihan, heredoc).

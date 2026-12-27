@@ -193,6 +193,9 @@ sebelum memulai task baru (Stop Starting, Start Finishing).
 # 7 RINCIAN. CONTOH PER KELAS RISIKO (ringkasan berlaku: AGENTS.md bagian 7)
 # ============================================================
 
+"Angka yang dilihat pengguna" di `AGENTS.md` 7 berarti NILAINYA bisa berubah: rumus, penyaring, sumber data, satuan, atau pembulatan.
+Mengubah format dengan nilai yang sama (pemisah ribuan, label, warna, letak) tidak termasuk. Bila ragu, bandingkan nilainya sebelum dan sesudah.
+
 Klasifikasikan setiap perubahan berdasarkan tingkat risiko:
 
 ## LOW (Rendah / Aman)

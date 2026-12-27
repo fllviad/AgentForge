@@ -14,8 +14,8 @@ dipakai hanya bila tugasnya cocok, dan tidak di pekerjaan tanpa tampilan.
 
 Takaran menurut besarnya perubahan (ACC User 27 Des 2026):
 - **Halaman, komponen, gaya baru, atau perombakan** (termasuk mengubah token atau CSS yang dipakai banyak halaman): modul ini, `DESIGN_SYSTEM.md`, dan skill dipakai penuh; hasilnya difoto di desktop, tablet, dan HP
-  (atau ukuran yang ditetapkan proyek).
-- **Ubahan teks atau satu dua baris:** tanpa skill. Cukup pakai token yang ada, kontras terjaga, dan satu foto bila tampilannya berubah.
+  (atau ukuran yang ditulis proyek di `DESIGN_SYSTEM.md` bagian 7, baris `Ukuran foto:`).
+- **Ubahan teks atau satu dua baris (bukan token atau CSS bersama):** tanpa skill. Cukup pakai token yang ada, kontras terjaga, dan satu foto bila tampilannya berubah.
 - **User meminta tampilan baru:** jalankan langkah kerja skill, bukan hanya daftar larangannya, dan tanyakan dulu apakah gaya lama boleh diganti.
 - **Menambah gerak:** pilih dari playbook D.7.5. **Menambah halaman, gambar, font, atau pustaka antarmuka:** ukur waktu muat (playbook D.7.7) dan tulis
   angka sebelum dan sesudahnya di laporan.
