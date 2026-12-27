@@ -10,7 +10,7 @@ Pemeriksaan:
   UKURAN   (keduanya) AGENTS.md dan tiap modul .agents/rules/*.md <= 24.000 byte (batas Antigravity); total AGENTS.md
                      + modul always_on <= 60.000 byte. PERINGATAN di 90% supaya dipecah sebelum terpotong.
   ATURAN   (kit)     daftar ATURAN_KUNCI di bawah: kalimat yang menyalahi keputusan User ditolak di berkas mana pun.
-  PROYEK   (proyek)  identitas proyek terisi, git hook aktif, perintah-cek ada, status pengaturan kit tercatat;
+  PROYEK   (proyek)  identitas proyek terisi, git hook aktif, perintah-cek ada (belum ada kode = PERINGATAN), status pengaturan kit tercatat;
                      `.env*` selain templat terlacak git = GAGAL. PERINGATAN (1.5.0): jalur usang di PROJECT.md,
                      ARCHITECTURE.md, modul proyek-* (JALUR/TAUTAN), penanda [PERLU KLARIFIKASI/ASUMSI/
                      DIKECUALIKAN] (PENANDA), OPERATIONS.md bagian 5/6A belum diisi atau LIVE tanpa OPERATIONS (PULIH),
@@ -495,6 +495,22 @@ def cek_riwayat(root: Path, h: Hasil) -> None:
             h.peringatan.append(f"ARSIP: {rel} {f.stat().st_size} byte (di atas {batas}); pindahkan riwayat lama ke berkas arsip")
 
 
+AKHIRAN_KODE = {".py", ".js", ".jsx", ".mjs", ".cjs", ".ts", ".tsx", ".vue", ".svelte", ".html", ".css", ".go", ".rs",
+                ".java", ".kt", ".swift", ".dart", ".php", ".rb", ".cs", ".c", ".cpp", ".h", ".sql", ".sh", ".ps1"}
+
+
+def ada_kode(root: Path) -> bool:
+    """Ada manifest atau berkas kode di luar folder milik kit? Belum ada = Sprint 0 (perintah-cek belum bisa diisi)."""
+    for induk, folder, berkas in os.walk(root):
+        lewati = {".git", "node_modules", "venv", ".venv"}
+        if Path(induk) == root:
+            lewati |= {".claude", ".agents", "tools", "docs"}
+        folder[:] = [d for d in folder if d not in lewati]
+        if any(n in MANIFEST_KODE or Path(n).suffix.lower() in AKHIRAN_KODE for n in berkas):
+            return True
+    return False
+
+
 def cek_proyek(root: Path, h: Hasil) -> None:
     cek_riwayat(root, h)
     cek_templat_docs(root, h)
@@ -549,7 +565,8 @@ def cek_proyek(root: Path, h: Hasil) -> None:
     if not (root / ".agentforge-version").is_file():
         h.gagal.append("PROYEK: .agentforge-version tidak ada")
     if not (root / "tools" / "perintah-cek").is_file():
-        h.gagal.append("PROYEK: tools/perintah-cek belum dibuat (KIT_UPDATE.md 8B butir 3)")
+        daftar = h.gagal if ada_kode(root) else h.peringatan
+        daftar.append("PROYEK: tools/perintah-cek belum dibuat (KIT_UPDATE.md 8B butir 3)")
     r = subprocess.run(["git", "config", "core.hooksPath"], cwd=root, capture_output=True, text=True)
     if r.stdout.strip() != "tools/git-hooks":
         syarat = syarat_tunda(root, "(?:Hook Git|Git hook)")
@@ -706,13 +723,32 @@ def uji() -> int:
         for i in range(3):
             (r / ".agents" / "rules" / f"t{i}.md").unlink()
         subprocess.run(["git", "init", "-q"], cwd=r, capture_output=True)
+
+        def perintah_cek(berkas: str = "") -> tuple[bool, bool, int]:
+            """(GAGAL?, PERINGATAN?, jumlah GAGAL PROYEK) untuk perintah-cek dengan satu berkas tambahan."""
+            f = r / berkas
+            if berkas:
+                f.parent.mkdir(parents=True, exist_ok=True)
+                f.write_text("x\n", encoding="utf-8")
+            hx = jalankan(r, False)
+            if berkas:
+                f.unlink()
+            return (any("perintah-cek belum" in x for x in hx.gagal), any("perintah-cek belum" in x for x in hx.peringatan),
+                    sum(1 for x in hx.gagal if x.startswith("PROYEK")))
+
+        kasus.append(("perintah-cek: proyek tanpa kode (Sprint 0) -> PERINGATAN, bukan GAGAL", perintah_cek() == (False, True, 3)))
+        kasus.append(("perintah-cek: kode hanya di folder milik kit -> tetap PERINGATAN",
+                      all(perintah_cek(b) == (False, True, 3) for b in ("tools/a.py", ".claude/hooks/b.py", "docs/c.js"))))
+        kasus.append(("perintah-cek: ada kode atau manifest -> GAGAL",
+                      all(perintah_cek(b) == (True, False, 4) for b in ("app.py", "src/tools/x.ts", "web/package.json"))))
+        (r / "app.py").write_text("x\n", encoding="utf-8")
         hp = jalankan(r, False)
         kasus.append(("proyek belum diatur -> GAGAL identitas, perintah-cek, git hook, status",
                       sum(1 for x in hp.gagal if x.startswith("PROYEK")) == 4))
         (r / ".agents" / "rules" / "proyek-identitas.md").write_text("- Nama proyek: Uji\n", encoding="utf-8")
         (r / "tools" / "perintah-cek").write_text("true\n", encoding="utf-8")
         subprocess.run(["git", "config", "core.hooksPath", "tools/git-hooks"], cwd=r, capture_output=True)
-        (r / "docs").mkdir()
+        (r / "docs").mkdir(exist_ok=True)
         (r / "docs" / "PROJECT.md").write_text("## Status pengaturan kit\n", encoding="utf-8")
         kasus.append(("proyek lengkap -> LULUS", not jalankan(r, False).gagal))
         (r / ".agents" / "rules" / "proyek-identitas.md").write_text("- Nama proyek: Uji\n@.agents/rules/proyek-x.md\n",
