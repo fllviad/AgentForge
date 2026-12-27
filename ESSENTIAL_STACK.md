@@ -200,7 +200,7 @@ lewat pengaturan akun.
 
 | Alat | Repo | Pasang | Terpanggil |
 |---|---|---|---|
-| Anti-Slop | https://github.com/miqdadbadjuber/anti-slop | `/plugin marketplace add https://github.com/miqdadbadjuber/anti-slop` lalu `/plugin install antislop@anti-slop` (jalur plugin dipilih; `npx antislop-ai` menulis ke home dan `--update` menimpa berkas) | HANYA saat mengubah tampilan: `antislop-ui` dipanggil sebelum menyunting; skill lain (inti, human, layoutmobile, copywriting) bila tugasnya cocok (ACC User 26 Des 2026) |
+| Anti-Slop | https://github.com/miqdadbadjuber/anti-slop | `/plugin marketplace add https://github.com/miqdadbadjuber/anti-slop` lalu `/plugin install antislop@anti-slop` (jalur plugin dipilih; `npx antislop-ai` menulis ke home dan `--update` menimpa berkas) | HANYA saat membuat atau merombak tampilan: `antislop-ui` dipanggil sebelum menyunting (takarannya di modul UI bagian 20); skill lain (inti, human, layoutmobile, copywriting) bila tugasnya cocok (ACC User 26 Des 2026) |
 | ui-ux-pro-max | https://github.com/nextlevelbuilder/ui-ux-pro-max-skill | `/plugin marketplace add nextlevelbuilder/ui-ux-pro-max-skill` lalu `/plugin install ui-ux-pro-max@ui-ux-pro-max-skill`; butuh Python 3 | Otomatis saat ada pekerjaan UI/UX |
 | Emil Kowalski Skills | https://github.com/emilkowalski/skills | `npx skills add emilkowalski/skills` (seluruh 18 skill; catat commit); di claude.ai unggah zip dengan jalur `<nama>/SKILL.md` | Otomatis saat animasi, gesture, polish komponen |
 | Modern Web Guidance | https://github.com/GoogleChrome/modern-web-guidance | `claude plugin install modern-web-guidance@claude-plugins-official`; matikan telemetri (catatan di bawah) | Otomatis saat menulis kode web |

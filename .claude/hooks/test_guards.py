@@ -2295,7 +2295,7 @@ HOOK_KIT = (("PreToolUse", "Bash|PowerShell", "guard_bash.py", True),
             ("PreToolUse", "Read|Edit|Write|MultiEdit|NotebookEdit|Grep|Glob", "guard_files.py", True),
             ("PreToolUse", "Agent|Task", "catat_delegasi.py", False),
             ("Stop", None, "stop_check.py", False), ("SessionEnd", None, "catat_sesi.py", False),
-            ("SessionStart", "compact", "ingat_clear.py", False))
+            ("SessionStart", "compact", "ingat_clear.py", False), ("PostToolUse", "Edit|Write|MultiEdit", "ingat_tampilan.py", False))
 
 
 def hook_kit_lengkap(cfg: dict) -> bool:
@@ -2620,6 +2620,24 @@ def jalankan_semua(rinci: bool, akar_umum: Path) -> int:
         cek.append(("catat_delegasi.py: exit 0 tanpa keluaran, model dari berkas agent / pemanggilan / induk",
                     all(hasil_d) and r_rusak.returncode == 0 and [d["model"] for d in log_d] == ["haiku", "sonnet", "(induk)"]
                     and log_d[0]["deskripsi"] == "ubah format"))
+    # 1.7.3: pengingat standar tampilan, sekali per sesi dan per subagen; tidak pernah memblokir.
+    with tempfile.TemporaryDirectory() as tmp_ui:
+        env_ui = dict(os.environ, CLAUDE_PROJECT_DIR=tmp_ui, TEMP=tmp_ui, TMP=tmp_ui, TMPDIR=tmp_ui)
+        salah_ui = []
+        for berkas_ui, sesi_ui, agen_ui, harap_ui in (
+                ("src/app.py", "s1", "", False), ("logs/buka_pr_1.html", "s1", "", False), ("src/Kartu.tsx", "s1", "", True), ("src/gaya.css", "s1", "", False),
+                ("web/dasbor.html", "s1", "a1", True), ("web/dasbor.html", "s1", "a1", False), ("resources/views/toko.blade.php", "s2", "", True),
+                ("src\\Kartu.VUE", "s3", "", True), (None, "s4", "", False), ("src/Kartu.tsx", "", "", False)):
+            r_ui = subprocess.run([sys.executable, str(HERE / "ingat_tampilan.py")], capture_output=True, text=True, timeout=BATAS_UJI, env=env_ui,
+                                  input="bukan json" if berkas_ui is None else json.dumps(
+                                      {"tool_name": "Edit", "session_id": sesi_ui, "agent_id": agen_ui, "tool_input": {"file_path": berkas_ui}}))
+            try:
+                muncul = "D.7.5" in json.loads(r_ui.stdout)["hookSpecificOutput"]["additionalContext"] if r_ui.stdout.strip() else False
+            except (ValueError, KeyError):
+                muncul = None
+            if r_ui.returncode != 0 or muncul is not harap_ui:
+                salah_ui.append((berkas_ui, sesi_ui, agen_ui))
+        cek.append((f"ingat_tampilan.py: satu pengingat per sesi/subagen untuk berkas tampilan, selalu exit 0 {salah_ui or ''}", not salah_ui))
     # 1.7.3 B5: ada bentuk aman = pesan memuat `Boleh:` tanpa "berhenti dan lapor"; dilarang mutlak atau wewenang User = sebaliknya
     with tempfile.TemporaryDirectory() as tmp_ps:
         subprocess.run(["git", "init", "-q", "-b", "sprint/sprint-1", tmp_ps], capture_output=True)

@@ -128,11 +128,10 @@ Tambahan sejak DevAgentCore 1.8 (debugging sistematis):
 - Push remote TETAP berada di bawah kontrol User melalui approval eksplisit.
   Merge ke default branch hanya dilakukan User lewat Pull Request (Bagian 36).
 - Push hanya dijalankan jika ada instruksi eksplisit dari User (lihat Bagian 36B).
-- Sebelum push, dan sebelum MENAWARKAN push, SEMUA berkas .md proyek wajib sudah diperbarui sesuai keadaan
-  repo. Tawaran push wajib melampirkan bukti: hasil pencarian kalimat usang yang bersih (`git grep` per fitur
-  yang berubah), SHA komit dokumen, dan hasil regresi pada pohon yang sama. Tanpa bukti itu agent tidak boleh
-  menawarkan push (gerbang rinci: modul `git-dan-push.md`, Bagian 36B butir 2). Deskripsi UI di dokumentasi
-  mengikuti aplikasi yang berjalan, bukan rencana.
+- Sebelum push, dan sebelum MENAWARKAN push, berkas .md proyek sudah diperbarui sesuai keadaan repo. Tawaran push
+  wajib melampirkan bukti: hasil pencarian kalimat usang (`git grep` per fitur yang berubah), SHA komit dokumen, dan
+  hasil regresi pada pohon yang sama. Kalimat usang yang bisa menyesatkan tindakan menahan push; sisanya jadi task
+  (modul `git-dan-push.md`, 36B butir 2). Deskripsi UI mengikuti aplikasi yang berjalan, bukan rencana.
 
 # 35. OPERASI GIT DESTRUKTIF
 

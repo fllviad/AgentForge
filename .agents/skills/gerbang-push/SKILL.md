@@ -33,7 +33,9 @@ Baca modul `.agents/rules/git-dan-push.md` bagian 36B utuh lebih dulu. Skill ini
    `python tools/cek_gerbang_push.py --default <default> --remote <remote> --hasil-tes logs/regresi.txt --review logs/review/sprint/HASIL.md`
    (tambah `--cabang (teks yang User tulis setelah /gerbang-push; kosong bila tidak ada)` bila diberikan; `--offline` hanya bila jaringan tidak ada).
 5. Lengkapi G6: untuk tiap fitur yang berubah, jalankan `git grep -n "<kalimat lama/usang>"` di seluruh
-   berkas .md dan tempel hasil mentahnya; sebut SHA komit dokumen.
+   berkas .md dan tempel hasil mentahnya; sebut SHA komit dokumen. Hanya kalimat usang yang bisa membuat orang salah bertindak
+   (perintah, keamanan, data, status rilis, cara memakai fitur) yang menahan push; sisanya satu task di `docs/TASKS.md`.
+   Sejak push terakhir, adakah bug yang lolos ke pengguna atau masalah yang terulang tanpa entri di `docs/LESSONS.md`? Bila ada, tulis dulu.
 6. Laporkan sebagai teks biasa: tabel G1-G9 + jalur laporan di `logs/`.
    - Ada GAGAL: BERHENTI, jangan menawarkan push, usulkan perbaikan.
    - PERLU-TINJAU (G4 berkas konfigurasi) / PERLU-BUKTI (G6, G8 offline): lengkapi dulu.

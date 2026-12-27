@@ -110,7 +110,7 @@ def _pola_dokumen(isi: str) -> list[str]:
                     nilai.endswith(",") or (sisa[0][:1].isspace() and _jalur_di_teks(sisa[0]))):
                 nilai += "," + _tanpa_catatan(sisa.pop(0).strip())
             isian = re.sub(r"<[^<>]*>", "", nilai)  # placeholder templat
-            if not isian.strip(" ,`"):
+            if not isian.strip(" ,`") or (re.match(r"[`*\s]*tidak berlaku\b", isian, re.I) and not re.search(r"\*|\.\w|/(?:[\s,`]|$)", isian)):
                 continue
             entri = [_tanpa_tebal(p.strip().strip("` ")).rstrip(".") for p in isian.split(",")]
         for bawah in sisa:
@@ -160,7 +160,7 @@ def daftar_terbaca(ujung: str) -> str:
     """Catatan untuk G3/G9 (1.7.2): entri yang benar-benar terbaca, supaya daftar yang ditulis dengan bentuk tidak baku ketahuan."""
     kode, isi = git("show", f"{ujung}:docs/PROJECT.md", boleh_gagal=True)
     if kode != 0 or "dokumen yang dibaca kode" not in isi.lower() or re.search(
-            r"(?i)dokumen yang dibaca kode[^\n]*(?:tidak ada|belum ada|<)", isi):  # sengaja kosong, atau placeholder templat
+            r"(?i)dokumen yang dibaca kode[^\n]*(?:tidak ada|belum ada|tidak berlaku|<)", isi):  # sengaja kosong, atau placeholder templat
         return ""
     pola = _pola_dokumen(isi)
     return f"; dokumen yang dibaca kode: {_sebut(pola)}" if pola else (
@@ -196,7 +196,7 @@ def _sebut(berkas: list[str]) -> str:
 _MILIK_KIT = re.compile(
     r"agents\.md|claude\.md|\.agentforge-version|docs/standards/.+|\.agents/(?!rules/proyek-).+|\.claude/(?:agents|skills)/.+|"
     r"\.claude/settings\.json|\.claude/hooks/run_hook\.sh|tools/git-hooks/.+|tools/perintah-cek\.contoh|"
-    r"\.claude/hooks/(?:guard_bash|guard_files|stop_check|catat_delegasi|catat_sesi|ingat_clear|test_guards)\.py|"
+    r"\.claude/hooks/(?:guard_bash|guard_files|stop_check|catat_delegasi|catat_sesi|ingat_clear|ingat_tampilan|test_guards)\.py|"
     r"tools/(?:banding_kit|buat_pdf|buka_tautan|bukti_review|cek_akhir_baris|cek_gerbang_push|cek_kit|cek_pembaruan|"
     r"cek_proteksi_branch|daftar_rahasia|jalankan_regresi|kandidat_pelajaran|pecah_playbook|pindai_rahasia|"
     r"ringkas_delegasi|siapkan_workspace|sinkron_adapter)\.py")
@@ -667,6 +667,11 @@ def _uji() -> int:
         cek("label ada, entrinya tidak terbaca -> catatan PERHATIKAN (1.7.2)", True, "PERHATIKAN")
         mulai(); daftar("- **Dokumen yang dibaca kode:** tidak ada\n"); tes()
         kasus.append(("daftar sengaja `tidak ada` -> tanpa catatan (1.7.2)", "PERHATIKAN" not in gerbang()[1]))
+        mulai(); daftar("- **Dokumen yang dibaca kode:** Tidak berlaku: web statis, tanpa prompt/konten\n"); tes(); komit("docs/lain.md")
+        cek("daftar `Tidak berlaku: <alasan>`, lalu dokumen berubah -> LULUS (1.7.3, laporan Sootea)", True, "pohon yang sama")
+        kasus.append(("daftar `Tidak berlaku: <alasan>` -> tanpa catatan (1.7.3)", "PERHATIKAN" not in gerbang()[1]))
+        mulai(); komit(*ada); daftar("- **Dokumen yang dibaca kode:** tidak berlaku untuk web, docs/emas.md\n"); tes(); komit("docs/emas.md")
+        cek("`tidak berlaku` yang tetap menyebut jalur: jalurnya dijaga (1.7.3)", False, "docs/emas.md")
         # Perintah regresi proyek (1.7.2): hanya catatan, tidak menggagalkan G3
         lengkap, sebagian = f"{sys.executable} -c pass", "belum ada buktinya: npm test"
         mulai(); daftar(f"- **Perintah regresi:** `{lengkap}`\n"); tes()

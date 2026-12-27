@@ -132,7 +132,8 @@ Standar perilaku dan wujud komponen antarmuka yang dipakai berulang:
 
 ### E. Mikro-Interaksi & Animasi (Micro-interactions)
 - Animasi harus memiliki tujuan fungsional: mengonfirmasi interaksi, memandu perpindahan halaman, atau menunjukkan proses yang sedang berjalan.
-- Gunakan transisi CSS yang ringan (durasi 150ms – 250ms) dengan kurva pergerakan alami (*ease-in-out*).
+- Gunakan transisi CSS yang ringan (durasi 150ms – 250ms): *ease-out* untuk elemen yang masuk layar, *ease-in-out* untuk yang berpindah tempat.
+- Pola animasi kecil yang dipakai produk ini (paling banyak dua atau tiga, dipilih dari playbook D.7.5): [contoh: garis bawah tautan yang tergambar; atau "tidak ada"].
 - Hindari pemakaian pustaka animasi yang terlalu berat jika interaksi hanya membutuhkan transisi sederhana. Hormati pengaturan pengguna yang menonaktifkan animasi (`prefers-reduced-motion`).
 
 ---

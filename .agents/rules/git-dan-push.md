@@ -116,8 +116,9 @@ Aturan ini memfasilitasi integrasi rilis yang aman dan nyaman bagi User:
      melampirkan bukti: hasil pencarian kalimat usang yang bersih (`git grep` per
      fitur yang berubah), SHA komit dokumen, dan hasil regresi pada pohon yang sama.
      Deskripsi UI di dokumentasi mengikuti aplikasi yang berjalan, bukan rencana.
-     Tanpa bukti ini agent TIDAK menawarkan push, dan bila dokumen belum sinkron
-     gerbang ini gagal.
+     Tanpa bukti ini agent TIDAK menawarkan push. Yang menggagalkan gerbang ini hanya kalimat usang yang bisa membuat
+     orang salah bertindak: perintah, keamanan, data, status rilis, atau cara memakai fitur. Sisanya dicatat sebagai
+     satu task di `docs/TASKS.md` dan push jalan; peninjau G9 memakai ukuran yang sama (ACC User 27 Des 2026).
    - Pemeriksaan `git merge-tree` terhadap default branch bersih tanpa konflik.
    - Default branch proyek sudah ada di remote dan sesuai catatan: nama default branch
      proyek tercatat di `docs/PROJECT.md` (proyek baru dari kit = `main`; proyek lama =

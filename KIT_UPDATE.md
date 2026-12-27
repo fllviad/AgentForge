@@ -385,6 +385,10 @@ lokasinya dicatat di `docs/PROJECT.md`), `PROMPT_PROYEK_BARU.txt`, `CHANGELOG.md
      mencetak satu baris pengingat `/clear`, tidak memblokir apa pun, dan baru aktif di sesi berikutnya.
   6. Struktur folder: jangan memindahkan folder kode. Cocokkan `docs/CODE.md` bagian 2 dengan folder yang nyata, lalu ganti pohon folder
      usang di dokumen lain dengan tautan ke sana (`templates/STRUKTUR_FOLDER.md` di folder kit, bagian "Proyek yang sudah berjalan").
+  7. Tambahkan blok `PostToolUse` (matcher `Edit|Write|MultiEdit`, `ingat_tampilan.py`) dari `.claude/settings.json` kit ke berkas proyek. Hook ini
+     hanya mengingatkan sekali per sesi saat berkas tampilan diubah, tidak memblokir apa pun, dan baru aktif di sesi berikutnya.
+  8. Proyek ber-UI: pada pekerjaan tampilan berikutnya, ukur waktu muat sekali dan catat angka awalnya di `docs/PROJECT.md` (playbook D.7.7).
+     Gerak yang sudah ada tidak perlu dirombak.
 
 - **Naik dari DevAgentCore 1.7 atau 1.8 (temuan Spectrack, 23 Des 2026).** Butir "sekali jalan" 1.4.0, 1.4.2, 1.5.0, lalu
   1.5.1, 1.6.0, 1.7.0, 1.7.1, 1.7.2, dan 1.7.3 di atas berlaku semua, berurutan. Tambahannya:

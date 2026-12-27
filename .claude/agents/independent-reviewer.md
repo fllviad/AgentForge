@@ -27,7 +27,8 @@ Aturan peran:
      fungsi bersama (bagian 18), dan kepatuhan design system bila menyentuh UI;
    - log tes (`tests.txt`): exit code, jumlah lulus/gagal, apakah tes baru pernah merah dulu;
    - acceptance criteria dan baris `Selesai bila:` task;
-   - sinkron dokumen (Gate 4): `TASKS.md`, `PROJECT.md` (Feature Catalog), ADR bila perlu;
+   - sinkron dokumen (Gate 4): `TASKS.md`, `PROJECT.md` (Feature Catalog), ADR bila perlu. Kalimat usang yang tidak
+     membuat orang salah bertindak = RENDAH dan tidak menghasilkan TIDAK LULUS (36B butir 2);
    - checklist code review playbook AR.9 (`docs/standards/playbook/block-ar.md`), urut keparahan; untuk
      perubahan skema, query, atau data juga Block AQ dan `docs/DATABASE.md` (invarian, kebijakan hapus).
    Setiap temuan ditulis dengan skenario gagal yang konkret (masukan, keadaan, akibat).

@@ -38,8 +38,8 @@ sebenarnya bisa diputuskan agent). Daftar ACC `AGENTS.md` 11 tidak berkurang.
   - Skema database slot tes yang sudah ada boleh diubah tanpa ACC, selama bukan di server produksi; membuat database baru tetap keputusan User.
   - Tag rilis repo kit dibuat sesudah PR di-merge, bukan sebelumnya (`KIT_UPDATE.md` bagian 4).
   - Dihapus: batas satu reviewer, reviewer wajib membaca HANDOVER, batas 20 langkah alat, dan pengulangan durasi sprint di 8 tempat.
-  - Status Ponytail, I Have ADHD, dan Anti-Slop di `ESSENTIAL_STACK.md` dibetulkan sesuai kenyataan. `antislop-ui` dipanggil sebelum menyunting
-    tampilan, `owasp-security` saat menyentuh login, input, atau API.
+  - Status Ponytail, I Have ADHD, dan Anti-Slop di `ESSENTIAL_STACK.md` dibetulkan sesuai kenyataan. `antislop-ui` dipanggil sebelum membuat
+    atau merombak tampilan, `owasp-security` saat menyentuh login, input, atau API.
   - `specialist-security` tidak lagi punya shell; agent utama yang menjalankan pindai rahasia dan audit dependensi. `/review-independen` menjadi
     3 langkah. `kandidat_pelajaran.py` dihapus karena tidak pernah dipakai.
 - **Pagar**:
@@ -52,6 +52,16 @@ sebenarnya bisa diputuskan agent). Daftar ACC `AGENTS.md` 11 tidak berkurang.
     pecah perintahnya.
 - **Pengingat**: sesudah percakapan diringkas otomatis, hook `ingat_clear.py` mengingatkan agent menawarkan `/clear`. `cek_kit.py` memperingatkan
   bila HANDOVER di atas 20.000 byte atau TASKS di atas 150.000 byte.
+- **Tampilan** (ACC User 27 Des 2026; dasarnya riset di tiga proyek: aturan tampilan dibuka di 3 dari 14 pekerjaan, waktu muat tidak punya batas di
+  satu proyek pun):
+  - Hook `ingat_tampilan.py` mengingatkan sekali per sesi saat berkas tampilan pertama kali diubah. Tidak menolak dan tidak bertanya.
+  - Aturan penuh (modul, `DESIGN_SYSTEM.md`, skill, foto tiga ukuran) hanya untuk halaman, komponen, atau gaya baru. Ubahan kecil cukup cek singkat.
+  - Playbook D.7.5 memuat 11 pola animasi kecil sebagai menu pilihan, dan D.7.7 (baru) memuat batas serta cara mengukur waktu muat.
+  - `DESIGN_SYSTEM.md` 5E tidak lagi bertentangan dengan playbook soal kurva gerak.
+- **Push**: kalimat dokumen yang usang menahan push hanya bila bisa membuat orang salah bertindak (perintah, keamanan, data, status rilis, cara memakai
+  fitur); sisanya menjadi satu task. Risikonya, kalimat usang yang ringan bisa bertahan lebih lama. Sebelum push, agent juga memeriksa bug yang lolos atau terulang
+  tanpa entri `LESSONS.md`.
+- **Alat**: `cek_gerbang_push.py` menerima `Dokumen yang dibaca kode: Tidak berlaku: <alasan>` (laporan Sootea).
 - **Baru**:
   - Templat pertanyaan calon klien UMKM di `templates/usaha/` (11 jenis usaha, mulai dari `INDEKS.md`).
   - Templat struktur folder kode di `templates/STRUKTUR_FOLDER.md`: pohon untuk Next.js, Vite + React, Astro, Python, Laravel, Tauri, Expo,

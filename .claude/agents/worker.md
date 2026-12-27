@@ -32,7 +32,7 @@ Poin penting modul (rinciannya dibuka bila ragu):
 - Login, izin akses, input, atau API: periksa hak di server per objek, validasi di server, sertakan tes negatifnya (46B).
 - Fungsi yang dipakai di banyak tempat: cari semua pemanggil dulu; parameter baru opsional (18).
 - Paket baru: pastikan ada di registri resmi dan memakai lockfile; global atau upgrade mayor = berhenti (14, 46D).
-- Tampilan: ikuti `DESIGN_SYSTEM.md`, panggil skill `antislop-ui` bila terpasang, lihat hasilnya di layar (20, 26).
+- Tampilan: ikuti `DESIGN_SYSTEM.md`, panggil skill `antislop-ui` untuk halaman, komponen, atau gaya baru bila terpasang, lihat hasilnya di layar (20, 26).
 - Data kosong ditampilkan jujur, tanpa angka contoh (22B). Tes baru dibuktikan merah dulu (23B butir 6).
 - Sebab bug ditemukan: cari pola yang sama di seluruh repo; yang di luar lingkup dicatat di laporan (25).
 

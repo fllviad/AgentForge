@@ -7,8 +7,8 @@ Urutan:
 1. **Hasil:** satu sampai lima baris. Baris pertama = yang paling penting untuk User.
 2. **Bukti:** angka uji (mis. "577/577 lulus"), tautan commit, compare, PR, atau berkas laporan. Yang belum diuji
    disebut.
-3. **Yang diputuskan atau dipasang sendiri**, hanya bila ada. Tampilan berubah: sebut skill UI yang dipakai atau alasan
-   tidak dipakai.
+3. **Yang diputuskan atau dipasang sendiri**, hanya bila ada. Tampilan baru: sebut skill UI yang dipakai atau alasan
+   tidak dipakai. Kalimat usang yang belum dibetulkan: sebut tasknya.
 4. **Belum selesai**, hanya bila ada, beserta alasannya.
 5. **Penutup:** satu langkah untuk User, atau "tidak ada".
 
