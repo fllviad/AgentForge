@@ -1,10 +1,9 @@
 ---
 trigger: model_decision
-description: 'ARSITEKTUR AGENT, STANDAR PROMPT DELEGASI, PERAN, DAN KERJA PARALEL. Wajib dibaca bila: Mendelegasikan ke subagen, menjadi pekerja/peninjau, atau menjalankan tes/pekerjaan paralel.'
+description: 'ARSITEKTUR AGENT, STANDAR PROMPT DELEGASI, PERAN, DAN KERJA PARALEL. Dibaca saat menyusun rencana task ukuran M ke atas, mendelegasikan ke subagen, menjadi pekerja/peninjau, atau menjalankan tes/pekerjaan paralel.'
 ---
 # ARSITEKTUR AGENT, STANDAR PROMPT DELEGASI, PERAN, DAN KERJA PARALEL
-# Modul aturan DevAgentCore 1.7 (dipindah dari AGENTS.md; isi diubah 14 Nov 2026 sebelum penerimaan; ikon emoji di bagian 43-44 dihapus 23 Nov 2026, DevAgentCore 1.8, lihat CHANGELOG). Nomor bagian dipertahankan.
-# Aturan inti `AGENTS.md` menang bila bertentangan. Wajib dibaca bila: Mendelegasikan ke subagen, menjadi pekerja/peninjau, atau menjalankan tes/pekerjaan paralel.
+# Aturan inti `AGENTS.md` menang bila bertentangan.
 
 # ============================================================
 # 43. ARSITEKTUR AGENT & PEMBAGIAN TUGAS
@@ -52,7 +51,7 @@ menggantikan ketergantungan pada model kursi tetap yang kaku:
 ### 5. Specialist (Sub-Agent Keahlian Khusus Sementara)
 - Sub-agent sementara yang dipanggil untuk menangani domain keahlian tertentu, seperti:
   - **Specialist Security**: audit dependensi, pemindaian secret, konfigurasi sandbox,
-    dan analisis postur keamanan (read-only).
+    dan analisis postur keamanan (baca-saja, tanpa shell: Main Agent menjalankan pindai dan audit, lalu memberi jalur hasilnya).
   - **Specialist QA / Testing**: penyusunan test case mendalam, mutation testing,
     analisis cakupan uji, dan pengujian regresi.
   - **Specialist UI/UX**: analisis layout responsif, kepatuhan design system,
@@ -62,7 +61,7 @@ menggantikan ketergantungan pada model kursi tetap yang kaku:
 - Bekerja sesuai lingkup keahliannya dan melaporkan hasilnya kepada Main Agent.
 
 ### Aturan Skalabilitas & Konkurensi:
-- Hanya ada SATU Main Agent dan SATU Independent Reviewer yang aktif pada satu waktu.
+- Hanya ada SATU Main Agent. Independent Reviewer boleh beberapa sekaligus bila bahan reviewnya berbeda; masing-masing selalu baru.
 - **Pindah Platform**: Main Agent dan Independent Reviewer WAJIB berpindah platform
   bersama (tidak boleh dipisah). Ketika platform utama proyek kembali aktif setelah
   digantikan, jalankan **Audit Kembali** atas pekerjaan platform pengganti sebelum
@@ -73,11 +72,15 @@ menggantikan ketergantungan pada model kursi tetap yang kaku:
   yang tidak bentrok dikerjakan BERSAMAAN: Main Agent mengerjakan satu, sisanya masing-masing ke SATU subagen
   baru (1 subagen = 1 task), setiap task di worktree sendiri. Contoh: 5 task independen = Main Agent 1 task +
   4 subagen.
-- Batas MUTLAK 10 subagen paralel (keputusan User 25 Nov 2026). Angka 10 adalah plafon, bukan target: agent
-  memilih jumlah yang paling masuk akal (umumnya jauh di bawah 10) dengan menimbang bentrok tersembunyi antar task,
-  beban review dan penggabungan satu per satu, sumber daya komputer (CPU, disk, port, database tes), dan batas
-  kecepatan platform. Mendekati 10 hanya bila task-nya benar-benar banyak, kecil, dan terpisah. Sebutkan jumlah
-  dan alasannya di laporan.
+- **Tanpa batas angka** (keputusan User 26 Des 2026, menggantikan plafon 10): pakai subagen sebanyak yang membantu pekerjaan. Yang
+  membatasi hanya hal nyata: berkas yang beririsan, beban menggabungkan, dan komputer. Subagen yang menjalankan tes atau build dijadwalkan
+  menurut RAM bebas, slot database tes, dan folder build; tidak cukup = satu per satu. Subagen baca-saja tidak ikut antrean itu.
+- **Baris `Delegasi:` wajib** di rencana task ukuran M ke atas: `Delegasi: <bagian> ke <peran>` atau `Delegasi: tidak, karena <alasan>`.
+- **Bawaannya diserahkan ke subagen**, kecuali selesai dalam beberapa panggilan alat: (a) mencari pemanggil dan dampak SEBELUM menulis kode;
+  (b) sesudah satu bug berpola ditemukan, mencari pola yang sama di seluruh repo; (c) memperbarui dokumen sesudah kode final;
+  (d) skrip bantu atau daftar mutasi selama tes berjalan.
+- **Jalur ringan baca-saja** (`pencari`): brief 3-5 baris (tujuan, tempat mencari, bentuk jawaban), tanpa worktree, catatan task, atau
+  standar 44. Temuan yang dipakai tetap dicek ke kode.
 - Task yang bentrok dikerjakan berurutan (rantai), atau digabung menjadi satu task.
 
 ### Model & Effort per Peran (sejak DevAgentCore 1.4):
@@ -128,26 +131,19 @@ Keputusan User 25 Nov 2026: tingkat KUAT (Opus) HANYA untuk setup dan keamanan.
 ### Pola Pakai Subagen (sejak DevAgentCore 1.4):
 - **Independent Reviewer: SELALU sesi/subagen BARU untuk setiap review.** Jangan
   melanjutkan reviewer lama, supaya penilaiannya tidak terpengaruh review
-  sebelumnya. Reviewer baru tetap membaca bukti dan handover (`HANDOVER_PROTOCOL.md` 2.4).
+  sebelumnya. Yang dibaca: bukti mentah dan berkas aturan terkait, bukan cerita Main Agent.
   Bila reviewer tidak punya shell, Main Agent menyimpan diff, log tes, dan bukti
   lain sebagai BERKAS (perintah persis di baris pertama, keluaran mentah, tidak
-  diringkas) lalu menunjuknya di prompt reviewer. Contoh nyata: review pertama
-  pernah menemukan cacat tingkat TINGGI yang lolos semua tes statis (aturan
-  halaman menimpa aturan global).
+  diringkas) lalu menunjuknya di prompt reviewer.
+- **Review ulang sesudah temuan diperbaiki** (ACC User 26 Des 2026) wajib hanya untuk login/izin akses, pagar, penghapusan data, uang,
+  dan angka yang dilihat pengguna. Perbaikan lain cukup dites, lalu ikut review seluruh cabang sebelum push (36B).
 - **Pekerja: 1 subagen baru per task.** Subagen yang sama boleh dilanjutkan
   hanya untuk urusan task yang sama (mis. memperbaiki temuan review task itu).
 - **Subagen bernama** (definisi tetap di konfigurasi platform) dibuat hanya bila
   perlu pembatasan alat, mis. reviewer baca-saja tanpa akses shell. Selebihnya
   cukup subagen umum dengan instruksi yang jelas.
 
-### Peringatan Bersihkan Konteks (sejak DevAgentCore 1.4):
-Main Agent memperingatkan User bahwa ini waktu yang baik untuk membersihkan
-konteks percakapan (mis. perintah `/clear` di Claude Code, atau membuka chat
-baru di platform lain) saat kelompok tugas selesai, topik berganti, atau
-konteks percakapan sudah diringkas otomatis oleh platform. Syaratnya, sebelum
-peringatan diberikan: tidak ada tugas latar yang masih berjalan, `HANDOVER.md`
-dan memori agent sudah diperbarui, dan ACC yang masih menggantung sudah dicatat.
-Rincian di `HANDOVER_PROTOCOL.md` 2.5.
+### Peringatan Bersihkan Konteks: `HANDOVER_PROTOCOL.md` 2.5.
 
 ### Prosedur Operasional yang Dipertahankan:
 - **Verifikasi Berbasis Bukti Git**: Pemeriksaan `git merge-tree --write-tree`, pemeriksaan
@@ -218,7 +214,7 @@ Rincian di `HANDOVER_PROTOCOL.md` 2.5.
 # 44. STANDAR PROMPT EKSEKUSI & DELEGASI TUGAS
 # ============================================================
 
-Setiap prompt delegasi dari Main Agent kepada Worker atau Specialist WAJIB mematuhi standar berikut:
+Setiap prompt delegasi dari Main Agent kepada Worker atau Specialist WAJIB mematuhi standar berikut (kecuali jalur ringan baca-saja, 43):
 
 1. **Target Sesi**:
    Baris teratas di dalam blok prompt mencantumkan identitas target:

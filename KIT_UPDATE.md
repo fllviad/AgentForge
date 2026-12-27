@@ -1,7 +1,7 @@
 # KIT UPDATE: jalur pembaruan proyek berjalan
 
 Cara memperbarui proyek yang SUDAH berjalan  ke versi AgentForge yang lebih baru tanpa
-menghapus aturan milik proyek dan tanpa melonggarkan pagar. Proyek baru tetap memakai `PROMPT_PROYEK_BARU.txt`.
+menghapus aturan proyek yang tidak diatur kit dan tanpa melonggarkan pagar. Proyek baru tetap memakai `PROMPT_PROYEK_BARU.txt`.
 Di proyek, berkas ini disalin ke `docs/standards/KIT_UPDATE.md`.
 
 Setiap platform mengurus dirinya sendiri: agent Claude Code tidak mengecek, memasang, atau menguji hal khusus
@@ -65,7 +65,8 @@ lokasinya dicatat di `docs/PROJECT.md`), `PROMPT_PROYEK_BARU.txt`, `CHANGELOG.md
    lama, mis. subagen `reviewer-independen` vs `independent-reviewer`); `HANYA-PROYEK`.
 3. **Laporkan.** Sajikan laporan ke User: tabel berkas BEDA/BARU per kelas, berkas HANYA-PROYEK, dan temuan
    warisan. Untuk setiap berkas BANDING yang BEDA, sebutkan apakah perbedaannya perbaikan lokal proyek
-   (dibawa ke kit dulu), penyesuaian khusus proyek (dipertahankan), atau versi kit yang lebih baru (diambil).
+   (dibawa ke kit dulu), penyesuaian khusus proyek (dipertahankan), atau versi kit yang lebih baru (diambil). Sebutkan juga aturan
+   proyek yang kalah karena bentrok dengan aturan kit yang baru (`AGENTS.md` 11).
 4. **ACC.** User memilih per berkas atau per kelas. Tanpa ACC, tidak ada yang ditimpa.
 5. **Terapkan.** Pindahkan dulu isi khusus proyek dari berkas kit ke berkas PROYEK (temuan `banding_kit.py`
    menyebut tujuannya), lalu timpa berkas TIMPA yang di-ACC; untuk BANDING ambil versi kit dan tambahkan kembali
@@ -203,7 +204,7 @@ lokasinya dicatat di `docs/PROJECT.md`), `PROMPT_PROYEK_BARU.txt`, `CHANGELOG.md
   1. Essential Stack: alat baru sesuai jenis proyek (`ESSENTIAL_STACK.md` bagian 2: Playwright CLI, agent-browser,
      Impeccable, claude-code-owasp; skill UI blok E kini dipasang agent di Claude Code). Matikan telemetri dan
      cek pembaruan otomatis tiap alat (bagian 0B butir 5). Alat bagian 3H (REA) dan 3I TIDAK dipasang otomatis;
-     hanya diusulkan bila perlu (ACC User per proyek). Keputusan User atau aturan proyek yang lebih ketat di
+     hanya diusulkan bila perlu (ACC User per proyek). Keputusan User di
      `docs/PROJECT.md` (mis. alat yang ditolak) MENANG atas daftar ini; bila tidak jelas, tanya User sekali.
   2. Alat yang sudah terpasang: perintah SkillSpector kini `scan <path> --no-llm`; Graphify dipatok minimal
      0.9.70 dan `.graphifyignore` berisi Daftar Rahasia dibuat (bila belum ada; bila ada, dilengkapi) sebelum graf
@@ -274,8 +275,8 @@ lokasinya dicatat di `docs/PROJECT.md`), `PROMPT_PROYEK_BARU.txt`, `CHANGELOG.md
      samakan tabel model dengan modul `platform-claude-code.md`. Nomor versi model di agen, skill, atau settings proyek
      diganti nama keluarga, kecuali User sengaja mematoknya.
   2. Samakan aturan lama di `docs/` dan modul `proyek-*`: worktree hanya untuk kerja paralel, library proyek dan CI yang
-     hanya menguji tanpa ACC. Aturan proyek yang memang sengaja lebih ketat dipertahankan.
-  3. `docs/standards/laporan.md` memuat kartu ACC dan baris Skill UI; salin dari templat.
+     hanya menguji tanpa ACC. Bila bentrok, kit menang (1.7.3 butir 2).
+  3. `docs/standards/laporan.md` berubah; salin dari templat.
   4. Jalankan `python tools/cek_pembaruan.py` sekali. Skill global tanpa catatan dibuatkan `ASAL-PEMASANGAN.txt`; versi
      yang tidak diketahui ditulis "tidak diketahui", bukan ditebak.
   5. Proyek ber-UI: matikan telemetri Modern Web Guidance (`ESSENTIAL_STACK.md` blok E, Catatan).
@@ -372,8 +373,38 @@ lokasinya dicatat di `docs/PROJECT.md`), `PROMPT_PROYEK_BARU.txt`, `CHANGELOG.md
      Tes yang dibagi dengan `--shard` ikut diingatkan walau semua bagiannya sudah dijalankan; itu hanya catatan, sebutkan bagiannya di laporan.
      Perintah dicocokkan sampai ujungnya. Bila ada bagian yang berubah-ubah (mis. `--pemilik <nama>`), pakai nilai tetap atau tulis ekor perintahnya saja.
 
+- **Pembaruan ke 1.7.3.** Dari 1.7.2 cukup prosedur biasa. Dari versi lebih lama jalankan juga butir versi di antaranya. Tambahannya:
+  1. Hapus skill `tutup-sesi` di `.claude/skills/` dan `.agents/skills/`, dan alat `kandidat_pelajaran.py` di `tools/`, bila ada. Cari
+     rujukannya di dokumen dan modul `proyek-*` lebih dulu (`git grep -n "tutup-sesi\|kandidat_pelajaran"`), lalu betulkan. `banding_kit.py` menandainya "dihapus dari
+     kit 1.7.3", tetapi tidak menghapusnya sendiri.
+  2. Aturan proyek yang bentrok dengan kit kalah, juga bila lebih ketat (`AGENTS.md` 11). Bentrok = aturan proyek meminta hal lain atau syarat lebih
+     (ACC, larangan) untuk hal yang sudah diputuskan kit. Rincian yang hanya menambah (nama, format, angka), aturan yang tidak disebut kit,
+     `pagar_proyek.py`, dan daftar rahasia proyek tetap. Kumpulkan yang bentrok (aturan proyek, aturan kit, akibatnya) dalam satu daftar, tunjukkan ke
+     User sekali, lalu hapus atau sesuaikan sesudah ACC. Yang User minta tetap berlaku dicatat di `docs/PROJECT.md` sebagai pembatasan User
+     (`AGENTS.md` 11 butir 10). Ganti juga kalimat "boleh LEBIH KETAT dari kit" di `proyek-identitas.md` dengan kalimat templat kit.
+  3. `docs/agent-operations/HANDOVER.md` ditimpa tiap akhir sesi, bukan ditambah. Bila sekarang panjang, pindahkan riwayatnya ke session log
+     atau arsip di workspace, lalu sisakan keadaan terkini. Bila `cek_kit.py` memperingatkan ukuran `TASKS.md`, komit dulu berkas itu,
+     salin task DONE dari sprint yang sudah ditutup ke `arsip/dokumen/` di workspace, cocokkan salinannya, baru hapus dari `TASKS.md`. Task yang belum
+     selesai tetap di sana.
+  4. Alat yang memang tidak dipasang: catat `ditunda sampai <syarat>` atau `tidak dipakai: <alasan>` di `docs/PROJECT.md` supaya
+     `/mulai-sesi` tidak menanyakannya lagi.
+  5. Tambahkan blok `SessionStart` (matcher `compact`, `ingat_clear.py`) dari `.claude/settings.json` kit ke berkas proyek. Hook ini hanya
+     mencetak satu baris pengingat `/clear`, tidak memblokir apa pun, dan baru aktif di sesi berikutnya.
+  6. Struktur folder: jangan memindahkan folder kode. Cocokkan `docs/CODE.md` bagian 2 dengan folder yang nyata, lalu ganti pohon folder
+     usang di dokumen lain dengan tautan ke sana (`templates/STRUKTUR_FOLDER.md` di folder kit, bagian "Proyek yang sudah berjalan").
+  7. Tambahkan blok `PostToolUse` (matcher `Edit|Write|MultiEdit`, `ingat_tampilan.py`) dari `.claude/settings.json` kit ke berkas proyek. Hook ini
+     hanya mengingatkan sekali per sesi saat berkas tampilan diubah, tidak memblokir apa pun, dan baru aktif di sesi berikutnya.
+  8. Proyek ber-UI: pada pekerjaan tampilan berikutnya, ukur waktu muat sekali dan catat angka awalnya di `docs/PROJECT.md` (playbook D.7.7).
+     Gerak yang sudah ada tidak perlu dirombak. Bila `DESIGN_SYSTEM.md` proyek masih menyuruh `ease-in-out` untuk semua gerak, samakan dengan
+     templat kit bagian 5E (kurva dan durasi).
+  9. Pesan tolak di `.claude/hooks/pagar_proyek.py` yang menyarankan bentuk aman wajib memakai kata `Boleh:` di depan sarannya, mis.
+     `Boleh: pisahkan menjadi dua perintah.` Tanpa kata itu, pagar kit menambahkan "berhenti dan lapor" sesudah saran proyek.
+     Mengubah berkas ini butuh ACC User, lalu jalankan `.claude/hooks/test_pagar_proyek.py` bila ada.
+  10. Tulis semua perintah tes penuh proyek (mis. Python dan web), persis seperti dijalankan, di baris `Perintah regresi:` `docs/PROJECT.md`: tiap
+      perintah dalam backtick, dipisah koma, dan backtick hanya untuk perintah. Tanpa itu, G3 menolak tes penuh yang memakai penyaring karena dikira tes sebagian.
+
 - **Naik dari DevAgentCore 1.7 atau 1.8 (temuan Spectrack, 23 Des 2026).** Butir "sekali jalan" 1.4.0, 1.4.2, 1.5.0, lalu
-  1.5.1, 1.6.0, 1.7.0, 1.7.1, dan 1.7.2 di atas berlaku semua, berurutan. Tambahannya:
+  1.5.1, 1.6.0, 1.7.0, 1.7.1, 1.7.2, dan 1.7.3 di atas berlaku semua, berurutan. Tambahannya:
   1. Skrip salin mengomentari berkas yang tidak bisa dipastikan, termasuk `AGENTS.md`, `CLAUDE.md`, dan modul lama. Jangan
      jalankan skrip itu sebagian: modul baru akan bercampur dengan `AGENTS.md` lama, dan hook baru belum terdaftar. Tinjau
      dulu semua baris berkomentar, lalu salin semuanya bersama `.claude/settings.json` di satu langkah, tanpa sesi agent
@@ -446,7 +477,7 @@ lokasinya dicatat di `docs/PROJECT.md`), `PROMPT_PROYEK_BARU.txt`, `CHANGELOG.md
 1. **Nomor versi:** `MAYOR.MINOR.0` untuk rilis fitur (1.3.0, 1.4.0), `MAYOR.MINOR.PATCH` untuk perbaikan (1.3.1).
    Nilai aktif di `.agentforge-version`, sama dengan rilis teratas `CHANGELOG.md` (`tools/cek_kit.py --kit` memaksa).
    Penanda di kepala berkas tidak memuat nomor versi (cukup "AgentForge"), supaya rilis tidak perlu menyapu berkas.
-2. **Sebelum rilis:** semua uji kit lulus (`.github/workflows/uji-kit.yml`), `python tools/cek_kit.py --kit` LULUS,
+2. **Sebelum rilis:** semua uji kit lulus (`.github/workflows/uji-kit.yml`; uji pagar dengan `--penuh`), `python tools/cek_kit.py --kit` LULUS,
    lalu review lintas berkas oleh Independent Reviewer baru: cari aturan yang saling bertentangan yang tidak
    tertangkap `ATURAN_KUNCI`; aturan baru yang ternyata bisa dipaksa ditambahkan ke `ATURAN_KUNCI` di
    `tools/cek_kit.py` atau ke uji pagar.
@@ -459,13 +490,13 @@ lokasinya dicatat di `docs/PROJECT.md`), `PROMPT_PROYEK_BARU.txt`, `CHANGELOG.md
    Uji boleh dilakukan sebelum push: penguji mengambil cabang dari repo lokal pemelihara (`git fetch "<folder kit>"
    rilis/<versi>`), sehingga perbaikan selesai sebelum cabang terlihat di GitHub.
    Perbaikan dari putaran uji = komit baru di cabang yang sama lalu push lagi (tanpa force push). Setelah putaran
-   lulus: tag `v<versi>`, push tag, buka tautan PR (`tools/buka_tautan.py`); User membuat PR dan merge dengan
-   "Create a merge commit" (bukan squash, supaya tag tetap di riwayat `main`). Lalu pull di folder acuan dan
+   lulus: buka tautan PR (`tools/buka_tautan.py`); User membuat PR dan merge dengan
+   "Create a merge commit" (bukan squash). Sesudah merge: `git fetch origin`, tag `v<versi>` pada `origin/main` bila isinya sama dengan yang diuji, pull di folder acuan, dan
    `git worktree remove` folder kerja. Push langsung ke `main` repo kit tetap DILARANG (pagar menolaknya). Gerbang
    push repo kit (pengganti G1-G9 proyek): semua uji `uji-kit.yml` lulus di cabang rilis (sebelum push pertama: uji
    lokal; CI berjalan di PR), `tools/cek_kit.py --kit` LULUS, review independen LULUS atas SHA ujung yang
    di-push, `tools/pindai_rahasia.py --diff main` bersih, dan User mengetik "push". Setiap push perbaikan mengulang
-   gerbang ini (komit baru = review ulang; repo kit sengaja lebih ketat daripada G9 proyek), dan push tag butuh "push" tersendiri. Khusus repo kit, tautan PR dibuka
+   gerbang ini (komit baru = review ulang; repo kit sengaja lebih ketat daripada G9 proyek), dan push tag butuh "push" tersendiri (lebih ketat daripada 36B butir 3). Khusus repo kit, tautan PR dibuka
    setelah putaran uji lulus, bukan setelah setiap push (pengecualian dari 36B). Jangan memuat contoh perintah
    pembobol untuk celah yang BELUM ditutup di berkas repo (dibaca semua proyek pemakai kit); simpan rinciannya di workspace.
 4. **Syarat lulus putaran uji (ACC User 14 Des 2026, dibakukan di 1.4.1):** semua uji kit lulus di setiap proyek
@@ -473,5 +504,13 @@ lokasinya dicatat di `docs/PROJECT.md`), `PROMPT_PROYEK_BARU.txt`, `CHANGELOG.md
    hasilnya benar. Temuan lama yang tersisa dicatat di `CHANGELOG.md` dengan versi sasaran. Setiap perbaikan pagar
    dibuktikan: kasus uji MERAH di pagar lama, HIJAU di pagar baru; pemelihara tidak boleh menjadi satu-satunya penguji
    perubahan pagar.
+   **Irama rilis (ACC User 26 Des 2026):**
+   - Perubahan pagar dikumpulkan, paling sering sekali sebulan. Yang tidak menunggu: salah tolak yang menghalangi kerja harian dan
+     celah yang akibatnya tidak bisa dibatalkan.
+   - Rilis yang tidak menyentuh pagar (`.claude/hooks/`, `.agents/hooks*`, `tools/git-hooks/`, `tools/daftar_rahasia.py`) cukup diuji satu proyek.
+   - Calon rilis yang menyentuh pagar pun diuji SATU proyek saja, bergantian tiap rilis (Pochi, Databeat, Spectrack, dan seterusnya); proyek
+     lain hanya memasang rilis jadi. Penggantinya: pemelihara memutar ulang kumpulan perintah nyata semua proyek di pagar lama dan baru, lalu
+     menjelaskan setiap putusan yang berubah.
+   - Sesudah uji cabang lulus, isi dibekukan. Temuan baru masuk versi berikut, kecuali yang menghalangi kerja harian atau tidak bisa dibatalkan.
 5. **Laporan agent proyek ke pemelihara:** bentuk tetap di `docs/standards/laporan.md` bagian "Laporan pembaruan
    kit" (temuan kit, keputusan yang diminta, hasil uji, diff perbaikan lokal).

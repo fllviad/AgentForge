@@ -48,8 +48,8 @@ secara proporsional sesuai kebutuhan tugas:
    setiap sesi, apa pun tugasnya, BERSAMA dua berkas inti `.agents/rules/inti-keamanan-dan-operasional.md`
    dan `.agents/rules/inti-verifikasi-git-dan-perilaku.md` (bagian 14-19D, 19F dan 22B-23, 24-45 (19E dan 23B di `standar-rekayasa.md`) dipindah ke
    sana karena batas ukuran Antigravity; statusnya sama dengan AGENTS.md). Di bagian atasnya ada tabel indeks modul:
-   buka modul di `.agents/rules/` yang ditunjuk tabel itu SEBELUM tugas terkait
-   (nomor bagian tidak berubah; ragu = baca).
+   buka modul di `.agents/rules/` yang ditunjuk tabel itu: baris WAJIB sebelum
+   tugasnya, yang lain bila ragu (nomor bagian tidak berubah).
 
 3. **`.agents/` (Bila Tersedia)**: SOP operasional agent
    (`HANDOVER_PROTOCOL.md`, `init_prompt.txt`, `rules/` berisi modul aturan, serta
@@ -104,7 +104,7 @@ Sebelum memulai pekerjaan apa pun, **identifikasi fase proyek saat ini** dari
 - Jika kamu sedang melakukan bootstrap proyek baru, ikuti panduan
   `PROMPT_PROYEK_BARU.txt` (Langkah 1-9) dari kit acuan AI Starter Kit
   (berkas itu tidak disalin ke proyek target).
-- Task Sprint 0 (T001-T016) harus selesai semua sebelum masuk Sprint 1.
+- Task Sprint 0 (T001-T017) harus selesai semua sebelum masuk Sprint 1.
 - Quality Gate Sprint 0 (9 checklist di `docs/TASKS.md`) wajib PASSED dan
   di-ACC User.
 
@@ -113,7 +113,6 @@ Sebelum memulai pekerjaan apa pun, **identifikasi fase proyek saat ini** dari
 - **Fokus pada eksekusi task** di `docs/TASKS.md`.
 - Sprint Calendar sudah final di `README.md` dan `docs/TASKS.md`.
 - Perhatikan aturan Sprint Terakhir:
-  - Total durasi proyek maksimal 3 bulan.
   - Sprint terakhir WAJIB dialokasikan untuk **Hardening & Go Live**
     (minimal 1 minggu / 5 hari kerja, disarankan 2 minggu, untuk deploy,
     payment, security, monitoring).

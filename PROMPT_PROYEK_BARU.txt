@@ -16,10 +16,10 @@ repositori hingga siap masuk Sprint 1.
 
 UNTUK PROYEK EXISTING (sudah ada developer sebelumnya):
 Jika proyek sudah punya konfigurasi developer sebelumnya (misalnya sudah ada
-AGENTS.md, PRD.md, atau aturan lain), aturan yang sudah ada akan dihormati
-dan dipertahankan. Main Agent WAJIB menanyakan apakah ada aturan penting
-yang harus dipertahankan, membandingkan dengan AI Starter Kit, dan
-mengusulkan kombinasi terbaik. Keputusan akhir tetap di tangan User.
+AGENTS.md, PRD.md, atau aturan lain), aturan lama yang tidak disebut kit
+dipertahankan. Aturan lama yang bentrok dengan kit: kit yang berlaku
+(AGENTS.md 11). Main Agent membandingkan keduanya dan menunjukkan yang
+bentrok ke User sekali, dalam satu daftar, sebelum dihapus.
 
 ================================================================================
 ================================================================================
@@ -93,7 +93,7 @@ FILE SKIP (Tidak Dibawa ke Proyek Target):
 | RESOURCES.md (TIDAK disalin) | Katalog skill/plugin/MCP/alat milik User; tetap di folder kit acuan, tidak masuk repo proyek. Catat lokasi folder kit di `docs/PROJECT.md` ("Lokasi kit acuan"). Bila proyek butuh kemampuan yang belum ada, agen mencarinya di situ lebih dulu (label status dan [BAHAYA] wajib dipatuhi; pemasangan tetap ACC + SkillSpector). Bukan dokumen kebijakan wajib. |
 | PROMPT_PROYEK_BARU.txt | Bootstrap-only (digunakan sekali saat inisialisasi) |
 | CHANGELOG.md (milik kit) | Riwayat versi kit, bukan dokumen proyek |
-| templates/ (AgentForge 1.0) | Templat opsional; `templates/OPERATIONS.md` disalin ke root proyek HANYA di Sprint Hardening bila ada produksi |
+| templates/ (AgentForge 1.0) | Templat opsional; `templates/OPERATIONS.md` disalin ke root proyek HANYA di Sprint Hardening bila ada produksi; `templates/usaha/` dibaca dari folder kit di Langkah 3A; `templates/STRUKTUR_FOLDER.md` dibaca dari folder kit di akhir Langkah 6 |
 
 ---
 
@@ -142,6 +142,11 @@ B. Jika Proyek EXISTING (sudah ada developer):
 
 2. Sesuaikan jumlah pertanyaan dengan kebutuhan. Hindari membebani pengguna
    pemula dengan pertanyaan teknis rumit tanpa penjelasan.
+
+   Proyek untuk usaha kecil atau pesanan klien yang belum punya brief: pakai
+   `templates/usaha/INDEKS.md` di folder kit acuan. Isinya daftar fitur dan
+   pertanyaan per jenis usaha yang siap dikirim User ke pemilik usaha.
+   Yang sudah terjawab tidak ditanyakan lagi.
 
 3. Berikan opsi pilihan beserta rekomendasimu dan alasannya. Jika ada yang
    belum diketahui, catat sebagai Open Questions, jangan mengarang.
@@ -206,11 +211,12 @@ B. Jika Proyek EXISTING (sudah ada developer):
    - Bandingkan dengan standar AI Starter Kit.
    - Identifikasi GAP (apa yang hilang dari existing).
    - Identifikasi KONFLIK (aturan lama vs standar baru).
-   - WAJIB TANYA USER untuk setiap konflik:
-     "Aturan X ini penting? Boleh dipertahankan, diganti, atau digabung?"
+   - Tunjukkan semua konflik ke User dalam SATU daftar (aturan lama, aturan kit,
+     akibatnya). Kit yang berlaku, kecuali User menyebut mana yang tetap dibatasi;
+     itu dicatat di docs/PROJECT.md sebagai pembatasan User (AGENTS.md 11 butir 10).
 
 3. PRESERVE IMPORTANT (Hari 2-3):
-   - PERTAHANKAN aturan penting dari developer sebelumnya.
+   - PERTAHANKAN aturan lama yang tidak disebut kit.
    - JANGAN hapus tanpa izin User.
    - Dokumentasikan mengapa dipertahankan (di docs/SPRINT_LOG.md; buat folder docs/ bila belum ada).
 
@@ -221,12 +227,12 @@ B. Jika Proyek EXISTING (sudah ada developer):
      bagian 29 E (satukan ke satu md, arahkan rujukan, md lama disalin apa
      adanya ke `<repo>-workspace/arsip/dokumen/`, baru dihapus dari repo).
    - Aturan khusus platform lama (mis. berkas rules platform) yang
-     menduplikasi AGENTS.md: kalimat yang belum ada dipindah ke AGENTS.md
-     dulu, lalu teksnya dibuang lewat alur konsolidasi AGENTS.md 29 E (modul dokumentasi-dan-laporan)
+     menduplikasi AGENTS.md: kalimat yang belum ada dan tidak bentrok dipindah ke
+     `.agents/rules/proyek-*.md` dulu, lalu teksnya dibuang lewat alur konsolidasi AGENTS.md 29 E (modul dokumentasi-dan-laporan)
      (salinan asli ke `<repo>-workspace/arsip/dokumen/`, atas ACC pengguna); konfigurasi kunci
      teknisnya dipertahankan (AGENTS.md 19C).
    - Proyek existing yang sudah punya `AGENTS.md` sendiri: STRUKTUR STANDAR kit (peta, pindahkan aturan khusus ke
-     `.agents/rules/proyek-*.md`, ambil `AGENTS.md` dan modul kit utuh, bukti tanpa baris hilang); prosedur lengkap
+     `.agents/rules/proyek-*.md`, ambil `AGENTS.md` dan modul kit utuh, bukti tanpa baris hilang selain yang kalah karena bentrok); prosedur lengkap
      di modul bootstrap-dan-kit 1D (satu tempat).
    - Isi gap dengan dokumentasi baru.
    - Reorganisasi folder sesuai standar (atau adaptasi dengan hormat).
@@ -234,8 +240,6 @@ B. Jika Proyek EXISTING (sudah ada developer):
 5. VERIFY (Hari 5):
    - Review ulang semua dokumen.
    - Lanjut ke Langkah 4.
-
-Prinsip Kunci Takeover: "Your version wins, tapi dengan hormat."
 
 ---
 
@@ -248,7 +252,8 @@ Prinsip Kunci Takeover: "Your version wins, tapi dengan hormat."
 2. Cantumkan tautan rujukan. Bedakan tegas: "fakta terverifikasi" vs
    "informasi belum dipastikan".
 
-3. Sebelum mengakses atau mengirim data ke layanan eksternal: jelaskan nama
+3. Membaca web publik bebas (AGENTS.md 19C). Sebelum MENGIRIM data proyek,
+   login, atau memakai layanan berbiaya: jelaskan nama
    layanan, tujuan, data yang dikirim, estimasi biaya, dan risikonya, lalu
    minta keputusan pengguna [ACC].
 
@@ -289,8 +294,9 @@ rahasia sejak awal dan setiap dokumen Sprint 0 bisa di-commit bertahap.
    - Siapkan `.env.example` berisi NAMA variabel dengan nilai placeholder
      (tanpa nilai asli).
    - Buat struktur folder: docs/, docs/agent-operations/sessions/<platform>/,
-     .agents/, .agents/rules/, src/, tests/. Folder yang masih kosong diberi berkas `.gitkeep`
-     agar ikut tercatat di Git.
+     .agents/, .agents/rules/. Folder yang masih kosong diberi berkas `.gitkeep`
+     agar ikut tercatat di Git. Folder kode TIDAK dibuat di sini: susunannya
+     dipilih sesudah tech stack final (akhir Langkah 6).
    - Langkah ini idempoten: jika berkas/folder sudah ada, jangan buat ulang
      atau menduplikasi; cukup lengkapi yang kurang.
    - `.gitignore` dan `.env.example` di sini masih versi awal; WAJIB
@@ -405,7 +411,11 @@ Susun dokumen fondasi secara bertahap menggunakan template yang tersedia:
     sesuai T004 dan checklist Quality Gate Sprint 0 di TASKS.md.
 
 Setelah tech stack di ARCHITECTURE.md final, perbarui `.gitignore` dan
-`.env.example` dari Langkah 5 agar sesuai stack.
+`.env.example` dari Langkah 5 agar sesuai stack, lalu pilih susunan folder kode
+dari `templates/STRUKTUR_FOLDER.md` di folder kit acuan dan catat di
+`docs/CODE.md` bagian 2 (T017). Proyek existing: catat susunan yang nyata,
+jangan dipindah. Generator proyek (`create-vite` dll.) dijalankan di folder
+sementara yang kosong, karena bisa menghapus berkas kit (rincian di templat itu).
 
 Label Keputusan dalam Dokumen:
 - [FINAL] — Disetujui resmi oleh pengguna/stakeholder
@@ -425,7 +435,7 @@ Sprint Calendar WAJIB direncanakan upfront (bukan incremental).
 Kalender ini menentukan timeline dari Sprint 0 sampai Hardening & Go Live.
 
 Aturan Sprint Calendar:
-- Total durasi proyek maksimal 3 bulan (ideal 1-2 bulan).
+- Total durasi: ikuti modul `sprint-dan-siklus-task.md` 43B A butir 4.
 - Sprint terakhir WAJIB dialokasikan untuk Hardening & Go Live
   (minimal 1 minggu / 5 hari kerja; disarankan 2 minggu).
 - Sprint Goal per sprint ditetapkan sebagai draft (boleh disesuaikan saat
@@ -442,13 +452,13 @@ Contoh Sprint Calendar untuk proyek 2 bulan (8 minggu):
 | Sprint 3 | Minggu 6-7 | 10 hari | Polish & Support |
 | Sprint N | Minggu 8 | 5 hari | Hardening & Go Live |
 
-Atau untuk proyek 3 bulan (12 minggu): sesuaikan jumlah sprint (biasanya
+Untuk proyek yang lebih panjang: sesuaikan jumlah sprint (biasanya
 4-5 sprint pengembangan + 1 sprint hardening & go live).
 
 Main Agent WAJIB:
 1. Usulkan draft Sprint Calendar berdasarkan kebutuhan proyek.
-2. Jelaskan trade-off: sprint 2 bulan (cepat, tapi fitur terbatas) vs
-   3 bulan (lebih luas, tapi lebih lama).
+2. Jelaskan trade-off: kalender pendek (cepat, tapi fitur terbatas) vs
+   kalender panjang (lebih luas, tapi lebih lama).
 3. Minta persetujuan User [ACC] sebelum Sprint Calendar di-commit
    ke TASKS.md dan README.md.
 
@@ -471,7 +481,7 @@ sampai gate terpenuhi.
 Setelah Quality Gate PASSED, catat di docs/SPRINT_LOG.md (lalu commit
 catatan ini dengan pathspec; perubahan sesudah gate ini wajar):
 - Sprint 0 selesai pada tanggal [YYYY-MM-DD]
-- Seluruh task T001-T016 berstatus DONE
+- Seluruh task T001-T017 berstatus DONE
 - User ACC diberikan pada [YYYY-MM-DD]
 - Lanjut ke Sprint 1
 

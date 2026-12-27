@@ -21,8 +21,8 @@ Task: (teks yang User tulis setelah /delegasi; kosong bila tidak ada)
    HIGH dengan analisis dampak di rencana + review independen wajib, CRITICAL setelah ACC User (AGENTS.md 7, 11).
    Maksimal 5 task per prompt (satu rantai berkas sama maksimal 3).
    PARALEL bawaan: petakan semua task READY yang tidak bentrok, lalu jalankan BERSAMAAN (Main Agent 1 task,
-   sisanya 1 subagen per task; plafon mutlak 10 subagen, jumlah dipilih agent (umumnya jauh di bawah 10) menimbang
-   bentrok, beban review/penggabungan, sumber daya komputer, dan batas kecepatan; sebut jumlah dan alasannya).
+   sisanya 1 subagen per task; tanpa batas angka selama membantu, yang menjalankan tes atau build mengikuti RAM bebas
+   dan slot database tes, modul 43). Sekadar mencari atau merangkum: jalur ringan baca-saja (43), langkah 2-3 dilewati.
 2. Setiap task yang didelegasikan atau berjalan bersamaan (termasuk task Main Agent) di worktree terisolasi
    `git worktree add --no-track -b task/<id>-<deskripsi> <folder-worktree> <sprint-branch>`.
 3. Isi templat `.agents/prompts/delegasi-worker.md` lengkap: TARGET, basis (ujung cabang + SHA leluhur

@@ -1,10 +1,9 @@
 ---
 trigger: model_decision
-description: 'STANDAR REKAYASA: RINCIAN BAGIAN 9-10, PELAJARAN DATABASE/BIAYA (19E) DAN PENGUJIAN (23B), PENERAPAN PLAYBOOK, BASELINE KEAMANAN PER TASK, DATA PRIBADI, RANTAI PASOK. Wajib dibaca bila: Menulis/mengubah kode atau tes, migrasi/akses database, fitur berbiaya, Menyusun ARCHITECTURE.md/acceptance criteria, mengerjakan task yang menyentuh auth, data, API, database, berkas unggahan, data pribadi, atau mengusulkan dependensi baru.'
+description: 'STANDAR REKAYASA: RINCIAN BAGIAN 9-10, PELAJARAN DATABASE/BIAYA (19E) DAN PENGUJIAN (23B), PENERAPAN PLAYBOOK, BASELINE KEAMANAN PER TASK, DATA PRIBADI, RANTAI PASOK. Wajib dibaca bila: menyentuh login/izin akses, data pribadi, uang, database/migrasi, berkas unggahan, atau dependensi baru. Dibaca bila ragu saat: menulis kode atau tes lain, menyusun ARCHITECTURE.md/acceptance criteria, atau membuat API.'
 ---
 # STANDAR REKAYASA: PENERAPAN PLAYBOOK, BASELINE KEAMANAN PER TASK, DATA PRIBADI, RANTAI PASOK
-# Modul aturan DevAgentCore 1.8 (BARU di ver.claude). Bagian 46, 46B, 46C, 46D; rincian bagian 9 dan 10 (AgentForge 1.0); 19E dan 23B (dipindah dari inti, AgentForge 1.2).
-# Aturan inti `AGENTS.md` menang bila bertentangan. Wajib dibaca bila: Menyusun ARCHITECTURE.md/acceptance criteria, mengerjakan task yang menyentuh auth, data, API, database, berkas unggahan, data pribadi, atau mengusulkan dependensi baru.
+# Bagian 46, 46B, 46C, 46D; rincian bagian 9 dan 10; 19E dan 23B. Aturan inti `AGENTS.md` menang bila bertentangan.
 
 # ============================================================
 # 46. PENERAPAN PLAYBOOK REKAYASA (VER.CLAUDE)
@@ -54,7 +53,8 @@ Hanya ada pecahan ini (tanpa berkas utuh); master utuh disimpan User di luar kit
 
 Untuk setiap task fitur berisiko MEDIUM ke atas, Main Agent menulis di acceptance criteria task
 (`docs/TASKS.md`) butir yang relevan dari daftar ini. Yang tidak relevan tidak ditulis (bukan
-checklist birokrasi).
+checklist birokrasi). Saat menulis kode yang menyentuh login, input dari luar, atau API, panggil skill `owasp-security`
+bila terpasang (ACC User 26 Des 2026).
 
 1. **Ancaman singkat (STRIDE ringkas):** satu-tiga kalimat "siapa bisa menyalahgunakan fitur ini dan
    bagaimana dicegah". Ancaman berarti dicatat di `ARCHITECTURE.md` bagian 5; tidak membuat berkas
@@ -230,9 +230,9 @@ menggantikannya.
    daftar host persis diperbarui bersamaan.
 6. **Sisa data uji**: tes yang gagal di tahap penyiapan fixture bisa meninggalkan
    data di database tes. Seluruh penyiapan fixture dibungkus try/finally supaya
-   teardown berjalan walau penyiapan gagal. Penghapusan sisa data lama tetap
-   butuh ACC (usulkan daftar baris persis, buktikan tanpa turunan dengan SELECT,
-   hapus dalam satu transaksi dengan pemeriksaan jumlah baris).
+   teardown berjalan walau penyiapan gagal. Sisa data lama di database TES
+   dihapus tanpa ACC (11): pastikan dulu databasenya memang database tes, periksa turunannya dengan SELECT,
+   lalu hapus dalam satu transaksi dengan pemeriksaan jumlah baris.
 7. **Skrip sekali-pakai** (pengisian ulang data, pembersihan, PoC, penguji buatan agent) DILARANG berada di
    folder terlacak: taruh di luar repositori atau di folder yang diabaikan git, jangan dikomit, hapus setelah
    dipakai; tetap tunduk bagian 16 (utamakan SELECT/dry-run). Pengecualian alat berulang hanya bila: tidak
@@ -263,7 +263,8 @@ menggantikannya.
    dipakai. Buktikan dengan sidik jari skema (kolom + constraint) dan salin skema
    dari slot referensi, jangan mengandalkan penyiapan awal dari berkas skema dasar:
    slot baru yang tertinggal dari migrasi menghasilkan puluhan kegagalan palsu.
-   Membuat slot dan mengubah skemanya = DDL di database (ACC User).
+   Membuat database slot baru = keputusan pemilik (19E butir 1); mengubah skema slot tes yang sudah ada tidak butuh ACC (11),
+   selama bukan di server database produksi.
 4. **Tes yang menetapkan nama lingkungan atau nomor versi** (nama database, versi
    aset) membaca dari sumber tunggal, bukan literal; literal membuat tes merah
    begitu infrastruktur berubah.

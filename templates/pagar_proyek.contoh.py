@@ -8,6 +8,8 @@ Kontrak (dijalankan oleh guard_bash.py, juga di Antigravity lewat guard_antigrav
   exit 0 + JSON {"tambah": [{"jenis": "deny"|"ask", "alasan": "..."}], "penanda": "allow-ssh-bacasaja"}.
 - Penanda hanya dihormati bila SEMUA keputusan tersisa adalah ASK berkode "jarak-jauh" (ssh/scp/sftp).
   Pagar ini tidak bisa melonggarkan aturan lain.
+- Alasan penolakan yang punya bentuk aman WAJIB memuat `Boleh: <bentuknya>`; tanpa itu pagar kit menambahkan
+  "berhenti dan lapor" di belakangnya.
 
 Pendekatan contoh ini: COCOK PERSIS. Perintah jarak jauh hanya lolos bila teksnya SAMA PERSIS (setelah spasi di
 tepi dibuang) dengan satu baris di `.claude/hooks/pagar_proyek_daftar.txt`. Tidak ada penguraian, jadi celah
@@ -42,7 +44,8 @@ def main() -> int:
     keluaran: dict = {}
     if not (set(cmd) & KARAKTER_TERLARANG) and cmd.strip() in daftar_putih():
         keluaran["penanda"] = "allow-ssh-bacasaja"
-    # Contoh larangan tambahan proyek (opsional): keluaran["tambah"] = [{"jenis": "deny", "alasan": "..."}]
+    # Contoh larangan tambahan proyek (opsional):
+    # keluaran["tambah"] = [{"jenis": "deny", "alasan": "Dilarang <apa>. Boleh: <bentuk aman>."}]
     if keluaran:
         print(json.dumps(keluaran, ensure_ascii=False))
     return 0

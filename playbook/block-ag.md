@@ -27,7 +27,7 @@
 - [ ] G3 Regresi yang relevan hijau pada pohon yang persis akan di-push (exit code dibaca dari berkas).
 - [ ] G4 Pemindaian rahasia pada diff bersih (`.env`, kunci API, token, URL webhook, ID chat, DSN, sandi).
 - [ ] G5 Akhir baris CR/LF sesuai `.gitattributes`, dihitung per byte dengan alat deterministik.
-- [ ] G6 Semua berkas .md proyek sinkron; bukti `git grep` kalimat usang + SHA komit dokumen.
+- [ ] G6 Berkas .md proyek sinkron; bukti `git grep` kalimat usang + SHA komit dokumen. Yang menahan push hanya kalimat usang yang bisa menyesatkan tindakan; sisanya jadi task.
 - [ ] G7 `git merge-tree` terhadap **default branch** bersih tanpa konflik.
 - [ ] G8 Default branch ada di remote dan sesuai catatan `docs/PROJECT.md`.
 - [ ] G9 Review AI atas seluruh diff cabang oleh reviewer independen baru, tanpa temuan yang menghalangi.

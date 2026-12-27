@@ -1,10 +1,9 @@
 ---
 trigger: model_decision
-description: 'GIT, CABANG, WORKTREE, DAN ALUR KATA "PUSH". Wajib dibaca bila: Mau membuat cabang/worktree, menggabungkan cabang, atau User mengetik "push".'
+description: 'GIT, CABANG, WORKTREE, DAN ALUR KATA "PUSH". Wajib dibaca bila: User mengetik "push" atau push ditawarkan. Dibaca bila ragu saat: membuat cabang/worktree atau menggabungkan cabang.'
 ---
 # GIT, CABANG, WORKTREE, DAN ALUR KATA "PUSH"
-# Modul aturan DevAgentCore 1.7 (dipindah dari AGENTS.md; isi diubah 14 Nov 2026 sebelum penerimaan, lihat CHANGELOG). Nomor bagian dipertahankan.
-# Aturan inti `AGENTS.md` menang bila bertentangan. Wajib dibaca bila: Mau membuat cabang/worktree, menggabungkan cabang, atau User mengetik "push".
+# Aturan inti `AGENTS.md` menang bila bertentangan.
 
 # ============================================================
 # 32. HYBRID GIT WORKFLOW & KEAMANAN BRANCH
@@ -97,6 +96,13 @@ Aturan ini memfasilitasi integrasi rilis yang aman dan nyaman bagi User:
      aturan (`AGENTS.md`, `CLAUDE.md`, `GEMINI.md`, `.agents/`, `.claude/`), pohonnya dianggap sama; alat yang memeriksanya, bukan agent.
      Pengecualian: `.md` di sana yang dibaca aplikasi atau tes (prompt AI, konten, golden file) didaftarkan di `docs/PROJECT.md`, baris
      `Dokumen yang dibaca kode:` (jalur atau pola, dipisah koma); perubahannya mewajibkan tes ulang.
+     Tes penuh lama juga tetap sah bila sesudahnya hanya berubah berkas tes, CI (`.github/`), atau berkas milik kit, asal tes yang berubah
+     dan uji kit punya bukti hijau di ujung cabang (`--hasil-tes` kedua; G3 menyebut yang kurang); kode aplikasi berubah satu berkas = tes penuh diulang (ACC User 26 Des 2026).
+     Berkas tes dikenali dari namanya: `tests/` di akar, `test_*.py`, serta `*.test.*` dan `*.spec.*` JavaScript/TypeScript; nama lain (mis. `*.e2e.ts`)
+     = tes penuh. Bukti sebagian (memakai penyaring, atau hanya sebagian berkas tes disebut) mendampingi bukti tes penuh, tidak cukup sendirian. Bila tes
+     penuh proyek memang memakai penyaring, tulis perintahnya persis di baris `Perintah regresi:` `docs/PROJECT.md`. Bukti lama yang SHA-nya tidak sah
+     lagi diabaikan bila di ujung cabang sudah hijau perintah yang sama, atau semua perintah di `Perintah regresi:`; bukti merah, pohon kotor, atau rusak tetap menggagalkan (ACC User 27 Des 2026).
+     Gabung maju lurus (SHA sama dengan yang sudah lulus) tidak dites ulang.
      Inilah arti "pohon yang sama" di inti 34. Tes yang berjalan di worktree lain: jalankan alatnya dari DALAM worktree itu,
      supaya SHA yang tercatat adalah pohon yang dites. Batas: mencegah lupa atau salah cabang, bukan pemalsuan yang disengaja.
    - Pemindaian secret pada diff bersih (tidak ada token, key, atau password). Cakupan
@@ -110,12 +116,14 @@ Aturan ini memfasilitasi integrasi rilis yang aman dan nyaman bagi User:
      LULUS / LULUS DENGAN CATATAN. Komit baru setelah review = review ulang, kecuali selisihnya hanya `.md` biasa
      (ukuran yang sama dengan bukti regresi di atas, dan bukan `docs/standards/`; diperiksa alat, jadi hasil review memuat SHA ujung 40 karakter). Ini review per PR seperti tim besar
      (setiap PR direview AI sebelum User me-merge); review per task (bagian 43) tetap berlaku.
-   - SEMUA berkas .md proyek sinkron dengan keadaan repo. Tawaran push wajib
-     melampirkan bukti: hasil pencarian kalimat usang yang bersih (`git grep` per
+   - Berkas .md proyek diperbarui sesuai keadaan repo. Tawaran push wajib
+     melampirkan bukti: hasil pencarian kalimat usang (`git grep` per
      fitur yang berubah), SHA komit dokumen, dan hasil regresi pada pohon yang sama.
      Deskripsi UI di dokumentasi mengikuti aplikasi yang berjalan, bukan rencana.
-     Tanpa bukti ini agent TIDAK menawarkan push, dan bila dokumen belum sinkron
-     gerbang ini gagal.
+     Tanpa bukti ini agent TIDAK menawarkan push. Yang menggagalkan gerbang ini hanya kalimat usang yang bisa membuat
+     orang salah bertindak: perintah, keamanan, data, status rilis, atau cara memakai fitur; bila ragu, anggap menahan. Sisanya
+     dicatat sebagai satu task di `docs/TASKS.md`, disebut di tawaran push (berkas dan barisnya), dan push jalan; peninjau G9 memakai
+     ukuran yang sama (ACC User 27 Des 2026). Bug yang lolos ke pengguna atau terulang sejak push terakhir sudah punya entri `docs/LESSONS.md`.
    - Pemeriksaan `git merge-tree` terhadap default branch bersih tanpa konflik.
    - Default branch proyek sudah ada di remote dan sesuai catatan: nama default branch
      proyek tercatat di `docs/PROJECT.md` (proyek baru dari kit = `main`; proyek lama =
@@ -136,6 +144,10 @@ Aturan ini memfasilitasi integrasi rilis yang aman dan nyaman bagi User:
    - Jalankan: `git push origin <sprint-branch>`.
    - DILARANG memakai `--force` atau `--force-with-lease`.
    - DILARANG push ke default branch.
+   - **Tag rilis ikut kata "push" yang sama** (ACC User 26 Des 2026): bila yang di-push adalah cabang rilis berversi, izinnya berlaku juga
+     untuk SATU tag versi itu. Tag dibuat pada `origin/<default>` dan dikirim sesudah User me-merge PR, dan hanya bila isi default branch
+     sama dengan isi yang diuji (`git diff --quiet <SHA yang diuji> origin/<default>`). Berbeda = jangan kirim, tanya User. Tag yang
+     memicu deploy tetap butuh ACC tersendiri (11 butir 5).
 
 4. **Pembuatan Log PR HTML** (contoh; sesuaikan dengan peramban/forge/platform proyek: GitHub dan `logs/buka_pr_<id>.html` hanya contoh):
    - Buat file `logs/buka_pr_<id>.html` (pastikan folder `logs/` diabaikan oleh Git).

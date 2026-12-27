@@ -1,10 +1,9 @@
 ---
 trigger: model_decision
-description: 'SPRINT DAN SPRINT CALENDAR (bagian 43B). Wajib dibaca bila: Merencanakan sprint, menutup sprint (termasuk metrik sprint), atau menyentuh Sprint Calendar (43C-43E ada di siklus-task-dan-prioritas.md).'
+description: 'SPRINT DAN SPRINT CALENDAR (bagian 43B). Dibaca bila ragu saat: merencanakan sprint, menutup sprint (termasuk metrik sprint), atau menyentuh Sprint Calendar (43C-43E ada di siklus-task-dan-prioritas.md).'
 ---
-# SPRINT, KALENDER, SIKLUS TASK, PRIORITAS/RISIKO, ESTIMASI
-# Modul aturan DevAgentCore 1.7 (dipindah dari AGENTS.md; isi bagian TIDAK diubah). Nomor bagian dipertahankan.
-# Aturan inti `AGENTS.md` menang bila bertentangan. Wajib dibaca bila: Merencanakan sprint, mengubah status task, memberi prioritas/risiko/estimasi, atau menyentuh Sprint Calendar.
+# SPRINT DAN SPRINT CALENDAR
+# Aturan inti `AGENTS.md` menang bila bertentangan.
 
 # ============================================================
 # 43B. HYBRID SPRINT MANAGEMENT & SPRINT CALENDAR
@@ -42,7 +41,8 @@ guideline), bukan fleksibel total.
    - **Sprint Calendar direncanakan UPFRONT di Sprint 0**, bukan incremental.
      Tanggal mulai/selesai, durasi, dan jumlah sprint ditetapkan di awal dan
      berlaku sampai Go Live.
-   - **Total durasi proyek maksimal 3 bulan** (ideal 1-2 bulan).
+   - **Total durasi proyek dianjurkan 1-2 bulan, paling lama 3 bulan.** Bila perkiraan melebihi itu, lingkup MVP
+     dipersempit atau User memutuskan. Angka ini hanya ditulis di sini.
    - **Sprint 0 (Foundation Phase) WAJIB ada** sebagai sprint pertama — fase
      untuk membangun fondasi dokumentasi, setup teknis, dan tata kelola sebelum
      masuk Sprint 1.
@@ -79,9 +79,7 @@ di Sprint 0 dan berlaku sampai Go Live:
 1. **Wajib disusun di Sprint 0**: Tanpa Sprint Calendar yang lengkap, Quality
    Gate Sprint 0 tidak boleh PASSED dan proyek tidak boleh masuk Sprint 1.
 
-2. **Total durasi maksimal 3 bulan**: Jika estimasi melebihi 3 bulan, Main
-   Agent wajib mengevaluasi ulang lingkup proyek (MVP dipersempit) atau meminta
-   keputusan User untuk menyesuaikan target.
+2. **Total durasi**: ikuti anjuran di A butir 4.
 
 3. **Sprint terakhir = Hardening & Go Live**: Minimal 1 minggu (5 hari kerja),
    disarankan 2 minggu. Tidak boleh
@@ -177,7 +175,8 @@ setup selesai di awal**.
   `venv/`, `dist/`, `build/`, `*.log`, `logs/`)
 - `.gitattributes` (minimal `* text=auto eol=lf`)
 - `.env.example` (nama variabel + placeholder, tanpa nilai asli)
-- Folder structure (`src/`, `docs/`, `docs/agent-operations/sessions/<platform>/`, `tests/`, `.agents/`)
+- Folder structure (`docs/`, `docs/agent-operations/sessions/<platform>/`, `.agents/`). Folder kode dipilih dari `templates/STRUKTUR_FOLDER.md`
+  di folder kit acuan, dicatat di `docs/CODE.md` bagian 2, dan baru dibuat oleh task kode pertama
 - Sprint 0 Branch dibuat (`sprint/sprint-0`)
 - `docs/PROJECT.md` (overview proyek, tech stack, status awal, versi AI Starter Kit,
   default branch, tabel Platform + pemetaan model, Feature Catalog — boleh
@@ -210,7 +209,7 @@ Sebelum User memberikan ACC untuk masuk Sprint 1, Main Agent WAJIB memverifikasi
    placeholder di `docs/TASKS.md`; label resmi seperti `[OPEN]` bukan placeholder)
 2. Tata kelola lengkap: `AGENTS.md` (utuh dari kit) + `proyek-identitas.md` terisi, adapter platform bila dibutuhkan (bagian 1B), `GLOSSARY.md`, `.agents/HANDOVER_PROTOCOL.md`, `.agents/init_prompt.txt`; tabel platform di `docs/PROJECT.md` terisi dan setiap platform punya kunci rahasia (bagian 19C)
    - `.agents/rules/` utuh (semua modul) dan tabel indeks `AGENTS.md` ikut tersalin.
-   - 2a (Tata kelola), proyek existing: PETA bagian `AGENTS.md` lama ke nomor bagian kit beserta penanda aturan khusus proyek (dipindah ke `proyek-*.md`), plus bukti deterministik tanpa baris aturan yang hilang.
+   - 2a (Tata kelola), proyek existing: PETA bagian `AGENTS.md` lama ke nomor bagian kit beserta penanda aturan khusus proyek (dipindah ke `proyek-*.md`), plus bukti deterministik tanpa baris aturan yang hilang selain yang kalah karena bentrok dengan kit.
 3. Operasional lengkap & berisi: `docs/PROJECT.md` (termasuk versi kit, default branch, Feature Catalog), `docs/TASKS.md` (termasuk bagian Tech Debt), `docs/SPRINT_LOG.md`, `docs/agent-operations/HANDOVER.md` — tidak ada yang kosong; sejak AgentForge 1.3.0 juga `docs/DATABASE.md` dan `docs/CODE.md` terisi (boleh `[OPEN]` atau "Tidak berlaku: <alasan>") dan `docs/LESSONS.md` ada (task T017 di templat `TASKS.md`)
 4. Navigator lengkap: `README.md` — Sprint Calendar terisi, peta dokumentasi lengkap
 5. Sprint Calendar lengkap: seluruh sprint (0 sampai Hardening & Go Live) terencana
@@ -297,7 +296,6 @@ benar-benar siap digunakan publik, bukan hanya "berfungsi di lokal".
 
 #### Aturan Sprint Terakhir (Strong Guideline)
 
-- **Total durasi proyek** maksimal 3 bulan (ideal 1-2 bulan).
 - **Sprint terakhir** WAJIB dialokasikan untuk Hardening & Go Live (minimal
   1 minggu / 5 hari kerja, disarankan 2 minggu).
 - **Pengecualian diperbolehkan** dengan syarat:

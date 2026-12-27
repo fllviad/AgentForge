@@ -1,14 +1,24 @@
 ---
 trigger: model_decision
-description: 'DESAIN/UI, LARANGAN VISUAL, RESPONSIF, ATURAN MEREK PROYEK, VERIFIKASI VISUAL HEADLESS, UKUR DOM. Wajib dibaca bila: Menyentuh templat, CSS, atau JS antarmuka; mengambil tangkapan layar; mengukur DOM.'
+description: 'DESAIN/UI, LARANGAN VISUAL, RESPONSIF, ATURAN MEREK PROYEK, VERIFIKASI VISUAL HEADLESS, UKUR DOM. Wajib dibaca bila: membuat halaman, komponen, gaya baru, atau perombakan. Bila ragu: ubahan kecil, tangkapan layar, mengukur DOM.'
 ---
 # DESAIN/UI, LARANGAN VISUAL, RESPONSIF, ATURAN MEREK PROYEK, VERIFIKASI VISUAL HEADLESS, UKUR DOM
-# Modul aturan DevAgentCore 1.7 (dipindah dari AGENTS.md; isi diubah 14 Nov 2026 sebelum penerimaan, lihat CHANGELOG). Nomor bagian dipertahankan.
-# Aturan inti `AGENTS.md` menang bila bertentangan. Wajib dibaca bila: Menyentuh templat, CSS, atau JS antarmuka; mengambil tangkapan layar; mengukur DOM.
+# Aturan inti `AGENTS.md` menang bila bertentangan.
 
 # ============================================================
 # 20. DESAIN / UI
 # ============================================================
+
+**Sebelum membuat atau merombak tampilan, panggil skill `antislop-ui`** (bila terpasang; ACC User 26 dan 27 Des 2026). Skill Anti-Slop lain
+dipakai hanya bila tugasnya cocok, dan tidak di pekerjaan tanpa tampilan.
+
+Takaran menurut besarnya perubahan (ACC User 27 Des 2026):
+- **Halaman, komponen, gaya baru, atau perombakan** (termasuk mengubah token atau CSS yang dipakai banyak halaman): modul ini, `DESIGN_SYSTEM.md`, dan skill dipakai penuh; hasilnya difoto di desktop, tablet, dan HP
+  (atau ukuran yang ditulis proyek di `DESIGN_SYSTEM.md`, baris `Ukuran foto:`).
+- **Ubahan teks atau satu dua baris (bukan token atau CSS bersama):** tanpa skill. Cukup pakai token yang ada, kontras terjaga, dan satu foto bila tampilannya berubah.
+- **User meminta tampilan baru:** jalankan langkah kerja skill, bukan hanya daftar larangannya, dan tanyakan dulu apakah gaya lama boleh diganti.
+- **Menambah gerak:** pilih dari playbook D.7.5. **Menambah halaman, gambar, font, atau pustaka antarmuka:** ukur waktu muat (playbook D.7.7) dan tulis
+  angka sebelum dan sesudahnya di laporan.
 
 Skill UI wajib untuk proyek ber-UI (`ESSENTIAL_STACK.md` bagian 2 dan blok E) dipasang agent di Claude Code
 (sejak 1.5.0) dan oleh User di Claude Design; Antigravity tidak memasangnya. Saat desain dikerjakan, skill itu dipakai dengan urutan prioritas: `DESIGN_SYSTEM.md` proyek,
@@ -16,8 +26,8 @@ lalu Anti-Slop (filter), lalu ui-ux-pro-max (data gaya, palet, font), lalu Emil 
 preset animasi ui-ux-pro-max tidak dipakai). UI baru: ui-ux-pro-max + Anti-Slop; UI yang sudah ada (perbaikan,
 polish, audit): Impeccable. Verifikasi UI oleh agent memakai Playwright CLI (agent-browser hanya cadangan). Modern Web Guidance untuk API web; Avoid AI Writing (wajib bersyarat sendiri: proyek yang
 menerbitkan tulisan panjang) untuk tulisan panjang yang dipublikasikan. Skill tidak boleh menimpa keputusan di `DESIGN_SYSTEM.md`.
-Laporan task yang mengubah tampilan menyebut skill UI yang dipakai, atau alasan tidak dipakai (`templates/laporan.md`; di
-proyek: `docs/standards/laporan.md`).
+Laporan task yang membuat tampilan baru menyebut skill UI yang dipakai, atau alasan tidak dipakai (`templates/laporan.md`; di
+proyek: `docs/standards/laporan.md`). Proyek yang mengecualikan skill UI di `docs/PROJECT.md` tidak perlu menyebutnya.
 
 Ketika spesifikasi proyek mengidentifikasi mockup atau file HTML yang ada
 sebagai sumber kebenaran visual, gunakan referensi tersebut.

@@ -22,6 +22,6 @@ huruf besar-kecil judul bisa berbeda di proyek lama). Tidak ketemu: cari juga be
    (tandai sebagai DUGAAN sampai dibuktikan; cari pemanggil dengan subagen `pencari`).
 4. Cocokkan dengan `docs/TASKS.md` (sudah ada task?) dan cari label area di
    `docs/LESSONS.md docs/standards/PITFALLS.md` (sudah pernah terjadi?).
-5. Laporkan dalam SATU blok kode (baris pertama `UNTUK USER`): tabel pola -> dampak -> usulan task (judul,
+5. Laporkan sebagai teks biasa (`docs/standards/laporan.md`): tabel pola -> dampak -> usulan task (judul,
    prioritas, kriteria selesai) -> rujukan LESSONS/PITFALLS. Task baru ditulis ke `docs/TASKS.md` HANYA setelah
    User setuju. Simpan ringkasan di `logs/produksi/ringkasan_<tanggal>.md`.

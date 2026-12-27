@@ -1,10 +1,9 @@
 ---
 trigger: model_decision
-description: 'PLATFORM CLAUDE CODE: ADAPTER, IZIN, HOOK, SUBAGEN BERNAMA, SKILL, DAN PARITAS GIT HOOK. Wajib dibaca bila: Proyek memakai Claude Code, memasang/mengubah `.claude/`, `CLAUDE.md`, atau `tools/git-hooks/`, menjalankan T014, atau pindah platform dari/ke Claude Code.'
+description: 'PLATFORM CLAUDE CODE: ADAPTER, IZIN, HOOK, SUBAGEN BERNAMA, SKILL, DAN PARITAS GIT HOOK. Dibaca bila ragu saat: memasang/mengubah `.claude/`, `CLAUDE.md`, atau `tools/git-hooks/`, menjalankan T014, atau pindah platform dari/ke Claude Code.'
 ---
 # PLATFORM CLAUDE CODE: ADAPTER, IZIN, HOOK, SUBAGEN BERNAMA, SKILL, DAN PARITAS GIT HOOK
-# Modul aturan DevAgentCore 1.8 (BARU di ver.claude; menunggu penerimaan User). Bagian 48, 48B, 48C.
-# Aturan inti `AGENTS.md` menang bila bertentangan. Wajib dibaca bila: Proyek memakai Claude Code, memasang/mengubah `.claude/`, `CLAUDE.md`, atau `tools/git-hooks/`, menjalankan T014, atau pindah platform dari/ke Claude Code.
+# Bagian 48, 48B, 48C. Aturan inti `AGENTS.md` menang bila bertentangan.
 
 # ============================================================
 # 48. LAPISAN CLAUDE CODE (FAKTA PLATFORM DICEK 23 NOV 2026)
@@ -27,21 +26,23 @@ Fakta dari dokumentasi resmi Claude Code (code.claude.com/docs; cek ulang saat p
 
 | Berkas | Fungsi | Aturan yang ditegakkan |
 |---|---|---|
-| `settings.json` | `deny` baca berkas rahasia yang namanya pasti; `deny` force push/reset hard/staging massal/PR via CLI; tanpa `ask` untuk `git push` sejak 1.3.2 (push ke default branch tetap ditolak hook dan `pre-push`; aturan "push hanya setelah User mengetik push" tetap berlaku, bagian 34 dan 36B); mendaftarkan dua hook PreToolUse + satu hook Stop | 19C, 34, 35, 36, 36B |
+| `settings.json` | `deny` baca berkas rahasia yang namanya pasti; `deny` force push/reset hard/staging massal/PR via CLI; tanpa `ask` untuk `git push` sejak 1.3.2 (push ke default branch tetap ditolak hook dan `pre-push`; aturan "push hanya setelah User mengetik push" tetap berlaku, bagian 34 dan 36B); mendaftarkan hook kit di tabel ini | 19C, 34, 35, 36, 36B |
 | `hooks/guard_bash.py` | Pagar perintah shell (lihat docstring berkas untuk daftar lengkap) | 14, 14B, 15-16, 19, 19C, 34-36, 36B, 43F, HANDOVER 4.4 |
 | `hooks/guard_files.py` | Pagar Read/Edit/Write/Grep/Glob: berkas rahasia ditolak; ubah `AGENTS.md`/modul/konfigurasi agent = ask | 11, 19C, HANDOVER 4.4 |
-| `hooks/stop_check.py` | Hook Stop: menjalankan perintah di `tools/perintah-cek` (bila ada) setiap agent mau mengakhiri giliran; gagal = agent kembali bekerja dengan keluaran error. Berkas tidak ada = diam. Isi berkas = perintah CEPAT (typecheck/lint/tes unit pengunci), dibuat dari `tools/perintah-cek.contoh` di gerbang Sprint 0 atau task pertama Sprint 1, ubah = ACC User | 23, 23B (bukti, bukan klaim) |
+| `hooks/stop_check.py` | Hook Stop: menjalankan perintah di `tools/perintah-cek` (bila ada) setiap agent mau mengakhiri giliran; gagal = agent kembali bekerja dengan keluaran error. Dilewati bila isi proyek sama persis dengan cek hijau terakhir (1.7.3). Berkas tidak ada = diam. Isi berkas = perintah CEPAT (typecheck/lint/tes unit pengunci), dibuat dari `tools/perintah-cek.contoh` di gerbang Sprint 0 atau task pertama Sprint 1, ubah = ACC User | 23, 23B (bukti, bukan klaim) |
 | `hooks/run_hook.sh` | Peluncur lintas OS: pilih python3/python/py, tahan perintah bila Python tidak ada | 19C (pagar tidak boleh gagal-terbuka diam-diam) |
 | (dari `ESSENTIAL_STACK.md`) hook plugin pihak ketiga | Superpowers dan I Have ADHD memasang hook `SessionStart`; Graphify (bila dipakai) memasang hook sebelum pencarian/baca berkas dan git hook pembangun graf. Berdampingan dengan hook kit, tidak menggantinya. Memasang/mengubahnya = konfigurasi agent (ACC, kecuali alat dan pembaruan yang sudah di-ACC lewat `ESSENTIAL_STACK.md`, 0B). Graphify `--strict` DILARANG. Plugin yang MENULIS pengaturan agent (mis. TokenEconomizer menulis `.claude/settings.local.json`) atau menulis ulang/menyetujui pemanggilan alat (hook PreToolUse pihak ketiga, mis. rtk, context-mode) = ACC (bagian 11 butir 7) dan wajib lolos uji urutan hook di bawah sebelum dipakai bersama pagar kit | 14B, 47 C |
-| `hooks/test_guards.py` | Uji pagar: daftar HARUS DITOLAK / HARUS DITANYA / HARUS LOLOS, lewat peluncur yang sama | T014, HANDOVER 4.4 |
+| `hooks/test_guards.py` | Uji pagar: daftar HARUS DITOLAK / HARUS DITANYA / HARUS LOLOS. Bawaan = mode cepat (contoh tiap jenis juga lewat peluncur asli); `--penuh` = semua lewat peluncur, dipakai CI kit dan sebelum rilis kit | T014, HANDOVER 4.4 |
 | `agents/independent-reviewer.md` | Reviewer baca-saja tanpa shell, model sedang, effort high | 43 (reviewer baru tiap review), 44 butir 2b |
 | `agents/worker-ringan.md` | Pekerja satu sub-task LOW dengan brief lengkap, model murah + effort high; "PERLU NAIK" bila di luar kemampuannya | 43 (tabel model, uji coba), 44 |
 | `agents/worker.md` | Pekerja satu task LOW/MEDIUM, model sedang, Blok Aturan Keras Baku bawaan | 43, 44 |
 | `agents/worker-kuat.md` | Pekerja satu task HIGH/CRITICAL, model sedang + effort high, rencana + analisis dampak dulu | 43 (tabel model), 44 butir 3, bagian 8 |
-| `agents/specialist-security.md` | Audit keamanan baca-saja + pemindai lokal, model kuat | 43, 14B, 19B-19F |
+| `agents/specialist-security.md` | Audit keamanan baca-saja tanpa shell, model kuat; hasil pindai rahasia dan audit dependensi disiapkan agent utama | 43, 14B, 19B-19F |
 | `agents/pencari.md` | Pencari/perangkum murah, kembalikan `berkas:baris`; `omitClaudeMd` (konteks kecil, pagar tetap aktif) | 43 (tabel model), 47B |
 | `hooks/catat_delegasi.py` | Hook PreToolUse Agent: catat subagen + model ke `logs/delegasi.jsonl`; tidak pernah memblokir. Ringkasan: `tools/ringkas_delegasi.py` | 43 |
-| `skills/*/SKILL.md` | `/mulai-sesi`, `/tutup-sesi`, `/gerbang-push`, `/review-independen`, `/delegasi`, `/audit-kembali`, `/cek-spesifikasi` (mutu & konsistensi PRD/APP_FLOW/DESIGN_SYSTEM/ARCHITECTURE/TASKS sebelum kode; baca-saja), `/dokumen-manusia` (dokumen developer/engineer + PDF ke workspace), `/cek-produksi` (sinyal produksi -> usulan task), `/cek-siap-rilis` (sebelum Go Live) | HANDOVER 2.2-2.4, 36B, 43-44, 43B, dokumentasi 29 F-G, siklus 50 D2 |
+| `hooks/ingat_clear.py` | Hook SessionStart `compact`: sesudah percakapan diringkas, satu baris pengingat menawarkan `/clear` | HANDOVER 2.5 |
+| `hooks/ingat_tampilan.py` | Hook PostToolUse Edit/Write: satu pengingat standar tampilan per sesi (dan per subagen); tidak pernah memblokir (tanpa Python peluncur keluar exit 2, tetapi berkasnya sudah tersimpan) | 20 |
+| `skills/*/SKILL.md` | `/mulai-sesi`, `/gerbang-push`, `/review-independen`, `/delegasi`, `/audit-kembali`, `/cek-spesifikasi` (mutu & konsistensi PRD/APP_FLOW/DESIGN_SYSTEM/ARCHITECTURE/TASKS sebelum kode; baca-saja), `/dokumen-manusia` (dokumen developer/engineer + PDF ke workspace), `/cek-produksi` (sinyal produksi -> usulan task), `/cek-siap-rilis` (sebelum Go Live) | HANDOVER 2.2-2.4, 36B, 43-44, 43B, dokumentasi 29 F-G, siklus 50 D2 |
 
 Daftar rahasia teknis yang dipakai hook dan git hook: `tools/daftar_rahasia.py` (salinan teknis daftar bawaan 19C;
 bila 19C berubah, berkas ini diubah di task yang sama, lalu kedua uji dijalankan) ditambah data milik proyek
@@ -76,7 +77,7 @@ murah = `haiku`, sedang = `sonnet`, kuat = `opus`; dicatat di tabel Platform `do
 5. **Push:** `/gerbang-push` menjalankan `tools/cek_gerbang_push.py` dan menyiapkan bukti G3/G6.
    Push tetap HANYA setelah User mengetik "push" (36B). Setelah push: log PR HTML + tautan dibuka di
    browser User + judul/deskripsi PR dan tautannya ditulis di chat.
-6. **Akhir sesi:** `/tutup-sesi` menjalankan 12 langkah HANDOVER_PROTOCOL 2.3.
+6. **Akhir sesi:** penuhi syarat aman `/clear` (HANDOVER_PROTOCOL 2.5), lalu tawarkan `/clear` ke User.
 7. **Kembali dari platform pengganti:** `/audit-kembali` (HANDOVER_PROTOCOL 2.4).
 
 # ============================================================
@@ -181,7 +182,8 @@ diakali dari mesin lokal:
 Kontrak (diuji di `test_guards.py` dan `test_antigravity.py`):
 1. Dijalankan oleh `guard_bash.py` SETELAH pemeriksaan kit, di Claude Code dan Antigravity (lewat `guard_antigravity.py`).
 2. DENY kit selalu menang: bila kit menolak, pagar proyek tidak dijalankan.
-3. Pagar proyek boleh MENAMBAH deny/ask untuk apa pun.
+3. Pagar proyek boleh MENAMBAH deny/ask untuk apa pun. Penolakan yang punya bentuk aman wajib memuat `Boleh: <bentuknya>`; tanpa itu
+   pagar kit menambahkan "berhenti dan lapor" (1.7.3).
 4. Pagar proyek hanya boleh MELONGGARKAN satu hal: ASK aturan `ssh`/`scp`/`sftp` (kode `jarak-jauh`) menjadi allow,
    dengan keluaran `{"penanda": "allow-ssh-bacasaja"}`. Penanda diabaikan bila masih ada ASK lain, atau bila
    teks perintah bukan SATU perintah utuh (ada `;`, `&`, `|`, baris baru, substitusi, pengalihan, heredoc).

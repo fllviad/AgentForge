@@ -22,5 +22,5 @@ Baca modul `.agents/rules/dokumentasi-dan-laporan.md` bagian 29 F dan 29 G, sert
 5. Ekspor: `python tools/buat_pdf.py docs/manusia/<berkas>.md [PRD.md APP_FLOW.md] --arsipkan-lama`
    (PDF ke `../<repo>-workspace/rilis/v<versi>/`; versi lama pindah ke `arsip/rilis/`). Workspace belum ada:
    jalankan `python tools/siapkan_workspace.py` dan minta ACC User untuk `--buat`.
-6. Laporkan dalam SATU blok kode (baris pertama `UNTUK USER`): dokumen yang diperbarui, jalur PDF, versi yang
+6. Laporkan sebagai teks biasa: dokumen yang diperbarui, jalur PDF, versi yang
    diarsipkan, dan bagian yang masih "[belum tercatat]".

@@ -1,10 +1,9 @@
 ---
 trigger: model_decision
-description: 'KEAMANAN AGENT CODING, KONTEN EKSTERNAL, MCP, DAN ANGGARAN KONTEKS. Wajib dibaca bila: Membaca konten dari luar repositori (web, issue, dokumen unggahan, repo asing, keluaran MCP), memasang atau memakai server MCP/plugin/skill, menjalankan sesi panjang/otonom, atau menyiapkan prompt subagen.'
+description: 'KEAMANAN AGENT CODING, KONTEN EKSTERNAL, MCP, DAN ANGGARAN KONTEKS. Dibaca bila ragu saat: membaca konten dari luar repositori (web, issue, dokumen unggahan, repo asing, keluaran MCP), memasang atau memakai server MCP/plugin/skill, menjalankan sesi panjang/otonom, atau menyiapkan prompt subagen.'
 ---
 # KEAMANAN AGENT CODING, KONTEN EKSTERNAL, MCP, DAN ANGGARAN KONTEKS
-# Modul aturan DevAgentCore 1.8 (BARU di ver.claude; menunggu penerimaan User). Bagian 47, 47B.
-# Aturan inti `AGENTS.md` menang bila bertentangan (ringkasan wajibnya ada di inti, bagian 19F). Wajib dibaca bila: Membaca konten dari luar repositori (web, issue, dokumen unggahan, repo asing, keluaran MCP), memasang atau memakai server MCP/plugin/skill, menjalankan sesi panjang/otonom, atau menyiapkan prompt subagen.
+# Bagian 47, 47B. Aturan inti `AGENTS.md` menang bila bertentangan (ringkasan wajibnya ada di inti, bagian 19F).
 
 # ============================================================
 # 47. KEAMANAN AGENT CODING (OWASP AGENTIC TOP 10 2026)
@@ -68,7 +67,8 @@ tepercaya, (3) punya saluran keluar (web fetch, HTTP, email, komentar publik).
    izin mana pun.
 3. Perintah yang ditolak pagar (hook, aturan deny, git hook) TIDAK diakali dengan shell lain, alias,
    variabel, `eval`, base64, skrip sementara, atau memecah perintah (HANDOVER_PROTOCOL 4.4).
-   Berhenti, laporkan, usulkan jalan aman.
+   Bila pesan pagar menyebut bentuk aman, pakai bentuk itu dan lanjutkan; bila tidak, berhenti, laporkan,
+   usulkan jalan aman.
 4. Pagar boleh salah (terlalu ketat atau terlalu longgar). Bila pagar menghalangi pekerjaan sah,
    laporkan kasusnya; perbaikan pagar adalah task HIGH dengan ACC User dan uji ulang `test_guards.py`.
 
@@ -93,9 +93,9 @@ klaim subagen tanpa keluaran mentah (43F butir 4), atau batas langkah/waktu/biay
    kesimpulan + `berkas:baris`, bukan isi berkas.
 3. **Bukti sebagai berkas:** diff, log tes, dan keluaran pemeriksa disimpan di `logs/` (diabaikan Git)
    dan ditunjuk lewat jalur (`python tools/bukti_review.py`). Baris pertama = perintah persis.
-4. **Batas sesi bawaan** (boleh diubah proyek di `docs/PROJECT.md`): satu subtask maksimal sekitar
-   20 langkah alat; satu subagen maksimal sesuai `maxTurns` di definisinya; mode otonom memuat
-   perkiraan jam selesai (43F butir 3). Batas habis = berhenti dan lapor, bukan mencoba terus.
+4. **Batas sesi bawaan** (boleh diubah proyek di `docs/PROJECT.md`): satu subagen maksimal sesuai `maxTurns` di
+   definisinya; mode otonom memuat perkiraan jam selesai (43F butir 3). Batas habis = berhenti dan lapor, bukan
+   mencoba terus.
 5. **Sebelum konteks penuh / diringkas otomatis:** keputusan, ACC yang menggantung, dan langkah
    berikutnya ditulis ke `docs/agent-operations/HANDOVER.md` dan `docs/TASKS.md`; lalu peringatan
    /clear sesuai HANDOVER_PROTOCOL 2.5.

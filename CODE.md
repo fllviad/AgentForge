@@ -12,6 +12,12 @@ Cara mengisi: tulis yang BENAR-BENAR dipakai, dengan rujukan berkas nyata sebaga
 - Perintah tes: `[...]`
 
 ## 2. Struktur folder dan lapisan
+Satu-satunya tempat susunan folder kode ditulis; dokumen lain menautkan ke sini. Proyek baru memilih satu pohon dari `templates/STRUKTUR_FOLDER.md` di folder kit acuan; proyek berjalan mencatat susunan yang nyata.
+
+```
+[pohon folder kode, satu baris per folder]
+```
+
 | Lapisan | Lokasi | Tanggung jawab | Contoh berkas |
 |---|---|---|---|
 | Batas masuk (route/command/UI) | `[...]` | Terima, validasi, panggil domain, kembalikan hasil | `[...]` |

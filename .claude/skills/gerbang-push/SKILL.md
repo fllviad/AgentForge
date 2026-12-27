@@ -16,11 +16,13 @@ Baca modul `.agents/rules/git-dan-push.md` bagian 36B utuh lebih dulu. Skill ini
    bisa ditulis di skrip proyek). Perintah yang ditahan alat ini karena pagar: jangan diakali; lapor ke User.
    Tes berjalan di worktree lain: jalankan alat ini dari DALAM worktree itu dan beri `--hasil-tes` ke berkas di sana.
    Variabel lingkungan: `-- env NAMA=nilai <perintah>` (di Windows: dari Git Bash).
-   Sesudah tes hanya perubahan `.md` biasa (di akar repo atau `docs/`) yang tidak membatalkan bukti; perubahan lain, termasuk
-   `AGENTS.md`, `CLAUDE.md`, `GEMINI.md`, `.agents/`, `.claude/`, dan `.md` yang tercatat di `docs/PROJECT.md` baris
-   `Dokumen yang dibaca kode:`, = ulangi tes. Hal yang sama berlaku untuk review di langkah 3
-   (`docs/standards/` juga mewajibkan review ulang). Jangan membaca exit code lewat pipa
-   `tee`/`tail` (23B butir 1).
+   Sesudah tes, bukti itu tetap sah bila tambahannya hanya `.md` biasa (di akar repo atau `docs/`) atau CI (`.github/`).
+   Berkas tes (`tests/` di akar, `test_*.py`, `*.test.*`, `*.spec.*`) dan berkas kit juga boleh, asal ada berkas bukti KEDUA di SHA
+   ujung: penjalan tes (bukan lint) atas tes yang berubah atau foldernya, tanpa penyaring (`-k`, `--ignore`), dan uji kit;
+   G3 menyebut yang kurang. `conftest.py` dan data tes: jalankan seluruh `tests/`; tes yang dihapus: foldernya. Perubahan lain, termasuk
+   `GEMINI.md` dan yang tercatat di `docs/PROJECT.md` baris `Dokumen yang dibaca kode:`, = ulangi regresi penuh.
+   Review di langkah 3 lebih ketat: hanya `.md` biasa (bukan berkas aturan atau `docs/standards/`) yang tidak
+   mewajibkan review ulang. Jangan membaca exit code lewat pipa `tee`/`tail` (23B butir 1).
 3. Review AI seluruh diff cabang (G9): `python tools/bukti_review.py --id sprint --basis <remote>/<default>
    --ujung <cabang> --default <default>`, lalu panggil subagen `independent-reviewer` BARU dengan templat
    `.agents/prompts/review-independen.md` untuk rentang itu (SHA ujung ditulis lengkap). Simpan jawabannya apa
@@ -29,8 +31,10 @@ Baca modul `.agents/rules/git-dan-push.md` bagian 36B utuh lebih dulu. Skill ini
    `python tools/cek_gerbang_push.py --default <default> --remote <remote> --hasil-tes logs/regresi.txt --review logs/review/sprint/HASIL.md`
    (tambah `--cabang $ARGUMENTS` bila diberikan; `--offline` hanya bila jaringan tidak ada).
 5. Lengkapi G6: untuk tiap fitur yang berubah, jalankan `git grep -n "<kalimat lama/usang>"` di seluruh
-   berkas .md dan tempel hasil mentahnya; sebut SHA komit dokumen.
-6. Laporkan dalam SATU blok kode (baris pertama `UNTUK USER`): tabel G1-G9 + jalur laporan di `logs/`.
+   berkas .md dan tempel hasil mentahnya; sebut SHA komit dokumen. Hanya kalimat usang yang bisa membuat orang salah bertindak
+   (perintah, keamanan, data, status rilis, cara memakai fitur) yang menahan push; sisanya satu task di `docs/TASKS.md`.
+   Sejak push terakhir, adakah bug yang lolos ke pengguna atau masalah yang terulang tanpa entri di `docs/LESSONS.md`? Bila ada, tulis dulu.
+6. Laporkan sebagai teks biasa: tabel G1-G9 + jalur laporan di `logs/`.
    - Ada GAGAL: BERHENTI, jangan menawarkan push, usulkan perbaikan.
    - PERLU-TINJAU (G4 berkas konfigurasi) / PERLU-BUKTI (G6, G8 offline): lengkapi dulu.
    - Semua lengkap: tawarkan push dan tunggu kata "push" dari User.

@@ -80,11 +80,36 @@ Skeleton sesuai bentuk konten; optimistic update dengan rollback bila server gag
 2. Jangan animasikan aksi keyboard, area yang sangat sering dipakai, atau data fungsional.
 3. Pilih kurva dan durasi dengan alasan (masuk layar: ease-out; jangan sekadar fade 0,3 detik); animasi harus bisa diinterupsi; hormati `prefers-reduced-motion`.
 4. Animasikan properti komposit (transform, opacity) agar tidak tersendat.
+5. **Pola animasi kecil (BARU 1.7.3; ide dari video "11 micro-interactions that feel hand-built", Den Kravchu, cara kerjanya ditulis sendiri).** Ini menu, bukan kewajiban: paling banyak dua atau tiga pola per produk, dicatat di `DESIGN_SYSTEM.md`, dan dipakai sama di semua halaman. Pola tanpa alasan pemakaian tetap termasuk "gerak tanpa fungsi" (modul `ui-desain-dan-visual.md` bagian 20).
+
+| Pola | Gunanya | Cara aman |
+|---|---|---|
+| Isian tombol mengikuti arah kursor | Tombol utama terasa menanggapi | Lapisan di dalam tombol digeser dengan `transform`; kontras teks cukup di kedua keadaan |
+| Tombol terbelah (aksi utama + pilihan lain) | Satu aksi dengan beberapa varian, mis. Simpan / Simpan dan kirim | Dua `<button>` dengan label sendiri; menunya bisa dipakai dengan keyboard |
+| Pilihan warna yang menandai diri | Memilih warna atau varian produk | `radio` asli; pilihan ditandai bentuk (cincin atau centang) dan nama, bukan warna saja |
+| Kolom isian yang membesar sesuai isi | Catatan, pesan, pencarian | `field-sizing: content` dengan lebar dan tinggi minimum serta maksimum, supaya isian kosong tidak menyusut dan tidak melebar di HP; ukurannya tidak dianimasikan |
+| Garis fokus yang berpindah antar-isian | Menunjukkan isian yang aktif | Satu garis digeser dengan `transform` saat isian diklik atau disentuh; perpindahan lewat tombol Tab langsung (butir 2); penanda `:focus-visible` tetap ada |
+| Garis bawah tautan yang tergambar | Tautan di menu atau judul | `transform: scaleX` pada garisnya; tautan di dalam paragraf tetap bergaris bawah saat diam |
+| Cincin membesar | Memastikan pilihan atau sentuhan diterima | Sekali jalan dengan `transform` dan `opacity`, tidak berulang |
+| Kartu masuk dari sisi | Isi baru akibat tindakan pengguna | Hanya saat isinya memang baru datang, bukan di setiap scroll |
+| Bingkai bidik di sudut gambar | Menandai gambar yang bisa dibuka | Hanya galeri, toko, atau portofolio; ada tanda lain untuk layar sentuh |
+| Stempel berputar | Hiasan merek | Hanya halaman promosi dan bila `DESIGN_SYSTEM.md` mencatatnya, paling banyak satu; berhenti sendiri dalam 5 detik atau punya tombol jeda (WCAG 2.2.2); diam bila pengguna mengurangi gerak |
+| Baris daftar berubah menjadi tiket | FAQ, pesanan, atau tiket yang dibuka pelanggan | `<details>` atau tombol dengan `aria-expanded`; bentuk bergerigi hanya bila cocok dengan produknya |
+
+Tiga pola terakhir hanya untuk halaman yang dilihat pelanggan (promosi, toko, portofolio), tidak untuk dasbor, kasir, atau formulir kerja. Semua pola kecuali stempel: 100 sampai 250 ms, memakai `transform` dan `opacity`, tetap berguna tanpa hover di layar sentuh, bisa disela, dan menjadi perubahan langsung pada `prefers-reduced-motion`. Efek yang bisa dibuat dengan CSS tidak memasang pustaka animasi.
 
 ### D.7.6 Pola halaman (#101) dan istilah desain (#157)
 - **Pola halaman umum**: landing (hero, bukti, fitur, harga, FAQ, CTA), dasbor (navigasi samping, kartu metrik, tabel), daftar-detail, formulir bertahap (wizard), pengaturan (navigasi kiri + panel), halaman kosong pertama kali (onboarding). Pilih pola dari kebutuhan alur di `APP_FLOW.md`.
 - **Memilih font (B2-#105)**: tentukan suasana dulu (serif terasa tradisional/tepercaya, sans-serif bersih/modern), utamakan keterbacaan di layar kecil, pasangkan satu font display untuk judul dengan satu font netral untuk isi, dan uji di berbagai ukuran. Contoh aman berbahasa Indonesia: Plus Jakarta Sans.
 - **Istilah desain**: kerning (jarak sepasang huruf), tracking (jarak huruf satu blok), leading (jarak baris), optical centre (pusat yang terlihat, bukan pusat matematis), tabular numbers (lebar digit sama), layout shift (lompatan tata letak saat memuat), optimistic update, easing, ease-out, touch target, origin-aware animation (animasi berasal dari pemicunya), OKLCH (ruang warna perseptual), widow dan orphan (baris yatim di akhir/awal kolom), safe area, stagger (jeda bertahap antar elemen), line length (45 sampai 75 karakter), affordance (petunjuk cara pakai), combobox, interruptible animation, progressive disclosure (tampilkan detail bertahap), shared element transition, tinted neutral (abu-abu bernuansa warna), skeleton screen, empty state.
+
+### D.7.7 Waktu muat (BARU 1.7.3)
+1. **Web publik**: LCP (gambar atau teks terbesar tampil) paling lama 2,5 detik, INP (tanggapan saat ditekan) paling lama 200 ms, CLS (tata letak melompat) paling besar 0,1, pada persentil ke-75 kunjungan nyata; HP dan desktop dihitung terpisah (https://web.dev/articles/vitals). Pemantauan sesudah tayang: R.3.
+2. **Sebelum ada pengunjung**: ukur halaman utama dengan Lighthouse mode HP. Lighthouse tidak bisa mengukur INP; pakai TBT sebagai gantinya. Hasil di laptop bukan janji untuk HP pengguna.
+3. **Aplikasi internal dan desktop**: catat dua angka di perangkat yang biasa dipakai penggunanya: dari aplikasi dibuka sampai layar pertama tampil (bisa berupa layar login atau PIN), dan dari login diterima sampai layar utama bisa dipakai. Tanpa login, cukup satu angka. Stopwatch atau cap waktu di log sudah cukup; ambil nilai tengah dari tiga kali.
+4. **Bandingkan dengan angka sebelumnya**, bukan hanya dengan batasnya. Angka awal serta ukuran JS, CSS, font, dan gambar terbesar dicatat di `docs/PROJECT.md`; perubahan yang membuatnya jelas lebih berat diberi alasan di laporan.
+5. **Penyebab tersering**: gambar terlalu besar atau tanpa ukuran tetap; gambar utama diberi `loading="lazy"`; font dengan banyak bobot; pustaka dipasang untuk satu efek; data demo atau pustaka berat ikut di bundel awal; server tanpa kompresi dan cache berkas statis; judul atau gambar utama disembunyikan dulu demi animasi masuk, sehingga LCP terlambat.
+6. **Kapan diukur**: halaman baru, menambah gambar, font, atau pustaka antarmuka, dan sebelum rilis. Tidak di setiap ubahan teks.
 
 ## D.8 Katalog pustaka komponen, ikon, dan referensi desain (BARU 1.5.0)
 *Dipindah dari `RESOURCES.md` BLOK B saat pemilahan 1.5.0. Ini menu pilihan, bukan kewajiban; `DESIGN_SYSTEM.md` proyek tetap menang. Kecuali ditandai (V) = situs/proyek resmi yang sudah dicek, entri berasal dari unggahan komunitas dan belum diverifikasi: cek lisensi dan rantai pasok (`AGENTS.md` 46D) sebelum dipasang. Skill desain untuk agen tetap di `RESOURCES.md` BLOK B dan `ESSENTIAL_STACK.md`.*

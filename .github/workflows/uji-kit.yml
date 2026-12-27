@@ -25,13 +25,17 @@ jobs:
           cd kit && git fetch --quiet origin "+${GITHUB_REF}:refs/remotes/origin/ci-ref" && git checkout --quiet "${GITHUB_SHA}"
       - name: Uji pagar Claude Code
         working-directory: kit
-        run: python3 .claude/hooks/test_guards.py
+        # --penuh: semua kasus lewat peluncur asli. Salinan proyek di "Alat kit" memakai mode cepat.
+        run: python3 .claude/hooks/test_guards.py --penuh
       - name: Uji git hooks
         working-directory: kit
         run: python3 tools/git-hooks/test_git_hooks.py
       - name: Uji pagar Antigravity
         working-directory: kit
         run: python3 .agents/hooks/test_antigravity.py
+      - name: Uji hook Stop
+        working-directory: kit
+        run: python3 .claude/hooks/stop_check.py --uji
       - name: Sinkron adapter, rujukan, ukuran, aturan kunci
         working-directory: kit
         run: |
@@ -49,7 +53,6 @@ jobs:
           python3 tools/cek_gerbang_push.py --uji
           python3 tools/banding_kit.py --uji-salin
           python3 tools/ringkas_delegasi.py --uji
-          python3 tools/kandidat_pelajaran.py --uji
           python3 tools/buat_pdf.py --uji
           python3 tools/siapkan_workspace.py --uji
           python3 tools/cek_pembaruan.py --uji

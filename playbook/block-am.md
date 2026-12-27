@@ -19,7 +19,7 @@
 | Cek selesai | `.claude/hooks/stop_check.py` + `tools/perintah-cek` (diisi proyek) | Agent tidak bisa mengakhiri giliran selama typecheck/lint/tes pengunci merah (bukti, bukan klaim) |
 | Uji kunci | `.claude/hooks/test_guards.py` | Daftar perintah yang harus DITOLAK dan yang harus LOLOS (bukti T014) |
 | Peran | `.claude/agents/*.md` | `independent-reviewer` (baca-saja, tanpa shell), `worker-ringan` (sub-task LOW, haiku, uji coba), `worker` (LOW/MEDIUM), `worker-kuat` (HIGH/CRITICAL, sonnet/high), `specialist-security`, `pencari` |
-| Alur kerja | `.claude/skills/*/SKILL.md` | `/mulai-sesi`, `/tutup-sesi`, `/gerbang-push`, `/review-independen`, `/delegasi`, `/audit-kembali`, `/cek-spesifikasi` (pola Spec-Driven Development: klarifikasi ambiguitas, konsistensi antar-dokumen, checklist mutu requirement) |
+| Alur kerja | `.claude/skills/*/SKILL.md` | `/mulai-sesi`, `/gerbang-push`, `/review-independen`, `/delegasi`, `/audit-kembali`, `/cek-spesifikasi` (pola Spec-Driven Development: klarifikasi ambiguitas, konsistensi antar-dokumen, checklist mutu requirement) |
 | Paritas lintas platform | `tools/git-hooks/pre-commit`, `pre-push` | Menahan rahasia, push ke default branch, dan force push di level Git, berlaku untuk agent apa pun (Claude Code dan Antigravity/Gemini) |
 
 ## AM.3 Batas

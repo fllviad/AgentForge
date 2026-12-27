@@ -34,7 +34,7 @@ Mengadopsi model **Hybrid Scrum + Kanban** dengan perencanaan timeline di awal:
 3. **Sprint N — Hardening & Go Live Phase:**
    - Sprint terakhir wajib dialokasikan khusus untuk stabilisasi (minimal 1 minggu / 5 hari kerja, disarankan 2 minggu).
    - Dilarang menambahkan fitur baru; fokus pada security audit, disaster recovery drills, load tests, migrasi data produksi, dan deployment setup.
-4. **Timeline Proyek:** total durasi ideal 1–2 bulan, maksimal 3 bulan untuk menjaga fokus delivery MVP.
+4. **Timeline Proyek:** pendek, supaya fokus delivery MVP terjaga (anjuran angka: modul `sprint-dan-siklus-task.md` 43B A butir 4).
 
 ## A.4 Engineering mindset & AI collaboration
 Engineer dan Agent **MUST** memahami masalah sebelum menyentuh kode, memeriksa kondisi fisik repositori, menyatakan ketidakpastian secara transparan, dan tidak menyamarkan error. AI Agent bertindak sebagai mitra diskusi kritis (*critical thinking partner*), bukan tukang angguk yang menyetujui rencana berisiko.

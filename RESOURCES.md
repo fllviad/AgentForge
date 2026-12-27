@@ -108,7 +108,7 @@ Entri lama di blok lain tetap sebagai riwayat; bila bertentangan, tabel ini yang
 | Cloudflare Code Mode | Rujukan desain fitur AI produk (modul 49) | Fitur Agents SDK eksperimental, bukan alat Claude Code |
 | NVIDIA SkillEvaluator (Apache-2.0) + arXiv 2608.20614 | Katalog; dasar aturan 46D butir 6 | Sekitar 9% kasus skill MEMBURUKKAN hasil; nilai skill dengan/tanpa |
 | Ralph Loop (ghuntley.com/ralph) [BAHAYA] | Pola, bukan alat | Loop tanpa batas yang commit dan push sendiri; kit: modul 43F butir 8 |
-| walkinglabs/learn-harness-engineering (MIT) | Katalog | Kit sudah setara (TASKS, HANDOVER, perintah-cek, /tutup-sesi) |
+| walkinglabs/learn-harness-engineering (MIT) | Katalog | Kit sudah setara (TASKS, HANDOVER, perintah-cek, syarat aman /clear) |
 | ZeeMaicee/project-blueprint (MIT, dibuat 17 Des 2026) | Ide diambil (penanda dokumen, kontrak scope), tidak dipasang | Repo terlalu baru |
 | git-bug (GPL-3.0) | Tidak dipakai | `git bug push` mendorong ref di luar review PR; kit memakai TASKS.md |
 | Dokploy | CATATAN 3 syarat (playbook AI.4) | 21 advisory Nov 2026 termasuk 2 critical; minimal 0.31.1; `install.sh` membuat `/etc/dokploy` 0777 (belum diperbaiki) |

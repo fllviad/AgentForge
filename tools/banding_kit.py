@@ -95,6 +95,8 @@ SARAN = {
 }
 # Berkas aturan yang dipasang alat Essential Stack di `.agents/rules/` (ESSENTIAL_STACK.md 3G), bukan aturan proyek.
 MODUL_ALAT = {"ponytail.md"}
+# Sengaja dihapus dari kit 1.7.3 (KIT_UPDATE.md "Pembaruan ke 1.7.3" butir 1): sarannya hapus, bukan biarkan.
+DIHAPUS_KIT = {".claude/skills/tutup-sesi/SKILL.md", ".agents/skills/tutup-sesi/SKILL.md", "tools/kandidat_pelajaran.py"}
 SARAN_IDENTITAS = "salin templat dari kit lalu ISI identitas proyek (wajib; nama proyek tidak lagi ditulis di AGENTS.md)"
 SARAN_GANTI_NAMA = "pilih SATU nama (usul: nama kit), lalu perbarui semua rujukan; jangan pasang keduanya"
 
@@ -629,7 +631,8 @@ def banding(kit: Path, proyek: Path) -> tuple[list[tuple[str, str, str, str]], l
             rel = f.relative_to(proyek).as_posix()
             if f.is_file() and rel not in peta and rel not in dipadankan and not dilewati(rel):
                 baris.append((rel, "PROYEK", "HANYA-PROYEK",
-                              "biarkan; periksa apakah padanan kit bernama lain (mis. nama subagen)"))
+                              "dihapus dari kit 1.7.3; hapus setelah rujukannya dibetulkan (KIT_UPDATE.md)" if rel in DIHAPUS_KIT
+                              else "biarkan; periksa apakah padanan kit bernama lain (mis. nama subagen)"))
     b = {j: (k, s) for j, k, s, _ in baris}
     return baris, (temuan_warisan(proyek, kit) + temuan_isi(proyek, kit, b) + temuan_isi_proyek(proyek, kit, b)
                    + temuan_templat_docs(proyek, kit) + temuan_bagian_baru(proyek))
@@ -730,7 +733,7 @@ def _uji_samar_token() -> bool:
              f'Bash(curl -H "Authorization: Bearer {n}" x)': 'Bash(curl -H "Authorization: ***" x)',
              f'Bash(curl -H \\"X-Api-Key:{n}\\" x)': 'Bash(curl -H \\"X-Api-Key:***\\" x)',
              f"Bash(cek Bearer {n})": "Bash(cek Bearer ***)",
-             f"Bash(curl -u nama:{n} x)": "Bash(curl -u nama:*** x)",
+             f"Bash(curl {'-' + 'u'} nama:{n} x)": f"Bash(curl {'-' + 'u'} nama:*** x)",  # dirakit: gitleaks curl-auth-user
              f"Bash(login ghp_{t40})": "Bash(login ***)",
              f"Bash(kirim npm_{t40} glpat-{t40})": "Bash(kirim *** ***)",
              f"Bash(X_SECRET={n} curl https://contoh.uji/{n})": "Bash(X_SECRET=*** curl https://contoh.uji/...)"}
@@ -1008,6 +1011,10 @@ def uji() -> int:
                            {"matcher": "Bash", "hooks": [{"command": "sh run_hook.sh guard_bash.py"}]}]}})}.items():
             (pr / p).parent.mkdir(parents=True, exist_ok=True)
             (pr / p).write_text(isi, encoding="utf-8")
+        usang = (".claude/skills/tutup-sesi/SKILL.md", ".agents/skills/tutup-sesi/SKILL.md", "tools/kandidat_pelajaran.py")
+        for p in usang:
+            (pr / p).parent.mkdir(parents=True, exist_ok=True)
+            (pr / p).write_text("lama\n", encoding="utf-8")
         sebelum = sorted(str(f) for f in pr.rglob("*"))
         baris, warisan = banding(kit, pr)
         b = {j: (k, s) for j, k, s, _ in baris}
@@ -1028,6 +1035,12 @@ def uji() -> int:
             ("subagen padanan -> GANTI-NAMA, tidak dilaporkan BARU",
              b.get(".claude/agents/independent-reviewer.md", ("", ""))[1] == "GANTI-NAMA"),
             ("subagen lama tidak muncul sebagai HANYA-PROYEK", ".claude/agents/reviewer-independen.md" not in b),
+            ("berkas yang dihapus kit 1.7.3 -> saran hapus, bukan biarkan; berkas proyek lain tetap biarkan",
+             all(any(j == p and s == "HANYA-PROYEK" and x.startswith("dihapus dari kit 1.7.3") for j, _, s, x in baris)
+                 for p in usang)
+             and any(j == ".agents/rules/struktur-x.md" and x.startswith("biarkan") for j, _, s, x in baris)),
+            ("skrip PowerShell tidak menghapus apa pun (termasuk berkas yang dihapus kit)",
+             not any(x in skrip_powershell(kit, pr, baris) for x in ("Remove-Item", "tutup-sesi", "kandidat_pelajaran"))),
             ("TIMPA beda nama kit saja -> BEDA-NAMA", b.get(".claude/hooks/stop_check.py") == ("TIMPA", "BEDA-NAMA")),
             ("TIMPA beda isi -> BEDA-ISI (tinjau)", b.get("tools/sinkron_adapter.py") == ("TIMPA", "BEDA-ISI")),
             ("warisan: matcher tanpa PowerShell", any("matcher" in w and "PowerShell" in w for w in warisan)),

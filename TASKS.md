@@ -25,7 +25,6 @@ Kalender sprint direncanakan **upfront di Sprint 0** dan berlaku dari Sprint 0 s
 **Aturan Sprint Calendar:**
 - **Status sprint** hanya tiga: `BELUM MULAI`, `AKTIF`, `SELESAI`. Ini BUKAN status task (status task ada di bagian 2 di bawah).
 - **Sumber utama** Sprint Calendar adalah tabel di file ini (`docs/TASKS.md`). `README.md` menampilkan salinan ringkas yang wajib disinkronkan setiap status sprint berubah.
-- **Total durasi proyek** maksimal 3 bulan (ideal 1-2 bulan).
 - **Sprint terakhir** WAJIB dialokasikan untuk **Hardening & Go Live** (minimal 1 minggu / 5 hari kerja; disarankan 2 minggu).
 - **Sprint Goal** setiap sprint ditetapkan sebagai draft di Sprint 0, disempurnakan saat Sprint Planning masing-masing sprint.
 - **Detail task** per sprint disusun incremental saat Sprint Planning (BUKAN di Sprint 0).
@@ -74,7 +73,7 @@ Prioritas dan Risiko adalah dua atribut TERPISAH:
 - **Risk (Dampak Teknis & Potensi Kerusakan):**
   - `LOW`: Terisolasi, tidak ada dependensi eksternal, perubahan minor, risiko regresi rendah.
   - `MEDIUM`: Memodifikasi beberapa modul internal atau menambah dependensi biasa, berpotensi memengaruhi fungsionalitas terkait.
-  - `HIGH`: Mengganti library inti atau upgrade mayor (juga butuh ACC), berkas panas (*hot files*), arsitektur, atau alur data penting.
+  - `HIGH`: Mengganti library inti atau upgrade mayor (juga butuh ACC), arsitektur, atau alur data penting.
   - `CRITICAL`: Skema database aktif (sudah berisi data), data persisten/produksi, secret/credential atau arsitektur keamanan inti, atau rilis deployment.
   - Bila ragu antara dua kelas, pilih yang lebih tinggi. (Skema database baru yang belum berisi data dan konfigurasi keamanan aplikasi seperti header/CORS = `HIGH`.)
 
@@ -131,7 +130,7 @@ Status `DONE` HANYA sah jika kolom **Bukti (Evidence)** memuat bukti verifikasi 
 |---|---|---|---|---|---|---|---|---|---|---|---|
 | T001 | Susun 4 dokumen fondasi (PRD, APP_FLOW, DESIGN_SYSTEM, ARCHITECTURE), lalu User review & ACC | Main Agent + User | BACKLOG | P0 | HIGH | M | T002 | 4 dokumen fondasi | Wajib | `sprint/sprint-0` | — |
 | T002 | Setup git init + `.gitignore` + `.gitattributes` (LF) + `.env.example` (remote hanya bila User memutuskan) | Main Agent | READY | P0 | MEDIUM | XS | — | `.gitignore`, `.gitattributes`, `.env.example` | Wajib (git init & remote) | `sprint/sprint-0` | — |
-| T003 | Buat struktur folder (docs/, .agents/, .agents/rules/, src/, tests/) | Main Agent | BACKLOG | P0 | LOW | XS | T002 | Folder struktur | — | `sprint/sprint-0` | — |
+| T003 | Buat struktur folder (docs/, .agents/, .agents/rules/) | Main Agent | BACKLOG | P0 | LOW | XS | T002 | Folder struktur | — | `sprint/sprint-0` | — |
 | T004 | Salin `AGENTS.md` utuh + `.agents/rules/` utuh (semua modul) + isi `.agents/rules/proyek-identitas.md` (nama dan konteks proyek) + adapter platform tipis hanya untuk platform yang tidak membaca `AGENTS.md` otomatis | Main Agent | BACKLOG | P0 | LOW (proyek baru, hanya placeholder); HIGH (proyek existing: pindah ke struktur standar) | S | T003 | `AGENTS.md`, `.agents/rules/`, adapter platform (bila perlu) | ACC User (bagian 11); analisis risiko tidak perlu bila hanya mengganti placeholder | `sprint/sprint-0` | — |
 | T005 | Copy `GLOSSARY.md` ke root proyek | Main Agent | BACKLOG | P0 | LOW | XS | T003 | `GLOSSARY.md` | — | `sprint/sprint-0` | — |
 | T006 | Copy `HANDOVER_PROTOCOL.md` & `init_prompt.txt` ke `.agents/` | Main Agent | BACKLOG | P0 | LOW | XS | T003 | `.agents/HANDOVER_PROTOCOL.md`, `.agents/init_prompt.txt` | — | `sprint/sprint-0` | — |
@@ -142,7 +141,7 @@ Status `DONE` HANYA sah jika kolom **Bukti (Evidence)** memuat bukti verifikasi 
 | T011 | Buat `docs/PROJECT.md` (overview proyek, tech stack, status awal, **versi AI Starter Kit yang dipakai**, **default branch**, **tabel Platform + pemetaan model**, **Feature Catalog**) | Main Agent | BACKLOG | P1 | LOW | S | T001 | `docs/PROJECT.md` | — | `sprint/sprint-0` | — |
 | T012 | Buat `docs/SPRINT_LOG.md` (struktur + entri pembuka Sprint 0) | Main Agent | BACKLOG | P1 | LOW | XS | T003 | `docs/SPRINT_LOG.md` | — | `sprint/sprint-0` | — |
 | T013 | Isi bagian "TECH DEBT" file ini + bagian 7 (Decision Log / ADR) `ARCHITECTURE.md` dengan kondisi awal yang jujur | Main Agent | BACKLOG | P1 | LOW | XS | T001 | `docs/TASKS.md`, `ARCHITECTURE.md` | — | `sprint/sprint-0` | — |
-| T017 | Buat `docs/DATABASE.md`, `docs/CODE.md`, `docs/LESSONS.md` dari templat kit (AgentForge 1.3.0); proyek baru mengisi pilihan yang sudah diputuskan di `ARCHITECTURE.md` (sisanya `[OPEN]` atau "Tidak berlaku: <alasan>"), proyek existing mengisi dari kode nyata | Main Agent | BACKLOG | P1 | LOW | S | T001 | `docs/DATABASE.md`, `docs/CODE.md`, `docs/LESSONS.md` | — | `sprint/sprint-0` | — |
+| T017 | Buat `docs/DATABASE.md`, `docs/CODE.md`, `docs/LESSONS.md` dari templat kit (AgentForge 1.3.0); proyek baru mengisi pilihan yang sudah diputuskan di `ARCHITECTURE.md` (sisanya `[OPEN]` atau "Tidak berlaku: <alasan>"), proyek existing mengisi dari kode nyata. `docs/CODE.md` bagian 2: proyek baru memilih satu susunan dari `templates/STRUKTUR_FOLDER.md` di folder kit acuan | Main Agent | BACKLOG | P1 | LOW | S | T001 | `docs/DATABASE.md`, `docs/CODE.md`, `docs/LESSONS.md` | — | `sprint/sprint-0` | — |
 | T014 | Security setup: kunci rahasia tiap platform (paritas, `AGENTS.md` 19C) + hook pengaman Git bila platform mendukung + verifikasi `.env` di `.gitignore` | Specialist: Security | BACKLOG | P0 | HIGH | S | T002 | konfigurasi kunci tiap platform (hook / ignore file / izin) | Wajib | `task/T014-security-setup` | — |
 | T015 | **Quality Gate Sprint 0** — Verifikasi seluruh item di bawah terpenuhi | Main Agent + User | BACKLOG | P0 | HIGH | S | T001-T014, T017 | — | Wajib | `sprint/sprint-0` | — |
 | T016 | **User ACC Sprint 0** — Persetujuan eksplisit untuk masuk Sprint 1 | User | BACKLOG | P0 | HIGH | XS | T015 | — | Wajib | — | — |
@@ -158,7 +157,7 @@ Sebelum User memberikan ACC (T016), Main Agent WAJIB memverifikasi checklist ber
 - [ ] **Dokumen fondasi lengkap & berisi**: `PRD.md`, `APP_FLOW.md`, `DESIGN_SYSTEM.md`, `ARCHITECTURE.md` — semua bagian wajib terisi, tidak ada placeholder yang tersisa. Hal yang memang belum diputuskan ditulis jujur di bagian PERTANYAAN/OPEN dokumen tersebut, bukan dibiarkan kosong. Bagian yang tidak relevan untuk proyek ini diisi "Tidak berlaku: <alasan>".
   - *Placeholder* = teks contoh templat yang belum diganti, mis. `[NAMA PROYEK]`, `[YYYY-MM-DD]`, `*[Misal: ...]*`. Label status/keputusan resmi (`[USUL]`, `[OPEN]`, `[CEK DULU]`, `[PLANNED]`, `[NOT VERIFIED]`, dll.) BUKAN placeholder dan boleh tetap ada.
 - [ ] **Tata kelola lengkap**: `AGENTS.md` (utuh dari kit) beserta tabel indeksnya, `.agents/rules/proyek-identitas.md` terisi, `.agents/rules/` utuh (semua modul), adapter platform tipis bila dibutuhkan (`AGENTS.md` 1B), `GLOSSARY.md`, `.agents/HANDOVER_PROTOCOL.md`, `.agents/init_prompt.txt` — semua ada. Tabel platform di `docs/PROJECT.md` terisi, dan setiap platform yang dipakai punya kunci rahasia yang menutup seluruh daftar `AGENTS.md` 19C.
-  - *Butir 2a (Tata kelola), khusus proyek existing (struktur standar)*: ada PETA tertulis bagian `AGENTS.md` lama ke nomor bagian kit beserta penanda aturan khusus proyek (dipindah ke `proyek-*.md`), dan ada bukti deterministik tanpa baris aturan yang hilang, tersimpan di `docs/PROJECT.md` atau laporan 1D (prosedur: modul `bootstrap-dan-kit.md`, 1D).
+  - *Butir 2a (Tata kelola), khusus proyek existing (struktur standar)*: ada PETA tertulis bagian `AGENTS.md` lama ke nomor bagian kit beserta penanda aturan khusus proyek (dipindah ke `proyek-*.md`), dan ada bukti deterministik tanpa baris aturan yang hilang selain yang kalah karena bentrok dengan kit, tersimpan di `docs/PROJECT.md` atau laporan 1D (prosedur: modul `bootstrap-dan-kit.md`, 1D).
 - [ ] **Operasional lengkap & berisi**: `docs/PROJECT.md` (termasuk versi kit, default branch, dan Feature Catalog), `docs/TASKS.md` (file ini terisi, termasuk bagian "TECH DEBT", mis. "Belum ada utang teknis per <tanggal>"), `docs/SPRINT_LOG.md` (entri pembuka Sprint 0), `docs/agent-operations/HANDOVER.md` (snapshot awal) — semua ada dan TIDAK kosong. Sejak AgentForge 1.3.0 juga `docs/DATABASE.md` dan `docs/CODE.md` terisi (boleh `[OPEN]` atau "Tidak berlaku: <alasan>") dan `docs/LESSONS.md` ada (T017).
 - [ ] **Navigator lengkap**: `README.md` — Sprint Calendar terisi, peta dokumentasi lengkap, status proyek jelas.
 - [ ] **Sprint Calendar**: Seluruh sprint (Sprint 0 s/d Hardening & Go Live) sudah terencana dengan tanggal dan fokus.
@@ -174,7 +173,7 @@ Sebelum User memberikan ACC (T016), Main Agent WAJIB memverifikasi checklist ber
 
 - **T001**: Main Agent menyusun keempat dokumen fondasi dari templat kit (semua bagian terisi, termasuk bagian PERTANYAAN/OPEN). User telah membaca seluruhnya dan memberikan ACC eksplisit di chat/catatan.
 - **T002**: Repositori lokal aktif (`git init -b <default-branch>` + commit awal kosong di `<default-branch>`, atas ACC User; lalu cabang `sprint/sprint-0`). `<default-branch>` = `main` untuk repositori baru, atau nama yang dikonfirmasi User untuk proyek existing (`PROMPT_PROYEK_BARU.txt` Langkah 5). Proyek existing yang SUDAH memakai Git tidak di-init ulang: cukup cabang `sprint/sprint-0` dibuat dari default branch atas ACC User. Lalu: `.gitignore` memuat `.env`, `.gitattributes` memaksakan LF, `.env.example` tersedia dengan placeholder. Remote hanya dibuat bila User memutuskan.
-- **T003**: Folder `docs/`, `docs/agent-operations/`, `docs/agent-operations/sessions/<platform>/`, `.agents/`, `.agents/rules/`, `src/`, `tests/` semuanya ada; folder yang masih kosong berisi `.gitkeep` agar tercatat di Git (sama dengan `PROMPT_PROYEK_BARU.txt` Langkah 5).
+- **T003**: Folder `docs/`, `docs/agent-operations/`, `docs/agent-operations/sessions/<platform>/`, `.agents/`, `.agents/rules/` semuanya ada; folder kode belum dibuat (susunannya dipilih di T017); folder yang masih kosong berisi `.gitkeep` agar tercatat di Git (sama dengan `PROMPT_PROYEK_BARU.txt` Langkah 5).
 - **T004**: `.agents/rules/proyek-identitas.md` terisi (tanpa placeholder); `AGENTS.md` sama dengan kit. Berkas kit disalin ke proyek target termasuk `.agents/rules/` utuh (semua modul; modul WAJIB ikut) dan tabel indeks di `AGENTS.md`. Proyek existing juga menyerahkan PETA + bukti (butir gate 2a (Tata kelola)). Untuk tiap platform yang dipakai, sudah diperiksa (dokumentasi resmi platform + uji tanya-aturan di sesi kedua tanpa `init_prompt.txt`, `AGENTS.md` 1B) apakah platform membaca `AGENTS.md` otomatis. Adapter (`CLAUDE.md` untuk Claude Code, `GEMINI.md` untuk Antigravity) hanya dibuat untuk platform yang TIDAK membacanya, berisi singkat "Baca dan patuhi `AGENTS.md`", tanpa menyalin aturan. Hasilnya dicatat di tabel platform `docs/PROJECT.md` (T011).
 - **T005**: `GLOSSARY.md` di root, tidak ada placeholder yang hilang.
 - **T006**: `.agents/HANDOVER_PROTOCOL.md` & `.agents/init_prompt.txt` ada, disalin utuh dari kit (identitas proyek di `proyek-identitas.md`) (penyalinan `.agents/rules/` utuh dan tabel indeks `AGENTS.md` diperiksa di T004).
@@ -293,7 +292,6 @@ Sebelum User memberikan ACC (T016), Main Agent WAJIB memverifikasi checklist ber
 
 ### Aturan Sprint Terakhir (Strong Guideline):
 
-- **Total durasi proyek** maksimal 3 bulan (ideal 1-2 bulan).
 - **Sprint terakhir** WAJIB dialokasikan untuk Hardening & Go Live (minimal 1 minggu / 5 hari kerja; disarankan 2 minggu).
 - **Pengecualian diperbolehkan** dengan syarat:
   1. User approve eksplisit

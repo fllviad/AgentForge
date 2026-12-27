@@ -1,10 +1,9 @@
 ---
 trigger: model_decision
-description: 'DOKUMENTASI PROYEK, PEMBARUAN DOKUMEN, DAN FORMAT LAPORAN. Wajib dibaca bila: Membuat/mengubah dokumen .md, menulis laporan, atau menyinkronkan status dokumen.'
+description: 'DOKUMENTASI PROYEK, PEMBARUAN DOKUMEN, DAN FORMAT LAPORAN. Dibaca bila ragu saat: membuat/mengubah dokumen .md, menulis laporan, atau menyinkronkan status dokumen.'
 ---
 # DOKUMENTASI PROYEK, PEMBARUAN DOKUMEN, DAN FORMAT LAPORAN
-# Modul aturan DevAgentCore 1.7 (dipindah dari AGENTS.md; isi diubah 14 Nov 2026 sebelum penerimaan, lihat CHANGELOG). Nomor bagian dipertahankan.
-# Aturan inti `AGENTS.md` menang bila bertentangan. Wajib dibaca bila: Membuat/mengubah dokumen .md, menulis laporan, atau menyinkronkan status dokumen.
+# Aturan inti `AGENTS.md` menang bila bertentangan.
 
 # ============================================================
 # 28. PEMBUATAN FILE
@@ -222,22 +221,7 @@ Cara update yang benar:
 # 31. LAPORAN SETELAH IMPLEMENTASI
 # ============================================================
 
-Setelah membuat perubahan, berikan laporan ringkas berisi:
-
-## Yang Diubah
-File/fungsi/komponen apa yang diubah.
-
-## Alasan
-Mengapa perubahan tersebut diperlukan.
-
-## Verifikasi
-Apa yang benar-benar dijalankan atau diperiksa beserta buktinya.
-
-## Tidak Diubah
-Area penting yang sengaja tidak disentuh untuk menjaga stabilitas.
-
-## Perlu Dicek User
-Apa pun yang perlu diverifikasi secara manual oleh user.
+Bentuknya hanya ditulis di `templates/laporan.md` (di proyek: `docs/standards/laporan.md`).
 
 Jangan melaporkan verifikasi berhasil untuk sesuatu yang sebenarnya tidak diperiksa.
 

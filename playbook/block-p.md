@@ -29,7 +29,7 @@
   3. Seluruh pengujian regresi berstatus hijau (PASS).
   4. Pemindaian secret pada diff bersih 100% (tidak ada token, API key, webhook URL, connection string).
   5. Line endings (CR/LF) konsisten sesuai `.gitattributes`; hitung byte-level line ending secara deterministik.
-  6. Seluruh dokumen Markdown proyek (`README.md`, `PROJECT.md`, `TASKS.md`, dll.) telah sinkron dengan kondisi kode aktual.
+  6. Dokumen Markdown proyek (`README.md`, `PROJECT.md`, `TASKS.md`, dll.) sudah diperbarui; tidak ada kalimat usang yang bisa membuat orang salah bertindak (ukurannya di 36B butir 2).
   7. Pemeriksaan simulasi penggabungan (`git merge-tree`) terhadap **default branch** bersih tanpa konflik. *(Koreksi ver.claude: v3.5 menulis "terhadap basis cabang"; AgentForge 36B memeriksa terhadap default branch, karena PR akan di-merge ke sana.)*
   8. Default branch proyek sudah ada di remote dan sesuai catatan di `docs/PROJECT.md` (cek `git ls-remote --symref origin HEAD`). Remote belum punya default branch, atau menunjuk cabang lain: BERHENTI dan lapor; agent tidak pernah mem-push default branch dan tidak mengubah pengaturan repositori.
   9. Review AI atas seluruh diff cabang oleh reviewer independen baru, tanpa temuan yang menghalangi.
@@ -46,7 +46,7 @@ DILARANG force push (`--force`, `--force-with-lease`), hard reset (`git reset --
 - DILARANG `git stash` di repositori yang memakai worktree paralel (stash dipakai bersama semua worktree).
 - DILARANG `--no-verify` pada commit/push: melewati git hook sama dengan mematikan pagar pengaman.
 - DILARANG push dengan refspec berawalan `+` (bentuk lain force push) dan `git push --mirror`/`--delete`.
-- Perintah yang ditolak hook TIDAK diakali (shell lain, alias, `eval`, base64, memecah perintah). Berhenti dan lapor.
+- Perintah yang ditolak hook TIDAK diakali (shell lain, alias, `eval`, base64, memecah perintah). Bila pesannya menyebut bentuk aman, pakai bentuk itu; bila tidak, berhenti dan lapor.
 
 ## P.5 Pemulihan saat terjadi kesalahan (BARU 1.5.0)
 *Prinsip: berhenti dulu, jangan menumpuk perintah perbaikan. Hampir semua yang pernah dikomit masih bisa diambil. Aturan ACC tidak berubah (`AGENTS.md` 11, 19D, 35): panduan ini tidak mengizinkan force push, `git reset --hard`, atau agent merotasi kunci. Server atau data produksi: `OPERATIONS.md` bagian 5 dan 6A.*

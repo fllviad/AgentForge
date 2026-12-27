@@ -11,7 +11,7 @@ Hasilnya usulan task.
 Lingkup: $ARGUMENTS (kosong = semua daftar di bawah)
 
 1. **Baca daftar yang ada, jangan menyalin isinya ke laporan:** `docs/TASKS.md` fase Hardening, syarat UAT di modul
-   `sprint-dan-siklus-task.md` (43B), Playbook D.7.3 (web), I.7 (keamanan), R.3 (web publik), V.2 (data pribadi), modul `fitur-ai-dalam-produk.md` bila produk memanggil model AI,
+   `sprint-dan-siklus-task.md` (43B), Playbook D.7.3 (web), D.7.7 (waktu muat), I.7 (keamanan), R.3 (web publik), V.2 (data pribadi), modul `fitur-ai-dalam-produk.md` bila produk memanggil model AI,
    dan Playbook R.4 bila `Tujuan produk:` di `docs/PROJECT.md` memuat Komersial.
 
 2. **Beri status tiap butir:**
@@ -22,8 +22,8 @@ Lingkup: $ARGUMENTS (kosong = semua daftar di bawah)
    Dugaan atau nama berkas saja bukan bukti. Berkas rahasia tidak dibaca (`AGENTS.md` 19C); perintah yang menyentuh
    server atau produksi tidak dijalankan (bagian 11).
 
-3. **Laporan.** Tulis status dan bukti tiap butir ke `logs/cek_siap_rilis_<tanggal>.md`, lalu beri ringkasannya dalam SATU
-   blok kode, baris pertama `UNTUK USER`, tanpa emoji:
+3. **Laporan.** Tulis status dan bukti tiap butir ke `logs/cek_siap_rilis_<tanggal>.md`, lalu beri ringkasannya
+   sebagai teks biasa, tanpa emoji, dengan bagian:
    ```
    PUTUSAN: <satu kalimat: siap | belum siap karena ... | siap dengan risiko ...>
    RISIKO TERBESAR (urut: uang, data hilang, rahasia bocor, lalu lainnya):

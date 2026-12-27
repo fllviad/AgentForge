@@ -1,10 +1,9 @@
 ---
 trigger: model_decision
-description: 'FITUR AI / LLM DI DALAM PRODUK: KEAMANAN, MUTU (EVAL), BIAYA, PRIVASI. Wajib dibaca bila: Membangun atau mengubah fitur aplikasi yang memanggil model AI (chat, ringkasan, klasifikasi, RAG, agent di dalam produk), mengganti model/prompt produksi, atau menambah penyedia LLM.'
+description: 'FITUR AI / LLM DI DALAM PRODUK: KEAMANAN, MUTU (EVAL), BIAYA, PRIVASI. Dibaca bila ragu saat: membangun atau mengubah fitur aplikasi yang memanggil model AI (chat, ringkasan, klasifikasi, RAG, agent di dalam produk), mengganti model/prompt produksi, atau menambah penyedia LLM.'
 ---
 # FITUR AI / LLM DI DALAM PRODUK: KEAMANAN, MUTU (EVAL), BIAYA, PRIVASI
-# Modul aturan DevAgentCore 1.8 (BARU di ver.claude; menunggu penerimaan User). Bagian 49.
-# Aturan inti `AGENTS.md` menang bila bertentangan. Wajib dibaca bila: Membangun atau mengubah fitur aplikasi yang memanggil model AI (chat, ringkasan, klasifikasi, RAG, agent di dalam produk), mengganti model/prompt produksi, atau menambah penyedia LLM.
+# Bagian 49. Aturan inti `AGENTS.md` menang bila bertentangan.
 
 # ============================================================
 # 49. FITUR AI DI DALAM PRODUK

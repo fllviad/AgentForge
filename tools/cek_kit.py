@@ -10,13 +10,14 @@ Pemeriksaan:
   UKURAN   (keduanya) AGENTS.md dan tiap modul .agents/rules/*.md <= 24.000 byte (batas Antigravity); total AGENTS.md
                      + modul always_on <= 60.000 byte. PERINGATAN di 90% supaya dipecah sebelum terpotong.
   ATURAN   (kit)     daftar ATURAN_KUNCI di bawah: kalimat yang menyalahi keputusan User ditolak di berkas mana pun.
-  PROYEK   (proyek)  identitas proyek terisi, git hook aktif, perintah-cek ada, status pengaturan kit tercatat;
+  PROYEK   (proyek)  identitas proyek terisi, git hook aktif, perintah-cek ada (belum ada kode = PERINGATAN), status pengaturan kit tercatat;
                      `.env*` selain templat terlacak git = GAGAL. PERINGATAN (1.5.0): jalur usang di PROJECT.md,
                      ARCHITECTURE.md, modul proyek-* (JALUR/TAUTAN), penanda [PERLU KLARIFIKASI/ASUMSI/
                      DIKECUALIKAN] (PENANDA), OPERATIONS.md bagian 5/6A belum diisi atau LIVE tanpa OPERATIONS (PULIH),
              ada manifest kode tetapi belum ada CI (CI, 1.7.0; kecuali PROJECT.md `CI: Tidak berlaku: <alasan>`);
              1.7.1: git hook atau CI yang tercatat `Hook Git:`/`CI: ditunda sampai <syarat>` di PROJECT.md, dan
-             produk pribadi yang sprint Go Live-nya selesai tetapi README belum LIVE (FASE).
+             produk pribadi yang sprint Go Live-nya selesai tetapi README belum LIVE (FASE);
+             1.7.3: HANDOVER.md di atas 20.000 byte atau TASKS.md di atas 150.000 byte (ARSIP).
 Exit 0 = lulus (peringatan boleh ada), 1 = ada GAGAL. Hanya pustaka standar.
 """
 from __future__ import annotations
@@ -59,8 +60,6 @@ LUAR_ATURAN = ("CHANGELOG.md", "RESOURCES.md", "playbook/", "tools/cek_kit.py")
 ATURAN_KUNCI = [
     ("HIGH-MANDIRI", "task HIGH dikerjakan mandiri + review wajib; hanya CRITICAL/daftar 11 yang menunggu ACC (25 Nov 2026)",
      re.compile(r"\bHIGH\b(?:/CRITICAL)?[^\n.]{0,80}\btunggu ACC", re.I), LUAR_ATURAN),
-    ("BATAS-SUBAGEN", "batas mutlak subagen paralel = 10 (25 Nov 2026)",
-     re.compile(r"(?:maks(?:imal|imum)?\.?|batas mutlak)\s*(?!10\b)\d+\s*subagen", re.I), LUAR_ATURAN),
     ("PLATFORM", "platform agent hanya Claude Code dan Antigravity; Cursor/Copilot dihapus (26 Nov 2026)",
      re.compile(r"\b(?:Cursor|Copilot)\b|cursorrules|copilot-instructions|windsurf", re.I),
      ("CHANGELOG.md", "RESOURCES.md", "tools/cek_kit.py", "ESSENTIAL_STACK.md")),
@@ -488,7 +487,32 @@ def cek_fase_live(root: Path, h: Hasil) -> None:
                             "`LIVE - Maintenance (siklus M-YYYY-MM)` (modul siklus-hidup-proyek 50 C.3) atau perbaiki Sprint Calendar")
 
 
+def cek_riwayat(root: Path, h: Hasil) -> None:
+    """PERINGATAN (1.7.3 D1): catatan serah terima dan daftar task yang membesar dibaca ulang tiap sesi."""
+    for rel, batas in (("docs/agent-operations/HANDOVER.md", 20_000), ("docs/TASKS.md", 150_000), ("TASKS.md", 150_000)):
+        f = root / rel
+        if f.is_file() and f.stat().st_size > batas:
+            h.peringatan.append(f"ARSIP: {rel} {f.stat().st_size} byte (di atas {batas}); pindahkan riwayat lama ke berkas arsip")
+
+
+AKHIRAN_KODE = {".py", ".js", ".jsx", ".mjs", ".cjs", ".ts", ".tsx", ".vue", ".svelte", ".html", ".css", ".go", ".rs",
+                ".java", ".kt", ".swift", ".dart", ".php", ".rb", ".cs", ".c", ".cpp", ".h", ".sql", ".sh", ".ps1"}
+
+
+def ada_kode(root: Path) -> bool:
+    """Ada manifest atau berkas kode di luar folder milik kit? Belum ada = Sprint 0 (perintah-cek belum bisa diisi)."""
+    for induk, folder, berkas in os.walk(root):
+        lewati = {".git", "node_modules", "venv", ".venv"}
+        if Path(induk) == root:
+            lewati |= {".claude", ".agents", "tools", "docs"}
+        folder[:] = [d for d in folder if d not in lewati]
+        if any(n in MANIFEST_KODE or Path(n).suffix.lower() in AKHIRAN_KODE for n in berkas):
+            return True
+    return False
+
+
 def cek_proyek(root: Path, h: Hasil) -> None:
+    cek_riwayat(root, h)
     cek_templat_docs(root, h)
     cek_jalur_konteks(root, h)
     cek_penanda_dokumen(root, h)
@@ -541,7 +565,8 @@ def cek_proyek(root: Path, h: Hasil) -> None:
     if not (root / ".agentforge-version").is_file():
         h.gagal.append("PROYEK: .agentforge-version tidak ada")
     if not (root / "tools" / "perintah-cek").is_file():
-        h.gagal.append("PROYEK: tools/perintah-cek belum dibuat (KIT_UPDATE.md 8B butir 3)")
+        daftar = h.gagal if ada_kode(root) else h.peringatan
+        daftar.append("PROYEK: tools/perintah-cek belum dibuat (KIT_UPDATE.md 8B butir 3)")
     r = subprocess.run(["git", "config", "core.hooksPath"], cwd=root, capture_output=True, text=True)
     if r.stdout.strip() != "tools/git-hooks":
         syarat = syarat_tunda(root, "(?:Hook Git|Git hook)")
@@ -659,10 +684,6 @@ def uji() -> int:
         kasus.append(("HIGH tunggu ACC -> GAGAL", any("HIGH-MANDIRI" in x for x in jalankan(r, True).gagal)))
         (r / "AGENTS.md").write_text("Task CRITICAL: plan mode, tunggu ACC User.\n", encoding="utf-8")
         kasus.append(("CRITICAL tunggu ACC -> lolos", not jalankan(r, True).gagal))
-        (r / "AGENTS.md").write_text("Pakai maksimal 5 subagen.\n", encoding="utf-8")
-        kasus.append(("batas subagen selain 10 -> GAGAL", any("BATAS-SUBAGEN" in x for x in jalankan(r, True).gagal)))
-        (r / "AGENTS.md").write_text("Batas mutlak 10 subagen.\n", encoding="utf-8")
-        kasus.append(("batas 10 -> lolos", not jalankan(r, True).gagal))
         (r / "AGENTS.md").write_text("Pindah ke Cursor bila kuota habis.\n", encoding="utf-8")
         kasus.append(("platform Cursor -> GAGAL", any("PLATFORM" in x for x in jalankan(r, True).gagal)))
         (r / "AGENTS.md").write_text("Adapter: `.cursorrules`.\n", encoding="utf-8")
@@ -702,13 +723,32 @@ def uji() -> int:
         for i in range(3):
             (r / ".agents" / "rules" / f"t{i}.md").unlink()
         subprocess.run(["git", "init", "-q"], cwd=r, capture_output=True)
+
+        def perintah_cek(berkas: str = "") -> tuple[bool, bool, int]:
+            """(GAGAL?, PERINGATAN?, jumlah GAGAL PROYEK) untuk perintah-cek dengan satu berkas tambahan."""
+            f = r / berkas
+            if berkas:
+                f.parent.mkdir(parents=True, exist_ok=True)
+                f.write_text("x\n", encoding="utf-8")
+            hx = jalankan(r, False)
+            if berkas:
+                f.unlink()
+            return (any("perintah-cek belum" in x for x in hx.gagal), any("perintah-cek belum" in x for x in hx.peringatan),
+                    sum(1 for x in hx.gagal if x.startswith("PROYEK")))
+
+        kasus.append(("perintah-cek: proyek tanpa kode (Sprint 0) -> PERINGATAN, bukan GAGAL", perintah_cek() == (False, True, 3)))
+        kasus.append(("perintah-cek: kode hanya di folder milik kit -> tetap PERINGATAN",
+                      all(perintah_cek(b) == (False, True, 3) for b in ("tools/a.py", ".claude/hooks/b.py", "docs/c.js"))))
+        kasus.append(("perintah-cek: ada kode atau manifest -> GAGAL",
+                      all(perintah_cek(b) == (True, False, 4) for b in ("app.py", "src/tools/x.ts", "web/package.json"))))
+        (r / "app.py").write_text("x\n", encoding="utf-8")
         hp = jalankan(r, False)
         kasus.append(("proyek belum diatur -> GAGAL identitas, perintah-cek, git hook, status",
                       sum(1 for x in hp.gagal if x.startswith("PROYEK")) == 4))
         (r / ".agents" / "rules" / "proyek-identitas.md").write_text("- Nama proyek: Uji\n", encoding="utf-8")
         (r / "tools" / "perintah-cek").write_text("true\n", encoding="utf-8")
         subprocess.run(["git", "config", "core.hooksPath", "tools/git-hooks"], cwd=r, capture_output=True)
-        (r / "docs").mkdir()
+        (r / "docs").mkdir(exist_ok=True)
         (r / "docs" / "PROJECT.md").write_text("## Status pengaturan kit\n", encoding="utf-8")
         kasus.append(("proyek lengkap -> LULUS", not jalankan(r, False).gagal))
         (r / ".agents" / "rules" / "proyek-identitas.md").write_text("- Nama proyek: Uji\n@.agents/rules/proyek-x.md\n",
@@ -1094,6 +1134,23 @@ def uji() -> int:
         kasus.append(("FASE: bukan pribadi, tujuan belum diisi, atau README tanpa baris Fase -> diam",
                       not fase("SELESAI", belum, "Tujuan produk: Komersial\n") and not fase("SELESAI", belum, "ok\n")
                       and not fase("SELESAI", belum, "Tujuan produk: [Pribadi / Komersial]\n") and not fase("SELESAI", "# x\n")))
+
+    with tempfile.TemporaryDirectory() as t6:  # 1.7.3 D1: HANDOVER/TASKS yang membesar
+        r = Path(t6)
+        (r / "docs" / "agent-operations").mkdir(parents=True)
+
+        def arsip(handover: int, tasks: int, di: str = "docs/TASKS.md", kit: bool = False) -> list[str]:
+            (r / "docs" / "agent-operations" / "HANDOVER.md").write_bytes(b"x" * handover)
+            (r / di).write_bytes(b"x" * tasks)
+            hx = jalankan(r, kit)
+            (r / di).unlink()
+            return [x.split()[1] for x in hx.peringatan if x.startswith("ARSIP")] + [x for x in hx.gagal if x.startswith("ARSIP")]
+
+        kasus.append(("ARSIP: HANDOVER dan TASKS tepat di batas -> diam", arsip(20_000, 150_000) == []))
+        kasus.append(("ARSIP: di atas batas -> dua PERINGATAN, bukan GAGAL",
+                      arsip(20_001, 150_001) == ["docs/agent-operations/HANDOVER.md", "docs/TASKS.md"]))
+        kasus.append(("ARSIP: TASKS.md di root proyek juga diperiksa", arsip(1, 150_001, "TASKS.md") == ["TASKS.md"]))
+        kasus.append(("ARSIP: mode --kit tidak memeriksa", arsip(20_001, 150_001, kit=True) == []))
     gagal = 0
     for label, ok in kasus:
         gagal += not ok

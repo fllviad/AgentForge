@@ -4,6 +4,94 @@ Berkas ini adalah sumber resmi nomor versi kit. Proyek mencatat versi kit yang d
 
 ---
 
+## AgentForge 1.7.3 — 27 Desember 2026
+
+Status: **Uji calon rilis lulus di Pochi (27 Desember 2026, 1397e82, lalu susulan 104e505).** Sesudah susulan hanya catatan kecilnya yang dibetulkan
+(pindah ke akar `/`, pesan G3, dua kalimat dokumen) dan satu aturan ditambah (AgentForge menang atas aturan proyek). Belum dipasang di proyek mana pun. Isi di-ACC User 26 dan 27 Desember 2026. Dasar banding: v1.7.2. Butuh Claude Code 2.1.314 atau lebih baru.
+Dasarnya: audit pemakaian aturan, alat, dan skill di Pochi, Databeat, dan Spectrack, dan 132 pertanyaan agent ke User (53 di antaranya
+sebenarnya bisa diputuskan agent). Daftar ACC `AGENTS.md` 11 tidak berkurang.
+
+- **Lebih cepat**:
+  - Tes penuh lama tetap sah bila sesudahnya hanya berubah tes, CI, atau berkas kit, asal tes yang berubah dan uji kit hijau di ujung cabang.
+    Gabung maju lurus tidak dites ulang (`git-dan-push.md` 36B). `cek_gerbang_push.py` memeriksanya dan menyebut bukti yang kurang.
+    Yang dihitung hanya penjalan tes tanpa penyaring; lint atau tes yang disaring (`-k`, `--ignore`) tidak.
+    Berkas tes dikenali dari namanya: `tests/` di akar, `test_*.py`, serta `*.test.*` dan `*.spec.*` untuk
+    JavaScript/TypeScript. Nama lain, misalnya `*.e2e.ts`, tetap butuh tes penuh.
+  - Hook Stop melewati `tools/perintah-cek` bila isi proyek sama persis dengan cek hijau terakhir. Cek merah selalu diulang.
+  - Review ulang sesudah perbaikan wajib hanya untuk login/izin akses, pagar, penghapusan data, uang, dan angka yang dilihat pengguna.
+    Perbaikan lain ikut review seluruh cabang sebelum push.
+  - Perubahan angka yang dilihat pengguna direview sebelum tes penuh. Sebagai gantinya, menyunting berkas panas tidak lagi otomatis HIGH.
+  - Sesudah sebab bug ditemukan, pola yang sama dicari di seluruh repo sebelum tes penuh (bagian 25).
+  - `test_guards.py` memakai mode cepat: kasus massal dinilai proses Python tetap lewat fungsi pagar yang sama, tanpa menyalakan proses baru per kasus.
+    Jumlah kasus sama; contoh tiap jenis dan semua kasus konfigurasi tetap lewat peluncur asli. Terukur di laptop yang sama, berurutan: 16 menit menjadi
+    2,5 menit, dan putusan 3.276 kasusnya sama. `--penuh` = cara lama, dipakai CI kit dan sebelum rilis kit.
+  - Subagen tanpa batas angka, baris `Delegasi:` di rencana task M ke atas, dan jalur ringan baca-saja untuk `pencari`.
+- **Lebih sedikit bertanya**: `AGENTS.md` 11 memuat contoh nyata yang tidak butuh ACC. Biaya dianggap Rp0. Membaca web publik bebas; ACC tetap
+  untuk mengirim data proyek, login, dan layanan berbiaya. Kata "push" untuk cabang rilis berlaku juga untuk satu tag versinya, sesudah
+  PR di-merge dan isi default branch terbukti sama dengan yang diuji. Paket di folder proyek mengikuti bagian 14 dan 46D; 14B hanya untuk
+  skill, plugin, MCP, dan alat global.
+- **AgentForge menang atas aturan proyek** (ACC User 27 Des 2026): bila keduanya bentrok, juga bila aturan proyek lebih ketat, AgentForge yang berlaku; aturan proyek yang
+  tidak disebut AgentForge tetap berlaku. Sebelumnya aturan proyek yang lebih ketat dipertahankan. Risikonya, syarat tambahan yang sengaja dibuat
+  proyek ikut kalah; karena itu yang bentrok ditunjukkan dulu ke User (`KIT_UPDATE.md` 1.7.3 butir 2). Daftar ACC dan `pagar_proyek.py` tidak berubah.
+- **Aturan disederhanakan**:
+  - Laporan ke User adalah teks biasa: hasil, bukti, satu langkah atau satu pertanyaan di akhir. Blok kode hanya untuk teks yang disalin.
+    Bagian 40 berisi 5 baris gaya jawaban.
+  - WAJIB dibaca hanya untuk push, kode berisiko (login, data, uang, database, unggahan, dependensi), dan tampilan. Modul lain dibuka bila
+    ragu; poin pentingnya ada di definisi worker.
+  - Ditolak pagar: bila pesannya menyebut bentuk aman, agent memakai bentuk itu tanpa bertanya; bila tidak, berhenti dan lapor (19F butir 4,
+    disamakan dengan `HANDOVER_PROTOCOL.md` 4.4).
+  - Skill `/tutup-sesi` dihapus (tidak pernah dipakai). Gantinya satu daftar syarat aman `/clear` di `HANDOVER_PROTOCOL.md` 2.5.
+  - Skema database slot tes yang sudah ada boleh diubah tanpa ACC, selama bukan di server produksi; membuat database baru tetap keputusan User.
+  - Tag rilis repo kit dibuat sesudah PR di-merge, bukan sebelumnya (`KIT_UPDATE.md` bagian 4).
+  - Dihapus: batas satu reviewer, reviewer wajib membaca HANDOVER, batas 20 langkah alat, dan pengulangan durasi sprint di 8 tempat.
+  - Status Ponytail, I Have ADHD, dan Anti-Slop di `ESSENTIAL_STACK.md` dibetulkan sesuai kenyataan. `antislop-ui` dipanggil sebelum membuat
+    atau merombak tampilan, `owasp-security` saat menyentuh login, input, atau API.
+  - `specialist-security` tidak lagi punya shell; agent utama yang menjalankan pindai rahasia dan audit dependensi. `/review-independen` menjadi
+    3 langkah. `kandidat_pelajaran.py` dihapus karena tidak pernah dipakai.
+- **Pagar**:
+  - Pesan penolakan menyebut "Boleh: ..." bila ada bentuk aman. "Berhenti dan lapor" hanya untuk larangan mutlak atau wewenang User.
+  - Tidak lagi salah ditolak: ekor `2>&1` dan `2>/dev/null` (misalnya `rm -rf dist 2>/dev/null`); properti `$_.Key` di PowerShell; menghitung atau
+    melihat nama isi folder rahasia tanpa membukanya; kata TMP di pesan commit atau pola pencarian; menghapus isi `TMP=/tmp/x`;
+    `rm -rf "$D"` sesudah `D=$(mktemp -d)`, hanya bentuk persis itu karena bila `mktemp` gagal variabelnya kosong; ekor `&>/dev/null`, `2>&-`, dan `2>logs/...`; membaca `core.hooksPath`; `Remove-Item -Recurse -Force $env:TEMP\uji`;
+    `sed -i` pada berkas di `logs/` yang hanya menyebut nama pagar di teksnya.
+  - Kini ditolak atau ditanya: hapus paksa lewat variabel folder sementara yang diisi ulang, juga bila namanya dirakit atau nilai bawaannya bukan
+    `/tmp`; mengosongkan seluruh folder sementara (`"$TMPDIR"/*`, `rm -r -fo $env:TEMP`); `$TEMP` tanpa `env:` di PowerShell; pencarian yang menyasar sebagian nama folder rahasia; `git add` folder induk yang tersamar;
+    unduhan yang dijalankan Python.
+  - Menghapus folder `build`, `dist`, `coverage`, atau `venv` di luar proyek kini ditanya, karena bisa berisi pekerjaan asli. Folder yang selalu bisa
+    dibuat ulang (`node_modules`, `.next`, `__pycache__`, dan sejenisnya) dan worktree proyek itu sendiri (`<proyek>-workspace/worktree/`) tetap lolos.
+  - Batas: `$_.Key` masih ditolak bila menempel (`@{Nama=$_.Key}`) atau perintahnya juga menyebut `docker`, `ssh`, atau shell lain. Beri spasi atau
+    pecah perintahnya. `(cd ../lain && ...); rm -rf dist` ditanya karena pagar tidak melacak subshell. Folder artefak di luar proyek masih lolos bila
+    jalurnya berasal dari variabel yang tidak dikenal, menghapus seluruh folder sementara dengan `Remove-Item $env:TEMP -Recurse` (tanpa `-Force`) atau
+    `rm -rf "$TMPDIR"` juga masih lolos, dan sebagian bentuk unduhan yang dijalankan Python juga masih lolos.
+  - `test_guards.py --help` dan argumen yang tidak dikenal mencetak cara pakai, tidak lagi menjalankan semua uji (laporan Databeat).
+  - Gerbang push (G3): bukti lama yang tidak sah lagi diabaikan bila di ujung cabang sudah hijau perintah yang sama, atau semua perintah di
+    `Perintah regresi:`. Suite terdaftar yang tidak ada buktinya sama sekali tetap hanya diingatkan (PERHATIKAN), tidak menggagalkan. Bukti tes
+    sebagian tidak cukup sendirian. Bila tes penuh proyek memang memakai penyaring, tulis perintahnya persis di `Perintah regresi:` `docs/PROJECT.md`.
+- **Pengingat**: sesudah percakapan diringkas otomatis, hook `ingat_clear.py` mengingatkan agent menawarkan `/clear`. `cek_kit.py` memperingatkan
+  bila HANDOVER di atas 20.000 byte atau TASKS di atas 150.000 byte.
+- **Tampilan** (ACC User 27 Des 2026; dasarnya riset di tiga proyek: aturan tampilan dibuka di 3 dari 14 pekerjaan, waktu muat tidak punya batas di
+  satu proyek pun):
+  - Hook `ingat_tampilan.py` mengingatkan sekali per sesi saat berkas tampilan pertama kali diubah. Tidak menolak dan tidak bertanya. Hanya di
+    Claude Code; di Antigravity yang berlaku indeks `AGENTS.md`.
+  - Aturan penuh (modul, `DESIGN_SYSTEM.md`, skill, foto tiga ukuran) hanya untuk halaman, komponen, gaya baru, atau perombakan. Ubahan kecil cukup cek singkat.
+  - Playbook D.7.5 memuat 11 pola animasi kecil sebagai menu pilihan, dan D.7.7 (baru) memuat batas serta cara mengukur waktu muat.
+  - `DESIGN_SYSTEM.md` 5E tidak lagi bertentangan dengan playbook soal kurva gerak.
+- **Push**: kalimat dokumen yang usang menahan push hanya bila bisa membuat orang salah bertindak (perintah, keamanan, data, status rilis, cara memakai
+  fitur); sisanya menjadi satu task. Risikonya, kalimat usang yang ringan bisa bertahan lebih lama. Sebelum push, agent juga memeriksa bug yang lolos atau terulang
+  tanpa entri `LESSONS.md`.
+- **Alat**: `cek_gerbang_push.py` menerima `Dokumen yang dibaca kode: Tidak berlaku: <alasan>` (laporan Sootea). `banding_kit.py` menandai berkas
+  yang dihapus kit. `cek_kit.py` hanya memperingatkan soal `tools/perintah-cek` selama proyek belum punya kode.
+- **Aturan diperjelas** (laporan uji Pochi): arti "angka yang dilihat pengguna" (nilainya bisa berubah, bukan formatnya); ukuran foto layar proyek
+  ditulis di `DESIGN_SYSTEM.md`, baris `Ukuran foto:`; waktu buka aplikasi berlogin dicatat dua angka; `pagar_proyek.py` boleh menulis `Boleh:`.
+- **Baru**:
+  - Templat pertanyaan calon klien UMKM di `templates/usaha/` (11 jenis usaha, mulai dari `INDEKS.md`).
+  - Templat struktur folder kode di `templates/STRUKTUR_FOLDER.md`: pohon untuk Next.js, Vite + React, Astro, Python, Laravel, Tauri, Expo,
+    Supabase, dan tampilan + server dalam satu repo. Proyek baru memilihnya sesudah teknologi diputuskan dan tidak lagi dibuatkan `src/` dan
+    `tests/` kosong. Proyek berjalan tidak dirombak. Generator proyek dijalankan di folder sementara karena bisa menghapus berkas kit.
+- **Rilis kit**: calon rilis diuji satu proyek bergantian; perubahan pagar dikumpulkan paling sering sebulan sekali (`KIT_UPDATE.md` bagian 4).
+
+---
+
 ## AgentForge 1.7.2 — 26 Desember 2026
 
 Status: **Uji cabang lulus (26 Desember 2026); diterima User lewat merge PR rilis ini.** Pochi, Databeat, dan Spectrack menguji 5dc3f82. Perbaikan
