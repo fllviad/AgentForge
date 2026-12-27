@@ -58,7 +58,8 @@ sebenarnya bisa diputuskan agent). Daftar ACC `AGENTS.md` 11 tidak berkurang.
     dibuat ulang (`node_modules`, `.next`, `__pycache__`, dan sejenisnya) dan worktree proyek itu sendiri (`<proyek>-workspace/worktree/`) tetap lolos.
   - Batas: `$_.Key` masih ditolak bila menempel (`@{Nama=$_.Key}`) atau perintahnya juga menyebut `docker`, `ssh`, atau shell lain. Beri spasi atau
     pecah perintahnya. `(cd ../lain && ...); rm -rf dist` ditanya karena pagar tidak melacak subshell. Folder artefak di luar proyek masih lolos bila
-    jalurnya berasal dari variabel yang tidak dikenal, `Remove-Item "$env:TEMP\claude" -Recurse` tanpa `-Force` masih lolos, dan sebagian bentuk unduhan yang dijalankan Python juga masih lolos.
+    jalurnya berasal dari variabel yang tidak dikenal, menghapus seluruh folder sementara dengan `Remove-Item $env:TEMP -Recurse` (tanpa `-Force`) atau
+    `rm -rf "$TMPDIR"` juga masih lolos, dan sebagian bentuk unduhan yang dijalankan Python juga masih lolos.
   - `test_guards.py --help` dan argumen yang tidak dikenal mencetak cara pakai, tidak lagi menjalankan semua uji (laporan Databeat).
   - Gerbang push (G3): bukti lama yang tidak sah lagi diabaikan bila di ujung cabang sudah hijau perintah yang sama, atau semua perintah di
     `Perintah regresi:`. Suite terdaftar yang tidak ada buktinya sama sekali tetap hanya diingatkan (PERHATIKAN), tidak menggagalkan. Bukti tes
