@@ -117,6 +117,7 @@ WAJIB mendata seluruh fitur yang sudah ada saat kit diterapkan.
 | `HANDOVER.md` | `docs/agent-operations/` | Snapshot kondisi aktif (bukan arsip riwayat) |
 | Session log | `docs/agent-operations/sessions/<platform>/` | Histori per sesi; TIDAK BOLEH dihapus atau ditimpa |
 | `HANDOVER_PROTOCOL.md` | `.agents/` | SOP serah terima, Git, quality gates |
+| `ARSIP.md` | `docs/` | Daftar isi dokumen lama di workspace (29 E butir 5); dibuat saat pertama kali ada arsip |
 
 Sesi berstatus `CLOSED` BUKAN berarti task `DONE`, dan task `DONE` BUKAN
 berarti diterima User (lihat bagian 43C).
@@ -153,13 +154,22 @@ laporan, aturan khusus platform), KECUALI session log di
 1. Satukan isinya yang masih berlaku ke SATU md sumber kebenaran (umumnya salah
    satu dari 7 dokumen inti).
 2. Pastikan md lama sudah dikomit, lalu arahkan semua rujukan (dokumen lain, kode, konfigurasi, adapter) ke md baru.
-3. Salin md lama APA ADANYA ke `<repo>-workspace/arsip/dokumen/`, cocokkan isinya, baru hapus dari repo. Riwayat Git
-   tetap menyimpannya. Sampaikan daftar berkas dan alasannya di laporan.
+3. Salin md lama APA ADANYA ke `<repo>-workspace/arsip/dokumen/`, cocokkan isinya, catat di `docs/ARSIP.md` (butir 5), baru
+   hapus dari repo. Riwayat Git tetap menyimpannya. Sampaikan daftar berkas dan alasannya di laporan.
 4. Banyak berkas sekaligus: usulkan dulu dan tunggu ACC User. Berkas di arsip tidak dihapus tanpa ACC User. Session
    log tidak ikut dipindah.
-5. `docs/arsip/` lama boleh tetap di repo bila kode, tes, atau tampilan aplikasi merujuk isinya. Tulis alasannya satu baris di
-   `docs/PROJECT.md`; berkas arsip BARU tetap ke workspace.
+5. `docs/ARSIP.md` (ACC User 28 Des 2026) adalah satu-satunya petunjuk arsip di repo. Dibuka hanya saat mencari riwayat, bukan tiap
+   sesi; isinya bukan status aktif. Satu baris per dokumen; dokumen sejenis dalam satu folder boleh satu baris dengan nama foldernya:
 
+   | Isi (pertanyaan yang dijawab) | Dibaca bila | Berkas di arsip | Jalur lama di repo | Komit Git |
+   |---|---|---|---|---|
+   | Audit login Oktober: celah yang ditemukan dan perbaikannya | mengubah login | `AUDIT-LOGIN.md` | `docs/arsip/AUDIT-LOGIN.md` | `<sha>` |
+
+   Komit Git = komit terakhir yang masih memuat berkasnya. Bila workspace tidak ada, baca dengan `git show <sha>:<jalur lama>`.
+   Berkas yang tidak pernah dikomit ditulis `-`. Rahasia dan data pribadi tidak ditulis di daftar ini.
+6. `docs/arsip/` tidak dipakai lagi. Disebut di komentar kode, tes, atau dokumen bukan alasan untuk tetap di repo: jalur lamanya
+   tercatat di `docs/ARSIP.md`, jadi komentar kode tidak perlu diubah. Berkas yang benar-benar DIBACA kode, tes, atau aplikasi
+   bukan arsip; pindahkan ke folder pemakainya dan betulkan jalurnya. `cek_kit.py` memperingatkan bila aturan ini terlewat.
 
 ### F. Dokumen untuk Manusia: Developer & Engineer (sejak AgentForge 1.4.0)
 

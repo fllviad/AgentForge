@@ -311,7 +311,7 @@ lokasinya dicatat di `docs/PROJECT.md`), `PROMPT_PROYEK_BARU.txt`, `CHANGELOG.md
      DALAM worktree itu, lalu beri `--hasil-tes` ke berkas buktinya, supaya SHA yang tercatat adalah pohon yang dites. Gerbang G9 di 1.7.0
      menuntut SHA yang persis sama; sejak 1.7.1 catatan `.md` biasa sesudah review diterima (butir 1.7.1 no. 9). Selesaikan push yang
      regresinya sudah berjalan sebelum memasang 1.7.0; kalau tidak, regresinya diulang.
-  7. `docs/arsip/` yang sudah ada: pindahkan ke `<repo>-workspace/arsip/dokumen/` lewat alur 29 E (banyak berkas = usulkan dulu).
+  7. `docs/arsip/` yang sudah ada: ikuti 1.7.4 butir 1.
   8. Kini DITANYA: menghapus folder proyek, induknya, atau `<proyek>-workspace` dari kode Python/Node; `git reflog expire`/`delete`/`drop`,
      `git prune`, dan `git gc --prune=now`; `publish`/`unpublish` dengan `--dry-run` yang dimatikan. `git gc` biasa dan
      `--prune=never` tetap lolos. Pola `re` ber-folder yang ujungnya longgar (`src/.*s$`) di kode Python bisa ikut ditolak; akhiri
@@ -353,7 +353,7 @@ lokasinya dicatat di `docs/PROJECT.md`), `PROMPT_PROYEK_BARU.txt`, `CHANGELOG.md
      (modul `siklus-hidup-proyek.md` 50 C.1 butir 8).
   7. Aplikasi pribadi yang sudah dipakai dengan data asli: sampaikan ke User bahwa statusnya menjadi LIVE, lalu pindahkan permintaan kecil ke siklus
      `maint/YYYY-MM` sesudah sprint yang berjalan selesai (50 C.3 butir 6).
-  8. `docs/arsip/` yang dirujuk kode, tes, atau tampilan boleh tetap di repo (29 E butir 5).
+  8. Butir ini (`docs/arsip/` boleh tetap di repo) dicabut di 1.7.4; ikuti 1.7.4 butir 1.
   9. `.md` di luar akar repo dan `docs/` kini membatalkan bukti G3 bila berubah sesudah tes. `jalankan_regresi.py --keluar` menolak menimpa log lama yang
      bukan buatannya: pakai nama baru. G9 menerima review untuk SHA sebelumnya bila sesudahnya hanya `.md` biasa yang berubah (bukan aturan agent
      atau `docs/standards/`) dan hasil review menulis SHA yang diperiksa lengkap 40 karakter di baris `Lingkup yang diperiksa:` atau `SHA yang diperiksa:`.
@@ -384,7 +384,7 @@ lokasinya dicatat di `docs/PROJECT.md`), `PROMPT_PROYEK_BARU.txt`, `CHANGELOG.md
      (`AGENTS.md` 11 butir 10). Ganti juga kalimat "boleh LEBIH KETAT dari kit" di `proyek-identitas.md` dengan kalimat templat kit.
   3. `docs/agent-operations/HANDOVER.md` ditimpa tiap akhir sesi, bukan ditambah. Bila sekarang panjang, pindahkan riwayatnya ke session log
      atau arsip di workspace, lalu sisakan keadaan terkini. Bila `cek_kit.py` memperingatkan ukuran `TASKS.md`, komit dulu berkas itu,
-     salin task DONE dari sprint yang sudah ditutup ke `arsip/dokumen/` di workspace, cocokkan salinannya, baru hapus dari `TASKS.md`. Task yang belum
+     salin task DONE dari sprint yang sudah ditutup ke `arsip/dokumen/` di workspace, cocokkan salinannya, catat di `docs/ARSIP.md`, baru hapus dari `TASKS.md`. Task yang belum
      selesai tetap di sana.
   4. Alat yang memang tidak dipasang: catat `ditunda sampai <syarat>` atau `tidak dipakai: <alasan>` di `docs/PROJECT.md` supaya
      `/mulai-sesi` tidak menanyakannya lagi.
@@ -403,8 +403,18 @@ lokasinya dicatat di `docs/PROJECT.md`), `PROMPT_PROYEK_BARU.txt`, `CHANGELOG.md
   10. Tulis semua perintah tes penuh proyek (mis. Python dan web), persis seperti dijalankan, di baris `Perintah regresi:` `docs/PROJECT.md`: tiap
       perintah dalam backtick, dipisah koma, dan backtick hanya untuk perintah. Tanpa itu, G3 menolak tes penuh yang memakai penyaring karena dikira tes sebagian.
 
+- **Pembaruan ke 1.7.4.** Dari 1.7.3 cukup prosedur biasa. Dari versi lebih lama jalankan juga butir versi di antaranya. Tambahannya:
+  1. `docs/arsip/` tidak lagi boleh tinggal di repo, juga bila disebut di komentar kode atau tes. Pindahkan ke
+     `<repo>-workspace/arsip/dokumen/` lewat alur 29 E: cari pemakaiannya (`git grep -n "docs/arsip"`), pisahkan berkas yang benar-benar
+     dibaca kode, usulkan daftarnya ke User, lalu sesudah ACC salin, cocokkan, catat, dan baru hapus dari repo.
+     Cabut juga baris di `docs/PROJECT.md` yang mengizinkannya tetap di repo.
+  2. Buat `docs/ARSIP.md` (bentuk tabel di 29 E butir 5) untuk SEMUA dokumen yang sudah ada di `arsip/dokumen/`, bukan hanya yang baru dipindah.
+     Isi kolom pertama dengan pertanyaan yang dijawab dokumen itu, supaya agent bisa memilih tanpa membukanya.
+     Arsip kosong: berkasnya belum perlu dibuat.
+  3. Selesai bila `python tools/cek_kit.py` tidak menampilkan peringatan `ARSIP` tentang `docs/arsip/` atau `docs/ARSIP.md`.
+
 - **Naik dari DevAgentCore 1.7 atau 1.8 (temuan Spectrack, 23 Des 2026).** Butir "sekali jalan" 1.4.0, 1.4.2, 1.5.0, lalu
-  1.5.1, 1.6.0, 1.7.0, 1.7.1, 1.7.2, dan 1.7.3 di atas berlaku semua, berurutan. Tambahannya:
+  1.5.1, 1.6.0, 1.7.0, 1.7.1, 1.7.2, 1.7.3, dan 1.7.4 di atas berlaku semua, berurutan. Tambahannya:
   1. Skrip salin mengomentari berkas yang tidak bisa dipastikan, termasuk `AGENTS.md`, `CLAUDE.md`, dan modul lama. Jangan
      jalankan skrip itu sebagian: modul baru akan bercampur dengan `AGENTS.md` lama, dan hook baru belum terdaftar. Tinjau
      dulu semua baris berkomentar, lalu salin semuanya bersama `.claude/settings.json` di satu langkah, tanpa sesi agent
