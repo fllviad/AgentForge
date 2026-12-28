@@ -41,7 +41,7 @@ Emulator tidak cukup.
 
 - Akun: US$25 sekali bayar, usia minimal 18, verifikasi identitas; akun pribadi juga memverifikasi punya perangkat Android [G1].
 - Akun organisasi butuh nomor D-U-N-S (gratis, bisa sekitar 30 hari) [G2][A0]. Aplikasi keuangan, kesehatan, VPN, atau pemerintah
-  wajib akun organisasi [G2].
+  wajib akun organisasi [G15].
 - **Akun pribadi yang dibuat sesudah 13 Nov 2023:** uji tertutup dengan minimal 12 penguji, ikut 14 hari berturut-turut, sebelum boleh
   mengajukan produksi [G3]. Cari penguji sejak awal.
 - Verifikasi pengembang Android: mulai 30 Sep 2026 berlaku di Indonesia untuk toko peserta, meluas global 2027 [G4].
@@ -119,6 +119,7 @@ Agent: kode, manifest, ikon, draf teks toko, dan isian privasi sesuai perilaku k
 [G12]: https://support.google.com/googleplay/android-developer/answer/13821247
 [G13]: https://support.google.com/googleplay/android-developer/answer/16954621
 [G14]: https://support.google.com/googleplay/android-developer/answer/9899034
+[G15]: https://support.google.com/googleplay/android-developer/answer/13634885
 [T1]: https://developer.chrome.com/docs/android/trusted-web-activity
 [T2]: https://developer.android.com/training/app-links/configure-assetlinks
 [T3]: https://developer.chrome.com/docs/android/trusted-web-activity/android-for-web-devs
