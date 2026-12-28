@@ -68,7 +68,7 @@ Jalankan prompt audit lebih dulu. Semua tetap tunduk gerbang ACC dan bukti (`AGE
 
 ## R.4 Dari ide sampai terjual (hanya produk komersial; BARU 1.7.0)
 1. **Sebelum kode.** User bicara dengan beberapa calon pembeli; agent menyiapkan pertanyaan dan merangkum. Tentukan harga awal dan bentuk usaha (memengaruhi pilihan penyedia pembayaran). Keluaran satu halaman: lanjut, ubah, atau berhenti.
-2. **Siap jual**, berurutan: server dan keamanan beres; staging terkunci; kewajiban pendaftaran PSE dicek ke sumber resmi; Kebijakan Privasi, Syarat Layanan, dan aturan refund final; kontak dan cara pengaduan; harga jelas; satu pembelian nyata sampai akses terbuka; aturan soal uang, hak akses, batas paket, dan nasib data disahkan User (tanggalnya di ADR). Baru dibuka untuk pelanggan pertama.
+2. **Siap jual**, berurutan: server dan keamanan beres; staging terkunci; kewajiban pendaftaran PSE dicek ke sumber resmi; Kebijakan Privasi, Syarat Layanan, dan aturan refund final; kontak dan cara pengaduan; harga jelas; satu pembelian nyata sampai akses terbuka; aturan soal uang, hak akses, batas paket, dan nasib data disahkan User (tanggalnya di ADR, atau di `docs/ATURAN_BISNIS.md` bila dipakai; `/peta-bisnis` mengumpulkannya). Baru dibuka untuk pelanggan pertama.
 3. **Pelanggan pertama.** Panduan mulai, catatan keluhan, alasan berhenti, satu metrik utama. Pelanggan masih sedikit = lihat pemakaian per akun, bukan persentase.
 4. **Putuskan.** Sekitar 30 hari sesudah Go Live, metrik PRD bagian 9 dibandingkan dengan kenyataan. User memutuskan lanjut, ubah, atau hentikan.
 
