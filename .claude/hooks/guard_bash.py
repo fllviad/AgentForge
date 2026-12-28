@@ -124,8 +124,8 @@ class Keputusan(Exception):
 
 
 # Kontrak pagar tambahan proyek (AgentForge 1.1; modul platform-claude-code.md "Pagar tambahan proyek"):
-# `.claude/hooks/pagar_proyek.py` (opsional) dijalankan SETELAH pemeriksaan kit. DENY kit selalu menang (pagar
-# proyek tidak dijalankan). Pagar proyek boleh MENAMBAH deny/ask, dan hanya boleh mengubah ASK berkode
+# `.claude/hooks/pagar_proyek.py` (opsional) dijalankan SETELAH pemeriksaan kit. DENY kit selalu menang; pagar
+# proyek tetap dijalankan supaya larangannya ikut tampil (1.7.4). Pagar proyek boleh MENAMBAH deny/ask, dan hanya boleh mengubah ASK berkode
 # "jarak-jauh" (ssh/scp/sftp) menjadi allow lewat penanda "allow-ssh-bacasaja". Galat = ditahan (fail-closed).
 KODE_JARAK_JAUH = "jarak-jauh"
 PENANDA_PROYEK_SSH = "allow-ssh-bacasaja"
@@ -4093,7 +4093,7 @@ def jalankan_pagar_proyek(data: dict, kumpulan: list[Keputusan]) -> list[Keputus
     kosong = tidak menambah apa pun; exit 0 dengan JSON {"tambah": [{"jenis": "deny"|"ask", "alasan": ...}],
     "penanda": "allow-ssh-bacasaja"} = tambah keputusan dan/atau minta pelonggaran ASK jarak-jauh."""
     jalur = Path(ROOT) / ".claude" / "hooks" / PAGAR_PROYEK
-    if not jalur.is_file() or any(k.jenis == "deny" for k in kumpulan):
+    if not jalur.is_file():  # kit sudah menolak pun tetap dijalankan: larangan proyek ikut tampil (1.7.4, laporan Pochi)
         return kumpulan
     if not jalur.stat().st_size:  # berkas kosong berjalan tanpa galat = pagar proyek mati diam-diam (1.7.1)
         return kumpulan + [Keputusan("deny", f"{PAGAR_PROYEK} kosong; perintah ditahan. Pulihkan isinya dari Git, atau hapus "

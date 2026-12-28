@@ -17,7 +17,8 @@ Pemeriksaan:
              ada manifest kode tetapi belum ada CI (CI, 1.7.0; kecuali PROJECT.md `CI: Tidak berlaku: <alasan>`);
              1.7.1: git hook atau CI yang tercatat `Hook Git:`/`CI: ditunda sampai <syarat>` di PROJECT.md, dan
              produk pribadi yang sprint Go Live-nya selesai tetapi README belum LIVE (FASE);
-             1.7.3: HANDOVER.md di atas 20.000 byte atau TASKS.md di atas 150.000 byte (ARSIP).
+             1.7.3: HANDOVER.md di atas 20.000 byte atau TASKS.md di atas 150.000 byte (ARSIP);
+             1.7.4: docs/arsip/ masih berisi, atau arsip workspace belum tercatat di docs/ARSIP.md (ARSIP).
 Exit 0 = lulus (peringatan boleh ada), 1 = ada GAGAL. Hanya pustaka standar.
 """
 from __future__ import annotations
@@ -47,7 +48,7 @@ ALIAS = {".agents/HANDOVER_PROTOCOL.md": "HANDOVER_PROTOCOL.md", ".agents/init_p
          "docs/standards/pagar_proyek.contoh.py": "templates/pagar_proyek.contoh.py",
          "docs/standards/laporan.md": "templates/laporan.md"}
 # Berkas yang DIBUAT di proyek (bukan bagian kit), jadi wajar tidak ada di folder kit.
-MILIK_PROYEK = {"PROJECT.md", "SPRINT_LOG.md", "HANDOVER.md", "GEMINI.md", "README.md", "TECH_DEBT.md", "OPERATIONS.md",
+MILIK_PROYEK = {"PROJECT.md", "SPRINT_LOG.md", "HANDOVER.md", "GEMINI.md", "README.md", "TECH_DEBT.md", "OPERATIONS.md", "ARSIP.md",
                 "THREAT_MODEL.md", "SECURITY.md", "DESIGN.md", "KAMUS.md", "SKILL.md", "ASAL-PEMASANGAN.txt",
                 "SOFTWARE_ENGINEERING_PLAYBOOK.md", "tools/perintah-cek", "tools/default-branch",
                 ".claude/settings.local.json", ".claude/hooks/pagar_proyek.py", ".claude/hooks/pagar_proyek_daftar.txt",
@@ -492,7 +493,29 @@ def cek_riwayat(root: Path, h: Hasil) -> None:
     for rel, batas in (("docs/agent-operations/HANDOVER.md", 20_000), ("docs/TASKS.md", 150_000), ("TASKS.md", 150_000)):
         f = root / rel
         if f.is_file() and f.stat().st_size > batas:
-            h.peringatan.append(f"ARSIP: {rel} {f.stat().st_size} byte (di atas {batas}); pindahkan riwayat lama ke berkas arsip")
+            h.peringatan.append(f"ARSIP: {rel} {f.stat().st_size} byte (di atas {batas}); pindahkan riwayat lama ke arsip "
+                                "workspace dan catat di docs/ARSIP.md (dokumentasi-dan-laporan 29 E)")
+
+
+def cek_arsip(root: Path, h: Hasil) -> None:
+    """PERINGATAN (1.7.4): docs/arsip/ masih berisi, atau dokumen arsip di workspace belum tercatat di docs/ARSIP.md (nama
+    berkasnya atau foldernya). Workspace tidak ada (CI, komputer lain) = diam."""
+    sisa = [p for p in (root / "docs" / "arsip").rglob("*") if p.is_file()]
+    if sisa:
+        h.peringatan.append(f"ARSIP: docs/arsip/ masih berisi {len(sisa)} berkas; pindahkan ke arsip workspace dan catat di "
+                            "docs/ARSIP.md (dokumentasi-dan-laporan 29 E, usulkan dulu ke User)")
+    utama = akar_repo_utama(root)
+    folder = utama.parent / f"{utama.name.lower()}-workspace" / "arsip" / "dokumen"
+    f = root / "docs" / "ARSIP.md"
+    isi = f.read_text(encoding="utf-8", errors="replace") if f.is_file() else ""
+
+    def tercatat(rel: Path) -> bool:
+        return any(re.search(r"(?<![\w.-])" + re.escape(n) + r"(?![\w-])", isi)
+                   for n in (rel.name, *(p.as_posix() + "/" for p in rel.parents if p.name)))
+    belum = sorted(rel.as_posix() for rel in (p.relative_to(folder) for p in folder.rglob("*") if p.is_file()) if not tercatat(rel))
+    if belum:
+        h.peringatan.append(f"ARSIP: {len(belum)} berkas di {utama.name.lower()}-workspace/arsip/dokumen/ belum tercatat di docs/ARSIP.md: "
+                            f"{', '.join(belum[:3])}{' ...' if len(belum) > 3 else ''}")
 
 
 AKHIRAN_KODE = {".py", ".js", ".jsx", ".mjs", ".cjs", ".ts", ".tsx", ".vue", ".svelte", ".html", ".css", ".go", ".rs",
@@ -513,6 +536,7 @@ def ada_kode(root: Path) -> bool:
 
 def cek_proyek(root: Path, h: Hasil) -> None:
     cek_riwayat(root, h)
+    cek_arsip(root, h)
     cek_templat_docs(root, h)
     cek_jalur_konteks(root, h)
     cek_penanda_dokumen(root, h)
@@ -1151,6 +1175,38 @@ def uji() -> int:
                       arsip(20_001, 150_001) == ["docs/agent-operations/HANDOVER.md", "docs/TASKS.md"]))
         kasus.append(("ARSIP: TASKS.md di root proyek juga diperiksa", arsip(1, 150_001, "TASKS.md") == ["TASKS.md"]))
         kasus.append(("ARSIP: mode --kit tidak memeriksa", arsip(20_001, 150_001, kit=True) == []))
+
+    with tempfile.TemporaryDirectory() as t7:  # 1.7.4: arsip di workspace, daftar isinya di docs/ARSIP.md
+        r, ws = Path(t7) / "Proyek", Path(t7) / "proyek-workspace" / "arsip" / "dokumen"
+        (r / "docs").mkdir(parents=True)
+
+        def daftar(isi: str | None) -> list[str]:
+            (r / "docs" / "ARSIP.md").unlink(missing_ok=True)
+            if isi is not None:
+                (r / "docs" / "ARSIP.md").write_text(isi, encoding="utf-8")
+            hx = jalankan(r, False)
+            return [x for x in hx.peringatan if x.startswith("ARSIP")] + [x for x in hx.gagal if "ARSIP" in x]
+
+        kasus.append(("ARSIP: workspace belum ada (CI) atau belum punya arsip -> diam", daftar(None) == []))
+        (ws / "audit").mkdir(parents=True)
+        (ws / "LAMA.md").write_text("x", encoding="utf-8")
+        (ws / "audit" / "A1.md").write_text("x", encoding="utf-8")
+        tanpa, sebagian = daftar(None), daftar("| Rencana lama | `LAMA.md` |\n")
+        kasus.append(("ARSIP: dokumen yang belum tercatat di docs/ARSIP.md disebut namanya",
+                      len(tanpa) == 1 and "2 berkas" in tanpa[0] and len(sebagian) == 1 and "audit/A1.md" in sebagian[0]
+                      and "LAMA.md" not in sebagian[0]))
+        kasus.append(("ARSIP: semua tercatat (nama berkas, atau foldernya) -> diam",
+                      daftar("`LAMA.md` `A1.md`") == [] and daftar("`LAMA.md`, `audit/`") == []))
+        kasus.append(("ARSIP: nama yang hanya ekor nama lain belum dianggap tercatat", len(daftar("`TULAMA.md`, `audit/`")) == 1))
+        (ws / "audit" / "A2.md").write_text("x", encoding="utf-8")
+        satu = daftar("`LAMA.md`, `audit/A1.md`")
+        kasus.append(("ARSIP: menyebut satu berkas lewat jalurnya tidak mewakili seluruh folder", len(satu) == 1 and "1 berkas" in satu[0] and "audit/A2.md" in satu[0]))
+        (r / "docs" / "arsip").mkdir()
+        kosong = daftar("`LAMA.md`, `audit/`")
+        (r / "docs" / "arsip" / "B.md").write_text("x", encoding="utf-8")
+        isi_arsip = daftar("`LAMA.md`, `audit/`")
+        kasus.append(("ARSIP: docs/arsip/ berisi -> PERINGATAN; kosong -> diam",
+                      kosong == [] and len(isi_arsip) == 1 and "docs/arsip/ masih berisi 1 berkas" in isi_arsip[0]))
     gagal = 0
     for label, ok in kasus:
         gagal += not ok

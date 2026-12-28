@@ -2875,12 +2875,24 @@ def jalankan_semua(rinci: bool, akar_umum: Path) -> int:
             ("proyek berkas kosong = deny (1.7.1)", "", "ls", "deny"),
             ("proyek gagal impor modul = deny", "import modul_yang_tidak_ada\n", "ssh host uptime", "deny"),
             ("keluaran bukan JSON = deny", "print('halo')\n", "ls", "deny"),
+            # 1.7.4 (laporan Pochi): kit sudah menolak, larangan proyek tetap ikut tampil
+            ("kit menolak, proyek juga (tanpa bentuk aman)", "import sys\nsys.stderr.write('larangan proyek')\nsys.exit(2)\n", "rm -rf src", "deny"),
+            ("kit menolak, proyek juga (ada bentuk aman)", "import sys\nsys.stderr.write('larangan proyek. Boleh: cara proyek')\nsys.exit(2)\n", "rm -rf src", "deny"),
+            ("kit menolak, proyek diam", tambah_deny, "rm -rf src", "deny"),
+            ("kit menolak, proyek hanya bertanya", tambah_ask, "rm -rf src", "deny"),
+            ("kit menolak, proyek galat", "raise RuntimeError('rusak')\n", "rm -rf src", "deny"),
             ("alasan proyek yang panjang = deny", "import sys\nsys.stderr.write('x' * 600 + ' Boleh: bentuk aman')\nsys.exit(2)\n", "ls", "deny"),
         ]
         with ThreadPoolExecutor(max_workers=PEKERJA[0]) as kolam:
             hasil_k = list(kolam.map(proyek, enumerate((isi, cmd) for _, isi, cmd, _ in kontrak)))
         for (label, _, _, harap), hasil in zip(kontrak, hasil_k):
             cek.append((f"kontrak pagar_proyek: {label} -> {harap} (dapat {hasil})", hasil == harap))
+        mutlak, aman, diam = (next(pesan_p.get(i, "") for i, k in enumerate(kontrak) if k[0] == f"kit menolak, proyek {x}")
+                              for x in ("juga (tanpa bentuk aman)", "juga (ada bentuk aman)", "diam"))
+        cek.append(("kontrak pagar_proyek: larangan proyek tampil walau kit sudah menolak; saran kit yang bertentangan tidak ikut",
+                    "larangan proyek" in mutlak and "berhenti dan lapor" in mutlak and "Boleh:" not in mutlak))
+        cek.append(("kontrak pagar_proyek: bentuk aman proyek tampil walau kit sudah menolak", "Boleh: cara proyek" in aman))
+        cek.append(("kontrak pagar_proyek: proyek diam -> pesan kit tetap utuh", "Boleh:" in diam and "larangan proyek" not in diam))
         pesan_akhir = pesan_p.get(len(kontrak) - 1, "")
         cek.append(("kontrak pagar_proyek: `Boleh:` sesudah alasan 600 karakter tetap tampil", "Boleh: bentuk aman" in pesan_akhir and "berhenti dan lapor" not in pesan_akhir))
         # Templat kit (cocok persis dengan daftar putih)

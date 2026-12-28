@@ -225,7 +225,7 @@ B. Jika Proyek EXISTING (sudah ada developer):
      `AGENTS.md` dan modul kit dipakai UTUH dari kit (modul bootstrap-dan-kit 1D).
    - Dokumen lama yang tumpang-tindih: ikuti alur konsolidasi AGENTS.md
      bagian 29 E (satukan ke satu md, arahkan rujukan, md lama disalin apa
-     adanya ke `<repo>-workspace/arsip/dokumen/`, baru dihapus dari repo).
+     adanya ke `<repo>-workspace/arsip/dokumen/`, dicatat di `docs/ARSIP.md`, baru dihapus dari repo).
    - Aturan khusus platform lama (mis. berkas rules platform) yang
      menduplikasi AGENTS.md: kalimat yang belum ada dan tidak bentrok dipindah ke
      `.agents/rules/proyek-*.md` dulu, lalu teksnya dibuang lewat alur konsolidasi AGENTS.md 29 E (modul dokumentasi-dan-laporan)
