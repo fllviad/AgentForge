@@ -374,7 +374,7 @@ lokasinya dicatat di `docs/PROJECT.md`), `PROMPT_PROYEK_BARU.txt`, `CHANGELOG.md
      Perintah dicocokkan sampai ujungnya. Bila ada bagian yang berubah-ubah (mis. `--pemilik <nama>`), pakai nilai tetap atau tulis ekor perintahnya saja.
 
 - **Pembaruan ke 1.7.3.** Dari 1.7.2 cukup prosedur biasa. Dari versi lebih lama jalankan juga butir versi di antaranya. Tambahannya:
-  1. Skill `tutup-sesi` (`.claude/skills/` dan `.agents/skills/`) dan alat `tools/kandidat_pelajaran.py` tidak dipakai lagi. Bila ada: cari
+  1. Skill `tutup-sesi` (`.claude/skills/` dan `.agents/skills/`) dan alat `kandidat_pelajaran.py` di `tools/` tidak dipakai lagi. Bila ada: cari
      rujukannya di dokumen dan modul `proyek-*` (`git grep -n "tutup-sesi\|kandidat_pelajaran"`), betulkan, lalu hapus alatnya. Kedua folder
      skill DIHAPUS USER: pagar menolak penghapusan oleh agent, jadi agent menyiapkan perintah PowerShell-nya. `banding_kit.py` menandainya
      "dihapus dari kit 1.7.3", tetapi tidak menghapusnya sendiri.
