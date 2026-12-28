@@ -374,9 +374,10 @@ lokasinya dicatat di `docs/PROJECT.md`), `PROMPT_PROYEK_BARU.txt`, `CHANGELOG.md
      Perintah dicocokkan sampai ujungnya. Bila ada bagian yang berubah-ubah (mis. `--pemilik <nama>`), pakai nilai tetap atau tulis ekor perintahnya saja.
 
 - **Pembaruan ke 1.7.3.** Dari 1.7.2 cukup prosedur biasa. Dari versi lebih lama jalankan juga butir versi di antaranya. Tambahannya:
-  1. Hapus skill `tutup-sesi` di `.claude/skills/` dan `.agents/skills/`, dan alat `kandidat_pelajaran.py` di `tools/`, bila ada. Cari
-     rujukannya di dokumen dan modul `proyek-*` lebih dulu (`git grep -n "tutup-sesi\|kandidat_pelajaran"`), lalu betulkan. `banding_kit.py` menandainya "dihapus dari
-     kit 1.7.3", tetapi tidak menghapusnya sendiri.
+  1. Skill `tutup-sesi` (`.claude/skills/` dan `.agents/skills/`) dan alat `tools/kandidat_pelajaran.py` tidak dipakai lagi. Bila ada: cari
+     rujukannya di dokumen dan modul `proyek-*` (`git grep -n "tutup-sesi\|kandidat_pelajaran"`), betulkan, lalu hapus alatnya. Kedua folder
+     skill DIHAPUS USER: pagar menolak penghapusan oleh agent, jadi agent menyiapkan perintah PowerShell-nya. `banding_kit.py` menandainya
+     "dihapus dari kit 1.7.3", tetapi tidak menghapusnya sendiri.
   2. Aturan proyek yang bentrok dengan kit kalah, juga bila lebih ketat (`AGENTS.md` 11). Bentrok = aturan proyek meminta hal lain atau syarat lebih
      (ACC, larangan) untuk hal yang sudah diputuskan kit. Rincian yang hanya menambah (nama, format, angka), aturan yang tidak disebut kit,
      `pagar_proyek.py`, dan daftar rahasia proyek tetap. Kumpulkan yang bentrok (aturan proyek, aturan kit, akibatnya) dalam satu daftar, tunjukkan ke
@@ -384,8 +385,8 @@ lokasinya dicatat di `docs/PROJECT.md`), `PROMPT_PROYEK_BARU.txt`, `CHANGELOG.md
      (`AGENTS.md` 11 butir 10). Ganti juga kalimat "boleh LEBIH KETAT dari kit" di `proyek-identitas.md` dengan kalimat templat kit.
   3. `docs/agent-operations/HANDOVER.md` ditimpa tiap akhir sesi, bukan ditambah. Bila sekarang panjang, pindahkan riwayatnya ke session log
      atau arsip di workspace, lalu sisakan keadaan terkini. Bila `cek_kit.py` memperingatkan ukuran `TASKS.md`, komit dulu berkas itu,
-     salin task DONE dari sprint yang sudah ditutup ke `arsip/dokumen/` di workspace, cocokkan salinannya, catat di `docs/ARSIP.md`, baru hapus dari `TASKS.md`. Task yang belum
-     selesai tetap di sana.
+     salin `TASKS.md` UTUH ke `arsip/dokumen/` di workspace, cocokkan, catat di `docs/ARSIP.md`, baru hapus task DONE dari sprint yang sudah
+     ditutup (29 E butir 3). Task yang belum selesai tetap di sana.
   4. Alat yang memang tidak dipasang: catat `ditunda sampai <syarat>` atau `tidak dipakai: <alasan>` di `docs/PROJECT.md` supaya
      `/mulai-sesi` tidak menanyakannya lagi.
   5. Tambahkan blok `SessionStart` (matcher `compact`, `ingat_clear.py`) dari `.claude/settings.json` kit ke berkas proyek. Hook ini hanya
@@ -414,7 +415,8 @@ lokasinya dicatat di `docs/PROJECT.md`), `PROMPT_PROYEK_BARU.txt`, `CHANGELOG.md
   3. Selesai bila `python tools/cek_kit.py` tidak menampilkan peringatan `ARSIP` tentang `docs/arsip/` atau `docs/ARSIP.md`.
   4. Proyek yang punya `.claude/hooks/pagar_proyek.py`: larangannya kini ikut tampil juga saat kit sudah menolak. Pesan proyek tanpa kata
      `Boleh:` membuat saran kit disembunyikan dan diganti "berhenti dan lapor". Bila itu bukan maksudnya, tulis bentuk amannya di pesan proyek
-     (1.7.3 butir 9; butuh ACC User). Pagar proyek yang galat juga menyembunyikan saran kit; perintahnya tetap ditolak.
+     (1.7.3 butir 9; butuh ACC User). Uji "pesan penolakan" di `test_guards.py` GAGAL bila pesan seperti itu mengenai perintah yang diuji (terjadi di Databeat
+     dan Spectrack); betulkan pesan proyeknya, bukan ujinya. Pagar proyek yang galat juga menyembunyikan saran kit; perintahnya tetap ditolak.
      Berkas itu kini ikut berjalan untuk perintah yang sudah ditolak, jadi pastikan ia tidak berefek samping, misalnya mencatat isi perintah ke log.
 
 - **Naik dari DevAgentCore 1.7 atau 1.8 (temuan Spectrack, 23 Des 2026).** Butir "sekali jalan" 1.4.0, 1.4.2, 1.5.0, lalu
