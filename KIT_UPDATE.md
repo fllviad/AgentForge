@@ -429,7 +429,8 @@ lokasinya dicatat di `docs/PROJECT.md`), `PROMPT_PROYEK_BARU.txt`, `CHANGELOG.md
   3. Proyek berbentuk PWA atau Aplikasi toko: cocokkan dengan `templates/PWA_DAN_TOKO.md` di folder kit; yang belum ada menjadi task.
   4. Aturan inti dipangkas: `AGENTS.md`, `CLAUDE.md`, kedua `inti-*.md`, `bootstrap-dan-kit.md`, dan `keamanan-agent-dan-konteks.md` ditimpa BERSAMAAN,
      karena dua bagian pindah berkas (rincian 19B dan paritas 19C). Kalimat yang berkurang bukan aturan yang hilang; jangan disalin ke `proyek-*.md`.
-     Dokumen proyek yang merujuk "19C butir 4" atau "19C butir 5" (paritas kunci platform) kini menunjuk ke `bootstrap-dan-kit.md`.
+     Dokumen proyek yang merujuk "19C butir 4" atau "19C butir 5" (paritas kunci platform): ganti menjadi "modul
+     `bootstrap-dan-kit.md`, 19C paritas butir 4 (atau 5)".
 
 - **Naik dari DevAgentCore 1.7 atau 1.8 (temuan Spectrack, 23 Des 2026).** Butir "sekali jalan" 1.4.0, 1.4.2, 1.5.0, lalu
   1.5.1, 1.6.0, 1.7.0, 1.7.1, 1.7.2, 1.7.3, 1.7.4, dan 1.8.0 di atas berlaku semua, berurutan. Tambahannya:

@@ -119,8 +119,8 @@ Contoh skenario operasional:
      adapter tipis (`AGENTS.md` 1B; ragu = buat adapter);
    - memastikan platform tujuan punya kunci rahasia yang menutup seluruh
      daftar `AGENTS.md` 19C. Belum ada kunci = platform belum boleh diberi
-     akses repositori; lapor ke User (transisi bootstrap: `AGENTS.md` 19C
-     Daftar Rahasia butir 4);
+     akses repositori; lapor ke User (transisi bootstrap: modul
+     `bootstrap-dan-kit.md`, 19C paritas butir 4);
    - memperbarui tabel platform di `docs/PROJECT.md`.
    Sesi pertama di platform tujuan dibuka dengan `init_prompt.txt`. Untuk
    menguji kebutuhan adapter, User membuka sesi KEDUA tanpa menempel
@@ -515,8 +515,8 @@ stabilitas:
   kunci teknis yang menutup seluruh daftar rahasia `AGENTS.md` 19C (hook,
   ignore file, atau aturan izin baca; bentuk boleh beda, cakupan sama). Daftar
   berubah = kunci semua platform diperbarui dan diuji ulang. Platform tanpa
-  kunci tidak boleh diberi akses repositori (transisi bootstrap: `AGENTS.md`
-  19C Daftar Rahasia butir 4).
+  kunci tidak boleh diberi akses repositori (transisi bootstrap: modul
+  `bootstrap-dan-kit.md`, 19C paritas butir 4).
 - Hook adalah perubahan konfigurasi agen; pembuatan atau modifikasi skrip hook
   memerlukan persetujuan User dan wajib diuji di branch terisolasi sebelum
   diterapkan ke repositori utama. Uji dengan daftar perintah yang harus

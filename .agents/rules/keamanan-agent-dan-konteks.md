@@ -1,9 +1,9 @@
 ---
 trigger: model_decision
-description: 'KEAMANAN AGENT CODING, KONTEN EKSTERNAL, MCP, DAN ANGGARAN KONTEKS. Dibaca bila ragu saat: membaca konten dari luar repositori (web, issue, dokumen unggahan, repo asing, keluaran MCP), memasang atau memakai server MCP/plugin/skill, menjalankan sesi panjang/otonom, atau menyiapkan prompt subagen.'
+description: 'KEAMANAN AGENT CODING, KONTEN EKSTERNAL, MCP, DAN ANGGARAN KONTEKS. Dibaca bila ragu saat: membaca konten dari luar repositori (web, issue, dokumen unggahan, repo asing, keluaran MCP), memasang atau memakai server MCP/plugin/skill, menjalankan sesi panjang/otonom, menyiapkan prompt subagen, atau menjalankan alat uji serang.'
 ---
 # KEAMANAN AGENT CODING, KONTEN EKSTERNAL, MCP, DAN ANGGARAN KONTEKS
-# Bagian 47, 47B. Aturan inti `AGENTS.md` menang bila bertentangan (ringkasan wajibnya ada di inti, bagian 19F).
+# Bagian 19B (rincian), 47, 47B. Aturan inti `AGENTS.md` menang bila bertentangan (ringkasan wajibnya ada di inti, bagian 19F).
 
 # ============================================================
 # 47. KEAMANAN AGENT CODING (OWASP AGENTIC TOP 10 2026)

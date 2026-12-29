@@ -25,7 +25,7 @@ Hindari ciri visual "buatan AI generik" (gradasi ungu-biru mencolok, emoji berle
 # 23. QUALITY GATES, ADAPTIVE DoD & VERIFIKASI
 
 1. **Adaptive Definition of Done (DoD)**: kriteria selesai mengikuti jenis, kompleksitas, dan risiko task.
-2. **Quality Gates**: gerbang mutu dipenuhi sebelum task bergeser ke status berikutnya (43C).
+2. **Quality Gates**: gerbang mutu dipenuhi sebelum task bergeser ke status berikutnya (HANDOVER_PROTOCOL 5.3).
 3. **Evidence-Based Completion**: task DILARANG dinyatakan DONE tanpa bukti aktual verifikasi yang lolos (hasil test runner, log, diff, atau
    screenshot).
 

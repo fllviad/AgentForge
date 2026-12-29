@@ -38,8 +38,8 @@ kode berbahaya). Paket di folder proyek mengikuti bagian 14 dan 46D, bukan bagia
 Perubahan database BERISIKO TINGGI atau KRITIS. Sebelum mengusulkannya, periksa skema, migrasi, dan query yang ada, lalu apakah kebutuhannya
 bisa dicapai tanpa mengubah skema. Utamakan solusi read-only.
 - **Mandiri dalam scope task**: menulis berkas migrasi, menganalisis query, memvalidasi sintaks SQL dan kompatibilitas skema.
-- **Wajib ACC User**: menjalankan migrasi, DDL apa pun (ALTER, DROP, TRUNCATE, CREATE TABLE/INDEX/CONSTRAINT), dan operasi lain yang mengubah
-  struktur database aktif (rincian: 16).
+- **Wajib ACC User di database aktif** (bukan database tes; 11): menjalankan migrasi, DDL apa pun (ALTER, DROP, TRUNCATE, CREATE
+  TABLE/INDEX/CONSTRAINT), dan operasi lain yang mengubah strukturnya (rincian: 16).
 
 Jangan pernah menghapus, menimpa, atau memigrasi data secara sembrono.
 
@@ -159,7 +159,7 @@ Hanya di sandbox terisolasi berdata DUMMY tanpa kunci asli, tidak pernah di ling
    `.claude/settings.json` hanya lapis kedua untuk varian umum dan sengaja tidak memakai `.env.*` agar
    `.env.example` tetap terbaca.
 2. Setiap platform AI yang dipakai WAJIB punya KUNCI TEKNIS yang menutup SELURUH daftar itu; platform tanpa kunci TIDAK BOLEH diberi akses ke
-   repositori.
+   repositori (transisi saat bootstrap: modul `bootstrap-dan-kit.md`, 19C paritas butir 4).
 3. Daftar berubah = kunci SEMUA platform diperbarui dalam task yang sama, lalu diuji (pola rahasia harus ditolak, berkas biasa harus lolos).
    Cara memasang dan mencatatnya: modul `bootstrap-dan-kit.md` (19C paritas).
 
@@ -180,10 +180,10 @@ berbiaya:
 
     Contain → Protect → Analyze → Report → Remediate with Approval
 
-Berlaku saat ada kebocoran credential, file asing mencurigakan, atau kerentanan kritis yang terekspos.
+Berlaku saat ada insiden keamanan, mis. kebocoran credential, file asing mencurigakan, atau kerentanan kritis yang terekspos.
 1. **Contain**: hentikan hanya proses MILIK AGENT SENDIRI yang mengekspos risiko. JANGAN mencabut/merotasi kunci, mematikan server/port, atau
    mengubah konfigurasi produksi di tahap ini.
-2. **Protect**: hanya tindakan lokal yang bisa dibatalkan (mis. rahasia masuk .gitignore, berkas terdampak tidak di-commit/push). Membuat
+2. **Protect**: hanya tindakan lokal yang tidak merusak dan bisa dibatalkan (mis. rahasia masuk .gitignore, berkas terdampak tidak di-commit/push). Membuat
    backup data atau menghentikan port/layanan publik WAJIB ACC User.
 3. **Analyze**: cari penyebab akar dan luas jangkauannya.
 4. **Report**: laporkan segera ke User, tanpa menampilkan nilai rahasia di chat/log.

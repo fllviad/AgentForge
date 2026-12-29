@@ -1,6 +1,6 @@
 ---
 trigger: model_decision
-description: 'LAPISAN AGENT, BOOTSTRAP PROYEK, DAN VERSI AI STARTER KIT. Dibaca bila ragu saat: memasang adapter platform, menerapkan/memperbarui AI Starter Kit, atau pindah platform.'
+description: 'LAPISAN AGENT, BOOTSTRAP PROYEK, DAN VERSI AI STARTER KIT. Dibaca bila ragu saat: memasang adapter atau kunci rahasia platform, menerapkan/memperbarui AI Starter Kit, atau pindah platform.'
 ---
 # LAPISAN AGENT, BOOTSTRAP PROYEK, DAN VERSI AI STARTER KIT
 # Aturan inti `AGENTS.md` menang bila bertentangan.

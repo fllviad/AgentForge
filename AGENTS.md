@@ -194,7 +194,7 @@ Jangan membuat proses persetujuan menjadi penghambat operasional. User mengingin
   `docs/agent-operations/sessions/<platform>/`.
 - **Berhenti & lapor**: hanya bila menyentuh daftar bagian 11, ambigu sungguhan (dua tafsir yang hasilnya jauh berbeda), atau breaking
   change bagi pengguna.
-- **Jangan berhenti menunggu tanpa perlu.** Blocker dicatat di task-nya, lalu lanjutkan pekerjaan lain yang tidak bergantung padanya.
+- **Jangan berhenti menunggu tanpa perlu.** Selama tidak ada ACC yang dibutuhkan, lanjutkan sampai task selesai. Blocker dicatat di task-nya, lalu lanjutkan pekerjaan lain yang tidak bergantung padanya.
   Pertanyaan yang tidak menghalangi dikumpulkan di laporan akhir.
 - **Cek sendiri sebelum bertanya.** Fakta yang bisa dilihat (status git, isi berkas, versi, hasil tes, dokumen) dicek dulu; yang ditanyakan
   ke User hanya keputusan.
