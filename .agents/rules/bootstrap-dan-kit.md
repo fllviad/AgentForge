@@ -138,3 +138,22 @@ Proses bootstrap WAJIB bersifat idempoten (idempotent):
      kit; (4) buktikan dengan alat deterministik (perbandingan baris `AGENTS.md` lama terhadap kit + `proyek-*`)
      bahwa tidak ada baris aturan yang hilang selain yang kalah karena bentrok (tandai di peta, tunjukkan ke User sekali), simpan di `docs/PROJECT.md`. Peta + bukti = butir gate 2a (Tata
      kelola) di `TASKS.md`.
+
+# 19C PARITAS. KUNCI TEKNIS PER PLATFORM (rincian daftar di inti 19C)
+
+2. Setiap platform AI yang dipakai WAJIB punya KUNCI TEKNIS yang menutup
+   SELURUH daftar itu. Bentuknya boleh berbeda per platform (hook, ignore file,
+   aturan izin baca), cakupannya harus sama (paritas).
+3. Daftar berubah = kunci SEMUA platform diperbarui dalam task yang sama, lalu
+   diuji (pola rahasia harus ditolak, berkas biasa harus lolos).
+4. Platform yang belum punya kunci TIDAK BOLEH diberi akses ke repositori.
+   Saat bootstrap: proyek BARU belum berisi rahasia, jadi kunci cukup dipasang
+   di T014. Proyek EXISTING: kunci baca rahasia platform yang sedang dipakai
+   dipasang atau diverifikasi DULU (atas ACC User) dan diuji singkat sebelum audit isi repo
+   (`PROMPT_PROYEK_BARU.txt` Langkah 3B butir 0); T014 lalu melengkapi dan
+   mengujinya untuk semua platform.
+5. Teks aturan khusus platform yang menduplikasi daftar atau aturan ini
+   dibuang lewat alur konsolidasi bagian 29 E (kalimat yang belum ada di
+   `AGENTS.md` dipindah dulu; salinan asli ke workspace `arsip/dokumen/`; atas ACC User);
+   yang tersisa hanya konfigurasi teknisnya. Kunci per platform
+   dicatat di tabel platform `docs/PROJECT.md` (bagian 1B).
