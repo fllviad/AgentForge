@@ -181,8 +181,9 @@ diakali dari mesin lokal:
 
 Kontrak (diuji di `test_guards.py` dan `test_antigravity.py`):
 1. Dijalankan oleh `guard_bash.py` SETELAH pemeriksaan kit, di Claude Code dan Antigravity (lewat `guard_antigravity.py`).
-2. DENY kit selalu menang. Pagar proyek tetap dijalankan sesudahnya supaya larangannya ikut tampil; ia tidak bisa membatalkannya (1.7.4).
-3. Pagar proyek boleh MENAMBAH deny/ask untuk apa pun. Penolakan yang punya bentuk aman wajib memuat `Boleh: <bentuknya>`; tanpa itu
+2. DENY kit selalu menang. Pagar proyek tetap dijalankan sesudahnya supaya larangannya ikut tampil; ia tidak bisa membatalkannya (1.7.4), dan dilewati bila waktu
+   pemeriksaan hampir habis (1.8.0).
+3. Pagar proyek boleh MENAMBAH deny/ask untuk apa pun. Penolakan yang punya bentuk aman wajib memuat `Boleh: <bentuknya>`; `tambah` wajib list (1.8.0); tanpa `Boleh:`
    pagar kit menambahkan "berhenti dan lapor" (1.7.3).
 4. Pagar proyek hanya boleh MELONGGARKAN satu hal: ASK aturan `ssh`/`scp`/`sftp` (kode `jarak-jauh`) menjadi allow,
    dengan keluaran `{"penanda": "allow-ssh-bacasaja"}`. Penanda diabaikan bila masih ada ASK lain, atau bila

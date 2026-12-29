@@ -93,7 +93,7 @@ FILE SKIP (Tidak Dibawa ke Proyek Target):
 | RESOURCES.md (TIDAK disalin) | Katalog skill/plugin/MCP/alat milik User; tetap di folder kit acuan, tidak masuk repo proyek. Catat lokasi folder kit di `docs/PROJECT.md` ("Lokasi kit acuan"). Bila proyek butuh kemampuan yang belum ada, agen mencarinya di situ lebih dulu (label status dan [BAHAYA] wajib dipatuhi; pemasangan tetap ACC + SkillSpector). Bukan dokumen kebijakan wajib. |
 | PROMPT_PROYEK_BARU.txt | Bootstrap-only (digunakan sekali saat inisialisasi) |
 | CHANGELOG.md (milik kit) | Riwayat versi kit, bukan dokumen proyek |
-| templates/ (AgentForge 1.0) | Templat opsional; `templates/OPERATIONS.md` disalin ke root proyek HANYA di Sprint Hardening bila ada produksi; `templates/usaha/` dibaca dari folder kit di Langkah 3A; `templates/STRUKTUR_FOLDER.md` dibaca dari folder kit di akhir Langkah 6; `templates/PWA_DAN_TOKO.md` dibaca dari folder kit bila bentuk produk PWA atau Aplikasi toko |
+| templates/ (AgentForge 1.0) | Templat opsional; `templates/OPERATIONS.md` disalin ke root proyek HANYA di Sprint Hardening bila ada produksi; `templates/usaha/` dibaca dari folder kit di Langkah 3A; `templates/STRUKTUR_FOLDER.md` dibaca dari folder kit di akhir Langkah 6; `templates/PWA_DAN_TOKO.md` dibaca dari folder kit bila bentuk produk PWA atau Aplikasi toko; `templates/ATURAN_BISNIS.md` disalin ke `docs/` saat hasil `/peta-bisnis` pertama disahkan |
 
 ---
 

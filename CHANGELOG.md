@@ -4,6 +4,29 @@ Berkas ini adalah sumber resmi nomor versi kit. Proyek mencatat versi kit yang d
 
 ---
 
+## AgentForge 1.8.0 — 29 Desember 2026
+
+Status: **belum diuji di proyek.** Lingkup di-ACC User 28 Desember 2026. Dasar banding: v1.7.4. Butuh Claude Code 2.1.314 atau lebih baru.
+
+- **Pagar, lebih sedikit salah tolak**: teks tebal Markdown di heredoc Python/Node (mis. judul yang diakhiri tanda kurung dan titik) tidak lagi
+  dibaca sebagai pola berkas rahasia (laporan Databeat). Pola yang benar-benar dipakai membuka atau mendaftar berkas tetap ditolak.
+- **Pagar, isi variabel dinilai seperti ditulis langsung** (laporan Spectrack): jalur berkas rahasia, berkas pagar, dan opsi Git destruktif yang
+  dirakit lewat variabel folder kini ditolak, di Bash dan PowerShell. Bacaan ini hanya menambah penolakan. Diuji pada 4.000 perintah nyata:
+  tidak ada penolakan atau pertanyaan baru. Batasnya: penyamaran yang jarang tetap bisa lolos (19C butir 9).
+- **Pesan pagar**: alasan kit tetap tampil walau `pagar_proyek.py` habis waktu atau galat; `tambah` yang bukan list ditolak dengan pesan jelas
+  (dulu berupa objek diabaikan diam-diam); contoh push memakai nama cabang netral; saran hapus menyebut kapan ACC User perlu. `test_guards.py`
+  membedakan perintah yang tuntas diperiksa dari yang ditahan tenggat.
+- **Skill `/peta-bisnis` dan templat `docs/ATURAN_BISNIS.md` (uji coba)**: mengumpulkan aturan soal uang, hak akses, batas paket, nasib data, dan
+  angka di layar yang benar-benar berjalan di kode, mencocokkannya dengan keputusan lama User, lalu menunjukkan yang bertentangan. Tidak
+  mengubah proyek. Batasnya: belum pernah dijalankan di proyek nyata.
+- **Panduan PWA dan toko aplikasi** (`templates/PWA_DAN_TOKO.md`, dibaca dari folder kit): memilih bentuk, mode luring yang aman, syarat Google
+  Play dan App Store, dan bagian yang dikerjakan User. Syaratnya dicek ke situs resmi 29 Desember 2026 dan bisa berubah. Batasnya: belum ada
+  proyek kit yang sudah rilis ke toko.
+- **Panduan pembaruan**: penghapusan skill lama ditulis sebagai langkah User karena pagar menolaknya; uji pesan penolakan yang gagal karena
+  pesan proyek dijelaskan (terjadi di Databeat dan Spectrack); `TASKS.md` disalin utuh ke arsip sebelum diringkas; beda akhir baris CR/LF tidak
+  dihitung sebagai beda isi arsip.
+- `bukti_review.py` menulis exit code di baris kedua, tepat di bawah perintahnya.
+
 ## AgentForge 1.7.4 — 28 Desember 2026
 
 Status: **uji calon rilis lulus di Pochi (28 Desember 2026, b485b88).** Sesudahnya hanya kalimat panduan yang dibetulkan. Isi di-ACC User 28 Desember 2026. Dasar banding: v1.7.3. Butuh Claude Code 2.1.314 atau lebih baru.

@@ -419,8 +419,17 @@ lokasinya dicatat di `docs/PROJECT.md`), `PROMPT_PROYEK_BARU.txt`, `CHANGELOG.md
      dan Spectrack); betulkan pesan proyeknya, bukan ujinya. Pagar proyek yang galat juga menyembunyikan saran kit; perintahnya tetap ditolak.
      Berkas itu kini ikut berjalan untuk perintah yang sudah ditolak, jadi pastikan ia tidak berefek samping, misalnya mencatat isi perintah ke log.
 
+- **Pembaruan ke 1.8.0.** Dari 1.7.4 cukup prosedur biasa. Dari versi lebih lama jalankan juga butir versi di antaranya. Tambahannya:
+  1. Pagar kini membaca isi variabel yang dirakit di perintah yang sama. Perintah yang menghapus, menimpa, atau membaca berkas terlarang lewat
+     variabel (mis. folder pagar yang disimpan ke variabel) kini DITOLAK, sama seperti jalurnya ditulis langsung. Tidak ada pertanyaan ACC baru.
+     Yang punya `pagar_proyek.py`: kunci `tambah` wajib berupa list. Bentuk lain dulu diabaikan diam-diam, sekarang menahan SEMUA perintah;
+     periksa berkasnya sebelum menyalin pagar baru.
+  2. `/peta-bisnis` (uji coba, opsional): jalankan bila proyek punya aturan uang, hak akses, atau batas paket yang tersebar. Hasilnya diisi ke
+     `docs/ATURAN_BISNIS.md` sesudah User menjawab pertanyaannya. Laporkan ke pemelihara kit yang salah atau tidak berguna.
+  3. Proyek berbentuk PWA atau Aplikasi toko: cocokkan dengan `templates/PWA_DAN_TOKO.md` di folder kit; yang belum ada menjadi task.
+
 - **Naik dari DevAgentCore 1.7 atau 1.8 (temuan Spectrack, 23 Des 2026).** Butir "sekali jalan" 1.4.0, 1.4.2, 1.5.0, lalu
-  1.5.1, 1.6.0, 1.7.0, 1.7.1, 1.7.2, 1.7.3, dan 1.7.4 di atas berlaku semua, berurutan. Tambahannya:
+  1.5.1, 1.6.0, 1.7.0, 1.7.1, 1.7.2, 1.7.3, 1.7.4, dan 1.8.0 di atas berlaku semua, berurutan. Tambahannya:
   1. Skrip salin mengomentari berkas yang tidak bisa dipastikan, termasuk `AGENTS.md`, `CLAUDE.md`, dan modul lama. Jangan
      jalankan skrip itu sebagian: modul baru akan bercampur dengan `AGENTS.md` lama, dan hook baru belum terdaftar. Tinjau
      dulu semua baris berkomentar, lalu salin semuanya bersama `.claude/settings.json` di satu langkah, tanpa sesi agent
