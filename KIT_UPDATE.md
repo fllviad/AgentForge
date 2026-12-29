@@ -427,8 +427,8 @@ lokasinya dicatat di `docs/PROJECT.md`), `PROMPT_PROYEK_BARU.txt`, `CHANGELOG.md
   2. `/peta-bisnis` (uji coba, opsional): jalankan bila proyek punya aturan uang, hak akses, atau batas paket yang tersebar. Hasilnya diisi ke
      `docs/ATURAN_BISNIS.md` sesudah User menjawab pertanyaannya. Laporkan ke pemelihara kit yang salah atau tidak berguna.
   3. Proyek berbentuk PWA atau Aplikasi toko: cocokkan dengan `templates/PWA_DAN_TOKO.md` di folder kit; yang belum ada menjadi task.
-  4. Aturan inti dipangkas: `AGENTS.md`, `CLAUDE.md`, kedua `inti-*.md`, `bootstrap-dan-kit.md`, dan `keamanan-agent-dan-konteks.md` ditimpa BERSAMAAN,
-     karena dua bagian pindah berkas (rincian 19B dan paritas 19C). Kalimat yang berkurang bukan aturan yang hilang; jangan disalin ke `proyek-*.md`.
+  4. Aturan inti dipangkas: `AGENTS.md`, `CLAUDE.md`, kedua `inti-*.md`, `bootstrap-dan-kit.md`, `keamanan-agent-dan-konteks.md`,
+     `platform-claude-code.md`, dan `HANDOVER_PROTOCOL.md` ditimpa BERSAMAAN, karena dua bagian pindah berkas (rincian 19B dan paritas 19C). Kalimat yang berkurang bukan aturan yang hilang; jangan disalin ke `proyek-*.md`.
      Dokumen proyek yang merujuk "19C butir 4" atau "19C butir 5" (paritas kunci platform): ganti menjadi "modul
      `bootstrap-dan-kit.md`, 19C paritas butir 4 (atau 5)".
 
