@@ -422,8 +422,8 @@ lokasinya dicatat di `docs/PROJECT.md`), `PROMPT_PROYEK_BARU.txt`, `CHANGELOG.md
 - **Pembaruan ke 1.8.0.** Dari 1.7.4 cukup prosedur biasa. Dari versi lebih lama jalankan juga butir versi di antaranya. Tambahannya:
   1. Pagar kini membaca isi variabel yang dirakit di perintah yang sama. Perintah yang menghapus, menimpa, atau membaca berkas terlarang lewat
      variabel (mis. folder pagar yang disimpan ke variabel) kini DITOLAK, sama seperti jalurnya ditulis langsung. Tidak ada pertanyaan ACC baru.
-     Yang punya `pagar_proyek.py`: kunci `tambah` wajib berupa list. Bentuk lain dulu diabaikan diam-diam, sekarang menahan SEMUA perintah;
-     periksa berkasnya sebelum menyalin pagar baru.
+     Yang punya `pagar_proyek.py`: kunci `tambah` wajib berupa list. Bentuk lain dulu diabaikan diam-diam, sekarang menahan setiap perintah yang
+     memicunya; periksa berkasnya sebelum menyalin pagar baru.
   2. `/peta-bisnis` (uji coba, opsional): jalankan bila proyek punya aturan uang, hak akses, atau batas paket yang tersebar. Hasilnya diisi ke
      `docs/ATURAN_BISNIS.md` sesudah User menjawab pertanyaannya. Laporkan ke pemelihara kit yang salah atau tidak berguna.
   3. Proyek berbentuk PWA atau Aplikasi toko: cocokkan dengan `templates/PWA_DAN_TOKO.md` di folder kit; yang belum ada menjadi task.

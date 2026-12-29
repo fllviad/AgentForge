@@ -25,11 +25,13 @@ Rekomendasi: mulai dari PWA; ke toko hanya bila alasannya jelas. Android dulu (T
 - iPhone/iPad: dipasang manual lewat menu Bagikan, "Tambah ke Layar Utama" [P1]; tulis petunjuknya di aplikasi.
   Sejak iOS 26 situs yang ditambahkan terbuka sebagai web app kecuali pengguna mematikannya [P3].
 - Notifikasi iOS: 16.4 ke atas, sudah dipasang di layar utama, dan izin diminta sesudah pengguna menekan sesuatu [P4].
-- Penyimpanan bisa dihapus peramban [P5][P6]. Data penting disimpan di server; perangkat hanya salinan.
+- Penyimpanan bisa dihapus peramban [P5], [P6]. Data penting disimpan di server; perangkat hanya salinan.
 
 Luring yang aman:
 - Cache berkas statis saja. Jawaban API berisi data pengguna tidak di-cache, kecuali dipisah per akun dan dihapus saat keluar.
-- Keluar akun menghapus cache, IndexedDB, dan antrean kiriman. Tes: masuk A, keluar, masuk B, matikan jaringan; data A tidak boleh muncul.
+- Keluar akun menghapus cache dan IndexedDB. Antrean kiriman yang belum kosong dikirim dulu; bila gagal, peringatkan dan minta konfirmasi
+  sebelum dihapus. Sesi kedaluwarsa: antrean ditahan untuk pemiliknya, tidak dikirim atau ditampilkan ke akun lain.
+- Tes: masuk A, keluar, masuk B, matikan jaringan; data A tidak boleh muncul. Ulangi dengan sesi A yang kedaluwarsa dan antrean terisi.
 - Kiriman yang belum sampai server jangan ditulis "tersimpan". Tangani kiriman ganda dan bentrok.
 - Service worker harus bisa diperbarui: versi baru menunggu sampai semua tab lama ditutup [P7]. Beri tombol "Muat versi baru",
   hapus cache lama saat aktivasi, dan siapkan cara mencabut service worker yang rusak. Uji pembaruan dari versi lama.
@@ -40,7 +42,7 @@ Emulator tidak cukup.
 ## 3. Google Play
 
 - Akun: US$25 sekali bayar, usia minimal 18, verifikasi identitas; akun pribadi juga memverifikasi punya perangkat Android [G1].
-- Akun organisasi butuh nomor D-U-N-S (gratis, bisa sekitar 30 hari) [G2][A0]. Aplikasi keuangan, kesehatan, VPN, atau pemerintah
+- Akun organisasi butuh nomor D-U-N-S (gratis, bisa sekitar 30 hari) [G2], [A0]. Aplikasi keuangan, kesehatan, VPN, atau pemerintah
   wajib akun organisasi [G15].
 - **Akun pribadi yang dibuat sesudah 13 Nov 2023:** uji tertutup dengan minimal 12 penguji, ikut 14 hari berturut-turut, sebelum boleh
   mengajukan produksi [G3]. Cari penguji sejak awal.
@@ -80,7 +82,8 @@ Agent: kode, manifest, ikon, draf teks toko, dan isian privasi sesuai perilaku k
 
 - Akun berbayar dan layanan build berbayar: ACC (AGENTS.md 11 butir 5).
 - Kunci penandatanganan, sertifikat, dan kunci API toko = rahasia (19C): di luar repo, punya cadangan terenkripsi, tidak ditempel ke chat.
-  `*.keystore`, `*.jks`, `*.p12` sudah dijaga; tambahkan `*.p8` dan `*.mobileprovision` ke `tools/daftar_rahasia_proyek.py`.
+  `*.keystore`, `*.jks`, `*.p12` sudah dijaga; tambahkan `*.p8`, `*.mobileprovision`, `key.properties`, dan `keystore.properties` ke
+  `tools/daftar_rahasia_proyek.py`. Kunci JSON akun layanan Play diberi nama `service-account-<proyek>.json` supaya ikut terjaga.
 - Mengunggah atau merilis ke toko = deploy: ACC setiap kali.
 
 ## 6. Jebakan
@@ -93,7 +96,7 @@ Agent: kode, manifest, ikon, draf teks toko, dan isian privasi sesuai perilaku k
 ## 7. Perawatan tahunan (masukkan kalender 50 D)
 
 - Bayar Apple. Jaga verifikasi dan data kontak kedua akun.
-- Cek target API Play (biasanya berubah sekitar Agustus) dan syarat Xcode/SDK Apple [G6][A2].
+- Cek target API Play (biasanya berubah sekitar Agustus) dan syarat Xcode/SDK Apple [G6], [A2].
 - Cek ulang formulir privasi, kebijakan bayar, sertifikat kedaluwarsa, dan cadangan kunci; uji di OS ponsel terbaru.
 
 <!-- Sumber resmi, dibuka 29 Des 2026 -->

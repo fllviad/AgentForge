@@ -61,8 +61,8 @@ Menjelaskan **STATUS TERKINI**, **FITUR YANG ADA**, dan **RIWAYAT**. Sifatnya
 | `ATURAN_BISNIS.md` | Pelacak (opsional, uji coba 1.8.0) | Aturan soal uang, hak akses, batas paket, nasib data, dan angka di layar: nilai, status pengesahan User, kode, tes. Diisi dari `/peta-bisnis`; templat `templates/ATURAN_BISNIS.md` di folder kit |
 | `standards/PITFALLS.md` | Milik kit (dibaca saja) | Jebakan umum lintas proyek dari kandidat `Berlaku umum: ya`; dicari bersama LESSONS.md |
 
-Dibuat dari templat kit saat bootstrap (atau saat pembaruan kit, bila belum ada). Proyek tanpa database mengisi
-`DATABASE.md` dengan "Tidak berlaku: <alasan>". Entri `LESSONS.md` WAJIB setelah bug yang lolos ke data asli atau
+Dibuat dari templat kit saat bootstrap (atau saat pembaruan kit, bila belum ada), kecuali `ATURAN_BISNIS.md`: dibuat saat
+hasil `/peta-bisnis` pertama disahkan. Proyek tanpa database mengisi `DATABASE.md` dengan "Tidak berlaku: <alasan>". Entri `LESSONS.md` WAJIB setelah bug yang lolos ke data asli atau
 pengguna, insiden, review independen TIDAK LULUS, atau kesalahan yang terulang; ditulis pada task yang sama sebelum
 task ditutup. Agent tidak membaca `LESSONS.md` utuh setiap task: sebelum menyentuh suatu area, ia mencari entri
 berlabel area itu (`grep -n "^- Label:.*<area>" docs/LESSONS.md docs/standards/PITFALLS.md`; peta standar-rekayasa 46). Pelajaran yang berlaku umum diusulkan ke pemelihara kit (laporan); kenaikannya ke aturan hanya atas
