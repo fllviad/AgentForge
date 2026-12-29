@@ -3940,7 +3940,7 @@ _TEKS_JS = re.compile(r"'(?:[^'\\\n]|\\.)*'|\"(?:[^\"\\\n]|\\.)*\"|`(?:[^`\\]|\\
 
 
 # Keluaran skrip menjadi masukan perintah lain: `python .. | xargs cat`, `| while read f`, `| bash`, `cat $(python ..)`
-_KELUARAN_DIPAKAI = re.compile(r"\bxargs\b|(?<!\|)\|(?!\|)\s*[({]?\s*(?:(?:/[\w./-]*/)?env\s+)?(?:/[\w./-]*/)?(?:parallel|foreach|%|while|for|mapfile|readarray|read|(?:ba|z|da)?sh|source|\.|tee|node|python[\d.]*|perl|ruby)\b|\|\s*%|"
+_KELUARAN_DIPAKAI = re.compile(r"\bxargs\b|(?<!\|)\|&?(?!\|)\s*(?:[({]\s*)?(?:(?:/[\w./-]*/)?env\s+)?(?:/[\w./-]*/)?(?:parallel|foreach|%|while|for|mapfile|readarray|read|(?:ba|z|da)?sh|source|\.|tee|node|python[\d.]*|perl|ruby)\b|\|\s*%|"
                                r"(?:\$\(|`|<\()\s*(?:\w+=\S*\s+)*(?:env\s+)?(?:/[\w./-]*/)?(?:python[\d.]*|py|node)\b", re.I)
 
 
