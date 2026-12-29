@@ -11,20 +11,28 @@ Status: **belum diuji di proyek.** Lingkup di-ACC User 28 Desember 2026. Dasar b
 - **Pagar, lebih sedikit salah tolak**: teks tebal Markdown di heredoc Python/Node (mis. judul yang diakhiri tanda kurung dan titik) tidak lagi
   dibaca sebagai pola berkas rahasia (laporan Databeat). Pola yang benar-benar dipakai membuka atau mendaftar berkas tetap ditolak.
   Batasnya: sebagian teks masih ditolak, antara lain yang memuat perintah `python` atau `node` di dalam backtick, kata `xargs`, atau sel
-  tabel yang diawali kata seperti itu; tulis lewat alat Write.
+  tabel yang diawali kata seperti itu, dan `".**"` yang berdiri sendiri sebagai teks; tulis lewat alat Write.
+- **Izin sementara berbatas waktu** (`tools/izin_pagar.py`, permintaan User 29 Desember 2026): User yang mau tidur, rapat, atau di jalan membuka
+  izin paling lama 12 jam di terminal sendiri, untuk satu folder kerja di luar cabang utama. Selama itu ubahan `AGENTS.md`, `CLAUDE.md`, modul,
+  skill, subagen, prompt, dan alat cek tidak ditanyakan; `status` menampilkan yang berubah. Rahasia, push, hapus paksa, settings, git hook,
+  pemindai rahasia, dan pagar yang sedang dipakai sesi agent tetap dijaga. Batasnya: pertanyaan dari Claude Code sendiri (mode izin sesi)
+  tidak ikut hilang, dan pagar membaca teks perintah, jadi larangan agent membuka izin sendiri tidak kebal penyamaran (19C butir 9).
 - **Aturan yang dibaca setiap sesi dipangkas sekitar 6 KB** (ACC User 29 Desember 2026): kalimat yang berulang di `AGENTS.md`, dua berkas `inti-*`, dan
   `CLAUDE.md` digabung. Daftar ACC (11), aturan database (16), rahasia (19C butir 1-9), konten luar (19F), dan Git (34-36) tidak diubah. Rincian alat
   uji serang (19B) dan paritas kunci platform (19C) pindah utuh ke modul `keamanan-agent-dan-konteks.md` dan `bootstrap-dan-kit.md`; kewajiban
   pokoknya tetap di inti. Batasnya: kedua rincian itu tidak lagi terbaca otomatis di setiap sesi.
 - **Pagar, isi variabel dinilai seperti ditulis langsung** (laporan Spectrack): jalur berkas rahasia, berkas pagar, dan opsi Git destruktif yang
   dirakit lewat variabel folder kini ditolak, di Bash dan PowerShell. Bacaan ini hanya menambah penolakan. Diuji pada 4.000 perintah nyata:
-  tidak ada penolakan atau pertanyaan baru. Batasnya: penyamaran yang jarang tetap bisa lolos (19C butir 9).
+  tidak ada penolakan atau pertanyaan baru. Jalur dari `Join-Path` yang disimpan ke variabel ikut dibaca (laporan Databeat). Batasnya:
+  penyamaran yang jarang tetap bisa lolos (19C butir 9).
 - **Pesan pagar**: alasan kit tetap tampil walau `pagar_proyek.py` habis waktu atau galat; `tambah` yang bukan list ditolak dengan pesan jelas
   (dulu berupa objek diabaikan diam-diam); contoh push memakai nama cabang netral; saran hapus menyebut kapan ACC User perlu. `test_guards.py`
   membedakan perintah yang tuntas diperiksa dari yang ditahan tenggat.
 - **Skill `/peta-bisnis` dan templat `docs/ATURAN_BISNIS.md` (uji coba)**: mengumpulkan aturan soal uang, hak akses, batas paket, nasib data, dan
   angka di layar yang benar-benar berjalan di kode, mencocokkannya dengan keputusan lama User, lalu menunjukkan yang bertentangan. Tidak
-  mengubah proyek. Batasnya: belum pernah dijalankan di proyek nyata.
+  mengubah proyek. Dicoba di Databeat untuk satu bagian (batas paket): 17 aturan, dua temuan baru. Batasnya: baru satu proyek, satu bagian.
+- **Playbook, tampil di jawaban AI** (R.3.3 butir 9, R.3.6 butir 18): jawaban di kalimat pertama, pengalaman langsung, dan pengaturan "Search
+  generative AI" di Search Console. Anjuran `llms.txt` untuk pencarian dicabut karena Google tidak memakainya. Batasnya: nama menu bisa berubah.
 - **Panduan PWA dan toko aplikasi** (`templates/PWA_DAN_TOKO.md`, dibaca dari folder kit): memilih bentuk, mode luring yang aman, syarat Google
   Play dan App Store, dan bagian yang dikerjakan User. Syaratnya dicek ke situs resmi 29 Desember 2026 dan bisa berubah. Batasnya: belum ada
   proyek kit yang sudah rilis ke toko.

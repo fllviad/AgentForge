@@ -431,6 +431,10 @@ lokasinya dicatat di `docs/PROJECT.md`), `PROMPT_PROYEK_BARU.txt`, `CHANGELOG.md
      `platform-claude-code.md`, dan `HANDOVER_PROTOCOL.md` ditimpa BERSAMAAN, karena dua bagian pindah berkas (rincian 19B dan paritas 19C). Kalimat yang berkurang bukan aturan yang hilang; jangan disalin ke `proyek-*.md`.
      Dokumen proyek yang merujuk "19C butir 4" atau "19C butir 5" (paritas kunci platform): ganti menjadi "modul
      `bootstrap-dan-kit.md`, 19C paritas butir 4 (atau 5)".
+  5. Izin sementara (`CARA_PAKAI.md`, "Mau meninggalkan laptop"): bisa dipakai sesudah `tools/izin_pagar.py` dan `guard_files.py` 1.8.0 terpasang.
+     Sejak itu, kerjakan yang tetap ditanyakan (hook yang sedang dipakai, `settings.json`, git hook, `daftar_rahasia.py`, `pindai_rahasia.py`)
+     dalam satu kelompok PALING AWAL saat User masih ada, atau paling akhir, supaya sisanya berjalan tanpa menunggu.
+  6. `/peta-bisnis` 1.8.0 punya status DIPUTUSKAN, BELUM DIBANGUN; `docs/ATURAN_BISNIS.md` yang sudah terisi dari versi uji disesuaikan.
 
 - **Naik dari DevAgentCore 1.7 atau 1.8 (temuan Spectrack, 23 Des 2026).** Butir "sekali jalan" 1.4.0, 1.4.2, 1.5.0, lalu
   1.5.1, 1.6.0, 1.7.0, 1.7.1, 1.7.2, 1.7.3, 1.7.4, dan 1.8.0 di atas berlaku semua, berurutan. Tambahannya:

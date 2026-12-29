@@ -38,6 +38,7 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 os.environ.pop("VIRTUAL_ENV", None)  # uji dependensi pip tidak boleh bergantung pada venv aktif penguji
+os.environ["AGENTFORGE_TANPA_IZIN"] = "1"  # izin sementara milik penguji tidak boleh mengubah hasil uji
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
@@ -2156,7 +2157,23 @@ _k171("Bash", "allow", "D=src; cat $D/a.py", "O=-la; ls $O", 'R="HEAD~3..HEAD"; 
       "T=$PWD/.claude/hooks/x; T=$(mktemp); rm $T", 'A="$PWD/a.md"; cp "$PWD/AGENTS.md" "$A"', 'V="$(cat VERSION)"; echo "$V"', "B=kerja; git push origin $B")
 _k171("PowerShell", "allow", '$D="$HOME\\proyek"; Get-Content "$D\\README.md"', "$O='--stat'; git diff $O", '$T="$PWD\\.claude\\hooks"; Get-ChildItem $T', '$p = "$PWD\\src\\a.ts"; Remove-Item $p', "$m = 'docs: x -a y'; git commit -m $m -- a.md", '$m = "git push --force origin main"; $m | Out-File logs/a.txt')
 _k171("Bash", "deny", "B=main; git push origin $B")
+# 1.8.0 (laporan Databeat): jalur yang dirakit dengan Join-Path ke variabel
+_k171("PowerShell", "deny", '$d=Join-Path deploy secrets; Get-Content "$d/x.txt"', '$d = Join-Path -Path $HOME -ChildPath .aws\nGet-Content "$d\\credentials"',
+      "$d = (Join-Path $PWD '.claude'); Remove-Item \"$d\\hooks\\x.py\"", '$h="$HOME"; $d = Join-Path $h ".aws"; Get-Content "$d\\credentials"')
+_k171("PowerShell", "allow", '$d=Join-Path src lib; Get-Content "$d/a.ts"', '$d = Join-Path $HOME proyek; Get-Content "$d\\README.md"', "$d = Join-Path $PWD 'dist'; Remove-Item $d -Recurse",
+      '$d = Join-Path $PWD ".claude\\hooks"; Get-ChildItem $d')
+# 1.8.0: izin sementara hanya dibuka User; agent boleh melihat dan menutupnya
+_k171("Bash", "deny", "python tools/izin_pagar.py buka 8", "python3 -u ./tools/izin_pagar.py buka 8 .", "winpty python tools/izin_pagar.py buka 1", "cd tools && py izin_pagar.py buka 2",
+      "uv run python tools/izin_pagar.py buka 2", "bash -c 'python tools/izin_pagar.py buka 8'", "rm tools/izin_pagar.py", "echo x > tools/izin_pagar.py")
+_k171("PowerShell", "deny", "python tools\\izin_pagar.py buka 8", "Start-Process python -ArgumentList 'tools/izin_pagar.py','buka','8'")
+_k171("Bash", "ask", "cp a.json ~/.agentforge/izin_aturan.json", "echo '{}' > $HOME/.agentforge/izin_aturan.json", "cp -r palsu ~/.agentforge",
+      "python - <<'EOF'\nopen('/x/.agentforge/izin_aturan.json','w').write('{}')\nEOF", "python -c \"import izin_pagar as i; i.tulis({})\"")
+_k171("Bash", "allow", "python tools/izin_pagar.py status", "python tools/izin_pagar.py tutup", "python tools/izin_pagar.py --uji", "git add tools/izin_pagar.py",
+      "grep -n buka tools/izin_pagar.py", 'git commit -m "tools/izin_pagar.py buka: izin sementara" -- CHANGELOG.md', "cat .agentforge-version")
 KASUS_171_FILES = [
+    ({"tool_name": "Edit", "tool_input": {"file_path": "tools/izin_pagar.py"}}, "ask"),
+    ({"tool_name": "Write", "tool_input": {"file_path": "C:/Users/x/.agentforge/izin_aturan.json", "content": "{}"}}, "deny"),
+    ({"tool_name": "Write", "tool_input": {"file_path": ".agentforge-version", "content": "1"}}, "allow"),
     *(({"tool_name": "Grep", "tool_input": dict({"pattern": "KEY", "glob": g}, **({"path": p} if p else {}))}, h) for p, g, h in (  # glob sebagian (1.7.3)
         ("deploy", "secret*/**", "deny"), ("deploy", "secre*/**", "deny"), ("deploy", "secret?/**", "deny"), (".", "deploy/secret*/**", "deny"), ("deploy", "**/secret*/**", "deny"), ("deploy", "secret*/*.yml", "deny"),
         ("", "deploy/secret*/**", "deny"), ("", "rahas*/**", "deny"), ("deploy", "*/**", "allow"), ("deploy", "**/*.md", "allow"), ("deploy", "nginx*/**", "allow"), ("deploy", "!secret*/**", "allow"),
@@ -3015,6 +3032,30 @@ def jalankan_semua(rinci: bool, akar_umum: Path) -> int:
         cek.append(("hook Stop: tanpa tools/perintah-cek -> diam (exit 0)", stop(None) == 0))
         cek.append(("hook Stop: perintah gagal -> agent ditahan (exit 2)", stop(f'"{sys.executable}" -c "import sys; sys.exit(3)"\n') == 2))
         cek.append(("hook Stop: perintah lolos -> boleh selesai (exit 0)", stop(f'# komentar\n"{sys.executable}" -c "print(1)"\n') == 0))
+    # Izin sementara (tools/izin_pagar.py, 1.8.0): rumah dan folder kerja tiruan; aturan rincinya diuji `izin_pagar.py --uji`.
+    with tempfile.TemporaryDirectory() as tmp_i:
+        kerja, izin = Path(tmp_i).resolve() / "kerja", Path(tmp_i).resolve() / ".agentforge" / "izin_aturan.json"
+        (kerja / ".git").mkdir(parents=True)
+        (kerja / ".git" / "HEAD").write_text("ref: refs/heads/rilis/x\n", encoding="utf-8")
+        izin.parent.mkdir()
+        env_i = {k: v for k, v in os.environ.items() if k != "AGENTFORGE_TANPA_IZIN"}
+        env_i.update(HOME=tmp_i, USERPROFILE=tmp_i, CLAUDE_PROJECT_DIR=str(ROOT))
+
+        def izin_untuk(berkas: str, sisa: int, alat: str = "Edit", env: dict = env_i) -> str:
+            izin.write_text(json.dumps({str(kerja): {"dibuka": time.time() - 60, "habis": time.time() + sisa, "sha": "x"}}), encoding="utf-8")
+            r = subprocess.run([sys.executable, str(FILES)], input=json.dumps({"tool_name": alat, "cwd": str(kerja), "tool_input": {"file_path": berkas}}),
+                               capture_output=True, text=True, timeout=BATAS_UJI, env=env)
+            return putusan(r.returncode, r.stdout, r.stderr)
+        for berkas, sisa, harap in (("AGENTS.md", 600, "allow"), (".claude/hooks/guard_bash.py", 600, "allow"), ("AGENTS.md", -1, "ask"),
+                                    (".claude/settings.json", 600, "ask"), ("tools/izin_pagar.py", 600, "ask"), (".env.uji-kunci", 600, "deny"),
+                                    (".git/config", 600, "deny"), (str(izin), 600, "deny"), (str(ROOT / "AGENTS.md"), 600, "ask")):
+            cek.append((f"izin sementara: {Path(berkas).name}, sisa {sisa} dtk -> {harap}", izin_untuk(berkas, sisa) == harap))
+        (kerja / "tools").mkdir()
+        for alat_i in ("daftar_rahasia.py", "izin_pagar.py"):
+            _sh.copy(ROOT / "tools" / alat_i, kerja / "tools" / alat_i)
+        env_aktif = dict(env_i, CLAUDE_PROJECT_DIR=str(kerja))
+        cek.append(("izin sementara: hook di folder yang pagarnya sedang dipakai tetap ditanya, modulnya tidak",
+                    [izin_untuk(b, 600, env=env_aktif) for b in (".claude/hooks/guard_bash.py", ".agents/rules/x.md")] == ["ask", "allow"]))
     # Tambahan rahasia milik proyek (tools/daftar_rahasia_proyek.py, AgentForge 1.2): hanya menambah, dipakai pagar.
     with tempfile.TemporaryDirectory() as tmp5:
         _sh.copy(ROOT / "tools" / "daftar_rahasia.py", Path(tmp5) / "daftar_rahasia.py")

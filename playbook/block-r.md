@@ -31,7 +31,14 @@
 
 ### R.3.3 Bisnis lokal dan GEO
 8. Google Business Profile untuk bisnis lokal: lengkapi foto, jam buka, dan deskripsi; posting rutin; minta ulasan dengan QR; balas ulasan (B2-#64).
-9. GEO (agar bisnis disebut oleh asisten AI): informasi bisnis konsisten di situs, profil bisnis, dan direktori; halaman yang menjawab pertanyaan pelanggan secara jelas; ulasan nyata; `llms.txt` ringkas bila ingin mudah dibaca agen AI. Uji dengan bertanya ke beberapa asisten AI dalam mode tanpa login.
+9. GEO atau AEO (agar bisnis disebut oleh asisten AI; diperbarui 1.8.0, dicek ke panduan Google 29 Des 2026):
+    - Informasi bisnis konsisten di situs, profil bisnis, dan direktori; ulasan nyata. Ulasan atau sebutan palsu dilarang (`AGENTS.md` 22B).
+    - Halaman menjawab satu pertanyaan pelanggan, dengan jawabannya di kalimat pertama. Tulis pengalaman langsung, bukan rangkuman umum;
+      harga dan perbandingan ditulis di halaman bila memang ada.
+    - Tidak perlu untuk Google: `llms.txt`, schema khusus AI, atau memecah halaman menjadi potongan kecil. `llms.txt` hanya berguna untuk
+      dokumentasi yang dibaca agen coding.
+    - Uji sebulan sekali: tanyakan usaha sejenis ke beberapa asisten AI tanpa login, lalu catat siapa yang disebut. Lihat juga kunjungan
+      dari asisten AI (mis. `chatgpt.com`) di analitik.
 
 ### R.3.4 Operasional saat tayang
 10. Formulir divalidasi dan dilindungi spam (Turnstile/hCaptcha); event konversi (kirim form, klik CTA) dilacak; analitik terpasang dan terbukti mengirim data.
@@ -61,6 +68,9 @@ Jalankan prompt audit lebih dulu. Semua tetap tunduk gerbang ACC dan bukti (`AGE
     pencari AI (OAI-SearchBot, Claude-SearchBot, PerplexityBot), permintaan pengguna (ChatGPT-User, Claude-User).
     Memblokir crawler pencari AI menyembunyikan situs dari jawaban asisten itu (bertentangan dengan GEO R.3.3).
     `Google-Extended` tidak memengaruhi Google Search.
+18. Jawaban AI di Google Search diatur di Search Console, Settings, "Search generative AI", bukan di `robots.txt`. Bawaannya ikut;
+    mematikannya menghilangkan situs dari AI Overviews dan AI Mode. Cek saat Go Live, lalu pantau "Generative AI performance report"
+    (dicek 29 Des 2026; nama menu bisa berubah).
 
 ### R.3.7 Alat SEO (BARU 1.5.0, dipindah dari `RESOURCES.md` BLOK D)
 - Resmi Google: Search Console (https://search.google.com/search-console), Rich Results Test untuk JSON-LD (https://search.google.com/test/rich-results), PageSpeed Insights untuk Core Web Vitals (https://pagespeed.web.dev), Business Profile untuk bisnis lokal (https://business.google.com).

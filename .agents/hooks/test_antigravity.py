@@ -17,6 +17,7 @@ import tempfile
 from pathlib import Path
 
 os.environ.pop("VIRTUAL_ENV", None)  # uji dependensi pip tidak boleh bergantung pada venv aktif penguji
+os.environ["AGENTFORGE_TANPA_IZIN"] = "1"  # izin sementara milik penguji tidak boleh mengubah hasil uji
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]

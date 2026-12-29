@@ -57,8 +57,17 @@ POLA_KONFIG_AGENT = [
     r"(^|/)\.agents/prompts/",
     r"(^|/)tools/default-branch$",
     r"(^|/)tools/perintah-cek$",
-    r"(^|/)tools/(cek_|pindai_|bukti_review|jalankan_regresi|run_hook|sinkron_adapter)",
+    r"(^|/)tools/(cek_|pindai_|bukti_review|jalankan_regresi|run_hook|sinkron_adapter|izin_pagar)",
 ]
+
+
+def izin_sementara(jalur: str, cwd: str) -> bool:
+    """User sedang mengizinkan ubahan berkas aturan di folder ini (tools/izin_pagar.py, 1.8.0). Galat = tetap bertanya."""
+    try:
+        from izin_pagar import diizinkan
+        return diizinkan(jalur, cwd, [root, str(Path(__file__).resolve().parents[2])])
+    except Exception:  # noqa: BLE001 - alat belum terpasang atau rusak
+        return False
 
 
 PESAN_POLA = ("Pola pencarian menyasar berkas atau folder rahasia (AGENTS.md 19C). Boleh: persempit `path` atau `glob` ke yang dicari, "
@@ -164,12 +173,17 @@ def main() -> int:
             if any(re.search(r"(^|/)\.git/", v, re.IGNORECASE) for v in varian):  # `.GIT/` (review 1.4.2)
                 return keluar_tolak("Menulis langsung ke folder `.git/` dilarang (AGENTS.md 34/36). Boleh: perintah git biasa untuk tujuan "
                                     "yang sama.")
+            if any(re.search(r"(^|/)\.agentforge/", v, re.IGNORECASE) for v in varian):
+                return keluar_tolak("Folder `.agentforge/` menyimpan izin sementara milik User; hanya User yang membukanya, di terminal sendiri.")
             for pola in POLA_KONFIG_AGENT:
                 if any(re.search(pola, v, re.IGNORECASE) for v in varian):  # Windows/macOS tidak peka huruf (review 6, B4)
+                    if izin_sementara(norm, data.get("cwd") or os.getcwd()):
+                        break
                     return keluar_tanya(
                         f"Mengubah `{norm}` = mengubah aturan atau pagar agent. Butuh ACC User beserta analisis "
                         "risiko (AGENTS.md 11; HANDOVER_PROTOCOL 4.4). Setelah diubah, jalankan "
-                        "`python .claude/hooks/test_guards.py`.")
+                        "`python .claude/hooks/test_guards.py`. User yang mau meninggalkan laptop: `python tools/izin_pagar.py buka 8` "
+                        "di terminal sendiri (CARA_PAKAI.md).")
     return 0
 
 

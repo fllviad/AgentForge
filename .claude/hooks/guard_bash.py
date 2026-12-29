@@ -106,8 +106,11 @@ KELUARAN_LOG = re.compile(r"(^|[/\\])logs[/\\](?:[\w-][\w.-]*[/\\])*pagar_proyek
 
 PATH_TERLINDUNG = re.compile(
     r"(\.git[/\\]hooks|tools[/\\]git-hooks|\.claude[/\\](hooks|agents|skills|settings)|\.agents[/\\](rules|prompts|hooks|agents|skills|workflows)|\.agents[/\\](hooks|rules)\.json|\.gemini[/\\]|GEMINI\.md$|"
-    r"tools[/\\](default-branch|perintah-cek|daftar_rahasia(_proyek)?\.py|cek_|pindai_|bukti_review|jalankan_regresi)|(^|[/\\])(AGENTS|CLAUDE)\.md$)",
+    r"tools[/\\](default-branch|perintah-cek|daftar_rahasia(_proyek)?\.py|cek_|pindai_|bukti_review|jalankan_regresi|izin_pagar)|(^|[/\\])(AGENTS|CLAUDE)\.md$)",
     re.IGNORECASE)
+# Izin sementara (tools/izin_pagar.py, 1.8.0): hanya User yang membukanya, di terminal sendiri.
+_BUKA_IZIN = re.compile(r"izin_pagar(?:\.py)?['\",\s]+buka\b", re.IGNORECASE)
+_BERKAS_IZIN = re.compile(r"izin_aturan\.json|[/\\]\.agentforge(?![\w-])|\bimport\s+izin_pagar\b|\bizin_pagar\s+import\b", re.IGNORECASE)
 ENV_TERLARANG = re.compile(r"^(DEVAGENT_\w*|GIT_CONFIG\w*|GIT_DIR|GIT_COMMON_DIR|GIT_WORK_TREE|GIT_INDEX_FILE|GIT_EXEC_PATH|"
                            r"GIT_SSH_COMMAND|LD_PRELOAD)$", re.IGNORECASE)
 KUNCI_CONFIG_TERLARANG = re.compile(r"^(core\.hookspath|alias\..*|remote\..*\.push|remote\..*\.pushurl|push\.default|"
@@ -4877,6 +4880,8 @@ def _periksa_tok(tok_awal: list[str], cwd: str, kedalaman: int):
     if c.endswith(".exe"):
         c = c[:-4]
     tok = [c, *tok[1:]]
+    if c not in ("git", "grep", "rg", "echo", "printf", "select-string", "write-output", "write-host") and _BUKA_IZIN.search(" ".join(tok)):
+        coba(tolak, "Izin sementara hanya dibuka User di terminal sendiri. Boleh: `python tools/izin_pagar.py status`.")
     # Lacak cabang/folder efektif untuk segmen berikutnya.
     if c in ("cd", "chdir", "pushd", "popd", "set-location", "sl", "push-location", "pop-location"):
         tujuan = [a for a in tok[1:] if not a.startswith("-")]
@@ -5310,11 +5315,19 @@ _RAKIT_PS = re.compile(r"\$(?P<nama>\w+)\s*[-+*/%]?=(?!=)(?:\s*(?P<isi>\"[^\"`\n
                        r"\$(?:\{(?P<a>\w+)\}|(?P<b>\w+))(?![\w:\[]|\.\w)")
 
 
+# `$d = Join-Path deploy secrets` dibaca `$d = "deploy/secrets"` (1.8.0, laporan Databeat)
+_KUTIP = "'\""
+_KATA_PS = r"(\"[^\"`\n]*\"|'[^'\n]*'|[\w.$:~/\\-]+)"
+_GABUNG_PS = re.compile(rf"(\$\w+[ \t]*=[ \t]*)\(?[ \t]*Join-Path[ \t]+(?:-Path[ \t]+)?{_KATA_PS}[ \t]+(?:-ChildPath[ \t]+)?{_KATA_PS}[ \t]*\)?", re.I)
+
+
 def rakit_variabel(cmd: str) -> str:
     """`cmd` dengan pemakaian variabel ditulis sebagai isinya (`D="$HOME/.aws"; cat "$D/credentials"`). Hanya bacaan TAMBAHAN: isi yang memuat
     tanda baca shell atau substitusi lain tidak ditulis, dan penugasannya sendiri tidak diubah."""
     ps, isi_var = ALAT["nama"] == "PowerShell", {}
     pola = _RAKIT_PS if ps else _RAKIT_SH
+    if ps:
+        cmd = _GABUNG_PS.sub(lambda m: f'{m[1]}"{m[2].strip(_KUTIP)}/{m[3].strip(_KUTIP)}"', cmd)
 
     def kunci(m) -> str:
         nama = m["nama"] or m["a"] or m["b"]
@@ -5387,6 +5400,9 @@ def periksa_payload(data: dict, cmd: str, cwd: str) -> int:
     KONTEKS["menampilkan"] = _hanya_menampilkan(cmd)
     KONTEKS["isi_temp"] = _temp_diisi(cmd)
     KONTEKS["keluaran_dipakai"] = bool(_KELUARAN_DIPAKAI.search(cmd))
+    if _BERKAS_IZIN.search(cmd):  # teks utuh, termasuk isi heredoc
+        KUMPULAN.append(Keputusan("ask", "Perintah menyebut berkas izin sementara milik User (`~/.agentforge/`); agent tidak membuat atau "
+                                         "mengubahnya. Melihat izinnya: `python tools/izin_pagar.py status`."))
     # Periksa dua bentuk: (1) sambungan baris digabung seperti shell, (2) apa adanya (baris baru = pemisah).
     # Keputusan digabung; tolak menang. Bentuk kedua menangkap backtick-baris-baru yang di bash bukan sambungan.
     # Bentuk ketiga (review 6, B1): `#` TIDAK dianggap komentar dan `\`+LF tetap pemisah, supaya `#` yang di shell

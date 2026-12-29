@@ -214,7 +214,7 @@ _MILIK_KIT = re.compile(
     r"\.claude/settings\.json|\.claude/hooks/run_hook\.sh|tools/git-hooks/.+|tools/perintah-cek\.contoh|"
     r"\.claude/hooks/(?:guard_bash|guard_files|stop_check|catat_delegasi|catat_sesi|ingat_clear|ingat_tampilan|test_guards)\.py|"
     r"tools/(?:banding_kit|buat_pdf|buka_tautan|bukti_review|cek_akhir_baris|cek_gerbang_push|cek_kit|cek_pembaruan|"
-    r"cek_proteksi_branch|daftar_rahasia|jalankan_regresi|kandidat_pelajaran|pecah_playbook|pindai_rahasia|"
+    r"cek_proteksi_branch|daftar_rahasia|izin_pagar|jalankan_regresi|kandidat_pelajaran|pecah_playbook|pindai_rahasia|"
     r"ringkas_delegasi|siapkan_workspace|sinkron_adapter)\.py")
 # Berkas tes (pola sempit): isi tests/ di akar, plus berkas yang namanya sendiri menyebut dirinya tes. Folder `tests` di tempat lain
 # bisa berisi halaman aplikasi (src/app/tests/page.tsx): isinya yang tidak bernama tes = regresi penuh.
