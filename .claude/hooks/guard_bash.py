@@ -62,8 +62,8 @@ SARAN_KOMIT = "Boleh: `git add <berkas>` lalu `git commit -m \"...\" -- <berkas>
 SARAN_PUSH = "Boleh: sesudah User mengetik \"push\", satu perintah tersendiri dengan cabang literal, mis. `git push -u origin HEAD:<cabang>` dengan `<cabang>` = nama cabang kerja, bukan default branch."
 SARAN_HAPUS = ("Boleh: `rm <berkas>` dengan nama yang tertulis satu per satu. Folder hanya `logs/<subfolder>`, folder sementara, dan artefak build "
                "(`dist`, `node_modules`) di dalam proyek: di Bash `rm -rf <folder>`, di PowerShell `Remove-Item -Recurse <folder>` tanpa `-Force`. "
-               "Isi yang belum dikomit, data penting, atau di luar proyek: ACC User dulu (AGENTS.md 11 butir 3-4); `rm -rf` pada folder lain di dalam "
-               "proyek tetap ditolak sesudah ACC.")
+               "Isi yang belum dikomit, data penting, atau di luar proyek: ACC User dulu (AGENTS.md 11 butir 3-4); `rm -rf` pada folder selain itu "
+               "tetap ditolak sesudah ACC.")
 SARAN_LANGSUNG = "Boleh: tulis perintahnya langsung, tanpa pembungkus bersarang."
 SARAN_PAGAR = "Boleh: ubah lewat alat Edit atau Write; User akan ditanya."
 SARAN_ENV = "Boleh: baca NAMA variabel dari `.env.example`, atau `test -n \"$NAMA\"` (PowerShell: `Test-Path env:NAMA`) untuk memeriksa satu variabel terisi."
@@ -3940,7 +3940,7 @@ _TEKS_JS = re.compile(r"'(?:[^'\\\n]|\\.)*'|\"(?:[^\"\\\n]|\\.)*\"|`(?:[^`\\]|\\
 
 
 # Keluaran skrip menjadi masukan perintah lain: `python .. | xargs cat`, `| while read f`, `| bash`, `cat $(python ..)`
-_KELUARAN_DIPAKAI = re.compile(r"\bxargs\b|\|\s*(?:env\s+)?(?:/[\w./-]*/)?(?:parallel|foreach|%|while|for|mapfile|readarray|read|(?:ba|z|da)?sh|source|\.|tee|node|python[\d.]*|perl|ruby)\b|\|\s*%|"
+_KELUARAN_DIPAKAI = re.compile(r"\bxargs\b|(?<!\|)\|(?!\|)\s*[({]?\s*(?:(?:/[\w./-]*/)?env\s+)?(?:/[\w./-]*/)?(?:parallel|foreach|%|while|for|mapfile|readarray|read|(?:ba|z|da)?sh|source|\.|tee|node|python[\d.]*|perl|ruby)\b|\|\s*%|"
                                r"(?:\$\(|`|<\()\s*(?:\w+=\S*\s+)*(?:env\s+)?(?:/[\w./-]*/)?(?:python[\d.]*|py|node)\b", re.I)
 
 

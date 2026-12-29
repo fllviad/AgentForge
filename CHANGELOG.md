@@ -10,7 +10,8 @@ Status: **belum diuji di proyek.** Lingkup di-ACC User 28 Desember 2026. Dasar b
 
 - **Pagar, lebih sedikit salah tolak**: teks tebal Markdown di heredoc Python/Node (mis. judul yang diakhiri tanda kurung dan titik) tidak lagi
   dibaca sebagai pola berkas rahasia (laporan Databeat). Pola yang benar-benar dipakai membuka atau mendaftar berkas tetap ditolak.
-  Batasnya: teks yang juga memuat perintah `python` atau `node` di dalam backtick, atau kata `xargs`, masih ditolak; tulis lewat alat Write.
+  Batasnya: sebagian teks masih ditolak, antara lain yang memuat perintah `python` atau `node` di dalam backtick, kata `xargs`, atau baris
+  tabel yang diawali kata seperti itu; tulis lewat alat Write.
 - **Pagar, isi variabel dinilai seperti ditulis langsung** (laporan Spectrack): jalur berkas rahasia, berkas pagar, dan opsi Git destruktif yang
   dirakit lewat variabel folder kini ditolak, di Bash dan PowerShell. Bacaan ini hanya menambah penolakan. Diuji pada 4.000 perintah nyata:
   tidak ada penolakan atau pertanyaan baru. Batasnya: penyamaran yang jarang tetap bisa lolos (19C butir 9).

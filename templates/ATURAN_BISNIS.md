@@ -4,7 +4,7 @@ Daftar pendek aturan yang memengaruhi uang, hak akses, batas paket, nasib data, 
 ditulis di sini. Satu aturan satu baris; bila berubah, barisnya diganti di task yang sama (riwayatnya ada di git).
 
 - Status: `DISAHKAN <tanggal>` (keputusan User), `SEMENTARA` (menunggu keputusan), `BELUM` (hanya ada di kode),
-  `BERTENTANGAN` (kode, dokumen, atau layar berbeda dan belum diputuskan; tulis dua sisinya di kolom Nilai).
+  `BERTENTANGAN` (kode, dokumen, layar, atau skema berbeda dan belum diputuskan; tulis dua sisinya di kolom Nilai).
 - Kolom Nilai menyebut nama konstanta bila ada, supaya angkanya tidak disalin di dua tempat.
 - Diisi dari hasil `/peta-bisnis`; letaknya di proyek: `docs/ATURAN_BISNIS.md`.
 

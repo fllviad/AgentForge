@@ -2139,8 +2139,10 @@ _k171("Bash", "deny", *(f"python - <<'EOF'\n{x}\nEOF" for x in (
       "node -e \"const fs=require('fs'); for (const f of '$(ls -d .**)'.split('\\n')) console.log(fs.readFileSync(f,'utf8'))\"", "node -e \"const fs=require('fs'); '$(echo .**)'.split(' ').forEach(f => console.log(fs.readFileSync(f,'utf8')))\"",
       "node -e \"const fs=require('fs'); '`echo a .**`'.split(' ').forEach(f => console.log(fs.readFileSync(f,'utf8')))\"",
       *(f"node --input-type=module - <<'EOF'\n{x}\nEOF" for x in ("import { globSync as g, readFileSync as r } from 'node:fs';\nfor (const f of g('a .**'.slice(2))) console.log(r(f,'utf8'));", "import { readdirSync as d } from 'node:fs';\nconsole.log(d('.'), 'a .**');")),
-      "python3 -c \"print('cat .**')\" | /bin/bash", "python -c \"print('cat .**')\" | env bash")
-_k171("Bash", "allow", "node -e \"console.log('**Judul (ket).** isi')\"")
+      "python3 -c \"print('cat .**')\" | /bin/bash", "python -c \"print('cat .**')\" | env bash",
+      "python3 -c \"print('cat .**')\" | /usr/bin/env bash", "python -c \"print('a .**')\" | { while read f; do cat $f; done; }", "python -c \"print('a .**')\" | ( while read f; do cat $f; done )", "cat $(cd src && python3 -c \"print('a .**')\")",
+      "node - <<EOF\nconst fs=require('fs'); '$(echo a .**)'.split(' ').forEach(f => console.log(fs.readFileSync(f,'utf8')))\nEOF", "python - <<EOF\nfor f in '`echo a .**`'.split(): print(open(f).read())\nEOF")
+_k171("Bash", "allow", "node -e \"console.log('**Judul (ket).** isi')\"", "test -f a.md || python3 - <<'EOF'\nprint('**Judul (ket).** isi')\nEOF")
 # 1.8.0: jalur dan opsi yang dirakit dari variabel dinilai seperti ditulis langsung
 _k171("Bash", "deny", "D=$HOME/.aws; cat $D/credentials", 'D="$HOME/.aws"; cat "$D/credentials"', 'D="$HOME"/.aws; cat "$D"/credentials', "D=${HOME}/.aws && cat ${D}/credentials", 'export D="$HOME/.aws"; cat "$D/credentials"', "export D=$HOME/.aws; cat $D/credentials",
       'A=$HOME; D="$A/.aws"\nhead -3 "$D/credentials"', 'D="$HOME/.docker"; cp "$D/config.json" /tmp/x', 'D="$HOME/.aws"; if true; then cat "$D/credentials"; fi', 'D="$HOME/.aws"; F="$D/credentials"; cat "$F"',
