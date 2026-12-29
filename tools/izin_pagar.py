@@ -11,7 +11,8 @@ DIJALANKAN USER di terminal sendiri (PowerShell atau Terminal), bukan oleh agent
 Izin hanya mematikan pertanyaan per ubahan untuk pekerjaan yang lingkupnya SUDAH di-ACC User (AGENTS.md 11).
 Berlaku: AGENTS.md, CLAUDE.md, modul, skill, subagen, prompt, dan alat cek di folder itu, selama cabangnya bukan default
 branch. Berkas hook ikut hanya bila folder itu bukan folder yang pagarnya sedang dipakai sesi agent.
-Tetap ditanya: settings, MCP, git hook, daftar dan pemindai rahasia, alat ini. Tetap ditolak: berkas rahasia, `.git/`.
+Hanya lewat alat Edit/Write; lewat shell tetap ditanya atau ditolak. Di luar daftar itu (settings, MCP, git hook, daftar dan
+pemindai rahasia, default-branch, perintah-cek, alat ini) tetap ditanya. Tetap ditolak: berkas rahasia, `.git/`.
 """
 from __future__ import annotations
 

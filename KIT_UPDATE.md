@@ -431,7 +431,8 @@ lokasinya dicatat di `docs/PROJECT.md`), `PROMPT_PROYEK_BARU.txt`, `CHANGELOG.md
      `platform-claude-code.md`, dan `HANDOVER_PROTOCOL.md` ditimpa BERSAMAAN, karena dua bagian pindah berkas (rincian 19B dan paritas 19C). Kalimat yang berkurang bukan aturan yang hilang; jangan disalin ke `proyek-*.md`.
      Dokumen proyek yang merujuk "19C butir 4" atau "19C butir 5" (paritas kunci platform): ganti menjadi "modul
      `bootstrap-dan-kit.md`, 19C paritas butir 4 (atau 5)".
-  5. Izin sementara (`CARA_PAKAI.md`, "Mau meninggalkan laptop"): bisa dipakai sesudah `tools/izin_pagar.py` dan `guard_files.py` 1.8.0 terpasang.
+  5. Izin sementara (`CARA_PAKAI.md`, "Mau meninggalkan laptop"): bisa dipakai sesudah `tools/izin_pagar.py` dan `guard_files.py` 1.8.0 terpasang di folder
+     tempat sesi agent dibuka.
      Urutannya saat memperbarui kit: User menjalankan skrip salin (langkah salin di atas), lalu agent menyelesaikan yang tetap ditanyakan (hook yang
      sedang dipakai, `settings.json`, git hook) selagi User masih ada, baru User membuka izin dan pergi. Sisanya dikerjakan lewat alat Edit/Write.
   6. `/peta-bisnis` 1.8.0 punya status DIPUTUSKAN, BELUM DIBANGUN; `docs/ATURAN_BISNIS.md` yang sudah terisi dari versi uji disesuaikan.
