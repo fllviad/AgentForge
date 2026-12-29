@@ -62,8 +62,8 @@ SARAN_KOMIT = "Boleh: `git add <berkas>` lalu `git commit -m \"...\" -- <berkas>
 SARAN_PUSH = "Boleh: sesudah User mengetik \"push\", satu perintah tersendiri dengan cabang literal, mis. `git push -u origin HEAD:<cabang>` dengan `<cabang>` = nama cabang kerja, bukan default branch."
 SARAN_HAPUS = ("Boleh: `rm <berkas>` dengan nama yang tertulis satu per satu. Folder hanya `logs/<subfolder>`, folder sementara, dan artefak build "
                "(`dist`, `node_modules`) di dalam proyek: di Bash `rm -rf <folder>`, di PowerShell `Remove-Item -Recurse <folder>` tanpa `-Force`. "
-               "Isi yang belum dikomit, data penting, atau di luar proyek: ACC User dulu (AGENTS.md 11 butir 3-4); `rm -rf` pada folder lain tetap "
-               "ditolak sesudah ACC.")
+               "Isi yang belum dikomit, data penting, atau di luar proyek: ACC User dulu (AGENTS.md 11 butir 3-4); `rm -rf` pada folder lain di dalam "
+               "proyek tetap ditolak sesudah ACC.")
 SARAN_LANGSUNG = "Boleh: tulis perintahnya langsung, tanpa pembungkus bersarang."
 SARAN_PAGAR = "Boleh: ubah lewat alat Edit atau Write; User akan ditanya."
 SARAN_ENV = "Boleh: baca NAMA variabel dari `.env.example`, atau `test -n \"$NAMA\"` (PowerShell: `Test-Path env:NAMA`) untuk memeriksa satu variabel terisi."
@@ -3940,7 +3940,8 @@ _TEKS_JS = re.compile(r"'(?:[^'\\\n]|\\.)*'|\"(?:[^\"\\\n]|\\.)*\"|`(?:[^`\\]|\\
 
 
 # Keluaran skrip menjadi masukan perintah lain: `python .. | xargs cat`, `| while read f`, `| bash`, `cat $(python ..)`
-_KELUARAN_DIPAKAI = re.compile(r"\bxargs\b|\|\s*(?:parallel|foreach|%|while|for|mapfile|readarray|read|(?:ba|z|da)?sh|source|\.|tee|node|python|perl|ruby)\b|\|\s*%|(?:\$\(|`|<\()\s*(?:\w+=\S*\s+)*(?:python|py|node)\b", re.I)
+_KELUARAN_DIPAKAI = re.compile(r"\bxargs\b|\|\s*(?:env\s+)?(?:/[\w./-]*/)?(?:parallel|foreach|%|while|for|mapfile|readarray|read|(?:ba|z|da)?sh|source|\.|tee|node|python[\d.]*|perl|ruby)\b|\|\s*%|"
+                               r"(?:\$\(|`|<\()\s*(?:\w+=\S*\s+)*(?:env\s+)?(?:/[\w./-]*/)?(?:python[\d.]*|py|node)\b", re.I)
 
 
 def _tebal_markdown(kode: str, js: bool) -> set[str]:
@@ -3950,7 +3951,8 @@ def _tebal_markdown(kode: str, js: bool) -> set[str]:
         return set()
     if js:
         sisa = _JS_MODUL_BERKAS.sub("", kode)
-        if _JS_MENJALANKAN.search(sisa) or re.search(r"glob|readdir|opendir|[\w)\]]\s*\[\s*['\"`]", sisa, re.I):
+        # `$(` dijalankan shell sebelum node; nama yang diimpor (`globSync as g`) dicari di kode utuh, bukan `sisa`
+        if "$(" in kode or _JS_MENJALANKAN.search(sisa) or re.search(r"glob|readdir|opendir", kode, re.I) or re.search(r"[\w)\]]\s*\[\s*['\"`]", sisa):
             return set()
         kalimat = [(m.group(0), re.search(r"(?:read|open|copy|cp)\w*\(\s*$", kode[max(0, m.start() - 60):m.start()], re.I)) for m in _TEKS_JS.finditer(kode)]
         if sum(k.count(".**") for k, _ in kalimat) != kode.count(".**"):
@@ -4051,7 +4053,8 @@ def cek_rahasia_shell(tok: list[str]):
                        if re.fullmatch(r"[/^]?\.[*+]\??(?:[/$]?[a-z]{0,3}|\\)", b)} | _tebal_markdown(kode_aman, js=False)
     elif nama_perintah in ("node", "node.exe"):
         idx_kode = next((i for i, a in enumerate(args_cek) if i and args_cek[i - 1] in ("-c", "-e")), -1)
-        bagian_aman = _tebal_markdown(args_cek[idx_kode], js=True) if idx_kode > 0 else set()
+        langsung = idx_kode > 0 and args_cek[idx_kode - 1] == "-e" and "`" in args_cek[idx_kode]  # backtick di `-e "..."` milik shell
+        bagian_aman = _tebal_markdown(args_cek[idx_kode], js=True) if idx_kode > 0 and not langsung else set()
     # Token yang sama di luar kode (mis. `.*` sebagai argumen berkas) tidak ikut dikecualikan.
     bagian_lain = set(re.split(r"[\s;|&<>()=,'\"`]+", " ".join(args_cek[:idx_kode] + args_cek[idx_kode + 1:])))
     bagian_aman -= bagian_lain

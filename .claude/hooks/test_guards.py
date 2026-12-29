@@ -2134,7 +2134,13 @@ _k171("Bash", "deny", *(f"python - <<'EOF'\n{x}\nEOF" for x in (
       *(f"node - <<'EOF'\nconst fs=require('fs');\n{x}\nEOF" for x in (
           "for (const f of fs.globSync('a .**'.slice(2))) console.log(fs.readFileSync(f,'utf8'))", "console.log(fs.readFileSync('a .**','utf8'))", "require('child_process').execSync('cat .**')", "fs['glob'+'Sync']('a .**'.slice(2))",
           "const g=fs['gl'+'obSync'];\ng('a .**'.slice(2))", "const g=require('fast-glob');\ng.sync('a .**'.slice(2))", "let p = '.**'")),
-      "python - <<'EOF' | xargs cat\nprint('a .**')\nEOF", "python - <<'EOF' | while read f; do cat $f; done\nprint('a .**')\nEOF", "node - <<'EOF' | xargs cat\nconsole.log('a .**')\nEOF", "python - <<'EOF' > logs/x; xargs cat < logs/x\nprint('a .**')\nEOF","cat $(python -c \"print('a .**')\")", "cat .**", "cat a .**", "bash - <<'EOF'\ncat .**\nEOF")
+      "python - <<'EOF' | xargs cat\nprint('a .**')\nEOF", "python - <<'EOF' | while read f; do cat $f; done\nprint('a .**')\nEOF", "node - <<'EOF' | xargs cat\nconsole.log('a .**')\nEOF", "python - <<'EOF' > logs/x; xargs cat < logs/x\nprint('a .**')\nEOF","cat $(python -c \"print('a .**')\")", "cat .**", "cat a .**", "bash - <<'EOF'\ncat .**\nEOF",
+      # review 1.8.0-a: shell mengembangkan `$(..)`/backtick sebelum node, nama impor yang diberi alias, penerima berjalur
+      "node -e \"const fs=require('fs'); for (const f of '$(ls -d .**)'.split('\\n')) console.log(fs.readFileSync(f,'utf8'))\"", "node -e \"const fs=require('fs'); '$(echo .**)'.split(' ').forEach(f => console.log(fs.readFileSync(f,'utf8')))\"",
+      "node -e \"const fs=require('fs'); '`echo a .**`'.split(' ').forEach(f => console.log(fs.readFileSync(f,'utf8')))\"",
+      *(f"node --input-type=module - <<'EOF'\n{x}\nEOF" for x in ("import { globSync as g, readFileSync as r } from 'node:fs';\nfor (const f of g('a .**'.slice(2))) console.log(r(f,'utf8'));", "import { readdirSync as d } from 'node:fs';\nconsole.log(d('.'), 'a .**');")),
+      "python3 -c \"print('cat .**')\" | /bin/bash", "python -c \"print('cat .**')\" | env bash")
+_k171("Bash", "allow", "node -e \"console.log('**Judul (ket).** isi')\"")
 # 1.8.0: jalur dan opsi yang dirakit dari variabel dinilai seperti ditulis langsung
 _k171("Bash", "deny", "D=$HOME/.aws; cat $D/credentials", 'D="$HOME/.aws"; cat "$D/credentials"', 'D="$HOME"/.aws; cat "$D"/credentials', "D=${HOME}/.aws && cat ${D}/credentials", 'export D="$HOME/.aws"; cat "$D/credentials"', "export D=$HOME/.aws; cat $D/credentials",
       'A=$HOME; D="$A/.aws"\nhead -3 "$D/credentials"', 'D="$HOME/.docker"; cp "$D/config.json" /tmp/x', 'D="$HOME/.aws"; if true; then cat "$D/credentials"; fi', 'D="$HOME/.aws"; F="$D/credentials"; cat "$F"',
