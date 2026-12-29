@@ -59,9 +59,11 @@ SARAN_SEBUT = ("Boleh: `ls` atau `test -f` (PowerShell: `Test-Path`) untuk memer
                "`git commit -F <berkas>`), atau cari dengan alat Grep.")
 SARAN_ADD = "Boleh: `git add <berkas> <berkas>` dengan nama yang tertulis satu per satu (daftarnya dari `git status --short`)."
 SARAN_KOMIT = "Boleh: `git add <berkas>` lalu `git commit -m \"...\" -- <berkas>`, nama berkas tertulis satu per satu."
-SARAN_PUSH = "Boleh: sesudah User mengetik \"push\", satu perintah tersendiri dengan cabang literal, mis. `git push -u origin HEAD:sprint/sprint-1`."
+SARAN_PUSH = "Boleh: sesudah User mengetik \"push\", satu perintah tersendiri dengan cabang literal, mis. `git push -u origin HEAD:<cabang>` dengan `<cabang>` = nama cabang kerja, bukan default branch."
 SARAN_HAPUS = ("Boleh: `rm <berkas>` dengan nama yang tertulis satu per satu. Folder hanya `logs/<subfolder>`, folder sementara, dan artefak build "
-               "(`dist`, `node_modules`) di dalam proyek: di Bash `rm -rf <folder>`, di PowerShell `Remove-Item -Recurse <folder>` tanpa `-Force`.")
+               "(`dist`, `node_modules`) di dalam proyek: di Bash `rm -rf <folder>`, di PowerShell `Remove-Item -Recurse <folder>` tanpa `-Force`. "
+               "Isi yang belum dikomit, data penting, atau di luar proyek: ACC User dulu (AGENTS.md 11 butir 3-4); `rm -rf` pada folder lain tetap "
+               "ditolak sesudah ACC.")
 SARAN_LANGSUNG = "Boleh: tulis perintahnya langsung, tanpa pembungkus bersarang."
 SARAN_PAGAR = "Boleh: ubah lewat alat Edit atau Write; User akan ditanya."
 SARAN_ENV = "Boleh: baca NAMA variabel dari `.env.example`, atau `test -n \"$NAMA\"` (PowerShell: `Test-Path env:NAMA`) untuk memeriksa satu variabel terisi."
@@ -3889,7 +3891,7 @@ def pisah_skrip(tok: list[str]) -> tuple[list[str], list[str]]:
 
 # Menyebut nama berkas/folder rahasia tanpa isinya (1.7.2): `git log --oneline -- deploy/secrets`, `Get-ChildItem deploy/secrets`
 # disamakan dengan `ls`. Berlaku hanya bila keluaran seluruh perintah tidak bisa sampai ke pembaca (`_hanya_menampilkan`).
-KONTEKS = {"menampilkan": False, "isi_temp": set()}
+KONTEKS = {"menampilkan": False, "isi_temp": set(), "keluaran_dipakai": False}
 _PIPA_TAMPIL = {"head", "tail", "wc", "sort", "uniq", "cat", "grep", "egrep", "cut", "tr", "column", "nl", "select-object", "select", "sort-object",
                 "measure-object", "measure", "format-table", "format-list", "format-wide", "ft", "fl", "out-string", "out-host"}
 _GIT_RINGKAS = re.compile(r"--(?:stat|shortstat|numstat|name-only|name-status|summary|dirstat|quiet)(?:=\S*)?")
@@ -3930,6 +3932,35 @@ def _git_tanpa_isi(tok: list[str]) -> bool:
     # Nilai opsi yang menyebut nama rahasia (`--grep=a,.env`, `--grep=a(gc('.env'))`) dinilai seperti biasa
     return all(a[:1] != "-" or (_GIT_TANPA_ISI.fullmatch(a) and not _nilai_rahasia([a.partition("=")[2]])) for a in opsi_) and not any(
         re.search(r"[$`{}()]", a) for a in opsi_) and (tok[i] != "diff" or any(map(_GIT_RINGKAS.fullmatch, opsi_)))
+
+
+_JS_MODUL_BERKAS = re.compile(r"(?:\bimport\s[\w\s{},*]{1,200}?\sfrom\s*|\brequire\(\s*)(['\"])(?:node:)?(?:fs|path|os|url|util)(?:/promises)?\1\)?|"
+                              r"\bprocess\.argv\b")
+_TEKS_JS = re.compile(r"'(?:[^'\\\n]|\\.)*'|\"(?:[^\"\\\n]|\\.)*\"|`(?:[^`\\]|\\.)*`", re.DOTALL)
+
+
+# Keluaran skrip menjadi masukan perintah lain: `python .. | xargs cat`, `| while read f`, `| bash`, `cat $(python ..)`
+_KELUARAN_DIPAKAI = re.compile(r"\bxargs\b|\|\s*(?:parallel|foreach|%|while|for|mapfile|readarray|read|(?:ba|z|da)?sh|source|\.|tee|node|python|perl|ruby)\b|\|\s*%|(?:\$\(|`|<\()\s*(?:\w+=\S*\s+)*(?:python|py|node)\b", re.I)
+
+
+def _tebal_markdown(kode: str, js: bool) -> set[str]:
+    """`.**` di tengah kalimat (`**Judul (ket).** isi`) = tebal Markdown, bukan glob, bila kodenya tidak bisa mendaftar berkas atau menjalankan
+    perintah (Python: sudah dipastikan pemanggil). Teks satu kata dan argumen pembuka berkas tetap dibaca sebagai glob (1.8.0)."""
+    if ".**" not in kode or KONTEKS["keluaran_dipakai"]:
+        return set()
+    if js:
+        sisa = _JS_MODUL_BERKAS.sub("", kode)
+        if _JS_MENJALANKAN.search(sisa) or re.search(r"glob|readdir|opendir|[\w)\]]\s*\[\s*['\"`]", sisa, re.I):
+            return set()
+        kalimat = [(m.group(0), re.search(r"(?:read|open|copy|cp)\w*\(\s*$", kode[max(0, m.start() - 60):m.start()], re.I)) for m in _TEKS_JS.finditer(kode)]
+        if sum(k.count(".**") for k, _ in kalimat) != kode.count(".**"):
+            return set()
+    else:
+        pohon = ast.parse(kode)
+        dibuka = {id(k) for n in ast.walk(pohon) if isinstance(n, ast.Call) and re.fullmatch(r"open|\w*path", str(getattr(n.func, "id", getattr(n.func, "attr", ""))), re.I)
+                  for a in (*n.args, *n.keywords) for k in ast.walk(a)}
+        kalimat = [(n.value, id(n) in dibuka) for n in ast.walk(pohon) if isinstance(n, ast.Constant) and isinstance(n.value, str)]
+    return {".**", ".***"} if all(re.search(r"\s", k) and not buka for k, buka in kalimat if ".**" in k) else set()
 
 
 def cek_rahasia_shell(tok: list[str]):
@@ -4017,7 +4048,10 @@ def cek_rahasia_shell(tok: list[str]):
     bagian_aman: set[str] = set()
     if kode_aman:
         bagian_aman = {b for b in re.split(r"[\s;|&<>()=,'\"`]+", kode_aman)
-                       if re.fullmatch(r"[/^]?\.[*+]\??(?:[/$]?[a-z]{0,3}|\\)", b)}
+                       if re.fullmatch(r"[/^]?\.[*+]\??(?:[/$]?[a-z]{0,3}|\\)", b)} | _tebal_markdown(kode_aman, js=False)
+    elif nama_perintah in ("node", "node.exe"):
+        idx_kode = next((i for i, a in enumerate(args_cek) if i and args_cek[i - 1] in ("-c", "-e")), -1)
+        bagian_aman = _tebal_markdown(args_cek[idx_kode], js=True) if idx_kode > 0 else set()
     # Token yang sama di luar kode (mis. `.*` sebagai argumen berkas) tidak ikut dikecualikan.
     bagian_lain = set(re.split(r"[\s;|&<>()=,'\"`]+", " ".join(args_cek[:idx_kode] + args_cek[idx_kode + 1:])))
     bagian_aman -= bagian_lain
@@ -4103,6 +4137,10 @@ def jalankan_pagar_proyek(data: dict, kumpulan: list[Keputusan]) -> list[Keputus
     try:
         import time as _time
         sisa = TENGGAT_DETIK - 0.5 - (_time.monotonic() - ANAK["mulai"]) if ANAK["ya"] else 10
+        if any(k.jenis == "deny" for k in kumpulan):  # sudah ditolak: sisakan 1 detik supaya alasan kit sempat tercetak (1.8.0)
+            sisa -= 1
+            if sisa <= 0:
+                return kumpulan
         r = subprocess.run([sys.executable, str(jalur)], input=json.dumps(masukan, ensure_ascii=False).encode("utf-8"),
                            capture_output=True, timeout=max(0.5, sisa), cwd=ROOT)
     except Exception as e:  # fail-closed
@@ -4121,6 +4159,8 @@ def jalankan_pagar_proyek(data: dict, kumpulan: list[Keputusan]) -> list[Keputus
             raise ValueError("bukan objek")
     except Exception:
         return kumpulan + [Keputusan("deny", f"{PAGAR_PROYEK}: keluaran bukan JSON objek yang sah; perintah ditahan.")]
+    if not isinstance(hasil.get("tambah"), (list, type(None))):
+        return kumpulan + [Keputusan("deny", f"{PAGAR_PROYEK}: `tambah` harus list, bukan {type(hasil['tambah']).__name__}; perintah ditahan.")]
     tambah = [Keputusan(t["jenis"], f"{PAGAR_PROYEK}: {t.get('alasan') or 'tanpa alasan'}")
               for t in (hasil.get("tambah") or []) if isinstance(t, dict) and t.get("jenis") in ("deny", "ask")]
     kumpulan = kumpulan + tambah
@@ -5260,6 +5300,43 @@ def sisipkan_tetap(cmd: str) -> str:
     return cmd
 
 
+# Isi variabel yang dirakit: teks berkutip, `$HOME/..`, `$PWD/..`, variabel lain di perintah yang sama, `$(echo x)` (1.8.0)
+_POTONG_ISI = r"\"[^\"`\\\n]*\"|'[^'\n]*'|\$\((?:echo|printf)[ \t][^()`\n]*\)|[^\s;&|()<>`'\"\\]"
+_RAKIT_SH = re.compile(rf"(?<![^\s;&|(])(?P<nama>[A-Za-z_]\w*)\+?=(?:(?P<isi>(?:{_POTONG_ISI})+)(?=[\s;&|)]|$))?|\$(?:\{{(?P<a>\w+)\}}|(?P<b>[A-Za-z_]\w*))")
+_RAKIT_PS = re.compile(r"\$(?P<nama>\w+)\s*[-+*/%]?=(?!=)(?:\s*(?P<isi>\"[^\"`\n]*\"|'[^'\n]*'|\$(?:env:)?\w+(?:\.Path)?)(?=\s*(?:[;\n})]|$)))?|"
+                       r"\$(?:\{(?P<a>\w+)\}|(?P<b>\w+))(?![\w:\[]|\.\w)")
+
+
+def rakit_variabel(cmd: str) -> str:
+    """`cmd` dengan pemakaian variabel ditulis sebagai isinya (`D="$HOME/.aws"; cat "$D/credentials"`). Hanya bacaan TAMBAHAN: isi yang memuat
+    tanda baca shell atau substitusi lain tidak ditulis, dan penugasannya sendiri tidak diubah."""
+    ps, isi_var = ALAT["nama"] == "PowerShell", {}
+    pola = _RAKIT_PS if ps else _RAKIT_SH
+
+    def kunci(m) -> str:
+        nama = m["nama"] or m["a"] or m["b"]
+        return nama.lower() if ps else nama
+
+    def ganti(m) -> str:
+        nama = kunci(m)
+        if not m["nama"]:
+            if ps and re.search(r"(?:^|[;|{(=\n])\s*$", cmd[max(0, m.start() - 40):m.start()]):
+                return m.group(0)  # PowerShell: `$x` di awal pernyataan mencetak isinya, tidak menjalankannya
+            return isi_var.get(nama, m.group(0))
+        isi_var.pop(nama, None)
+        potong = [m["isi"]] if ps else re.findall(_POTONG_ISI, m["isi"] or "")
+        if not m["isi"] or m.group(0)[:m.start("isi") - m.start()].rstrip()[-2] in "-+*/%" or any(k[0] == "'" and "$" in k for k in potong):
+            return m.group(0)
+        isi = "".join(k[1:-1] if k[0] in "'\"" else k for k in potong)
+        isi = re.sub(r"\$\((?:echo|printf)[ \t]+(?:-[neE]+[ \t]+|%s[ \t]+)?([^()]*)\)", r"\1", isi)
+        isi = pola.sub(lambda v: v.group(0) if v["nama"] else isi_var.get(kunci(v), v.group(0)), isi)
+        if len(isi) <= 1000 and not re.search(r"[;&|<>()'\"#`\n]", isi):
+            isi_var[nama] = re.sub(r"\s", "_", isi) if ps else isi  # PowerShell tidak memecah isi variabel pada spasi
+        return m.group(0)
+    hasil = pola.sub(ganti, cmd)
+    return hasil if len(hasil.encode("utf-8")) <= BATAS_PANJANG_PERINTAH else cmd
+
+
 # `for f in a.py b.py; do git add "$f"; done` dengan daftar harfiah = `git add a.py b.py`
 _FOR_ADD = re.compile(r"\bfor[ \t]+(\w+)[ \t]+in[ \t]+((?:[\w./@+-]+[ \t]+){0,200}[\w./@+-]+)[ \t]*[;\n]\s*do\s+git[ \t]+add[ \t]+((?:--[ \t]+)?)"
                       r"(\"?)\$(?:\1|\{\1\})\4[ \t]*[;\n]\s*done\b(?![\w./-])")
@@ -5306,6 +5383,7 @@ def periksa_payload(data: dict, cmd: str, cwd: str) -> int:
     cmd = tulis_sasaran(sisipkan_tetap(cmd))
     KONTEKS["menampilkan"] = _hanya_menampilkan(cmd)
     KONTEKS["isi_temp"] = _temp_diisi(cmd)
+    KONTEKS["keluaran_dipakai"] = bool(_KELUARAN_DIPAKAI.search(cmd))
     # Periksa dua bentuk: (1) sambungan baris digabung seperti shell, (2) apa adanya (baris baru = pemisah).
     # Keputusan digabung; tolak menang. Bentuk kedua menangkap backtick-baris-baru yang di bash bukan sambungan.
     # Bentuk ketiga (review 6, B1): `#` TIDAK dianggap komentar dan `\`+LF tetap pemisah, supaya `#` yang di shell
@@ -5339,6 +5417,11 @@ def periksa_payload(data: dict, cmd: str, cwd: str) -> int:
             ganti = re.sub(pola_var, _nilai_terakhir, tanpa_heredoc)
             if ganti != tanpa_heredoc:
                 varians.append((ganti, True))
+    dirakit = rakit_variabel(tanpa_heredoc)
+    if all(dirakit != v for v in (cmd, tanpa_heredoc, *(v for v, _ in varians))):
+        varians.append((dirakit, True))
+    else:
+        dirakit = None
     if "<#" in cmd:
         tanpa_blok = re.sub(r"<#.*?#>", " ", cmd, flags=re.S)  # komentar blok PowerShell (review 6, B10)
         varians += [(tanpa_blok, True), (tanpa_blok, False)]
@@ -5348,7 +5431,10 @@ def periksa_payload(data: dict, cmd: str, cwd: str) -> int:
         DR.DASAR_NAMA_PENDEK[:] = CWD_KANDIDAT  # nama pendek 8.3 diselesaikan terhadap folder kandidat (1.5.0 A)
         MODE_PECAH["komentar"] = komentar
         simpan = dict(STATUS)
+        sebelum = len(KUMPULAN)
         periksa_semua(varian, cwd)
+        if varian is dirakit:  # hanya menambah penolakan: `S="$PWD/src"; grep -rn x "$S"` tidak ikut ditanya (1.8.0)
+            KUMPULAN[sebelum:] = [k for k in KUMPULAN[sebelum:] if k.jenis == "deny"]
         STATUS.clear(); STATUS.update(simpan)
     MODE_PECAH["komentar"] = True
     return keluar(jalankan_pagar_proyek(data, KUMPULAN))

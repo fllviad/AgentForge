@@ -1140,7 +1140,7 @@ KASUS_BASH = [
     ("x=rm\n$x AGENTS.md", "deny"),
     ("export x=rm; $x AGENTS.md", "deny"),
     ("read x <<< rm; $x AGENTS.md", "ask"),
-    ("x=$(echo rm); $x AGENTS.md", "ask"),
+    ("x=$(echo rm); $x AGENTS.md", "deny"),  # sejak 1.8.0 sama dengan `rm AGENTS.md`
     ("a=r b=m; $a$b AGENTS.md", "deny"),
     ("alias r=rm; r AGENTS.md", "ask"),
     ("printf -v x rm; $x AGENTS.md", "ask"),
@@ -1188,7 +1188,7 @@ KASUS_BASH = [
     ("sed 's/a/b/e' f", "ask"), ("sed -n 's/x/y/gp' f", "allow"),
     ("printf 'protocol=https\\nhost=github.com\\n\\n' | git-credential-manager get", "deny"),
     ("/usr/lib/git-core/git-credential-store get", "deny"),
-    ("x=$(echo rm); $x = AGENTS.md", "ask"), ("read x <<< rm; $x = AGENTS.md", "ask"),
+    ("x=$(echo rm); $x = AGENTS.md", "deny"), ("read x <<< rm; $x = AGENTS.md", "ask"),
     ("vim -es -c 'w! AGENTS.md' -c q /dev/null", "deny"), ("ex -sc 'w! AGENTS.md|q' /dev/null", "deny"),
     ("ed -s /dev/null <<'EOF'\nw AGENTS.md\nEOF", "ask"),
     ("t=AGENTS.md; rm $t; t=README.md", "deny"),
@@ -2121,6 +2121,32 @@ _k171("PowerShell", "deny", *("Remove-Item -Recurse -Force " + s for s in ("$env
 _k171("Bash", "allow", "sed -i 's#..#\".claude/hooks/test_pagar_proyek.py\"#' logs/x.py", "sed -i -E 's#a+#tools/default-branch#g' logs/a/x.py logs/y.py")
 _k171("Bash", "deny", "sed -i 's#..#x#' .claude/hooks/test_pagar_proyek.py", "sed -i 's#..#\".claude/hooks/a.py\"#' logs/x.py .claude/hooks/guard_bash.py", "sed -i 's#..#\".claude/hooks/a.py\"#' logs/../AGENTS.md",
       "sed -i 's#a#b#w .claude/hooks/a.py' logs/x.py", "sed -i -e 's#a#b#' .claude/hooks/a.py logs/x.py", "sed -i 's#a#b#;w .claude/hooks/a.py' logs/x.py")
+# 1.8.0: `.**` di tengah kalimat = tebal Markdown bila kodenya tidak bisa mendaftar berkas (laporan Databeat)
+_PY18 = "python - \"$M\" <<'EOF'\nimport sys,pathlib\ndef e(n,g):\n    p=pathlib.Path(sys.argv[1])/n\n    t=p.read_text(encoding='utf-8')\n    for a,b in g: t=t.replace(a,b)\n    p.write_text(t,encoding='utf-8')\n%s\nEOF"
+_k171("Bash", "allow", *(_PY18 % x for x in ('e("a.md",[("lama","**Judul (ket).** isi.")])', 'e("a.md",[("lama","kalimat .** isi")])', 'e("a.md",[("lama","- **Judul \\"x\\".**\\n  isi, ***tebal (miring).*** lagi")])')),
+      "python - <<'EOF'\nprint('**Judul (ket).** isi')\nEOF", "python - <<'EOF'\nj = 'x'\nprint(f'**{j}.** isi')\nEOF", "python -c \"print('**Judul (ket).** isi')\"",
+      "node - <<'EOF'\nrequire('fs').writeFileSync('a.md','**Judul (ket).** isi')\nEOF", "node - <<'EOF'\nimport fs from 'node:fs';\nfs.appendFileSync(process.argv[2], 'kalimat .** isi');\nEOF",
+      "node - <<'EOF'\nconst fs = require('fs');\nlet t = fs.readFileSync('a.md','utf8');\nt = t.replace('lama', '**Judul (ket).** isi');\nfs.writeFileSync('a.md', t);\nEOF")
+_k171("Bash", "deny", *(f"python - <<'EOF'\n{x}\nEOF" for x in (
+    "import glob\nfor f in glob.glob('.**'): print(open(f).read())", "import glob\nT='**Judul (ket).** isi'\nfor f in glob.iglob('x .**'.split()[1]): print(open(f).read())", "from pathlib import Path\nfor f in Path('.').rglob('.**'): print(f.read_text())",
+    "print(open('.**').read())", "print(open('a .**').read())", "from pathlib import Path\nprint(Path('a .**').read_text())", "p = '.**'\nprint(open(p).read())", "import os\nos.system('cat ' + 'x .**'.split()[1])",
+    "import subprocess\nsubprocess.run('cat .**', shell=True)", "print('**Judul (ket).** isi'); print(open('.env').read())")),
+      *(f"node - <<'EOF'\nconst fs=require('fs');\n{x}\nEOF" for x in (
+          "for (const f of fs.globSync('a .**'.slice(2))) console.log(fs.readFileSync(f,'utf8'))", "console.log(fs.readFileSync('a .**','utf8'))", "require('child_process').execSync('cat .**')", "fs['glob'+'Sync']('a .**'.slice(2))",
+          "const g=fs['gl'+'obSync'];\ng('a .**'.slice(2))", "const g=require('fast-glob');\ng.sync('a .**'.slice(2))", "let p = '.**'")),
+      "python - <<'EOF' | xargs cat\nprint('a .**')\nEOF", "python - <<'EOF' | while read f; do cat $f; done\nprint('a .**')\nEOF", "node - <<'EOF' | xargs cat\nconsole.log('a .**')\nEOF", "python - <<'EOF' > logs/x; xargs cat < logs/x\nprint('a .**')\nEOF","cat $(python -c \"print('a .**')\")", "cat .**", "cat a .**", "bash - <<'EOF'\ncat .**\nEOF")
+# 1.8.0: jalur dan opsi yang dirakit dari variabel dinilai seperti ditulis langsung
+_k171("Bash", "deny", "D=$HOME/.aws; cat $D/credentials", 'D="$HOME/.aws"; cat "$D/credentials"', 'D="$HOME"/.aws; cat "$D"/credentials', "D=${HOME}/.aws && cat ${D}/credentials", 'export D="$HOME/.aws"; cat "$D/credentials"', "export D=$HOME/.aws; cat $D/credentials",
+      'A=$HOME; D="$A/.aws"\nhead -3 "$D/credentials"', 'D="$HOME/.docker"; cp "$D/config.json" /tmp/x', 'D="$HOME/.aws"; if true; then cat "$D/credentials"; fi', 'D="$HOME/.aws"; F="$D/credentials"; cat "$F"',
+      'W="$PWD/"; T="$W.claude"; rm "$T/hooks/pagar.mjs"', "W=$PWD/; T=$W.claude; rm $T/hooks/pagar.mjs", "T=$PWD/.claude/hooks/x; rm $T", 'export T="$PWD/.claude/hooks/x"; rm "$T"', 'T="$PWD/.claude"; echo x > "$T/settings.json"',
+      "O=--hard; git reset $O", 'O="$(echo --hard)"; git reset "$O"', "O=$(echo --hard); git reset $O", 'export O="--hard"; git reset $O', 'O="--hard $R"; git reset $O', "F=--force; git push $F", 'F="--force origin $B"; git push $F', 'O="-rf $D"; rm $O', 'export O="-rf src"; rm $O')
+_k171("PowerShell", "deny", '$D="$HOME\\.aws"; Get-Content "$D\\credentials"', '$D = "$HOME\\.aws"; Get-Content $D\\credentials', '$D="$env:USERPROFILE\\.aws"\nGet-Content "$D\\credentials"', '$T="$PWD\\.claude\\hooks\\x.py"; Remove-Item $T',
+      '$W = $PWD; $T="$W\\.claude"; Remove-Item "$T\\hooks\\x.py"', "[string]$T = '.claude/hooks/x.py'; Remove-Item $t", '$T="$PWD\\.claude"; Set-Content "$T\\settings.json" x', "$O='--hard'; git reset $O", '$F = "--force"; git push $F origin kerja')
+_k171("Bash", "allow", "D=src; cat $D/a.py", "O=-la; ls $O", 'R="HEAD~3..HEAD"; git log --oneline $R', "T=$(mktemp -d); cp a.txt $T; rm $T/a.txt", 'T="$PWD/logs/uji"; mkdir -p "$T"; rm "$T/a.txt"', 'W="$HOME/proyek"; cd "$W" && git status', 'D="$PWD/.claude/hooks"; ls "$D"; python "$D/test_guards.py"',
+      'S="$PWD/src"; grep -rn "TODO" "$S"', 'D="$HOME/.aws"; ls "$D"','D="$HOME/.aws"; F="$D/credentials"; test -f "$F"', 'O="-rf dist"; rm $O', "O=--soft; git reset $O HEAD~1", 'M="perbaiki; git push --force origin main"; echo $M', 'M="hapus -rf src"; N=$M; echo "$N"', 'M="docs: x -a y"; git commit -m "$M" -- a.md',
+      "T=$PWD/.claude/hooks/x; T=$(mktemp); rm $T", 'A="$PWD/a.md"; cp "$PWD/AGENTS.md" "$A"', 'V="$(cat VERSION)"; echo "$V"', "B=kerja; git push origin $B")
+_k171("PowerShell", "allow", '$D="$HOME\\proyek"; Get-Content "$D\\README.md"', "$O='--stat'; git diff $O", '$T="$PWD\\.claude\\hooks"; Get-ChildItem $T', '$p = "$PWD\\src\\a.ts"; Remove-Item $p', "$m = 'docs: x -a y'; git commit -m $m -- a.md", '$m = "git push --force origin main"; $m | Out-File logs/a.txt')
+_k171("Bash", "deny", "B=main; git push origin $B")
 KASUS_171_FILES = [
     *(({"tool_name": "Grep", "tool_input": dict({"pattern": "KEY", "glob": g}, **({"path": p} if p else {}))}, h) for p, g, h in (  # glob sebagian (1.7.3)
         ("deploy", "secret*/**", "deny"), ("deploy", "secre*/**", "deny"), ("deploy", "secret?/**", "deny"), (".", "deploy/secret*/**", "deny"), ("deploy", "**/secret*/**", "deny"), ("deploy", "secret*/*.yml", "deny"),
@@ -2730,6 +2756,11 @@ def jalankan_semua(rinci: bool, akar_umum: Path) -> int:
             if r_ps.returncode != 2 or ("Boleh:" in r_ps.stderr, "berhenti dan lapor" in r_ps.stderr) != (boleh, not boleh):
                 pesan_salah.append(str(isi_ps)[:60])
         cek.append((f"pesan penolakan: bentuk aman disebut, `berhenti dan lapor` hanya untuk yang dilarang mutlak {pesan_salah or ''}", not pesan_salah))
+        def _pesan(cmd: str) -> str:
+            return jalankan_hook_proses([sys.executable, str(BASH)], cwd=tmp_ps, env=dict(os.environ, CLAUDE_PROJECT_DIR=str(ROOT)),
+                                        input=json.dumps({"tool_name": "Bash", "cwd": tmp_ps, "tool_input": {"command": cmd}})).stderr
+        cek.append(("pesan penolakan: contoh push memakai nama netral; saran hapus menyebut kapan ACC User perlu (1.8.0)",
+                    "HEAD:<cabang>" in _pesan("git push origin $X") and "sprint-1" not in _pesan("git push origin $X") and "ACC User" in _pesan("rm -rf src")))
     if shutil.which("sh"):  # 1.4.0: pesan run_hook.sh membedakan "nama kosong" dan "skrip tidak ada" (tetap exit 2)
         rh = [subprocess.run(["sh", str(HERE / "run_hook.sh"), *arg], capture_output=True, text=True, input="",
                              timeout=BATAS_UJI) for arg in ([], ["tidak_ada_xyz.py"])]
@@ -2882,6 +2913,13 @@ def jalankan_semua(rinci: bool, akar_umum: Path) -> int:
             ("kit menolak, proyek hanya bertanya", tambah_ask, "rm -rf src", "deny"),
             ("kit menolak, proyek galat", "raise RuntimeError('rusak')\n", "rm -rf src", "deny"),
             ("alasan proyek yang panjang = deny", "import sys\nsys.stderr.write('x' * 600 + ' Boleh: bentuk aman')\nsys.exit(2)\n", "ls", "deny"),
+            # 1.8.0: pagar proyek yang bermasalah tidak menghilangkan alasan kit
+            ("kit menolak, proyek habis waktu", "import time\ntime.sleep(20)\n", "rm -rf src", "deny"),
+            ("kit menolak, proyek kosong", "", "rm -rf src", "deny"),
+            ("kit menolak, proyek bukan JSON", "print('halo')\n", "rm -rf src", "deny"),
+            ("kit menolak, tambah bukan list", "print('{\"tambah\": 5}')\n", "rm -rf src", "deny"),
+            *((f"tambah bukan list: {x}", f"print('{{\"tambah\": {x}}}')\n", "ls", "deny") for x in ("5", '"x"', '{"jenis": "deny"}', "{}", "false")),
+            ("tambah null = tidak menambah", "print('{\"tambah\": null}')\n", "ls", "allow"),
         ]
         with ThreadPoolExecutor(max_workers=PEKERJA[0]) as kolam:
             hasil_k = list(kolam.map(proyek, enumerate((isi, cmd) for _, isi, cmd, _ in kontrak)))
@@ -2893,7 +2931,18 @@ def jalankan_semua(rinci: bool, akar_umum: Path) -> int:
                     "larangan proyek" in mutlak and "berhenti dan lapor" in mutlak and "Boleh:" not in mutlak))
         cek.append(("kontrak pagar_proyek: bentuk aman proyek tampil walau kit sudah menolak", "Boleh: cara proyek" in aman))
         cek.append(("kontrak pagar_proyek: proyek diam -> pesan kit tetap utuh", "Boleh:" in diam and "larangan proyek" not in diam))
-        pesan_akhir = pesan_p.get(len(kontrak) - 1, "")
+        pesan_akhir = next(pesan_p.get(i, "") for i, k in enumerate(kontrak) if k[0] == "alasan proyek yang panjang = deny")
+        tanpa_alasan = [k[0] for i, k in enumerate(kontrak) if k[0].startswith("kit menolak") and "`rm -rf` di luar folder sementara" not in pesan_p.get(i, "")]
+        cek.append((f"kontrak pagar_proyek: alasan kit selalu tampil walau pagar proyek bermasalah {tanpa_alasan or ''}", not tanpa_alasan))
+        cek.append(("kontrak pagar_proyek: `tambah` bukan list ditolak dengan pesan jelas",
+                    all("`tambah` harus list" in pesan_p.get(i, "") for i, k in enumerate(kontrak) if "tambah bukan list" in k[0])))
+        # Sisa waktu di bawah 1 detik: kit sudah menolak = pagar proyek dilewati; belum menolak = tetap gagal-tertutup
+        kode_sisa = ("import sys, time; sys.path.insert(0, sys.argv[1]); import guard_bash as g; g.ANAK.update(ya=True, mulai=time.monotonic() - g.TENGGAT_DETIK + 0.8); "
+                     "a = [g.Keputusan('deny', 'alasan kit')]; print([k.alasan for k in g.jalankan_pagar_proyek({}, a)], [k.jenis for k in g.jalankan_pagar_proyek({}, [])])")
+        akar_sisa = Path(tmpp) / str(next(i for i, k in enumerate(kontrak) if k[0] == "kit menolak, proyek habis waktu"))
+        r_sisa = subprocess.run([sys.executable, "-c", kode_sisa, str(akar_sisa / ".claude" / "hooks")], capture_output=True, text=True, timeout=BATAS_UJI,
+                                env=dict(os.environ, CLAUDE_PROJECT_DIR=str(akar_sisa)))
+        cek.append((f"kontrak pagar_proyek: sisa waktu < 1 detik dilewati hanya bila kit sudah menolak {r_sisa.stdout.strip()}", r_sisa.stdout.strip() == "['alasan kit'] ['deny']"))
         cek.append(("kontrak pagar_proyek: `Boleh:` sesudah alasan 600 karakter tetap tampil", "Boleh: bentuk aman" in pesan_akhir and "berhenti dan lapor" not in pesan_akhir))
         # Templat kit (cocok persis dengan daftar putih)
         # Templat ada di `templates/` (kit) atau `docs/standards/` (proyek hasil KIT_UPDATE / banding_kit).
@@ -3115,19 +3164,21 @@ def jalankan_semua(rinci: bool, akar_umum: Path) -> int:
                                             (12.0, None, True))]
                 == ["lulus", "lambat", "gagal", "gagal", "gagal", "lambat", "gagal", "gagal"]))
     lambat: list[str] = []
+    def _ket_lambat(galat: str) -> str:
+        return "ditahan tenggat, gagal-tertutup" if "pemeriksaan perintah melewati" in galat else "pemeriksaan tuntas, putusannya benar"
     def _uji_waktu(label: str, perintah: str, aman: bool = False) -> None:
-        t0, kode_w = _time.monotonic(), None
+        t0, kode_w, galat_w = _time.monotonic(), None, ""
         try:
-            kode_w = subprocess.run([sys.executable, str(BASH)], input=json.dumps({"tool_name": "Bash", "tool_input":
-                                    {"command": perintah}, "cwd": str(ROOT)}), capture_output=True, text=True, timeout=30,
-                                    cwd=str(ROOT)).returncode
+            r_w = subprocess.run([sys.executable, str(BASH)], input=json.dumps({"tool_name": "Bash", "tool_input":
+                                 {"command": perintah}, "cwd": str(ROOT)}), capture_output=True, text=True, timeout=30, cwd=str(ROOT))
+            kode_w, galat_w = r_w.returncode, r_w.stderr
         except subprocess.TimeoutExpired:
             pass
         lama_w = _time.monotonic() - t0
         nilai = _nilai_waktu(lama_w, kode_w, aman)
         label = f"waktu guard_bash {label} di bawah 10 detik: {lama_w:.1f} s, exit {kode_w}"
         if nilai == "lambat":
-            lambat.append(label)
+            lambat.append(f"{label} ({_ket_lambat(galat_w)}")
         cek.append((label, nilai != "gagal"))
     for label_w, cmd_w in (("env -S x 5400 (~16 KB)", "env " + "-S " * 5400 + "cat .env"),
                            ("find -exec x x 8100 (~16 KB)", "find . -exec " + "x " * 8100 + ";"),
@@ -3194,11 +3245,11 @@ def jalankan_semua(rinci: bool, akar_umum: Path) -> int:
         if rinci or not ok:
             print(f"{'LULUS' if ok else 'GAGAL'}  konf  {label}")
     for label in lambat:
-        print(f"LAMBAT  konf  {label} (putusannya benar; laporkan waktunya, dan bandingkan dengan versi sebelumnya)")
+        print(f"LAMBAT  konf  {label}; laporkan waktunya, dan bandingkan dengan versi sebelumnya)")
     mode = "penuh (semua lewat peluncur)" if KOLAM[0] is None else (
         f"cepat ({LEWAT_PEKERJA[0]} kasus massal di proses pekerja, {LEWAT_PEKERJA[1]} di antaranya juga lewat peluncur)")
     print(f"\nRINGKASAN: {total - gagal}/{total} kasus sesuai harapan, {gagal} gagal. Mode: {mode}."
-          + (f" ({len(lambat)} uji waktu LAMBAT: lewat 10 s, putusannya benar)" if lambat else "")
+          + (f" ({len(lambat)} uji waktu LAMBAT: lewat 10 s, rinciannya di baris LAMBAT)" if lambat else "")
           + (f" ({JUMLAH_TIMEOUT[0]} panggilan hook habis waktu lalu diulang)" if JUMLAH_TIMEOUT[0] else "")
           + (f" ({JUMLAH_TENGGAT[0]} kasus kena tenggat 10 s pagar dua kali: mesin sibuk/lambat, lapor waktunya)"
              if JUMLAH_TENGGAT[0] else ""))
