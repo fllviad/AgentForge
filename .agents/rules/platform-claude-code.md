@@ -148,8 +148,9 @@ diakali dari mesin lokal:
 7. **Mengubah pagar:** task HIGH, ACC User, uji ulang kedua skrip uji, catat di CHANGELOG proyek /
    `docs/SPRINT_LOG.md`. `guard_files.py` akan menanyakan (ask) setiap perubahan berkas pagar.
 8. **Izin sementara (1.8.0):** User yang mau meninggalkan laptop membuka `tools/izin_pagar.py` di terminal sendiri (`CARA_PAKAI.md`); ubahan
-   berkas aturan di folder itu lalu tidak ditanyakan sampai waktunya habis. Hanya untuk lingkup yang SUDAH di-ACC. Agent tidak membukanya;
-   saat User kembali, agent melaporkan keluaran `python tools/izin_pagar.py status`.
+   berkas aturan di folder itu lewat alat Edit/Write lalu tidak ditanyakan sampai waktunya habis (lewat shell tetap ditanya atau ditolak).
+   Hanya untuk lingkup yang SUDAH di-ACC. Agent tidak membukanya, tetapi menuliskan perintah lengkap dengan jalur folder yang benar. Saat User
+   kembali, dan sebelum worktree itu dihapus, agent melaporkan keluaran `python tools/izin_pagar.py status`.
 
 ### Bentuk hook dan matcher (AgentForge 1.0, keputusan User 24 Nov 2026)
 

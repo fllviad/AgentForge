@@ -432,8 +432,8 @@ lokasinya dicatat di `docs/PROJECT.md`), `PROMPT_PROYEK_BARU.txt`, `CHANGELOG.md
      Dokumen proyek yang merujuk "19C butir 4" atau "19C butir 5" (paritas kunci platform): ganti menjadi "modul
      `bootstrap-dan-kit.md`, 19C paritas butir 4 (atau 5)".
   5. Izin sementara (`CARA_PAKAI.md`, "Mau meninggalkan laptop"): bisa dipakai sesudah `tools/izin_pagar.py` dan `guard_files.py` 1.8.0 terpasang.
-     Sejak itu, kerjakan yang tetap ditanyakan (hook yang sedang dipakai, `settings.json`, git hook, `daftar_rahasia.py`, `pindai_rahasia.py`)
-     dalam satu kelompok PALING AWAL saat User masih ada, atau paling akhir, supaya sisanya berjalan tanpa menunggu.
+     Urutannya saat memperbarui kit: User menjalankan skrip salin (langkah salin di atas), lalu agent menyelesaikan yang tetap ditanyakan (hook yang
+     sedang dipakai, `settings.json`, git hook) selagi User masih ada, baru User membuka izin dan pergi. Sisanya dikerjakan lewat alat Edit/Write.
   6. `/peta-bisnis` 1.8.0 punya status DIPUTUSKAN, BELUM DIBANGUN; `docs/ATURAN_BISNIS.md` yang sudah terisi dari versi uji disesuaikan.
 
 - **Naik dari DevAgentCore 1.7 atau 1.8 (temuan Spectrack, 23 Des 2026).** Butir "sekali jalan" 1.4.0, 1.4.2, 1.5.0, lalu

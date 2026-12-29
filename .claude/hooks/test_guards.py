@@ -2169,8 +2169,10 @@ _k171("PowerShell", "deny", "python tools\\izin_pagar.py buka 8", "Start-Process
 _k171("Bash", "ask", "cp a.json ~/.agentforge/izin_aturan.json", "echo '{}' > $HOME/.agentforge/izin_aturan.json", "cp -r palsu ~/.agentforge",
       "python - <<'EOF'\nopen('/x/.agentforge/izin_aturan.json','w').write('{}')\nEOF", "python -c \"import izin_pagar as i; i.tulis({})\"")
 _k171("Bash", "allow", "python tools/izin_pagar.py status", "python tools/izin_pagar.py tutup", "python tools/izin_pagar.py --uji", "git add tools/izin_pagar.py",
-      "grep -n buka tools/izin_pagar.py", 'git commit -m "tools/izin_pagar.py buka: izin sementara" -- CHANGELOG.md', "cat .agentforge-version")
+      "grep -n buka tools/izin_pagar.py", 'git commit -m "tools/izin_pagar.py buka: izin sementara" -- CHANGELOG.md', "cat .agentforge-version",
+      "ls ~/.agentforge/alat", "git clone https://github.com/x/y ~/.agentforge/alat/y", "git -C ~/.agentforge/alat/y log -1 --oneline")  # folder alat wajib
 KASUS_171_FILES = [
+    ({"tool_name": "Write", "tool_input": {"file_path": "C:/Users/x/.agentforge/alat/y/ASAL-PEMASANGAN.txt", "content": "x"}}, "allow"),
     ({"tool_name": "Edit", "tool_input": {"file_path": "tools/izin_pagar.py"}}, "ask"),
     ({"tool_name": "Write", "tool_input": {"file_path": "C:/Users/x/.agentforge/izin_aturan.json", "content": "{}"}}, "deny"),
     ({"tool_name": "Write", "tool_input": {"file_path": ".agentforge-version", "content": "1"}}, "allow"),

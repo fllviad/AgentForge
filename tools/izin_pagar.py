@@ -59,7 +59,9 @@ def di_cabang_kerja(folder: str) -> bool:
         g = Path(folder, g.read_text(encoding="utf-8").split("gitdir:", 1)[1].strip())
     m = re.fullmatch(r"ref: refs/heads/(.+)", (g / "HEAD").read_text(encoding="utf-8").strip())
     tambahan = Path(folder, "tools", "default-branch")
-    default = {"main", "master"} | ({tambahan.read_text(encoding="utf-8").split("\n")[0].strip().lower()} if tambahan.exists() else set())
+    default = {"main", "master", ".invalid"}  # `.invalid`: repo reftable, cabangnya tidak tertulis di HEAD
+    if tambahan.exists():
+        default.add(tambahan.read_text(encoding="utf-8").split("\n")[0].strip().lower())
     return bool(m) and m.group(1).lower() not in default
 
 
@@ -119,14 +121,17 @@ def buka(teks_jam: str, folder: str) -> int:
     kode = f"{random.randrange(10000):04d}"
     print(f"Folder : {akar}\nSampai : {jam(sekarang + lama * 3600)}\n"
           "Agent boleh mengubah berkas aturan di folder ini tanpa bertanya. Rahasia, push, hapus paksa, settings, dan git "
-          "hook tetap dijaga.")
+          "hook tetap dijaga.\nHook pagar di folder ini ikut terbuka bila sesi agent berjalan dari folder lain. Jangan membuka "
+          "sesi lain di folder ini selama izin berlaku.")
     if input(f"Ketik {kode} untuk membuka: ").strip() != kode:
         print("Kode tidak sama. Tidak ada yang dibuka.")
         return 1
     data = baca()
-    data[akar] = {"dibuka": sekarang, "habis": sekarang + lama * 3600, "sha": git(akar, "rev-parse", "HEAD").strip()}
+    lama_i = data.get(akar)  # diperpanjang: daftar ubahan tetap dihitung sejak izin pertama
+    sha = lama_i["sha"] if lama_i and berlaku(lama_i) else git(akar, "rev-parse", "HEAD").strip()
+    data[akar] = {"dibuka": sekarang, "habis": sekarang + lama * 3600, "sha": sha}
     tulis(data)
-    print("Izin dibuka. Mode sesi agent harus auto atau accept edits. Saat kembali: python tools/izin_pagar.py status")
+    print("Izin dibuka. Mode sesi agent harus auto. Saat kembali: python tools/izin_pagar.py status")
     return 0
 
 
@@ -203,7 +208,8 @@ def uji() -> int:
         berkas_izin().unlink()
         r = subprocess.run([sys.executable, __file__, "buka", "1", wt], stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=60)
         hasil.append(("buka tanpa terminal ditolak dan tidak menulis izin", r.returncode == 1 and not berkas_izin().exists()))
-        cek("izin berlaku sebelum tutup", False, cwd=repo)
+        tulis({wt: {"dibuka": kini - 60, "habis": kini + 3600, "sha": sha}})
+        hasil.append(("izin masih berlaku sebelum ditutup", all(map(berlaku, baca().values()))))
         r = subprocess.run([sys.executable, __file__, "tutup"], capture_output=True, text=True, timeout=60)
         hasil.append(("tutup mengakhiri izin dan tetap menyebut ubahan", r.returncode == 0 and "AGENTS.md" in r.stdout
                       and not any(map(berlaku, baca().values()))))

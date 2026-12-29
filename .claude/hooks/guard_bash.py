@@ -110,7 +110,7 @@ PATH_TERLINDUNG = re.compile(
     re.IGNORECASE)
 # Izin sementara (tools/izin_pagar.py, 1.8.0): hanya User yang membukanya, di terminal sendiri.
 _BUKA_IZIN = re.compile(r"izin_pagar(?:\.py)?['\",\s]+buka\b", re.IGNORECASE)
-_BERKAS_IZIN = re.compile(r"izin_aturan\.json|[/\\]\.agentforge(?![\w-])|\bimport\s+izin_pagar\b|\bizin_pagar\s+import\b", re.IGNORECASE)
+_BERKAS_IZIN = re.compile(r"izin_aturan\.json|[/\\]\.agentforge(?![\w-]|[/\\]+alat(?![\w-]))|\bimport\s+izin_pagar\b|\bizin_pagar\s+import\b", re.IGNORECASE)
 ENV_TERLARANG = re.compile(r"^(DEVAGENT_\w*|GIT_CONFIG\w*|GIT_DIR|GIT_COMMON_DIR|GIT_WORK_TREE|GIT_INDEX_FILE|GIT_EXEC_PATH|"
                            r"GIT_SSH_COMMAND|LD_PRELOAD)$", re.IGNORECASE)
 KUNCI_CONFIG_TERLARANG = re.compile(r"^(core\.hookspath|alias\..*|remote\..*\.push|remote\..*\.pushurl|push\.default|"

@@ -14,8 +14,9 @@ Status: **belum diuji di proyek.** Lingkup di-ACC User 28 Desember 2026. Dasar b
   tabel yang diawali kata seperti itu, dan `".**"` yang berdiri sendiri sebagai teks; tulis lewat alat Write.
 - **Izin sementara berbatas waktu** (`tools/izin_pagar.py`, permintaan User 29 Desember 2026): User yang mau tidur, rapat, atau di jalan membuka
   izin paling lama 12 jam di terminal sendiri, untuk satu folder kerja di luar cabang utama. Selama itu ubahan `AGENTS.md`, `CLAUDE.md`, modul,
-  skill, subagen, prompt, dan alat cek tidak ditanyakan; `status` menampilkan yang berubah. Rahasia, push, hapus paksa, settings, git hook,
-  pemindai rahasia, dan pagar yang sedang dipakai sesi agent tetap dijaga. Batasnya: pertanyaan dari Claude Code sendiri (mode izin sesi)
+  skill, subagen, prompt, dan alat cek lewat alat Edit/Write tidak ditanyakan; `status` menampilkan yang berubah. Rahasia, push, hapus paksa,
+  settings, git hook, pemindai rahasia, dan pagar yang sedang dipakai sesi agent tetap dijaga. Hook folder itu ikut terbuka bila sesinya
+  berjalan dari folder lain. Batasnya: pertanyaan dari Claude Code sendiri (mode izin sesi)
   tidak ikut hilang, dan pagar membaca teks perintah, jadi larangan agent membuka izin sendiri tidak kebal penyamaran (19C butir 9).
 - **Aturan yang dibaca setiap sesi dipangkas sekitar 6 KB** (ACC User 29 Desember 2026): kalimat yang berulang di `AGENTS.md`, dua berkas `inti-*`, dan
   `CLAUDE.md` digabung. Daftar ACC (11), aturan database (16), rahasia (19C butir 1-9), konten luar (19F), dan Git (34-36) tidak diubah. Rincian alat

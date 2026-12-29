@@ -173,8 +173,8 @@ def main() -> int:
             if any(re.search(r"(^|/)\.git/", v, re.IGNORECASE) for v in varian):  # `.GIT/` (review 1.4.2)
                 return keluar_tolak("Menulis langsung ke folder `.git/` dilarang (AGENTS.md 34/36). Boleh: perintah git biasa untuk tujuan "
                                     "yang sama.")
-            if any(re.search(r"(^|/)\.agentforge/", v, re.IGNORECASE) for v in varian):
-                return keluar_tolak("Folder `.agentforge/` menyimpan izin sementara milik User; hanya User yang membukanya, di terminal sendiri.")
+            if any(re.search(r"(^|/)\.agentforge/izin_aturan\.json$", v, re.IGNORECASE) for v in varian):
+                return keluar_tolak("Izin sementara milik User; hanya User yang membukanya, di terminal sendiri.")
             for pola in POLA_KONFIG_AGENT:
                 if any(re.search(pola, v, re.IGNORECASE) for v in varian):  # Windows/macOS tidak peka huruf (review 6, B4)
                     if izin_sementara(norm, data.get("cwd") or os.getcwd()):

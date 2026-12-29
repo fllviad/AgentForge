@@ -25,14 +25,15 @@ Selain itu agent memutuskan sendiri dan melapor (termasuk memasang library di fo
 
 ### Mau meninggalkan laptop saat agent mengubah berkas aturan (tidur, rapat, di jalan)
 
-1. Buka PowerShell atau Terminal sendiri (bukan sesi agent) di folder kerja yang sedang diubah.
-2. Jalankan `python tools/izin_pagar.py buka 8` (angka = jam, paling banyak 12), lalu ketik kode yang tampil.
-3. Mode sesi agent harus auto atau accept edits.
+1. Minta agent menuliskan perintahnya lengkap dengan folder yang benar: `python tools/izin_pagar.py buka 8 "<folder kerja>"` (angka = jam,
+   paling banyak 12; di macOS/Linux `python3`).
+2. Jalankan di PowerShell atau Terminal sendiri (bukan di sesi agent), lalu ketik kode yang tampil.
+3. Pakai mode auto di sesi agent. Mode accept edits masih menanyakan perintah tes. Jangan membuka sesi lain di folder itu.
 4. Saat kembali: `python tools/izin_pagar.py status` menampilkan berkas aturan yang berubah. `tutup` mengakhirinya lebih cepat.
 
-Yang tidak ditanyakan: `AGENTS.md`, `CLAUDE.md`, modul, skill, subagen, prompt, dan alat cek di folder itu. Yang tetap dijaga: rahasia,
-push, hapus paksa, settings, git hook, cabang utama, dan pagar yang sedang dipakai sesi agent. Izin ini hanya menghentikan pertanyaan
-berulang untuk pekerjaan yang sudah kamu setujui, bukan persetujuan untuk pekerjaan baru.
+Yang tidak ditanyakan: `AGENTS.md`, `CLAUDE.md`, modul, skill, subagen, prompt, dan alat cek di folder itu; hook pagarnya ikut bila sesi agent
+berjalan dari folder lain. Yang tetap dijaga: rahasia, push, hapus paksa, settings, git hook, cabang utama, dan pagar yang sedang dipakai sesi
+itu. Izin ini hanya menghentikan pertanyaan berulang untuk pekerjaan yang sudah kamu setujui, bukan persetujuan untuk pekerjaan baru.
 
 ## Yang kamu kerjakan sendiri (agent tidak bisa)
 
