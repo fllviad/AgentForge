@@ -4,9 +4,10 @@ Berkas ini adalah sumber resmi nomor versi kit. Proyek mencatat versi kit yang d
 
 ---
 
-## AgentForge 1.8.0 — 29 Desember 2026
+## AgentForge 1.8.0 — 31 Desember 2026
 
-Status: **belum diuji di proyek.** Lingkup di-ACC User 28 Desember 2026. Dasar banding: v1.7.4. Butuh Claude Code 2.1.314 atau lebih baru.
+Status: **uji calon rilis lulus di Databeat (29 Desember 2026, 2c2747c; lanjutan 84e3442).** Sesudahnya hanya panduan dan pesan izin sementara
+yang dibetulkan. Izin sementara dicoba User di repo kit (31 Desember 2026). Belum diuji di Linux dan macOS. Lingkup di-ACC User 28 Desember 2026. Dasar banding: v1.7.4. Butuh Claude Code 2.1.314 atau lebih baru.
 
 - **Pagar, lebih sedikit salah tolak**: teks tebal Markdown di heredoc Python/Node (mis. judul yang diakhiri tanda kurung dan titik) tidak lagi
   dibaca sebagai pola berkas rahasia (laporan Databeat). Pola yang benar-benar dipakai membuka atau mendaftar berkas tetap ditolak.
