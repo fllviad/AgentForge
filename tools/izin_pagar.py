@@ -132,7 +132,8 @@ def buka(teks_jam: str, folder: str) -> int:
     sha = lama_i["sha"] if lama_i and berlaku(lama_i) else git(akar, "rev-parse", "HEAD").strip()
     data[akar] = {"dibuka": sekarang, "habis": sekarang + lama * 3600, "sha": sha}
     tulis(data)
-    print("Izin dibuka. Mode sesi agent harus auto. Saat kembali: python tools/izin_pagar.py status")
+    print("Izin dibuka. Mode sesi agent harus auto. Matikan mode tidur laptop: bila laptop tidur, agent berhenti dan waktu izin tetap "
+          f'berjalan.\nSaat kembali: python "{Path(__file__).resolve()}" status')
     return 0
 
 
@@ -211,8 +212,8 @@ def uji() -> int:
         hasil.append(("buka tanpa terminal ditolak dan tidak menulis izin", r.returncode == 1 and not berkas_izin().exists()))
         tulis({wt: {"dibuka": kini - 60, "habis": kini + 3600, "sha": sha}})
         hasil.append(("izin masih berlaku sebelum ditutup", all(map(berlaku, baca().values()))))
-        r = subprocess.run([sys.executable, __file__, "tutup"], capture_output=True, text=True, timeout=60)
-        hasil.append(("tutup mengakhiri izin dan tetap menyebut ubahan", r.returncode == 0 and "AGENTS.md" in r.stdout
+        r = subprocess.run([sys.executable, __file__, "tutup", wt], capture_output=True, text=True, timeout=60)
+        hasil.append(("tutup, juga bila diberi folder, mengakhiri izin dan menyebut ubahan", r.returncode == 0 and "AGENTS.md" in r.stdout
                       and not any(map(berlaku, baca().values()))))
     for nama, ok in hasil:
         if not ok:
@@ -227,7 +228,7 @@ def main(argv: list[str]) -> int:
         return uji()
     if argv == ["status"]:
         return status()
-    if argv == ["tutup"]:
+    if argv[:1] == ["tutup"]:  # folder yang ikut ditulis diabaikan: semua izin selalu diakhiri
         return tutup()
     if len(argv) in (2, 3) and argv[0] == "buka":
         try:

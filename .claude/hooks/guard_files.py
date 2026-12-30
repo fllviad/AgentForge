@@ -182,8 +182,8 @@ def main() -> int:
                     return keluar_tanya(
                         f"Mengubah `{norm}` = mengubah aturan atau pagar agent. Butuh ACC User beserta analisis "
                         "risiko (AGENTS.md 11; HANDOVER_PROTOCOL 4.4). Setelah diubah, jalankan "
-                        "`python .claude/hooks/test_guards.py`. User yang mau meninggalkan laptop: `python tools/izin_pagar.py buka 8` "
-                        "di terminal sendiri (CARA_PAKAI.md).")
+                        "`python .claude/hooks/test_guards.py`. User yang mau meninggalkan laptop: izin sementara, lihat "
+                        "CARA_PAKAI.md bagian \"Mau meninggalkan laptop\".")
     return 0
 
 
