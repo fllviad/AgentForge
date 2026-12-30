@@ -421,7 +421,8 @@ lokasinya dicatat di `docs/PROJECT.md`), `PROMPT_PROYEK_BARU.txt`, `CHANGELOG.md
 
 - **Pembaruan ke 1.8.0.** Dari 1.7.4 cukup prosedur biasa. Dari versi lebih lama jalankan juga butir versi di antaranya. Tambahannya:
   1. Pagar kini membaca isi variabel yang dirakit di perintah yang sama. Perintah yang menghapus, menimpa, atau membaca berkas terlarang lewat
-     variabel (mis. folder pagar yang disimpan ke variabel) kini DITOLAK, sama seperti jalurnya ditulis langsung. Tidak ada pertanyaan ACC baru.
+     variabel (mis. folder pagar yang disimpan ke variabel) kini DITOLAK, sama seperti jalurnya ditulis langsung. Satu
+     pertanyaan ACC baru: perintah yang menyebut folder izin sementara (`~/.agentforge/`, selain subfolder `alat`).
      Yang punya `pagar_proyek.py`: kunci `tambah` wajib berupa list. Bentuk lain dulu diabaikan diam-diam, sekarang menahan setiap perintah yang
      memicunya; periksa berkasnya sebelum menyalin pagar baru.
   2. `/peta-bisnis` (uji coba, opsional): jalankan bila proyek punya aturan uang, hak akses, atau batas paket yang tersebar. Hasilnya diisi ke
