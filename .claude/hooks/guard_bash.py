@@ -3975,6 +3975,35 @@ def _tebal_markdown(kode: str, js: bool) -> set[str]:
     return {".**", ".***"} if all(re.search(r"\s", k) and not buka for k, buka in kalimat if ".**" in k) else set()
 
 
+def _pola_re_saja(kode: str) -> set[str]:
+    """`.*?` yang HANYA muncul sebagai teks pola `re.sub(r'..', ..)` adalah regex, juga bila skripnya mendaftar berkas biasa
+    (`glob.glob('dist/*.html')`). Muncul di tempat lain, atau ada pola yang memilih nama rahasia: tidak ada yang dikecualikan (1.8.0, laporan
+    Spectrack dan Sootea)."""
+    if "$(" in kode or "`" in kode or not kode.isascii() or not re.search(r"\bre\.\w+\(", kode) or re.search(
+            r"setattr|globals|locals|vars\(|__|\bmodules\b|(?:def|class|as) +re\b", kode) or pola_memilih_rahasia(kode):
+        return set()
+    awal_baris = [0]
+    for b in kode.split("\n"):
+        awal_baris.append(awal_baris[-1] + len(b) + 1)
+    potong = []
+    for n in ast.walk(ast.parse(kode)):  # terurai: sudah dipastikan `pola_memilih_rahasia`
+        if (isinstance(n, ast.Name) and n.id == "re" and not isinstance(n.ctx, ast.Load)) or (isinstance(n, ast.arg) and n.arg == "re") or (
+                isinstance(n, ast.alias) and n.asname == "re" and n.name != "re") or (
+                isinstance(n, ast.ImportFrom) and any(a.name in ("re", "*") for a in n.names)) or (
+                isinstance(n, ast.Attribute) and (n.attr == "pattern" or not isinstance(n.ctx, ast.Load))):
+            return set()  # `re` diganti isinya, atau teks polanya dibaca lagi
+        if isinstance(n, ast.Call) and isinstance(n.func, ast.Attribute) and isinstance(n.func.value, ast.Name) and n.func.value.id == "re" and n.args \
+                and n.func.attr in ("sub", "subn", "match", "fullmatch", "search", "findall", "finditer", "split", "compile") \
+                and isinstance(n.args[0], ast.Constant) and isinstance(n.args[0].value, str):
+            p = n.args[0]
+            potong.append((awal_baris[p.lineno - 1] + p.col_offset, awal_baris[p.end_lineno - 1] + p.end_col_offset))
+    luar, akhir = "", 0
+    for a, b in sorted(potong):
+        luar, akhir = luar + kode[akhir:a] + " ", b
+    pisah = r"[\s;|&<>()=,'\"`]+"
+    return {b for x, y in potong for b in re.split(pisah, kode[x:y]) if re.fullmatch(r"\^?\.[*+]\??\$?", b)} - set(re.split(pisah, luar + kode[akhir:]))
+
+
 _OPSI_BERNILAI = {"rg": "efgmABCMEjrtTd", "ag": "GgmABC"}  # huruf opsi pendek yang mengambil nilai; lainnya: grep
 
 
@@ -4128,6 +4157,9 @@ def cek_rahasia_shell(tok: list[str]):
     if kode_aman:
         bagian_aman = {b for b in re.split(r"[\s;|&<>()=,'\"`]+", kode_aman)
                        if re.fullmatch(r"[/^]?\.[*+]\??(?:[/$]?[a-z]{0,3}|\\)", b)} | _tebal_markdown(kode_aman, js=False)
+    elif re.fullmatch(r"(python[\d.]*|py)(\.exe)?", nama_perintah):
+        idx_kode = next((i for i, a in enumerate(args_cek) if i and re.fullmatch(r"-[A-Za-z]*c", args_cek[i - 1])), -1)
+        bagian_aman = _pola_re_saja(args_cek[idx_kode]) if idx_kode > 0 else set()
     elif nama_perintah in ("node", "node.exe"):
         idx_kode = next((i for i, a in enumerate(args_cek) if i and args_cek[i - 1] in ("-c", "-e")), -1)
         langsung = idx_kode > 0 and args_cek[idx_kode - 1] == "-e" and "`" in args_cek[idx_kode]  # backtick di `-e "..."` milik shell

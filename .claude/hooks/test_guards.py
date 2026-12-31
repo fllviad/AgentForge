@@ -2177,6 +2177,18 @@ _k171("Bash", "allow", "grep -rn --include='.*' --exclude='.env*' KEY src", "rg 
       "find . -name '*.py' -print0 | xargs -0n 1 wc -l", "ls src | xargs -rn 1 echo", "xargs -a daftar.txt wc -l")
 _k171("PowerShell", "allow", "Select-String -Path README.md, a.md KEY", "Select-String -Pattern id_rsa -Path docs\\a.md", "Select-String -Path src\\*.ts -Pattern '.env'",
       "findstr /S /C:KEY *.ts", "findstr /C:id_rsa a.md", "Select-String KEY a.md -List")
+# 1.8.0 (laporan Spectrack dan Sootea): `.*?` di teks pola `re.*()` tetap regex walau skripnya mendaftar berkas biasa
+_k171("Bash", "allow", *(f"python - <<'EOF'\n{x}\nEOF" for x in (
+    "import re,glob,html\nfor f in glob.glob(\"dist/*.html\"):\n    s=open(f,encoding=\"utf-8\").read()\n    print(re.findall(r\"<title>.*?</title>|<html[^>]*>\",s))\n    t=re.sub(r\"<(script|style).*?</\\1>\",\"\",s,flags=re.S); print(html.unescape(t))",
+    "import re,glob\nmig='\\n'.join(open(p,encoding='utf-8').read() for p in sorted(glob.glob('prisma/migrations/2*/migration.sql')))\nfor t,b in re.findall(r'CREATE TABLE \"(\\w+)\" \\((.*?)\\n\\);',mig,re.S): print(t)",
+    "import re, pathlib\nP = re.compile(r'\\((.*?)\\)')\nfor p in pathlib.Path('docs').rglob('*.md'): print(P.findall(p.read_text()))")))
+_k171("Bash", "deny", *(f"python - <<'EOF'\n{x}\nEOF" for x in (
+    "import re,glob\nre.sub(r'a (.*?) b','',t)\nfor f in glob.glob('.*?'): print(open(f).read())", "import re,glob\np=re.compile(r'.*?')\nfor f in glob.glob(p.pattern): print(open(f).read())",
+    "import glob as re\nfor f in re.glob(re.sub('.*?')): print(open(f).read())", "import re,glob\nre=glob\nre.sub('.*?')", "import re,glob\nre.sub=glob.glob\nfor f in re.sub('.*?'): print(open(f).read())",
+    "import re,os\nfor f in os.listdir('.'):\n  if re.match(r'.*?nv$',f): print(open(f).read())", "import re,os\nos.system('cat .*?')\nre.sub(r'.*?','',t)", "import glob\ndef f(re): return re.sub('.*?')\nf(glob)",
+    "import re,glob\nclass re: sub=glob.glob\nfor f in re.sub('.*?'): print(open(f).read())", "import re,glob\nsetattr(re,'sub',glob.glob)\nfor f in re.sub('.*?'): print(open(f).read())",
+    "from x import re\nimport glob\nre.sub('.*?','','')","import re,glob\nre.sub(r'(.*?)x','',t)\nprint(open('.env').read())", "import re,glob\nfor f in glob.glob('.e*'): print(re.sub(r'(.*?)x','',open(f).read()))")),
+      "python - <<EOF\nimport re,glob\nfor f in '$(echo .*?)'.split(): print(re.sub(r'(.*?)x','',open(f).read()))\nEOF")
 # 1.8.0: izin sementara hanya dibuka User; agent boleh melihat dan menutupnya
 _k171("Bash", "deny", "python tools/izin_pagar.py buka 8", "python3 -u ./tools/izin_pagar.py buka 8 .", "winpty python tools/izin_pagar.py buka 1", "cd tools && py izin_pagar.py buka 2",
       "uv run python tools/izin_pagar.py buka 2", "bash -c 'python tools/izin_pagar.py buka 8'", "rm tools/izin_pagar.py", "echo x > tools/izin_pagar.py")
