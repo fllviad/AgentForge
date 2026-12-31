@@ -61,11 +61,11 @@ POLA_KONFIG_AGENT = [
 ]
 
 
-def izin_sementara(jalur: str, cwd: str) -> bool:
+def izin_sementara(jalur: str, cwd: str, isi: str = "") -> bool:
     """User sedang mengizinkan ubahan berkas aturan di folder ini (tools/izin_pagar.py, 1.8.0). Galat = tetap bertanya."""
     try:
         from izin_pagar import diizinkan
-        return diizinkan(jalur, cwd, [root, str(Path(__file__).resolve().parents[2])])
+        return diizinkan(jalur, cwd, [root, str(Path(__file__).resolve().parents[2])], isi)
     except Exception:  # noqa: BLE001 - alat belum terpasang atau rusak
         return False
 
@@ -177,7 +177,7 @@ def main() -> int:
                 return keluar_tolak("Izin sementara milik User; hanya User yang membukanya, di terminal sendiri.")
             for pola in POLA_KONFIG_AGENT:
                 if any(re.search(pola, v, re.IGNORECASE) for v in varian):  # Windows/macOS tidak peka huruf (review 6, B4)
-                    if izin_sementara(norm, data.get("cwd") or os.getcwd()):
+                    if izin_sementara(norm, data.get("cwd") or os.getcwd(), "\n".join(map(str, inp.values()))):
                         break
                     return keluar_tanya(
                         f"Mengubah `{norm}` = mengubah aturan atau pagar agent. Butuh ACC User beserta analisis "
