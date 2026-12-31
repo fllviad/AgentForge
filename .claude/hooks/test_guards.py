@@ -2208,7 +2208,8 @@ _k171("Bash", "allow", *(f"python - <<'EOF'\n{x}\nEOF" for x in (
     "import re, glob\nM = {}\nfor t, b in re.findall(r'A (.*?)\\n', open('a.sql').read()): print(set()^M[t])\nprint(glob.glob('prisma/*.sql'))")),
       "node - <<'JS'\nconst fs = require('fs')\nconsole.log(fs.readFileSync('a.html','utf8').match(/x(.*?)y/))\nJS",
       "node -e 'const s=require(\"fs\").readFileSync(\"a.md\",\"utf8\"); console.log(s.replace(/<[^>]+>.*?<\\/a>/g, \"\"))'",
-      "rg --files -g '.env*'", "rg --files --hidden -g '.env*' | head -5", "rg --files -g '*.ts' src",
+      "git branch --list 'rilis*'", "cat config/ios.*", "cat src/auth*",
+      "rg --files -g '.env*'", "rg --files -g '.env*' 2>/dev/null | wc -l", "rg --files --hidden -g '.env*' | head -5", "rg --files -g '*.ts' src",
       "git log --oneline HEAD^", "git diff HEAD^ -- src/a.ts", "grep -n '^import' src/a.ts")
 _k171("Bash", "deny", *(f"python - <<'EOF'\n{x}\nEOF" for x in (
     "import re,glob\nfor f in glob.glob(getattr(re.compile('.*?'),'pattern')): print(open(f).read())", "import re,glob\nre.__dict__['x']=1\nfor f in glob.glob('.*?'): print(re.sub('.*?','',open(f).read()))",
@@ -2222,7 +2223,8 @@ _k171("Bash", "deny", *(f"python - <<'EOF'\n{x}\nEOF" for x in (
       "node -e \"console.log('$(echo .*?)'.match(/x.*?/))\"", "node -e \"console.log('a .*?'.match(/x(.*?)y/)[0])\" | xargs cat",
       "rg --files -g '.env*' | xargs cat", "cat $(rg --files -g '.env*')", "rg --files -g '.env*' | while read f; do cat \"$f\"; done",
       "rg --files --hidden -g '.env*' | tar -czf cadangan.tgz -T -", "rg --files -g '.env*' | zip -@ x.zip", "powershell -c \"rg --files --hidden -g '.env*' | Get-Content\"",
-      "powershell -c \"gc (rg --files -g '.env*')\"",
+      "powershell -c \"gc (rg --files -g '.env*')\"", "rg --files --hidden -g '.env*' > daftar.txt; while read f; do cat \"$f\"; done < daftar.txt",
+      "rg --files -g '.env*' > d.txt && tar -czf c.tgz -T d.txt",
       "cmd /c type .e^nv", "cmd.exe /c \"type .e^nv\"", "cat AuthKey_AB12.p8", "base64 -i ios/toko.mobileprovision")
 # 1.8.1: jalur yang dirakit dengan Join-Path langsung di perintahnya
 _k171("PowerShell", "deny", "Get-Content (Join-Path $HOME '.ssh/id_rsa')", "Get-Content (Join-Path (Join-Path $HOME .aws) credentials)", "gc (Join-Path ~/.aws credentials)",
@@ -2231,7 +2233,7 @@ _k171("PowerShell", "deny", "Get-Content (Join-Path $HOME '.ssh/id_rsa')", "Get-
 _k171("PowerShell", "allow", "Get-Content (Join-Path $PWD 'README.md')", "Get-ChildItem (Join-Path $HOME 'proyek')", "Remove-Item (Join-Path $PWD 'dist/a.txt')",
       "Copy-Item (Join-Path $PWD a.txt) (Join-Path $PWD b.txt)", "git log HEAD^")
 # 1.8.1 (laporan Spectrack): folder paket `tools/daftar_rahasia/` didahulukan Python dari berkas `.py` bernama sama
-_k171("Bash", "deny", "echo x > tools/daftar_rahasia/__init__.py", "cp a.py tools/daftar_rahasia_proyek/__init__.py")
+_k171("Bash", "deny", "echo x > tools/daftar_rahasia/__init__.py", "cp a.py tools/daftar_rahasia_proyek/__init__.py", "mv paket tools/daftar_rahasia")
 _k171("Bash", "allow", "cat tools/daftar_rahasia.py", "echo x > docs/daftar_rahasia/a.md")
 KASUS_171_FILES = [
     ({"tool_name": "Write", "tool_input": {"file_path": "tools/daftar_rahasia/__init__.py", "content": "x"}}, "ask"),
@@ -3113,11 +3115,13 @@ def jalankan_semua(rinci: bool, akar_umum: Path) -> int:
         env_i = {k: v for k, v in os.environ.items() if k != "AGENTFORGE_TANPA_IZIN"}
         env_i.update(HOME=tmp_i, USERPROFILE=tmp_i, CLAUDE_PROJECT_DIR=str(ROOT))
 
-        def izin_untuk(berkas: str, sisa: int, alat: str = "Edit", env: dict = env_i) -> str:
+        def izin_untuk(berkas: str, sisa: int, alat: str = "Edit", env: dict = env_i, **isi: str) -> str:
             izin.write_text(json.dumps({str(kerja): {"dibuka": time.time() - 60, "habis": time.time() + sisa, "sha": "x"}}), encoding="utf-8")
-            r = subprocess.run([sys.executable, str(FILES)], input=json.dumps({"tool_name": alat, "cwd": str(kerja), "tool_input": {"file_path": berkas}}),
+            r = subprocess.run([sys.executable, str(FILES)], input=json.dumps({"tool_name": alat, "cwd": str(kerja), "tool_input": {"file_path": berkas, **isi}}),
                                capture_output=True, text=True, timeout=BATAS_UJI, env=env)
             return putusan(r.returncode, r.stdout, r.stderr)
+        for isi_i, harap in (("name: x\n", "allow"), ("name: x\nhooks:\n", "ask"), ('{"mcpServers": {}}', "ask")):
+            cek.append((f"izin sementara: skill berisi {isi_i!r} -> {harap}", izin_untuk(".claude/skills/x/SKILL.md", 600, "Write", content=isi_i) == harap))
         for berkas, sisa, harap in (("AGENTS.md", 600, "allow"), (".claude/hooks/guard_bash.py", 600, "allow"), ("AGENTS.md", -1, "ask"),
                                     (".claude/settings.json", 600, "ask"), ("tools/izin_pagar.py", 600, "ask"), (".env.uji-kunci", 600, "deny"),
                                     (".git/config", 600, "deny"), (str(izin), 600, "deny"), (str(ROOT / "AGENTS.md"), 600, "ask")):

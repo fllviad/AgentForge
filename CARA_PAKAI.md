@@ -31,12 +31,12 @@ Selain itu agent memutuskan sendiri dan melapor (termasuk memasang library di fo
 3. Colokkan charger dan matikan mode tidur laptop. Bila laptop tidur, agent berhenti sedangkan waktu izin terus berjalan.
 4. Pakai mode auto di sesi agent. Mode accept edits masih menanyakan perintah tes. Jangan membuka sesi lain di folder itu.
 5. Saat kembali, minta agent menampilkan berkas aturan yang berubah, terutama sebelum membuka izin lagi. Skill dan subagen: minta juga
-   ditampilkan bagian pengaturan di atas berkasnya dan skrip di foldernya. Mengakhiri lebih cepat:
+   ditampilkan bagian pengaturan di atas berkasnya dan skrip di foldernya, karena daftar alat subagen (`tools`) tidak ikut dijaga. Mengakhiri lebih cepat:
    perintah yang sama dengan `tutup` sebagai pengganti `buka 8`; ini mengakhiri izin di SEMUA folder.
 
 Yang tidak ditanyakan bila diubah lewat alat Edit/Write: `AGENTS.md`, `CLAUDE.md`, modul (termasuk `proyek-*.md`), skill, subagen, prompt, dan
 alat cek di folder itu (termasuk pemeriksa gerbang push). Yang tetap dijaga: rahasia, push, hapus paksa, settings, git hook, cabang utama,
-skill dan subagen yang mengatur hook (perintah yang jalan otomatis), server MCP, mode izin, atau alat yang diizinkan, dan berkas pagar yang sedang dipakai sesi itu. Pagar di folder itu
+skill dan subagen yang mengatur hook (perintah yang jalan otomatis), server MCP, mode izin, atau `allowed-tools`, dan berkas pagar yang sedang dipakai sesi itu. Pagar di folder itu
 ikut terbuka hanya bila sesi agent dibuka dari folder lain. Izin ini hanya menghentikan pertanyaan berulang untuk pekerjaan yang sudah kamu
 setujui, bukan persetujuan untuk pekerjaan baru.
 

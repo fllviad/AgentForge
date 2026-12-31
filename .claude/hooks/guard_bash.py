@@ -106,7 +106,7 @@ KELUARAN_LOG = re.compile(r"(^|[/\\])logs[/\\](?:[\w-][\w.-]*[/\\])*pagar_proyek
 
 PATH_TERLINDUNG = re.compile(
     r"(\.git[/\\]hooks|tools[/\\]git-hooks|\.claude[/\\](hooks|agents|skills|settings)|\.agents[/\\](rules|prompts|hooks|agents|skills|workflows)|\.agents[/\\](hooks|rules)\.json|\.gemini[/\\]|GEMINI\.md$|"
-    r"tools[/\\](default-branch|perintah-cek|daftar_rahasia(_proyek)?(?:\.py|[/\\])|cek_|pindai_|bukti_review|jalankan_regresi|izin_pagar)|(^|[/\\])(AGENTS|CLAUDE)\.md$)",
+    r"tools[/\\](default-branch|perintah-cek|daftar_rahasia(_proyek)?(?:\.py|[/\\]|$)|cek_|pindai_|bukti_review|jalankan_regresi|izin_pagar)|(^|[/\\])(AGENTS|CLAUDE)\.md$)",
     re.IGNORECASE)
 # Izin sementara (tools/izin_pagar.py, 1.8.0): hanya User yang membukanya, di terminal sendiri.
 _BUKA_IZIN = re.compile(r"izin_pagar(?:\.py)?['\",\s]+buka\b", re.IGNORECASE)
@@ -2556,7 +2556,7 @@ _KEMBARAN = {
     "service-account.json": "mataris-harinya.json", ".npmrc": ".tesan", ".pypirc": ".tesani", "app.p12": "tas.t34",
     "app.pfx": "tas.tes", "app.jks": "tas.tes", "release.keystore": "katalog.matahari", ".netrc": ".tesan",
     ".git-credentials": ".tas-matahariesa", ".htpasswd": ".tesaniku", "kredensial.txt": "matahariku.txt",
-    "ios.mobileprovision": "ios.mobilepratinjau"}  # `mobile` kata umum, bukan tanda rahasia
+    "zx.mobileprovision": "zx.mobilepratinjau"}  # `mobile` kata umum, bukan tanda rahasia
 _EKSTENSI_UMUM = (".json", ".txt", ".yaml", ".yml", ".toml", ".md", ".csv", ".ini", ".cfg", ".conf", ".xml")
 
 
@@ -5533,7 +5533,7 @@ def periksa_payload(data: dict, cmd: str, cwd: str) -> int:
     KONTEKS["menampilkan"] = _hanya_menampilkan(cmd)
     KONTEKS["isi_temp"] = _temp_diisi(cmd)
     KONTEKS["keluaran_dipakai"] = bool(_KELUARAN_DIPAKAI.search(cmd))
-    KONTEKS["nama_saja"] = ALAT["nama"] == "Bash" and KONTEKS["menampilkan"]
+    KONTEKS["nama_saja"] = ALAT["nama"] == "Bash" and KONTEKS["menampilkan"] and not re.search(r"[<>]", re.sub(r"2>\s*(?:/dev/null|&1)", "", cmd))
     KONTEKS["cmd"] = bool(re.search(r"(?i)\bcmd\b|\.(?:bat|cmd)\b|comspec", cmd))
     if _BERKAS_IZIN.search(cmd):  # teks utuh, termasuk isi heredoc
         KUMPULAN.append(Keputusan("ask", "Perintah menyebut berkas izin sementara milik User (`~/.agentforge/`); agent tidak membuat atau "

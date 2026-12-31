@@ -39,10 +39,10 @@ langkah berikut berurutan. Aturan kit (ACC, gerbang push, larangan rahasia 19C) 
    - Catat versi kit proyek (`.agentforge-version` proyek) dan versi kit acuan (`.agentforge-version` kit).
 
 1. BACA YANG BERUBAH SEJAK VERSI KIT PROYEK (sejak 1.8.1; "baca semua" di kalimat pemicu = semua yang berubah)
-   - Dibaca utuh: entri `CHANGELOG.md` sejak versi kit proyek, dan `KIT_UPDATE.md` bagian 1, 2, serta semua butir
-     "Pembaruan ke .." sejak versi itu.
+   - Dibaca utuh: entri `CHANGELOG.md` sejak versi kit proyek, dan `KIT_UPDATE.md` bagian 1, 2, dan 3. Di bagian 3,
+     butir "Pembaruan ke .." cukup yang sesudah versi itu; dari DevAgentCore (1.7 atau 1.8): semua butirnya.
    - Daftar berkas yang berbeda: `python <folder kit>/tools/banding_kit.py --kit <folder kit> --proyek .` (baca-saja).
-   - Aturan, protokol, skill, subagen, prompt, templat, dan playbook yang berbeda: baca bagian yang berubah. Berkas
+   - Aturan, protokol, skill, subagen, prompt, templat, playbook, dan pengaturan (`settings.json`, `hooks.json`) yang berbeda: baca bagian yang berubah. Berkas
      baru dibaca utuh.
    - Kode pagar, alat, dan ujinya (`.claude/hooks/`, `.agents/hooks/`, `tools/`): tidak perlu dibaca; buktinya hasil
      uji di langkah 2. Buka hanya bila ujinya gagal atau berkas itu diubah di proyek.

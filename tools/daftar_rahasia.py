@@ -292,7 +292,7 @@ _CONTOH_NAMA_RAHASIA = [".env", ".env.local", ".env.production", "id_rsa", "id_e
                         "server.key", "credentials.json", "service-account.json", ".npmrc", ".pypirc",
                         "app.p12", "app.pfx", "app.jks", "release.keystore", ".netrc", ".git-credentials"]
 _CONTOH_RAHASIA_AWAL = tuple(_CONTOH_NAMA_RAHASIA)  # contoh sampai 1.6.0; putusannya tidak boleh melonggar
-_CONTOH_NAMA_RAHASIA += [".htpasswd", "kredensial.txt", "rilis.p8", "ios.mobileprovision"]
+_CONTOH_NAMA_RAHASIA += [".htpasswd", "kredensial.txt", "zx.p8", "zx.mobileprovision"]  # `zx`: awalan yang tidak dipakai glob harian
 # Pola nama milik proyek ikut punya contoh (1.7.0): `*.kunci` -> `data.kunci`. Pola ber-`?`/`[` tidak dibuatkan contoh.
 _CONTOH_NAMA_RAHASIA += [p.replace("*", "data") for p in POLA_BERKAS_RAHASIA if not re.search(r"[?\[]", p)
                          and not any(fnmatch.fnmatchcase(n, p) for n in _CONTOH_NAMA_RAHASIA)]
