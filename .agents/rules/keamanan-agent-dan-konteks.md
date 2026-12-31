@@ -1,9 +1,9 @@
 ---
 trigger: model_decision
-description: 'KEAMANAN AGENT CODING, KONTEN EKSTERNAL, MCP, DAN ANGGARAN KONTEKS. Dibaca bila ragu saat: membaca konten dari luar repositori (web, issue, dokumen unggahan, repo asing, keluaran MCP), memasang atau memakai server MCP/plugin/skill, menjalankan sesi panjang/otonom, atau menyiapkan prompt subagen.'
+description: 'KEAMANAN AGENT CODING, KONTEN EKSTERNAL, MCP, DAN ANGGARAN KONTEKS. Dibaca bila ragu saat: membaca konten dari luar repositori (web, issue, dokumen unggahan, repo asing, keluaran MCP), memasang atau memakai server MCP/plugin/skill, menjalankan sesi panjang/otonom, menyiapkan prompt subagen, atau menjalankan alat uji serang.'
 ---
 # KEAMANAN AGENT CODING, KONTEN EKSTERNAL, MCP, DAN ANGGARAN KONTEKS
-# Bagian 47, 47B. Aturan inti `AGENTS.md` menang bila bertentangan (ringkasan wajibnya ada di inti, bagian 19F).
+# Bagian 19B (rincian), 47, 47B. Aturan inti `AGENTS.md` menang bila bertentangan (ringkasan wajibnya ada di inti, bagian 19F).
 
 # ============================================================
 # 47. KEAMANAN AGENT CODING (OWASP AGENTIC TOP 10 2026)
@@ -104,3 +104,15 @@ klaim subagen tanpa keluaran mentah (43F butir 4), atau batas langkah/waktu/biay
    (`UNTUK GEMINI`, `UNTUK REVIEWER BARU`, `UNTUK WORKER T102`); satu blok = satu tujuan; bila tidak
    ada yang perlu ditempel ke suatu agent, katakan eksplisit (mis. "tidak ada untuk Gemini").
    Ini setara baris `TARGET:` bagian 44 butir 1 (tanpa emoji sejak DevAgentCore 1.8).
+
+# 19B. ALAT UJI SERANG (PENTEST, MIS. STRIX), RINCIAN
+
+Alat pentest AI menyerang aplikasi sungguhan dan bisa menulis/menghapus
+data serta memicu panggilan API berbayar.
+
+- JANGAN PERNAH dijalankan di lingkungan yang terhubung ke data produksi
+  atau kunci asli. Hanya di sandbox terisolasi: salinan penuh aplikasi
+  dengan data DUMMY, tanpa kunci API asli, dan jaringan keluar dibatasi.
+- Jangan jalankan saat mode tes yang membuka login palsu sedang aktif.
+- Setiap run butuh persetujuan User terpisah (Guardrail 16 dan 17 berlaku);
+  persetujuan sebelumnya tidak berlaku untuk run berikutnya.

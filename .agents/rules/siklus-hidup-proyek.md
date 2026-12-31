@@ -64,6 +64,8 @@ tambahan yang belum ada sebelum produk dibagikan. Dicatat di `docs/PROJECT.md`: 
 | Desktop | Installer, tanda tangan kode bila dibagikan, pembaruan, migrasi data di komputer pengguna |
 | Aplikasi toko | Akun developer, masa uji, tinjauan toko, aturan pembayaran toko |
 
+Bentuk PWA atau Aplikasi toko: baca `templates/PWA_DAN_TOKO.md` di folder kit acuan (tidak disalin ke proyek) sebelum merencanakannya.
+
 ### C. Standar minimum yang dipasang agent (rincian di playbook)
 
 **C.1 CI minimum (paling lambat sebelum fitur pertama digabung di Sprint 1)** — Playbook N.1, N.3, I.5:

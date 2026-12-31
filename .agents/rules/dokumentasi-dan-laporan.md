@@ -58,10 +58,11 @@ Menjelaskan **STATUS TERKINI**, **FITUR YANG ADA**, dan **RIWAYAT**. Sifatnya
 | `DATABASE.md` | Spesifikasi (diperbarui saat skema berubah) | Konvensi, tipe baku, kamus data, invarian, kebijakan hapus, satu sumber batas hak; aturan umum: playbook Block AQ |
 | `CODE.md` | Spesifikasi (diperbarui saat pola berubah) | Lapisan, pola galat, validasi, konstanta/waktu, pola tes, pola yang dihindari; aturan umum: playbook Block AR |
 | `LESSONS.md` | Pelacak (bertambah) | Masalah yang SUDAH diselesaikan: penyebab, solusi, aturan pencegah, bukti, label area |
+| `ATURAN_BISNIS.md` | Pelacak (opsional, uji coba 1.8.0) | Aturan soal uang, hak akses, batas paket, nasib data, dan angka di layar: nilai, status pengesahan User, kode, tes. Diisi dari `/peta-bisnis`; templat `templates/ATURAN_BISNIS.md` di folder kit |
 | `standards/PITFALLS.md` | Milik kit (dibaca saja) | Jebakan umum lintas proyek dari kandidat `Berlaku umum: ya`; dicari bersama LESSONS.md |
 
-Dibuat dari templat kit saat bootstrap (atau saat pembaruan kit, bila belum ada). Proyek tanpa database mengisi
-`DATABASE.md` dengan "Tidak berlaku: <alasan>". Entri `LESSONS.md` WAJIB setelah bug yang lolos ke data asli atau
+Dibuat dari templat kit saat bootstrap (atau saat pembaruan kit, bila belum ada), kecuali `ATURAN_BISNIS.md`: dibuat saat
+hasil `/peta-bisnis` pertama disahkan. Proyek tanpa database mengisi `DATABASE.md` dengan "Tidak berlaku: <alasan>". Entri `LESSONS.md` WAJIB setelah bug yang lolos ke data asli atau
 pengguna, insiden, review independen TIDAK LULUS, atau kesalahan yang terulang; ditulis pada task yang sama sebelum
 task ditutup. Agent tidak membaca `LESSONS.md` utuh setiap task: sebelum menyentuh suatu area, ia mencari entri
 berlabel area itu (`grep -n "^- Label:.*<area>" docs/LESSONS.md docs/standards/PITFALLS.md`; peta standar-rekayasa 46). Pelajaran yang berlaku umum diusulkan ke pemelihara kit (laporan); kenaikannya ke aturan hanya atas
@@ -154,8 +155,9 @@ laporan, aturan khusus platform), KECUALI session log di
 1. Satukan isinya yang masih berlaku ke SATU md sumber kebenaran (umumnya salah
    satu dari 7 dokumen inti).
 2. Pastikan md lama sudah dikomit, lalu arahkan semua rujukan (dokumen lain, kode, konfigurasi, adapter) ke md baru.
-3. Salin md lama APA ADANYA ke `<repo>-workspace/arsip/dokumen/`, cocokkan isinya, catat di `docs/ARSIP.md` (butir 5), baru
-   hapus dari repo. Bila di tujuan sudah ada berkas bernama sama, JANGAN timpa: pertahankan subfolder asalnya atau beri nama lain.
+3. Urutannya tetap: salin, cocokkan, catat, baru hapus. Salin md lama APA ADANYA ke `<repo>-workspace/arsip/dokumen/`, cocokkan isinya
+   (beda akhir baris CR/LF saja dianggap sama), catat di `docs/ARSIP.md` (butir 5), baru hapus dari repo. Bila di tujuan sudah ada berkas
+   bernama sama, termasuk dari folder asal yang berbeda, JANGAN timpa: pertahankan subfolder asalnya atau beri nama lain.
    Dokumen yang hanya diringkas: salin utuh dulu, lalu hapus bagian lamanya saja. `HANDOVER.md` diarsipkan hanya saat diringkas karena
    terlalu besar (peringatan `ARSIP` di `cek_kit.py`), bukan tiap pembaruan. Riwayat Git tetap menyimpannya. Sampaikan daftar berkas dan
    alasannya di laporan.
@@ -169,7 +171,7 @@ laporan, aturan khusus platform), KECUALI session log di
    | Audit login Oktober: celah yang ditemukan dan perbaikannya | mengubah login | `AUDIT-LOGIN.md` | `docs/arsip/AUDIT-LOGIN.md` | `<sha>` |
 
    Komit Git = komit terakhir yang isinya masih SAMA dengan salinan di arsip (dokumen yang diringkas: komit tepat sebelum diringkas).
-   Cocokkan dengan `git show <sha>:<jalur lama>`; perintah itu juga cara membacanya bila workspace tidak ada.
+   Cocokkan dengan `git show <sha>:<jalur lama>`, satu per satu juga untuk baris folder; perintah itu juga cara membacanya bila workspace tidak ada.
    Berkas yang tidak pernah dikomit ditulis `-`. Rahasia dan data pribadi tidak ditulis di daftar ini.
 6. `docs/arsip/` tidak dipakai lagi. Disebut di komentar kode, tes, atau dokumen bukan alasan untuk tetap di repo: jalur lamanya
    tercatat di `docs/ARSIP.md`, jadi komentar kode tidak perlu diubah. Berkas yang benar-benar DIBACA kode, tes, atau aplikasi

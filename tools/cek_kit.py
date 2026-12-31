@@ -48,7 +48,7 @@ ALIAS = {".agents/HANDOVER_PROTOCOL.md": "HANDOVER_PROTOCOL.md", ".agents/init_p
          "docs/standards/pagar_proyek.contoh.py": "templates/pagar_proyek.contoh.py",
          "docs/standards/laporan.md": "templates/laporan.md"}
 # Berkas yang DIBUAT di proyek (bukan bagian kit), jadi wajar tidak ada di folder kit.
-MILIK_PROYEK = {"PROJECT.md", "SPRINT_LOG.md", "HANDOVER.md", "GEMINI.md", "README.md", "TECH_DEBT.md", "OPERATIONS.md", "ARSIP.md",
+MILIK_PROYEK = {"PROJECT.md", "SPRINT_LOG.md", "HANDOVER.md", "GEMINI.md", "README.md", "TECH_DEBT.md", "OPERATIONS.md", "ARSIP.md", "ATURAN_BISNIS.md",
                 "THREAT_MODEL.md", "SECURITY.md", "DESIGN.md", "KAMUS.md", "SKILL.md", "ASAL-PEMASANGAN.txt",
                 "SOFTWARE_ENGINEERING_PLAYBOOK.md", "tools/perintah-cek", "tools/default-branch",
                 ".claude/settings.local.json", ".claude/hooks/pagar_proyek.py", ".claude/hooks/pagar_proyek_daftar.txt",

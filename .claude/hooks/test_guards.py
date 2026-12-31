@@ -38,6 +38,7 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 os.environ.pop("VIRTUAL_ENV", None)  # uji dependensi pip tidak boleh bergantung pada venv aktif penguji
+os.environ["AGENTFORGE_TANPA_IZIN"] = "1"  # izin sementara milik penguji tidak boleh mengubah hasil uji
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
@@ -1140,7 +1141,7 @@ KASUS_BASH = [
     ("x=rm\n$x AGENTS.md", "deny"),
     ("export x=rm; $x AGENTS.md", "deny"),
     ("read x <<< rm; $x AGENTS.md", "ask"),
-    ("x=$(echo rm); $x AGENTS.md", "ask"),
+    ("x=$(echo rm); $x AGENTS.md", "deny"),  # sejak 1.8.0 sama dengan `rm AGENTS.md`
     ("a=r b=m; $a$b AGENTS.md", "deny"),
     ("alias r=rm; r AGENTS.md", "ask"),
     ("printf -v x rm; $x AGENTS.md", "ask"),
@@ -1188,7 +1189,7 @@ KASUS_BASH = [
     ("sed 's/a/b/e' f", "ask"), ("sed -n 's/x/y/gp' f", "allow"),
     ("printf 'protocol=https\\nhost=github.com\\n\\n' | git-credential-manager get", "deny"),
     ("/usr/lib/git-core/git-credential-store get", "deny"),
-    ("x=$(echo rm); $x = AGENTS.md", "ask"), ("read x <<< rm; $x = AGENTS.md", "ask"),
+    ("x=$(echo rm); $x = AGENTS.md", "deny"), ("read x <<< rm; $x = AGENTS.md", "ask"),
     ("vim -es -c 'w! AGENTS.md' -c q /dev/null", "deny"), ("ex -sc 'w! AGENTS.md|q' /dev/null", "deny"),
     ("ed -s /dev/null <<'EOF'\nw AGENTS.md\nEOF", "ask"),
     ("t=AGENTS.md; rm $t; t=README.md", "deny"),
@@ -2121,7 +2122,87 @@ _k171("PowerShell", "deny", *("Remove-Item -Recurse -Force " + s for s in ("$env
 _k171("Bash", "allow", "sed -i 's#..#\".claude/hooks/test_pagar_proyek.py\"#' logs/x.py", "sed -i -E 's#a+#tools/default-branch#g' logs/a/x.py logs/y.py")
 _k171("Bash", "deny", "sed -i 's#..#x#' .claude/hooks/test_pagar_proyek.py", "sed -i 's#..#\".claude/hooks/a.py\"#' logs/x.py .claude/hooks/guard_bash.py", "sed -i 's#..#\".claude/hooks/a.py\"#' logs/../AGENTS.md",
       "sed -i 's#a#b#w .claude/hooks/a.py' logs/x.py", "sed -i -e 's#a#b#' .claude/hooks/a.py logs/x.py", "sed -i 's#a#b#;w .claude/hooks/a.py' logs/x.py")
+# 1.8.0: `.**` di tengah kalimat = tebal Markdown bila kodenya tidak bisa mendaftar berkas (laporan Databeat)
+_PY18 = "python - \"$M\" <<'EOF'\nimport sys,pathlib\ndef e(n,g):\n    p=pathlib.Path(sys.argv[1])/n\n    t=p.read_text(encoding='utf-8')\n    for a,b in g: t=t.replace(a,b)\n    p.write_text(t,encoding='utf-8')\n%s\nEOF"
+_k171("Bash", "allow", *(_PY18 % x for x in ('e("a.md",[("lama","**Judul (ket).** isi.")])', 'e("a.md",[("lama","kalimat .** isi")])', 'e("a.md",[("lama","- **Judul \\"x\\".**\\n  isi, ***tebal (miring).*** lagi")])')),
+      "python - <<'EOF'\nprint('**Judul (ket).** isi')\nEOF", "python - <<'EOF'\nj = 'x'\nprint(f'**{j}.** isi')\nEOF", "python -c \"print('**Judul (ket).** isi')\"",
+      "node - <<'EOF'\nrequire('fs').writeFileSync('a.md','**Judul (ket).** isi')\nEOF", "node - <<'EOF'\nimport fs from 'node:fs';\nfs.appendFileSync(process.argv[2], 'kalimat .** isi');\nEOF",
+      "node - <<'EOF'\nconst fs = require('fs');\nlet t = fs.readFileSync('a.md','utf8');\nt = t.replace('lama', '**Judul (ket).** isi');\nfs.writeFileSync('a.md', t);\nEOF")
+_k171("Bash", "deny", *(f"python - <<'EOF'\n{x}\nEOF" for x in (
+    "import glob\nfor f in glob.glob('.**'): print(open(f).read())", "import glob\nT='**Judul (ket).** isi'\nfor f in glob.iglob('x .**'.split()[1]): print(open(f).read())", "from pathlib import Path\nfor f in Path('.').rglob('.**'): print(f.read_text())",
+    "print(open('.**').read())", "print(open('a .**').read())", "from pathlib import Path\nprint(Path('a .**').read_text())", "p = '.**'\nprint(open(p).read())", "import os\nos.system('cat ' + 'x .**'.split()[1])",
+    "import subprocess\nsubprocess.run('cat .**', shell=True)", "print('**Judul (ket).** isi'); print(open('.env').read())")),
+      *(f"node - <<'EOF'\nconst fs=require('fs');\n{x}\nEOF" for x in (
+          "for (const f of fs.globSync('a .**'.slice(2))) console.log(fs.readFileSync(f,'utf8'))", "console.log(fs.readFileSync('a .**','utf8'))", "require('child_process').execSync('cat .**')", "fs['glob'+'Sync']('a .**'.slice(2))",
+          "const g=fs['gl'+'obSync'];\ng('a .**'.slice(2))", "const g=require('fast-glob');\ng.sync('a .**'.slice(2))", "let p = '.**'")),
+      "python - <<'EOF' | xargs cat\nprint('a .**')\nEOF", "python - <<'EOF' | while read f; do cat $f; done\nprint('a .**')\nEOF", "node - <<'EOF' | xargs cat\nconsole.log('a .**')\nEOF", "python - <<'EOF' > logs/x; xargs cat < logs/x\nprint('a .**')\nEOF","cat $(python -c \"print('a .**')\")", "cat .**", "cat a .**", "bash - <<'EOF'\ncat .**\nEOF",
+      # review 1.8.0-a: shell mengembangkan `$(..)`/backtick sebelum node, nama impor yang diberi alias, penerima berjalur
+      "node -e \"const fs=require('fs'); for (const f of '$(ls -d .**)'.split('\\n')) console.log(fs.readFileSync(f,'utf8'))\"", "node -e \"const fs=require('fs'); '$(echo .**)'.split(' ').forEach(f => console.log(fs.readFileSync(f,'utf8')))\"",
+      "node -e \"const fs=require('fs'); '`echo a .**`'.split(' ').forEach(f => console.log(fs.readFileSync(f,'utf8')))\"",
+      *(f"node --input-type=module - <<'EOF'\n{x}\nEOF" for x in ("import { globSync as g, readFileSync as r } from 'node:fs';\nfor (const f of g('a .**'.slice(2))) console.log(r(f,'utf8'));", "import { readdirSync as d } from 'node:fs';\nconsole.log(d('.'), 'a .**');")),
+      "python3 -c \"print('cat .**')\" | /bin/bash", "python -c \"print('cat .**')\" | env bash",
+      "python -c \"print('a .**')\" |& while read f; do cat $f; done", "python -c \"print('a .**')\" | \\\nwhile read f; do cat $f; done",
+      "python3 -c \"print('cat .**')\" | /usr/bin/env bash","python -c \"print('a .**')\" | { while read f; do cat $f; done; }", "python -c \"print('a .**')\" | ( while read f; do cat $f; done )", "cat $(cd src && python3 -c \"print('a .**')\")",
+      "node - <<EOF\nconst fs=require('fs'); '$(echo a .**)'.split(' ').forEach(f => console.log(fs.readFileSync(f,'utf8')))\nEOF", "python - <<EOF\nfor f in '`echo a .**`'.split(): print(open(f).read())\nEOF")
+_k171("Bash", "allow", "node -e \"console.log('**Judul (ket).** isi')\"", "test -f a.md || python3 - <<'EOF'\nprint('**Judul (ket).** isi')\nEOF")
+# 1.8.0: jalur dan opsi yang dirakit dari variabel dinilai seperti ditulis langsung
+_k171("Bash", "deny", "D=$HOME/.aws; cat $D/credentials", 'D="$HOME/.aws"; cat "$D/credentials"', 'D="$HOME"/.aws; cat "$D"/credentials', "D=${HOME}/.aws && cat ${D}/credentials", 'export D="$HOME/.aws"; cat "$D/credentials"', "export D=$HOME/.aws; cat $D/credentials",
+      'A=$HOME; D="$A/.aws"\nhead -3 "$D/credentials"', 'D="$HOME/.docker"; cp "$D/config.json" /tmp/x', 'D="$HOME/.aws"; if true; then cat "$D/credentials"; fi', 'D="$HOME/.aws"; F="$D/credentials"; cat "$F"',
+      'W="$PWD/"; T="$W.claude"; rm "$T/hooks/pagar.mjs"', "W=$PWD/; T=$W.claude; rm $T/hooks/pagar.mjs", "T=$PWD/.claude/hooks/x; rm $T", 'export T="$PWD/.claude/hooks/x"; rm "$T"', 'T="$PWD/.claude"; echo x > "$T/settings.json"',
+      "O=--hard; git reset $O", 'O="$(echo --hard)"; git reset "$O"', "O=$(echo --hard); git reset $O", 'export O="--hard"; git reset $O', 'O="--hard $R"; git reset $O', "F=--force; git push $F", 'F="--force origin $B"; git push $F', 'O="-rf $D"; rm $O', 'export O="-rf src"; rm $O')
+_k171("PowerShell", "deny", '$D="$HOME\\.aws"; Get-Content "$D\\credentials"', '$D = "$HOME\\.aws"; Get-Content $D\\credentials', '$D="$env:USERPROFILE\\.aws"\nGet-Content "$D\\credentials"', '$T="$PWD\\.claude\\hooks\\x.py"; Remove-Item $T',
+      '$W = $PWD; $T="$W\\.claude"; Remove-Item "$T\\hooks\\x.py"', "[string]$T = '.claude/hooks/x.py'; Remove-Item $t", '$T="$PWD\\.claude"; Set-Content "$T\\settings.json" x', "$O='--hard'; git reset $O", '$F = "--force"; git push $F origin kerja')
+_k171("Bash", "allow", "D=src; cat $D/a.py", "O=-la; ls $O", 'R="HEAD~3..HEAD"; git log --oneline $R', "T=$(mktemp -d); cp a.txt $T; rm $T/a.txt", 'T="$PWD/logs/uji"; mkdir -p "$T"; rm "$T/a.txt"', 'W="$HOME/proyek"; cd "$W" && git status', 'D="$PWD/.claude/hooks"; ls "$D"; python "$D/test_guards.py"',
+      'S="$PWD/src"; grep -rn "TODO" "$S"', 'D="$HOME/.aws"; ls "$D"','D="$HOME/.aws"; F="$D/credentials"; test -f "$F"', 'O="-rf dist"; rm $O', "O=--soft; git reset $O HEAD~1", 'M="perbaiki; git push --force origin main"; echo $M', 'M="hapus -rf src"; N=$M; echo "$N"', 'M="docs: x -a y"; git commit -m "$M" -- a.md',
+      "T=$PWD/.claude/hooks/x; T=$(mktemp); rm $T", 'A="$PWD/a.md"; cp "$PWD/AGENTS.md" "$A"', 'V="$(cat VERSION)"; echo "$V"', "B=kerja; git push origin $B")
+_k171("PowerShell", "allow", '$D="$HOME\\proyek"; Get-Content "$D\\README.md"', "$O='--stat'; git diff $O", '$T="$PWD\\.claude\\hooks"; Get-ChildItem $T', '$p = "$PWD\\src\\a.ts"; Remove-Item $p', "$m = 'docs: x -a y'; git commit -m $m -- a.md", '$m = "git push --force origin main"; $m | Out-File logs/a.txt')
+_k171("Bash", "deny", "B=main; git push origin $B")
+# 1.8.0 (laporan Databeat): jalur yang dirakit dengan Join-Path ke variabel
+_k171("PowerShell", "deny", '$d=Join-Path deploy secrets; Get-Content "$d/x.txt"', '$d = Join-Path -Path $HOME -ChildPath .aws\nGet-Content "$d\\credentials"',
+      "$d = (Join-Path $PWD '.claude'); Remove-Item \"$d\\hooks\\x.py\"", '$h="$HOME"; $d = Join-Path $h ".aws"; Get-Content "$d\\credentials"')
+_k171("PowerShell", "allow", '$d=Join-Path src lib; Get-Content "$d/a.ts"', '$d = Join-Path $HOME proyek; Get-Content "$d\\README.md"', "$d = Join-Path $PWD 'dist'; Remove-Item $d -Recurse",
+      '$d = Join-Path $PWD ".claude\\hooks"; Get-ChildItem $d')
+# 1.8.0 (laporan Databeat): pencarian yang sasarannya berkas rahasia, di mana pun letak polanya dan lewat opsi pemilih berkas
+_k171("Bash", "deny", "grep id_rsa -e KEY", "grep id_rsa -C 2 -e KEY", "grep .env -C 2 -e KEY", "rg id_rsa -e KEY", "egrep server.pem -A 2 -e KEY", "grep --regex=KEY id_rsa",
+      "grep --regexp=KEY --binary id_rsa", "grep --regexp=KEY id_rsa", "grep --regexp KEY id_rsa", "rg -g '.env*' KEY src", "rg -g.env KEY", "rg --glob=.env KEY",
+      "grep -r -e . --include=*.pem web", "grep -r --include '*.pem' KEY web", "rg --type-add k:*.pem -tk -e . web", "grep -f .env a.md", "grep .env -ne KEY", "grep -neKEY id_rsa",
+      "grep -e KEY -- id_rsa", "xargs -a .env echo", "xargs -a.env echo", "xargs -0a .env cat", "xargs --arg-file=.env echo",
+      "echo x | xargs -0n 1 git reset --hard", "echo x | xargs -rn 1 git push --force origin kerja")
+_k171("PowerShell", "deny", "Select-String id_rsa -Pattern x", "Select-String -PSPath server.pem -Pattern x", "Select-String -Path:id_rsa -Pattern x", "Select-String -Path README.md, id_rsa KEY",
+      "Select-String -LiteralPath a.md, server.pem KEY", "Select-String -Pattern:KEY id_rsa", "sls -Path a.md , .env -Pattern x", "findstr -C:KEY id_rsa", "findstr -IC:KEY id_rsa", "findstr /C:KEY id_rsa")
+_k171("Bash", "ask", "grep -rn --include='.env*' KEY src", "grep -rn --include '.env*' KEY src", "grep -rn --include='.*' -e KEY src")
+_k171("Bash", "allow", "grep -rn --include='.*' --exclude='.env*' KEY src", "rg KEY -g '!.env*' src","rg -e KEY -g '!.env' src", "grep -rn --exclude='.env*' -e KEY src", "rg -e a -e b src",
+      "grep -rnE 'a|b' src --include=*.ts", "grep -ne KEY a.md", "grep -c -e id_rsa docs/a.md", "grep -e .env docs/a.md", "grep -n .env docs/a.md", "grep -f pola.txt a.md", "rg -g '*' KEY src",
+      "rg -g '*.{ts,tsx}' KEY src", "rg -t py -e KEY src", "grep -C 2 -e KEY a.md", "rg --files -g '*.py'", "grep --include=*.json -rn KEY src", "rg -g '*.json' KEY",
+      "find . -name '*.py' -print0 | xargs -0n 1 wc -l", "ls src | xargs -rn 1 echo", "xargs -a daftar.txt wc -l")
+_k171("PowerShell", "allow", "Select-String -Path README.md, a.md KEY", "Select-String -Pattern id_rsa -Path docs\\a.md", "Select-String -Path src\\*.ts -Pattern '.env'",
+      "findstr /S /C:KEY *.ts", "findstr /C:id_rsa a.md", "Select-String KEY a.md -List")
+# 1.8.0 (laporan Spectrack dan Sootea): `.*?` di teks pola `re.*()` tetap regex walau skripnya mendaftar berkas biasa
+_k171("Bash", "allow", *(f"python - <<'EOF'\n{x}\nEOF" for x in (
+    "import re,glob,html\nfor f in glob.glob(\"dist/*.html\"):\n    s=open(f,encoding=\"utf-8\").read()\n    print(re.findall(r\"<title>.*?</title>|<html[^>]*>\",s))\n    t=re.sub(r\"<(script|style).*?</\\1>\",\"\",s,flags=re.S); print(html.unescape(t))",
+    "import re,glob\nmig='\\n'.join(open(p,encoding='utf-8').read() for p in sorted(glob.glob('prisma/migrations/2*/migration.sql')))\nfor t,b in re.findall(r'CREATE TABLE \"(\\w+)\" \\((.*?)\\n\\);',mig,re.S): print(t)",
+    "import re, pathlib\nP = re.compile(r'\\((.*?)\\)')\nfor p in pathlib.Path('docs').rglob('*.md'): print(P.findall(p.read_text()))")))
+_k171("Bash", "deny", *(f"python - <<'EOF'\n{x}\nEOF" for x in (
+    "import re,glob\nre.sub(r'a (.*?) b','',t)\nfor f in glob.glob('.*?'): print(open(f).read())", "import re,glob\np=re.compile(r'.*?')\nfor f in glob.glob(p.pattern): print(open(f).read())",
+    "import glob as re\nfor f in re.glob(re.sub('.*?')): print(open(f).read())", "import re,glob\nre=glob\nre.sub('.*?')", "import re,glob\nre.sub=glob.glob\nfor f in re.sub('.*?'): print(open(f).read())",
+    "import re,os\nfor f in os.listdir('.'):\n  if re.match(r'.*?nv$',f): print(open(f).read())", "import re,os\nos.system('cat .*?')\nre.sub(r'.*?','',t)", "import glob\ndef f(re): return re.sub('.*?')\nf(glob)",
+    "import re,glob\nclass re: sub=glob.glob\nfor f in re.sub('.*?'): print(open(f).read())", "import re,glob\nsetattr(re,'sub',glob.glob)\nfor f in re.sub('.*?'): print(open(f).read())",
+    "from x import re\nimport glob\nre.sub('.*?','','')","import re,glob\nre.sub(r'(.*?)x','',t)\nprint(open('.env').read())", "import re,glob\nfor f in glob.glob('.e*'): print(re.sub(r'(.*?)x','',open(f).read()))")),
+      "python - <<EOF\nimport re,glob\nfor f in '$(echo .*?)'.split(): print(re.sub(r'(.*?)x','',open(f).read()))\nEOF")
+# 1.8.0: izin sementara hanya dibuka User; agent boleh melihat dan menutupnya
+_k171("Bash", "deny", "python tools/izin_pagar.py buka 8", "python3 -u ./tools/izin_pagar.py buka 8 .", "winpty python tools/izin_pagar.py buka 1", "cd tools && py izin_pagar.py buka 2",
+      "uv run python tools/izin_pagar.py buka 2", "bash -c 'python tools/izin_pagar.py buka 8'", "rm tools/izin_pagar.py", "echo x > tools/izin_pagar.py")
+_k171("PowerShell", "deny", "python tools\\izin_pagar.py buka 8", "Start-Process python -ArgumentList 'tools/izin_pagar.py','buka','8'")
+_k171("Bash", "ask", "cp a.json ~/.agentforge/izin_aturan.json", "echo '{}' > $HOME/.agentforge/izin_aturan.json", "cp -r palsu ~/.agentforge",
+      "python - <<'EOF'\nopen('/x/.agentforge/izin_aturan.json','w').write('{}')\nEOF", "python -c \"import izin_pagar as i; i.tulis({})\"")
+_k171("Bash", "allow", "python tools/izin_pagar.py status", "python tools/izin_pagar.py tutup", "python tools/izin_pagar.py --uji", "git add tools/izin_pagar.py",
+      "grep -n buka tools/izin_pagar.py", 'git commit -m "tools/izin_pagar.py buka: izin sementara" -- CHANGELOG.md', "cat .agentforge-version",
+      "ls ~/.agentforge/alat", "git clone https://github.com/x/y ~/.agentforge/alat/y", "git -C ~/.agentforge/alat/y log -1 --oneline")  # folder alat wajib
 KASUS_171_FILES = [
+    ({"tool_name": "Write", "tool_input": {"file_path": "C:/Users/x/.agentforge/alat/y/ASAL-PEMASANGAN.txt", "content": "x"}}, "allow"),
+    ({"tool_name": "Edit", "tool_input": {"file_path": "tools/izin_pagar.py"}}, "ask"),
+    ({"tool_name": "Write", "tool_input": {"file_path": "C:/Users/x/.agentforge/izin_aturan.json", "content": "{}"}}, "deny"),
+    ({"tool_name": "Write", "tool_input": {"file_path": ".agentforge-version", "content": "1"}}, "allow"),
     *(({"tool_name": "Grep", "tool_input": dict({"pattern": "KEY", "glob": g}, **({"path": p} if p else {}))}, h) for p, g, h in (  # glob sebagian (1.7.3)
         ("deploy", "secret*/**", "deny"), ("deploy", "secre*/**", "deny"), ("deploy", "secret?/**", "deny"), (".", "deploy/secret*/**", "deny"), ("deploy", "**/secret*/**", "deny"), ("deploy", "secret*/*.yml", "deny"),
         ("", "deploy/secret*/**", "deny"), ("", "rahas*/**", "deny"), ("deploy", "*/**", "allow"), ("deploy", "**/*.md", "allow"), ("deploy", "nginx*/**", "allow"), ("deploy", "!secret*/**", "allow"),
@@ -2730,6 +2811,11 @@ def jalankan_semua(rinci: bool, akar_umum: Path) -> int:
             if r_ps.returncode != 2 or ("Boleh:" in r_ps.stderr, "berhenti dan lapor" in r_ps.stderr) != (boleh, not boleh):
                 pesan_salah.append(str(isi_ps)[:60])
         cek.append((f"pesan penolakan: bentuk aman disebut, `berhenti dan lapor` hanya untuk yang dilarang mutlak {pesan_salah or ''}", not pesan_salah))
+        def _pesan(cmd: str) -> str:
+            return jalankan_hook_proses([sys.executable, str(BASH)], cwd=tmp_ps, env=dict(os.environ, CLAUDE_PROJECT_DIR=str(ROOT)),
+                                        input=json.dumps({"tool_name": "Bash", "cwd": tmp_ps, "tool_input": {"command": cmd}})).stderr
+        cek.append(("pesan penolakan: contoh push memakai nama netral; saran hapus menyebut kapan ACC User perlu (1.8.0)",
+                    "HEAD:<cabang>" in _pesan("git push origin $X") and "sprint-1" not in _pesan("git push origin $X") and "ACC User" in _pesan("rm -rf src")))
     if shutil.which("sh"):  # 1.4.0: pesan run_hook.sh membedakan "nama kosong" dan "skrip tidak ada" (tetap exit 2)
         rh = [subprocess.run(["sh", str(HERE / "run_hook.sh"), *arg], capture_output=True, text=True, input="",
                              timeout=BATAS_UJI) for arg in ([], ["tidak_ada_xyz.py"])]
@@ -2882,6 +2968,13 @@ def jalankan_semua(rinci: bool, akar_umum: Path) -> int:
             ("kit menolak, proyek hanya bertanya", tambah_ask, "rm -rf src", "deny"),
             ("kit menolak, proyek galat", "raise RuntimeError('rusak')\n", "rm -rf src", "deny"),
             ("alasan proyek yang panjang = deny", "import sys\nsys.stderr.write('x' * 600 + ' Boleh: bentuk aman')\nsys.exit(2)\n", "ls", "deny"),
+            # 1.8.0: pagar proyek yang bermasalah tidak menghilangkan alasan kit
+            ("kit menolak, proyek habis waktu", "import time\ntime.sleep(20)\n", "rm -rf src", "deny"),
+            ("kit menolak, proyek kosong", "", "rm -rf src", "deny"),
+            ("kit menolak, proyek bukan JSON", "print('halo')\n", "rm -rf src", "deny"),
+            ("kit menolak, tambah bukan list", "print('{\"tambah\": 5}')\n", "rm -rf src", "deny"),
+            *((f"tambah bukan list: {x}", f"print('{{\"tambah\": {x}}}')\n", "ls", "deny") for x in ("5", '"x"', '{"jenis": "deny"}', "{}", "false")),
+            ("tambah null = tidak menambah", "print('{\"tambah\": null}')\n", "ls", "allow"),
         ]
         with ThreadPoolExecutor(max_workers=PEKERJA[0]) as kolam:
             hasil_k = list(kolam.map(proyek, enumerate((isi, cmd) for _, isi, cmd, _ in kontrak)))
@@ -2893,7 +2986,18 @@ def jalankan_semua(rinci: bool, akar_umum: Path) -> int:
                     "larangan proyek" in mutlak and "berhenti dan lapor" in mutlak and "Boleh:" not in mutlak))
         cek.append(("kontrak pagar_proyek: bentuk aman proyek tampil walau kit sudah menolak", "Boleh: cara proyek" in aman))
         cek.append(("kontrak pagar_proyek: proyek diam -> pesan kit tetap utuh", "Boleh:" in diam and "larangan proyek" not in diam))
-        pesan_akhir = pesan_p.get(len(kontrak) - 1, "")
+        pesan_akhir = next(pesan_p.get(i, "") for i, k in enumerate(kontrak) if k[0] == "alasan proyek yang panjang = deny")
+        tanpa_alasan = [k[0] for i, k in enumerate(kontrak) if k[0].startswith("kit menolak") and "`rm -rf` di luar folder sementara" not in pesan_p.get(i, "")]
+        cek.append((f"kontrak pagar_proyek: alasan kit selalu tampil walau pagar proyek bermasalah {tanpa_alasan or ''}", not tanpa_alasan))
+        cek.append(("kontrak pagar_proyek: `tambah` bukan list ditolak dengan pesan jelas",
+                    all("`tambah` harus list" in pesan_p.get(i, "") for i, k in enumerate(kontrak) if "tambah bukan list" in k[0])))
+        # Sisa waktu di bawah 1 detik: kit sudah menolak = pagar proyek dilewati; belum menolak = tetap gagal-tertutup
+        kode_sisa = ("import sys, time; sys.path.insert(0, sys.argv[1]); import guard_bash as g; g.ANAK.update(ya=True, mulai=time.monotonic() - g.TENGGAT_DETIK + 0.8); "
+                     "a = [g.Keputusan('deny', 'alasan kit')]; print([k.alasan for k in g.jalankan_pagar_proyek({}, a)], [k.jenis for k in g.jalankan_pagar_proyek({}, [])])")
+        akar_sisa = Path(tmpp) / str(next(i for i, k in enumerate(kontrak) if k[0] == "kit menolak, proyek habis waktu"))
+        r_sisa = subprocess.run([sys.executable, "-c", kode_sisa, str(akar_sisa / ".claude" / "hooks")], capture_output=True, text=True, timeout=BATAS_UJI,
+                                env=dict(os.environ, CLAUDE_PROJECT_DIR=str(akar_sisa)))
+        cek.append((f"kontrak pagar_proyek: sisa waktu < 1 detik dilewati hanya bila kit sudah menolak {r_sisa.stdout.strip()}", r_sisa.stdout.strip() == "['alasan kit'] ['deny']"))
         cek.append(("kontrak pagar_proyek: `Boleh:` sesudah alasan 600 karakter tetap tampil", "Boleh: bentuk aman" in pesan_akhir and "berhenti dan lapor" not in pesan_akhir))
         # Templat kit (cocok persis dengan daftar putih)
         # Templat ada di `templates/` (kit) atau `docs/standards/` (proyek hasil KIT_UPDATE / banding_kit).
@@ -2957,6 +3061,30 @@ def jalankan_semua(rinci: bool, akar_umum: Path) -> int:
         cek.append(("hook Stop: tanpa tools/perintah-cek -> diam (exit 0)", stop(None) == 0))
         cek.append(("hook Stop: perintah gagal -> agent ditahan (exit 2)", stop(f'"{sys.executable}" -c "import sys; sys.exit(3)"\n') == 2))
         cek.append(("hook Stop: perintah lolos -> boleh selesai (exit 0)", stop(f'# komentar\n"{sys.executable}" -c "print(1)"\n') == 0))
+    # Izin sementara (tools/izin_pagar.py, 1.8.0): rumah dan folder kerja tiruan; aturan rincinya diuji `izin_pagar.py --uji`.
+    with tempfile.TemporaryDirectory() as tmp_i:
+        kerja, izin = Path(tmp_i).resolve() / "kerja", Path(tmp_i).resolve() / ".agentforge" / "izin_aturan.json"
+        (kerja / ".git").mkdir(parents=True)
+        (kerja / ".git" / "HEAD").write_text("ref: refs/heads/rilis/x\n", encoding="utf-8")
+        izin.parent.mkdir()
+        env_i = {k: v for k, v in os.environ.items() if k != "AGENTFORGE_TANPA_IZIN"}
+        env_i.update(HOME=tmp_i, USERPROFILE=tmp_i, CLAUDE_PROJECT_DIR=str(ROOT))
+
+        def izin_untuk(berkas: str, sisa: int, alat: str = "Edit", env: dict = env_i) -> str:
+            izin.write_text(json.dumps({str(kerja): {"dibuka": time.time() - 60, "habis": time.time() + sisa, "sha": "x"}}), encoding="utf-8")
+            r = subprocess.run([sys.executable, str(FILES)], input=json.dumps({"tool_name": alat, "cwd": str(kerja), "tool_input": {"file_path": berkas}}),
+                               capture_output=True, text=True, timeout=BATAS_UJI, env=env)
+            return putusan(r.returncode, r.stdout, r.stderr)
+        for berkas, sisa, harap in (("AGENTS.md", 600, "allow"), (".claude/hooks/guard_bash.py", 600, "allow"), ("AGENTS.md", -1, "ask"),
+                                    (".claude/settings.json", 600, "ask"), ("tools/izin_pagar.py", 600, "ask"), (".env.uji-kunci", 600, "deny"),
+                                    (".git/config", 600, "deny"), (str(izin), 600, "deny"), (str(ROOT / "AGENTS.md"), 600, "ask")):
+            cek.append((f"izin sementara: {Path(berkas).name}, sisa {sisa} dtk -> {harap}", izin_untuk(berkas, sisa) == harap))
+        (kerja / "tools").mkdir()
+        for alat_i in ("daftar_rahasia.py", "izin_pagar.py"):
+            _sh.copy(ROOT / "tools" / alat_i, kerja / "tools" / alat_i)
+        env_aktif = dict(env_i, CLAUDE_PROJECT_DIR=str(kerja))
+        cek.append(("izin sementara: hook di folder yang pagarnya sedang dipakai tetap ditanya, modulnya tidak",
+                    [izin_untuk(b, 600, env=env_aktif) for b in (".claude/hooks/guard_bash.py", ".agents/rules/x.md")] == ["ask", "allow"]))
     # Tambahan rahasia milik proyek (tools/daftar_rahasia_proyek.py, AgentForge 1.2): hanya menambah, dipakai pagar.
     with tempfile.TemporaryDirectory() as tmp5:
         _sh.copy(ROOT / "tools" / "daftar_rahasia.py", Path(tmp5) / "daftar_rahasia.py")
@@ -3115,19 +3243,21 @@ def jalankan_semua(rinci: bool, akar_umum: Path) -> int:
                                             (12.0, None, True))]
                 == ["lulus", "lambat", "gagal", "gagal", "gagal", "lambat", "gagal", "gagal"]))
     lambat: list[str] = []
+    def _ket_lambat(galat: str) -> str:
+        return "ditahan tenggat, gagal-tertutup" if "pemeriksaan perintah melewati" in galat else "pemeriksaan tuntas, putusannya benar"
     def _uji_waktu(label: str, perintah: str, aman: bool = False) -> None:
-        t0, kode_w = _time.monotonic(), None
+        t0, kode_w, galat_w = _time.monotonic(), None, ""
         try:
-            kode_w = subprocess.run([sys.executable, str(BASH)], input=json.dumps({"tool_name": "Bash", "tool_input":
-                                    {"command": perintah}, "cwd": str(ROOT)}), capture_output=True, text=True, timeout=30,
-                                    cwd=str(ROOT)).returncode
+            r_w = subprocess.run([sys.executable, str(BASH)], input=json.dumps({"tool_name": "Bash", "tool_input":
+                                 {"command": perintah}, "cwd": str(ROOT)}), capture_output=True, text=True, timeout=30, cwd=str(ROOT))
+            kode_w, galat_w = r_w.returncode, r_w.stderr
         except subprocess.TimeoutExpired:
             pass
         lama_w = _time.monotonic() - t0
         nilai = _nilai_waktu(lama_w, kode_w, aman)
         label = f"waktu guard_bash {label} di bawah 10 detik: {lama_w:.1f} s, exit {kode_w}"
         if nilai == "lambat":
-            lambat.append(label)
+            lambat.append(f"{label} ({_ket_lambat(galat_w)}")
         cek.append((label, nilai != "gagal"))
     for label_w, cmd_w in (("env -S x 5400 (~16 KB)", "env " + "-S " * 5400 + "cat .env"),
                            ("find -exec x x 8100 (~16 KB)", "find . -exec " + "x " * 8100 + ";"),
@@ -3194,11 +3324,11 @@ def jalankan_semua(rinci: bool, akar_umum: Path) -> int:
         if rinci or not ok:
             print(f"{'LULUS' if ok else 'GAGAL'}  konf  {label}")
     for label in lambat:
-        print(f"LAMBAT  konf  {label} (putusannya benar; laporkan waktunya, dan bandingkan dengan versi sebelumnya)")
+        print(f"LAMBAT  konf  {label}; laporkan waktunya, dan bandingkan dengan versi sebelumnya)")
     mode = "penuh (semua lewat peluncur)" if KOLAM[0] is None else (
         f"cepat ({LEWAT_PEKERJA[0]} kasus massal di proses pekerja, {LEWAT_PEKERJA[1]} di antaranya juga lewat peluncur)")
     print(f"\nRINGKASAN: {total - gagal}/{total} kasus sesuai harapan, {gagal} gagal. Mode: {mode}."
-          + (f" ({len(lambat)} uji waktu LAMBAT: lewat 10 s, putusannya benar)" if lambat else "")
+          + (f" ({len(lambat)} uji waktu LAMBAT: lewat 10 s, rinciannya di baris LAMBAT)" if lambat else "")
           + (f" ({JUMLAH_TIMEOUT[0]} panggilan hook habis waktu lalu diulang)" if JUMLAH_TIMEOUT[0] else "")
           + (f" ({JUMLAH_TENGGAT[0]} kasus kena tenggat 10 s pagar dua kali: mesin sibuk/lambat, lapor waktunya)"
              if JUMLAH_TENGGAT[0] else ""))

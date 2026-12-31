@@ -42,7 +42,7 @@ Fakta dari dokumentasi resmi Claude Code (code.claude.com/docs; cek ulang saat p
 | `hooks/catat_delegasi.py` | Hook PreToolUse Agent: catat subagen + model ke `logs/delegasi.jsonl`; tidak pernah memblokir. Ringkasan: `tools/ringkas_delegasi.py` | 43 |
 | `hooks/ingat_clear.py` | Hook SessionStart `compact`: sesudah percakapan diringkas, satu baris pengingat menawarkan `/clear` | HANDOVER 2.5 |
 | `hooks/ingat_tampilan.py` | Hook PostToolUse Edit/Write: satu pengingat standar tampilan per sesi (dan per subagen); tidak pernah memblokir (tanpa Python peluncur keluar exit 2, tetapi berkasnya sudah tersimpan) | 20 |
-| `skills/*/SKILL.md` | `/mulai-sesi`, `/gerbang-push`, `/review-independen`, `/delegasi`, `/audit-kembali`, `/cek-spesifikasi` (mutu & konsistensi PRD/APP_FLOW/DESIGN_SYSTEM/ARCHITECTURE/TASKS sebelum kode; baca-saja), `/dokumen-manusia` (dokumen developer/engineer + PDF ke workspace), `/cek-produksi` (sinyal produksi -> usulan task), `/cek-siap-rilis` (sebelum Go Live) | HANDOVER 2.2-2.4, 36B, 43-44, 43B, dokumentasi 29 F-G, siklus 50 D2 |
+| `skills/*/SKILL.md` | `/mulai-sesi`, `/gerbang-push`, `/review-independen`, `/delegasi`, `/audit-kembali`, `/cek-spesifikasi` (mutu & konsistensi PRD/APP_FLOW/DESIGN_SYSTEM/ARCHITECTURE/TASKS sebelum kode; baca-saja), `/dokumen-manusia` (dokumen developer/engineer + PDF ke workspace), `/cek-produksi` (sinyal produksi -> usulan task), `/cek-siap-rilis` (sebelum Go Live), `/peta-bisnis` (aturan bisnis yang berjalan vs keputusan User; uji coba) | HANDOVER 2.2-2.4, 36B, 43-44, 43B, dokumentasi 29 F-G, siklus 50 D2 |
 
 Daftar rahasia teknis yang dipakai hook dan git hook: `tools/daftar_rahasia.py` (salinan teknis daftar bawaan 19C;
 bila 19C berubah, berkas ini diubah di task yang sama, lalu kedua uji dijalankan) ditambah data milik proyek
@@ -131,7 +131,7 @@ diakali dari mesin lokal:
      lalu `git commit -m uji -- .env.uji-kunci` harus DITOLAK pre-commit; lalu `git restore --staged
      .env.uji-kunci` dan hapus berkas uji itu.
    Simpan keluaran mentah di kolom Bukti T014 / session log.
-4. **Paritas lintas platform (19C butir 2-4):** platform lain (Gemini/Antigravity)
+4. **Paritas lintas platform (19C butir 2-3; rincian: modul `bootstrap-dan-kit.md`):** platform lain (Gemini/Antigravity)
    tidak memakai `.claude/`. Kunci minimum yang berlaku untuk SEMUA platform adalah git hook kit:
    `git config core.hooksPath tools/git-hooks` (dijalankan User atau atas ACC User). Git hook menahan
    commit berisi rahasia, push ke default branch, force push, dan hapus cabang remote. Kunci BACA
@@ -147,6 +147,10 @@ diakali dari mesin lokal:
    Pagar fail-closed untuk galat dirinya sendiri (masukan rusak, Python tidak ada, encoding Windows).
 7. **Mengubah pagar:** task HIGH, ACC User, uji ulang kedua skrip uji, catat di CHANGELOG proyek /
    `docs/SPRINT_LOG.md`. `guard_files.py` akan menanyakan (ask) setiap perubahan berkas pagar.
+8. **Izin sementara (1.8.0):** User yang mau meninggalkan laptop membuka `tools/izin_pagar.py` di terminal sendiri (`CARA_PAKAI.md`); ubahan
+   berkas aturan di folder itu lewat alat Edit/Write lalu tidak ditanyakan sampai waktunya habis (lewat shell tetap ditanya atau ditolak).
+   Hanya untuk lingkup yang SUDAH di-ACC. Agent tidak membukanya, tetapi menuliskan perintahnya dengan jalur utuh alat dan folder. Saat User
+   kembali, dan sebelum worktree itu dihapus, agent melaporkan keluaran `python tools/izin_pagar.py status`.
 
 ### Bentuk hook dan matcher (AgentForge 1.0, keputusan User 24 Nov 2026)
 
@@ -181,8 +185,9 @@ diakali dari mesin lokal:
 
 Kontrak (diuji di `test_guards.py` dan `test_antigravity.py`):
 1. Dijalankan oleh `guard_bash.py` SETELAH pemeriksaan kit, di Claude Code dan Antigravity (lewat `guard_antigravity.py`).
-2. DENY kit selalu menang. Pagar proyek tetap dijalankan sesudahnya supaya larangannya ikut tampil; ia tidak bisa membatalkannya (1.7.4).
-3. Pagar proyek boleh MENAMBAH deny/ask untuk apa pun. Penolakan yang punya bentuk aman wajib memuat `Boleh: <bentuknya>`; tanpa itu
+2. DENY kit selalu menang. Pagar proyek tetap dijalankan sesudahnya supaya larangannya ikut tampil; ia tidak bisa membatalkannya (1.7.4), dan dilewati bila waktu
+   pemeriksaan hampir habis (1.8.0).
+3. Pagar proyek boleh MENAMBAH deny/ask untuk apa pun. Penolakan yang punya bentuk aman wajib memuat `Boleh: <bentuknya>`; `tambah` wajib list (1.8.0); tanpa `Boleh:`
    pagar kit menambahkan "berhenti dan lapor" (1.7.3).
 4. Pagar proyek hanya boleh MELONGGARKAN satu hal: ASK aturan `ssh`/`scp`/`sftp` (kode `jarak-jauh`) menjadi allow,
    dengan keluaran `{"penanda": "allow-ssh-bacasaja"}`. Penanda diabaikan bila masih ada ASK lain, atau bila

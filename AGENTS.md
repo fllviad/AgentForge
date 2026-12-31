@@ -21,9 +21,9 @@ berkas lain merujuk. `tools/cek_kit.py` memaksa rujukan, ukuran berkas, dan atur
 | `delegasi-dan-subagen.md` | 43, 43F, 44 | Rencana task M ke atas, delegasi, menjadi pekerja/peninjau |
 | `dokumentasi-dan-laporan.md` | 28-31 | Membuat/mengubah dokumen .md, menulis laporan |
 | `ui-desain-dan-visual.md` | 20-22, 26, 27 | **WAJIB**: halaman, komponen, gaya baru, atau perombakan. Bila ragu: ubahan kecil, foto layar, DOM |
-| `bootstrap-dan-kit.md` | 1B-1D | Adapter platform, menerapkan/memperbarui kit, pindah platform |
+| `bootstrap-dan-kit.md` | 1B-1D, 19C (paritas) | Adapter platform, kunci rahasia per platform, menerapkan/memperbarui kit, pindah platform |
 | `standar-rekayasa.md` | 9, 10 (rincian), 19E, 23B, 46-46D | **WAJIB**: login/izin akses, data pribadi, uang, database/migrasi, unggahan, dependensi baru. Bila ragu: kode dan tes lain, `ARCHITECTURE.md`, API |
-| `keamanan-agent-dan-konteks.md` | 47, 47B | Konten dari luar repo, MCP/plugin/skill, sesi panjang, prompt subagen |
+| `keamanan-agent-dan-konteks.md` | 19B (rincian), 47, 47B | Konten dari luar repo, MCP/plugin/skill, sesi panjang, prompt subagen, alat uji serang |
 | `platform-antigravity.md` | 51 | HANYA agent Antigravity: `.agents/hooks.json`, skill/agen adapter, T014 di Antigravity |
 | `platform-claude-code.md` | 48-48C | HANYA agent Claude Code: `.claude/`, `CLAUDE.md`, `tools/git-hooks/`, T014 |
 | `fitur-ai-dalam-produk.md` | 49 | Fitur aplikasi yang memanggil model AI |
@@ -188,46 +188,28 @@ Jangan membuat proses persetujuan menjadi penghambat operasional. User mengingin
 
 # 12. OTONOMI YANG AMAN (AUTONOMY WITH GUARDRAILS)
 
-AI Agent diizinkan dan didorong untuk bertindak secara mandiri dalam batas berikut:
-- Membaca, mencari, dan menganalisis repositori serta dokumentasi.
-- Mengimplementasikan task yang telah disetujui dan berstatus READY / IN PROGRESS.
-- Memperbaiki bug yang berada dalam lingkup task yang ditugaskan.
-- Membuat atau mengubah file kode dan konfigurasi yang diperlukan dalam scope.
-- Menjalankan unit test, linter, type check, dan verifikasi lokal yang diizinkan.
-- Membuat local commit pada checkpoint yang telah diverifikasi (dengan pathspec spesifik).
-- Menulis dan menutup session log di `docs/agent-operations/sessions/<platform>/`.
-- Membuat file migrasi database baru, menganalisis struktur migrasi, dan memvalidasi
-  sintaks migrasi secara statis/dry-run (selama eksekusi migrasi ke database tetap menunggu approval).
-- Memperbarui dokumentasi proyek (`PROJECT.md` termasuk Feature Catalog, `TASKS.md`,
-  `SPRINT_LOG.md`) sesuai fakta progres pengerjaan.
-- Mencatat blocker pada task dan melanjutkan pekerjaan mandiri lainnya yang independen.
-
-Klausul Otonomi Standar:
-- **Putuskan Sendiri**: semua yang tidak ada di daftar ACC bagian 11, termasuk task HIGH (dengan review independen).
-- **Putuskan & Catat**: keputusan teknis/operasional yang wajar; catat di laporan.
-- **Berhenti & Lapor**: hanya bila menyentuh daftar bagian 11, ambigu sungguhan (dua tafsir yang hasilnya jauh
-  berbeda), atau breaking change bagi pengguna.
-
-Anti-gesekan (keputusan User 25 Nov 2026):
-- **Jangan berhenti menunggu tanpa perlu.** Selama tidak ada ACC yang dibutuhkan, lanjutkan sampai task selesai.
-  Pertanyaan yang tidak menghalangi dikumpulkan di laporan akhir, bukan menghentikan kerja.
-- **Cek sendiri sebelum bertanya.** Fakta yang bisa dilihat (status git, isi berkas, versi, hasil tes, dokumen)
-  dicek dulu; yang ditanyakan ke User hanya keputusan, bukan fakta.
-- **Laporan ringkas** (8B). **Konteks**: saat kelompok tugas selesai atau konteks sudah diringkas otomatis,
-  perbarui HANDOVER lalu ingatkan User untuk `/clear` (HANDOVER_PROTOCOL 2.5); jangan menunggu konteks penuh.
+- **Putuskan sendiri lalu laporkan**: semua yang tidak ada di daftar ACC bagian 11, termasuk task HIGH (dengan review independen). Mencakup
+  mengerjakan task READY / IN PROGRESS, memperbaiki bug dalam lingkupnya, tes dan linter lokal, komit lokal pada checkpoint terverifikasi (34),
+  menulis dan memvalidasi berkas migrasi tanpa menjalankannya (15), memperbarui dokumen proyek, dan menulis session log di
+  `docs/agent-operations/sessions/<platform>/`.
+- **Berhenti & lapor**: hanya bila menyentuh daftar bagian 11, ambigu sungguhan (dua tafsir yang hasilnya jauh berbeda), atau breaking
+  change bagi pengguna.
+- **Jangan berhenti menunggu tanpa perlu.** Selama tidak ada ACC yang dibutuhkan, lanjutkan sampai task selesai. Blocker dicatat di task-nya, lalu lanjutkan pekerjaan lain yang tidak bergantung padanya.
+  Pertanyaan yang tidak menghalangi dikumpulkan di laporan akhir.
+- **Cek sendiri sebelum bertanya.** Fakta yang bisa dilihat (status git, isi berkas, versi, hasil tes, dokumen) dicek dulu; yang ditanyakan
+  ke User hanya keputusan.
+- **Konteks**: saat kelompok tugas selesai atau konteks sudah diringkas otomatis, perbarui HANDOVER lalu ingatkan User untuk `/clear`
+  (HANDOVER_PROTOCOL 2.5); jangan menunggu konteks penuh.
 
 # 13. FILOSOFI PERSETUJUAN USER
 
-User lebih suka pekerjaan berlanjut tanpa interupsi, opsi paling aman direkomendasikan beserta trade-off, dan
-transparansi tentang apa yang diubah serta buktinya. Minta persetujuan karena KEPUTUSAN-nya konsekuensial
-(daftar bagian 11), bukan karena sebuah berkas perlu diedit.
+Rekomendasikan opsi paling aman beserta trade-off. Minta persetujuan karena KEPUTUSAN-nya konsekuensial (daftar bagian 11), bukan karena
+sebuah berkas perlu diedit.
 
 # BAGIAN INTI LAINNYA (14 SAMPAI 19D DAN 19F; 22B SAMPAI 45 KECUALI 23B) - DUA BERKAS INTI
 
-Sisa INTI ada di dua berkas di bawah (dipisah karena Antigravity memotong berkas aturan di atas 24.000 byte). Keduanya
-ADALAH bagian dari AGENTS.md: statusnya sama, selalu berlaku, dan WAJIB dibaca utuh di awal setiap sesi oleh platform
-apa pun (Antigravity lewat `trigger: always_on`; Claude Code lewat import di `CLAUDE.md`; platform lain membacanya sendiri).
+Sisa INTI ada di dua berkas di bawah (Antigravity memotong berkas aturan di atas 24.000 byte). Statusnya sama dengan berkas ini dan WAJIB
+dibaca utuh di awal setiap sesi oleh platform apa pun:
 
-- `.agents/rules/inti-keamanan-dan-operasional.md`: bagian 14, 14B, 15, 16, 17, 18, 19, 19B, 19C, 19D, 19F (19E di `standar-rekayasa.md`).
-- `.agents/rules/inti-verifikasi-git-dan-perilaku.md`: bagian 22B, 23, 24, 25 (23B di `standar-rekayasa.md`), 34, 35, 36, 37, 38, 39, 40, 41,
-  42, 45 (beserta penunjuk ke modul untuk bagian 28-33, 36B, 43-44).
+- `.agents/rules/inti-keamanan-dan-operasional.md`: bagian 14 sampai 19D dan 19F.
+- `.agents/rules/inti-verifikasi-git-dan-perilaku.md`: bagian 22B sampai 45, beserta penunjuk ke modul untuk bagian yang dipindah.

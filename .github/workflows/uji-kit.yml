@@ -56,3 +56,4 @@ jobs:
           python3 tools/buat_pdf.py --uji
           python3 tools/siapkan_workspace.py --uji
           python3 tools/cek_pembaruan.py --uji
+          python3 tools/izin_pagar.py --uji

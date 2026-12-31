@@ -3,13 +3,13 @@
 
 Reviewer bernama `independent-reviewer` sengaja TIDAK punya shell. Main Agent menjalankan skrip ini,
 lalu menunjuk folder hasilnya di prompt review. Setiap berkas: baris pertama = perintah persis,
-sisanya keluaran mentah (tidak diringkas).
+baris kedua = exit code, sisanya keluaran mentah (tidak diringkas).
 
 Pemakaian:
   python tools/bukti_review.py --id T102 --basis <SHA-atau-cabang> [--ujung HEAD] [--default main]
          [--tes "pytest -q tests/unit/test_x.py"]
 Hasil: logs/review/<id>/ berisi diff.patch, files.txt, merge-base.txt, merge-tree.txt, eol.txt,
-       secrets.txt, log.txt, dan tests.txt (bila --tes diberikan; exit code dicatat di baris akhir).
+       secrets.txt, log.txt, dan tests.txt (bila --tes diberikan).
 Folder logs/ wajib diabaikan Git (.gitignore). Skrip tidak membaca berkas rahasia.
 """
 from __future__ import annotations
@@ -29,7 +29,7 @@ def jalankan(cmd: list[str] | str, shell: bool = False) -> tuple[int, str]:
 
 
 def tulis(folder: Path, nama: str, cmd_teks: str, isi: str, kode: int):
-    (folder / nama).write_text(f"$ {cmd_teks}\n{isi}\n[exit code: {kode}]\n", encoding="utf-8")
+    (folder / nama).write_text(f"$ {cmd_teks}\n[exit code: {kode}]\n{isi}\n", encoding="utf-8")
 
 
 def main() -> int:

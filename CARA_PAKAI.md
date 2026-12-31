@@ -14,6 +14,7 @@
 | Kembali dari platform lain | `/audit-kembali` | Agent mengaudit pekerjaan platform pengganti |
 | Rilis aplikasi / butuh dokumen untuk developer | `/dokumen-manusia` (atau `/dokumen-manusia semua`) | Agent menyusun Engineering Overview, Release Notes, dll. dari dokumen proyek dan mengekspor PDF ke `<proyek>-workspace/rilis/v<versi>/` |
 | Aplikasi sudah dipakai pengguna (live), cek mingguan | ekspor log/keluhan ke `logs/produksi/`, lalu `/cek-produksi` | Agent mengelompokkan masalah produksi dan mengusulkan task |
+| Ingin tahu aturan uang, hak akses, dan batas paket yang benar-benar berjalan (ambil alih proyek, sebelum fitur besar atau Go Live) | `/peta-bisnis` | Agent mencocokkan kode dengan keputusan lamamu, lalu menyebut yang bertentangan dan paling banyak 7 pertanyaan. Masih uji coba |
 | Mau rilis atau Go Live | `/cek-siap-rilis` | Agent mencocokkan daftar cek rilis dengan bukti di repo, lalu menyebut siap atau belum dan tiga perbaikan pertama. Hanya menulis satu laporan di `logs/` |
 
 ## Kapan kamu perlu bertindak (ACC)
@@ -21,6 +22,22 @@
 Hanya untuk: push, migrasi/ubah data penting, deploy/server, rahasia (`.env`, kunci), perintah `ssh`/`scp`,
 mengubah pagar/aturan agent, alat baru di luar daftar wajib, ganti stack/library inti atau upgrade mayor.
 Selain itu agent memutuskan sendiri dan melapor (termasuk memasang library di folder proyek).
+
+### Mau meninggalkan laptop saat agent mengubah berkas aturan (tidur, rapat, di jalan)
+
+1. Minta agent menuliskan perintahnya dengan jalur lengkap: `python "<folder kerja>/tools/izin_pagar.py" buka 8 "<folder kerja>"` (angka = jam,
+   paling banyak 12; di macOS/Linux `python3`).
+2. Jalankan di PowerShell atau Terminal sendiri (bukan di sesi agent), lalu ketik kode yang tampil. Berhasil bila tampil "Izin dibuka."
+3. Colokkan charger dan matikan mode tidur laptop. Bila laptop tidur, agent berhenti sedangkan waktu izin terus berjalan.
+4. Pakai mode auto di sesi agent. Mode accept edits masih menanyakan perintah tes. Jangan membuka sesi lain di folder itu.
+5. Saat kembali, minta agent menampilkan berkas aturan yang berubah, terutama sebelum membuka izin lagi. Skill dan subagen: minta juga
+   ditampilkan bagian pengaturan di atas berkasnya, karena bisa memuat perintah yang jalan otomatis. Mengakhiri lebih cepat: perintah
+   yang sama dengan `tutup` sebagai pengganti `buka 8`; ini mengakhiri izin di SEMUA folder.
+
+Yang tidak ditanyakan bila diubah lewat alat Edit/Write: `AGENTS.md`, `CLAUDE.md`, modul, skill, subagen, prompt, dan alat cek di folder itu.
+Yang tetap dijaga: rahasia, push, hapus paksa, settings, git hook, cabang utama, dan berkas pagar yang sedang dipakai sesi itu. Pagar di folder
+itu ikut terbuka hanya bila sesi agent dibuka dari folder lain. Izin ini hanya menghentikan pertanyaan berulang untuk pekerjaan yang sudah kamu
+setujui, bukan persetujuan untuk pekerjaan baru.
 
 ## Yang kamu kerjakan sendiri (agent tidak bisa)
 

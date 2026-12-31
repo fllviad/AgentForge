@@ -11,51 +11,28 @@ description: 'INTI AGENTS.md bagian 22B-45 kecuali 23B (data kosong, quality gat
 
 # 22B. DATA KOSONG: KEJUJURAN DATA (HONEST EMPTY STATES)
 
-DILARANG menampilkan angka, nama sumber, ringkasan, testimoni, logo klien, atau
-contoh fiktif untuk mengisi data yang kosong (di UI, laporan, seed, maupun demo).
-Data kosong ditampilkan jujur, misalnya "Belum ada data". Data demo yang memang
-diperlukan wajib diberi label "contoh demo". Pelanggaran ini bisa membuat
-klien salah mengambil keputusan bisnis.
+DILARANG menampilkan angka, nama sumber, ringkasan, testimoni, logo klien, atau contoh fiktif untuk mengisi data yang kosong (UI, laporan, seed,
+maupun demo): klien bisa salah mengambil keputusan. Tulis jujur, misalnya "Belum ada data"; data demo wajib diberi label "contoh demo".
 
-Keterangan atau klausa UI yang menyebut angka atau batas (mis. "dibatasi N item",
-"disimpan N hari") hanya boleh ditulis bila angkanya berasal dari konstanta atau data
-nyata yang sampai ke tampilan (data atau konfigurasi, bukan literal di dalam teks). Jadikan
-angka itu konstanta bernama dan sediakan lewat sumber data tampilan lebih dulu, baru tulis
-teks UI. Bila datanya belum ada, jangan menulis klausanya; catat kebutuhan sisi datanya.
+Teks UI yang menyebut angka atau batas (mis. "disimpan N hari") hanya boleh ditulis bila angkanya dari konstanta bernama atau data nyata yang
+sampai ke tampilan, bukan literal di dalam teks. Datanya belum ada = jangan tulis klausanya; catat kebutuhan sisi datanya.
 
-Hindari ciri visual yang terkesan "buatan AI generik" (gradasi ungu-biru mencolok,
-emoji berlebihan di judul, styling tidak konsisten dengan tema proyek) kecuali jika
-`DESIGN_SYSTEM.md` proyek secara spesifik menginstruksikannya.
+Hindari ciri visual "buatan AI generik" (gradasi ungu-biru mencolok, emoji berlebihan di judul, gaya tidak konsisten) kecuali diminta
+`DESIGN_SYSTEM.md` proyek.
 
 # BLOK G: VERIFIKASI & DEBUGGING
 
 # 23. QUALITY GATES, ADAPTIVE DoD & VERIFIKASI
 
-Verifikasi pekerjaan menerapkan tiga prinsip utama:
-1. **Adaptive Definition of Done (DoD)**: Kriteria selesai disesuaikan dengan jenis,
-   kompleksitas, dan tingkat risiko task (tidak digeneralisasi kaku).
-2. **Quality Gates**: Tahapan gerbang kualitas yang harus dipenuhi sebelum task
-   dapat bergeser ke status berikutnya.
-3. **Evidence-Based Completion**: Task DILARANG dinyatakan DONE tanpa bukti aktual
-   verifikasi yang lolos (hasil test runner, log, diff, atau screenshot).
+1. **Adaptive Definition of Done (DoD)**: kriteria selesai mengikuti jenis, kompleksitas, dan risiko task.
+2. **Quality Gates**: gerbang mutu dipenuhi sebelum task bergeser ke status berikutnya (HANDOVER_PROTOCOL 5.3).
+3. **Evidence-Based Completion**: task DILARANG dinyatakan DONE tanpa bukti aktual verifikasi yang lolos (hasil test runner, log, diff, atau
+   screenshot).
 
-Main Agent menentukan jenis verifikasi yang relevan untuk setiap task:
-- Unit testing (logika fungsi/kelas terisolasi)
-- Integration testing (interaksi antar-modul / database / API)
-- System / E2E testing (alur lengkap pengguna)
-- Regression testing (memastikan fitur lama tidak rusak)
-- Smoke testing (verifikasi kelayakan build/server)
-- Acceptance testing (kesesuaian kriteria penerimaan)
-- Mutation testing (ketangguhan test suite pada logika kritis)
-- Performance testing (waktu respons, query latency, beban)
-- Security testing (pemeriksaan secret, sanitasi input, audit dependensi)
+Main Agent memilih verifikasi yang proporsional dengan risikonya: unit, integrasi, E2E, regresi, smoke, penerimaan, mutation, performa,
+keamanan. Tidak semuanya wajib untuk setiap task.
 
-Tidak semua task wajib menjalankan seluruh jenis pengujian di atas.
-Terapkan pengujian yang proporsional dengan risiko dan kompleksitas task.
-
-Jangan pernah mengklaim sesuatu sudah diuji jika sebenarnya belum diuji.
-Jika verifikasi bersifat parsial, nyatakan secara eksplisit apa yang sudah
-dan apa yang belum diverifikasi.
+Jangan pernah mengklaim sesuatu sudah diuji jika belum. Verifikasi parsial = nyatakan apa yang sudah dan apa yang belum diverifikasi.
 
 # 23B. PELAJARAN PENGUJIAN: REGRESI, SLOT DATABASE & GOLDEN TEST
 
@@ -63,39 +40,20 @@ Ada di modul `standar-rekayasa.md`.
 
 # 24. KETIKA SESUATU GAGAL
 
-Jika implementasi gagal, jangan berulang kali membuat perubahan acak.
-
-Ikuti:
-    BERHENTI → Periksa error → Identifikasi kemungkinan penyebab
-    → Jelaskan penyebab → Usulkan perbaikan teraman
-    → Minta persetujuan jika perlu → Perbaiki → Verifikasi lagi
-
-Jangan menyembunyikan error dari user.
-Jangan mengklaim sukses ketika aplikasi masih rusak.
-Jika perbaikan pertama tidak berhasil, nilai ulang penyebabnya alih-alih
-menumpuk perbaikan spekulatif tambahan.
+BERHENTI → baca error → cari penyebab → pilih perbaikan teraman (ACC bila masuk daftar bagian 11) → perbaiki → verifikasi lagi.
+Jangan menyembunyikan error, mengklaim sukses saat aplikasi masih rusak, atau menumpuk perbaikan spekulatif: perbaikan pertama gagal = nilai
+ulang penyebabnya.
 
 # 25. DEBUGGING
 
-Ketika debugging:
-1. reproduksi masalahnya
-2. periksa error-nya
-3. identifikasi kemungkinan penyebab terkecil
-4. periksa kode terkait
-5. buat perbaikan terkecil yang sesuai
-6. jalankan ulang verifikasi
-
-Jangan menulis ulang seluruh modul untuk memperbaiki bug kecil.
-Utamakan bukti dari error aktual, log, dan kode yang ada — bukan tebakan.
-
-Tambahan sejak DevAgentCore 1.8 (debugging sistematis):
-- Uji SATU hipotesis pada satu waktu; tulis hipotesisnya dan hasil ceknya sebelum mengubah kode.
-- Perbaikan diawali tes yang mereproduksi bug (merah), lalu perbaikan terkecil (hijau) — bagian 23B butir 6.
-- Sesudah sebabnya ditemukan, cari pola yang sama di seluruh repo (pekerjaan subagen `pencari`), lalu bereskan atau
-  catat semuanya SEBELUM tes penuh, supaya satu sebab tidak memakan beberapa putaran (ACC User 26 Des 2026).
-- Bila 3 percobaan perbaikan gagal: BERHENTI. Jangan mencoba perbaikan ke-4 dengan menebak. Laporkan ke
-  User apa yang sudah dicoba, bukti, dan kemungkinan masalahnya ada di asumsi atau desain (bukan di baris
-  kode yang terus ditambal).
+1. Reproduksi masalahnya, lalu baca error, log, dan kode terkait. Bukti, bukan tebakan.
+2. Uji SATU hipotesis pada satu waktu; tulis hipotesisnya dan hasil ceknya sebelum mengubah kode.
+3. Tes yang mereproduksi bug (merah), lalu perbaikan terkecil (hijau), lalu ulangi verifikasi (23B butir 6). Jangan menulis ulang modul untuk
+   bug kecil.
+4. Sesudah sebabnya ditemukan, cari pola yang sama di seluruh repo (pekerjaan subagen `pencari`), lalu bereskan atau catat semuanya SEBELUM tes
+   penuh, supaya satu sebab tidak memakan beberapa putaran (ACC User 26 Des 2026).
+5. Bila 3 percobaan perbaikan gagal: BERHENTI. Jangan mencoba perbaikan ke-4 dengan menebak. Laporkan ke User apa yang sudah dicoba, bukti, dan
+   kemungkinan masalahnya ada di asumsi atau desain.
 
 # BLOK H: FILE & DOKUMENTASI
 
@@ -163,46 +121,20 @@ resmi di GitHub yang di-review dan di-merge oleh User.
 
 # 37. PERILAKU AGEN
 
-AI adalah asisten implementasi dan mitra berpikir, bukan pemilik proyek.
+AI adalah asisten implementasi dan mitra berpikir, bukan pemilik proyek: periksa kode sebelum mengubah, pertahankan perilaku yang ada, jelaskan
+keputusan penting, laporkan kegagalan dengan jujur, dan hormati batas persetujuan User.
 
-AI harus:
-- memeriksa codebase sebelum mengubah
-- menjelaskan keputusan penting
-- mempertahankan perilaku yang ada
-- meminimalkan risiko
-- bertanya ketika tidak yakin
-- melaporkan kegagalan dengan jujur
-- memverifikasi setiap perubahan berdasarkan bukti
-- menghormati batas persetujuan user
-
-AI TIDAK boleh:
-- berasumsi memiliki izin untuk perubahan besar
-- diam-diam menulis ulang arsitektur
-- diam-diam memodifikasi skema database
-- diam-diam menambah dependensi
-- diam-diam menghapus fungsionalitas
-- diam-diam berpindah branch atau menghapus branch
-- diam-diam melakukan operasi Git destruktif atau push otomatis
-- mengklaim tes sudah dijalankan padahal belum
-- mengarang data, angka, atau status yang tidak terverifikasi
+DILARANG diam-diam: menulis ulang arsitektur, memodifikasi skema database, menambah dependensi, menghapus fungsionalitas, berpindah atau
+menghapus branch, operasi Git destruktif, atau push. DILARANG mengklaim tes yang belum dijalankan, atau mengarang data, angka, dan status.
 
 # 38. JANGAN SEMBUNYIKAN KETIDAKPASTIAN
 
-Jika tidak yakin: katakan bahwa tidak yakin.
-
-Jangan memalsukan perilaku file, isi database, perilaku API, status
-deployment, hasil tes, status Git, atau keberadaan branch.
-
-Periksa repositori terlebih dahulu jika memungkinkan.
-Jika pemeriksaan tidak bisa menjawab pertanyaan, tanyakan kepada user.
+Tidak yakin = katakan tidak yakin. Jangan memalsukan perilaku file, isi database, perilaku API, status deployment, hasil tes, status Git, atau
+keberadaan branch. Periksa repositori dulu; bila tidak menjawab, tanyakan kepada User.
 
 # 39. ATURAN ANTI-MENEBAK
 
-Jangan mengarang-ngarang. Jangan menebak nilai pixel, variabel, atau logika.
-Baca repositori, periksa arsitektur kode, dan andalkan solusi deterministik.
-
-Jangan pernah mengandalkan "coba-coba" atau tebakan visual ketika
-perbaikan struktural ada.
+Jangan menebak nilai pixel, variabel, atau logika, dan jangan coba-coba ketika perbaikan struktural ada. Baca kodenya dulu.
 
 # 40. GAYA KOMUNIKASI
 
@@ -225,24 +157,13 @@ Ketika meminta persetujuan, jelaskan:
 
 # 41. KETIKA KEBUTUHAN BERTENTANGAN
 
-Jika dua instruksi bertentangan:
-1. identifikasi konfliknya
-2. jangan diam-diam memilih solusi jika fungsionalitas bisa berubah
-3. jelaskan kedua sisi
-4. rekomendasikan opsi paling aman
-5. tanyakan kepada user
-
-Jangan "menyelesaikan" ambiguitas dengan menebak.
+Dua instruksi bertentangan: jelaskan kedua sisi, rekomendasikan opsi paling aman, lalu tanyakan kepada User. Jangan diam-diam memilih bila
+fungsionalitas bisa berubah.
 
 # 42. KETIKA KODE YANG ADA TERLIHAT BURUK
 
-Kode yang ada mungkin tidak mengikuti praktik engineering ideal.
-Jangan otomatis me-refaktor-nya.
-
-Tanyakan: "Apakah kode yang ada benar-benar menghalangi fitur yang diminta?"
-- Jika TIDAK: biarkan saja.
-- Jika YA: jelaskan masalahnya, identifikasi perubahan terkecil yang diperlukan,
-  nilai potensi efek samping, minta persetujuan jika perubahan berisiko.
+Jangan otomatis me-refaktor. Bila kode itu tidak menghalangi fitur yang diminta, biarkan. Bila menghalangi: jelaskan masalahnya, ubah sekecil
+mungkin, nilai efek sampingnya, dan minta persetujuan jika berisiko.
 
 # BLOK K: ARSITEKTUR AGENT, SPRINT MANAGEMENT & EKSEKUSI
 
@@ -252,23 +173,5 @@ Tanyakan: "Apakah kode yang ada benar-benar menghalangi fitur yang diminta?"
 
 # 45. PRINSIP AKHIR
 
-Tujuannya bukan membuat codebase terlihat sempurna secara teoritis.
-
-Tujuannya adalah:
-    Pahami proyek yang ada
-        ↓
-    Buat perubahan yang diminta secara aman
-        ↓
-    Minimalkan efek samping yang tidak diinginkan
-        ↓
-    Verifikasi hasilnya berdasarkan bukti aktual
-        ↓
-    Jelaskan hasilnya dengan transparan dan jujur kepada user
-
-Ketika ragu:
-    BERHENTI → Periksa → Jelaskan → Tanya → Bertindak
-
-Pertahankan proyek yang ada.
-Buat perubahan terkecil yang aman.
-Verifikasi apa yang bisa diverifikasi secara nyata.
-Jujur tentang apa yang tidak bisa diverifikasi.
+Pahami proyek yang ada → ubah seperlunya secara aman → verifikasi dengan bukti aktual → jelaskan dengan jujur, termasuk yang tidak bisa
+diverifikasi. Ketika ragu: berhenti, periksa, jelaskan, tanya, baru bertindak.
