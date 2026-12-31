@@ -15,10 +15,12 @@ itu diuji di repo kit saja, belum di proyek. Izin sementara dicoba User di repo 
   Batasnya: sebagian teks masih ditolak, antara lain yang memuat perintah `python` atau `node` di dalam backtick, kata `xargs`, atau sel
   tabel yang diawali kata seperti itu, dan `".**"` yang berdiri sendiri sebagai teks; tulis lewat alat Write.
   Pola `.*?` di `re.findall(..)` dan sejenisnya juga tidak lagi ditolak saat skrip Python mendaftar berkas biasa, misalnya `glob.glob("dist/*.html")`
-  (laporan Spectrack dan Sootea). Batasnya: skrip yang juga memakai operator `^`, dan pola yang sama di Node, masih ditolak.
+  (laporan Spectrack dan Sootea). Batasnya: masih ditolak bila skripnya juga memakai operator
+  `^`, atribut `.pattern`, kata `modules`, atau garis bawah ganda (termasuk `if __name__ == "__main__":`), dan pola yang sama di Node.
 - **Pagar, pencarian di berkas rahasia**: `grep`, `rg`, `findstr`, dan `Select-String` yang sasarannya berkas rahasia ditolak di mana pun letak
   polanya, juga lewat pemilih berkas (`rg -g`, `--include`) dan `xargs -a` (laporan Databeat). Opsi gabungan `xargs` seperti `-0n 1` dibaca benar
-  (laporan Spectrack). Diuji pada 4.000 perintah nyata: tidak ada penolakan atau pertanyaan baru.
+  (laporan Spectrack). Pemilih yang luas di `grep --include`, misalnya `.env*`, ditanyakan. Diuji pada 4.000 perintah nyata, hampir semuanya Bash: tidak
+  ada penolakan atau pertanyaan baru. Batasnya: `rg --files -g '.env*'` ikut ditolak walau hanya mendaftar nama; pakai `ls`.
 - **Izin sementara berbatas waktu** (`tools/izin_pagar.py`, permintaan User 29 Desember 2026): User yang mau tidur, rapat, atau di jalan membuka
   izin paling lama 12 jam di terminal sendiri, untuk satu folder kerja di luar cabang utama. Selama itu ubahan `AGENTS.md`, `CLAUDE.md`, modul,
   skill, subagen, prompt, dan alat cek lewat alat Edit/Write tidak ditanyakan; `status` menampilkan yang berubah. Rahasia, push, hapus paksa,
