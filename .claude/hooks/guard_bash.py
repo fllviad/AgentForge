@@ -2555,8 +2555,7 @@ _KEMBARAN = {
     "id_ed25519": "ab_te36417", "server.pem": "sarana.tes", "server.key": "sarana.tes", "credentials.json": "matahariesa.json",
     "service-account.json": "mataris-harinya.json", ".npmrc": ".tesan", ".pypirc": ".tesani", "app.p12": "tas.t34",
     "app.pfx": "tas.tes", "app.jks": "tas.tes", "release.keystore": "katalog.matahari", ".netrc": ".tesan",
-    ".git-credentials": ".tas-matahariesa", ".htpasswd": ".tesaniku", "kredensial.txt": "matahariku.txt",
-    "zx.mobileprovision": "zx.mobilepratinjau"}  # `mobile` kata umum, bukan tanda rahasia
+    ".git-credentials": ".tas-matahariesa", ".htpasswd": ".tesaniku", "kredensial.txt": "matahariku.txt"}
 _EKSTENSI_UMUM = (".json", ".txt", ".yaml", ".yml", ".toml", ".md", ".csv", ".ini", ".cfg", ".conf", ".xml")
 
 
@@ -5533,7 +5532,9 @@ def periksa_payload(data: dict, cmd: str, cwd: str) -> int:
     KONTEKS["menampilkan"] = _hanya_menampilkan(cmd)
     KONTEKS["isi_temp"] = _temp_diisi(cmd)
     KONTEKS["keluaran_dipakai"] = bool(_KELUARAN_DIPAKAI.search(cmd))
-    KONTEKS["nama_saja"] = ALAT["nama"] == "Bash" and KONTEKS["menampilkan"] and not re.search(r"[<>]", re.sub(r"2>\s*(?:/dev/null|&1)", "", cmd))
+    # `sort -o x`, `uniq - x`, `--files0-from`: menulis daftarnya ke berkas atau membaca isinya, sama seperti `>`
+    KONTEKS["nama_saja"] = ALAT["nama"] == "Bash" and KONTEKS["menampilkan"] and not re.search(
+        r"[<>]|\b(?:sort|uniq|wc)\b[^|;&\n]*\s-(?:\w*o|-|\s|$)", re.sub(r"2>\s*(?:/dev/null|&1)", "", cmd))
     KONTEKS["cmd"] = bool(re.search(r"(?i)\bcmd\b|\.(?:bat|cmd)\b|comspec", cmd))
     if _BERKAS_IZIN.search(cmd):  # teks utuh, termasuk isi heredoc
         KUMPULAN.append(Keputusan("ask", "Perintah menyebut berkas izin sementara milik User (`~/.agentforge/`); agent tidak membuat atau "

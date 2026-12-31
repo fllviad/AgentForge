@@ -19,7 +19,8 @@ Dasar banding: v1.8.0. Butuh Claude Code 2.1.314 atau lebih baru.
   nama ke layar. Batasnya: kode Node di luar bentuk itu, misalnya yang mendaftar folder, tetap ditolak; `rg --files -g` hanya di alat Bash.
 - **Pagar, celah ditutup**: jalur yang dirakit dengan `Join-Path` langsung di perintah PowerShell kini dinilai, dan pola yang diambil lewat `getattr` atau
   sejenisnya ditolak. `pagar_proyek.py` ikut melihat isi variabel, jadi larangan proyek berlaku walau perintahnya ditulis lewat variabel (laporan Pochi).
-  Diuji pada 3.463 perintah nyata terhadap 1.8.0: dua berubah, keduanya teks catatan yang menyebut berkas `.p8`.
+  Diuji pada 3.467 perintah nyata terhadap 1.8.0: dua berubah, keduanya teks catatan yang menyebut berkas `.p8`. Pada 7.860 jalur dan pola
+  berkas nyata tidak ada yang berubah.
 - **Pagar memuat pustaka bawaan Python lebih dulu daripada `tools/`** (laporan Spectrack dan Databeat): di 1.8.0, berkas `tools/` yang bernama sama dengan
   pustaka bawaan ikut dijalankan pagar, dan bila isinya menghentikan program, ubahan `AGENTS.md` lolos tanpa ditanya. Folder `tools/daftar_rahasia/`
   ikut dijaga karena Python mendahulukannya dari berkas bernama sama.

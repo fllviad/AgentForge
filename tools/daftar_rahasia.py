@@ -292,9 +292,10 @@ _CONTOH_NAMA_RAHASIA = [".env", ".env.local", ".env.production", "id_rsa", "id_e
                         "server.key", "credentials.json", "service-account.json", ".npmrc", ".pypirc",
                         "app.p12", "app.pfx", "app.jks", "release.keystore", ".netrc", ".git-credentials"]
 _CONTOH_RAHASIA_AWAL = tuple(_CONTOH_NAMA_RAHASIA)  # contoh sampai 1.6.0; putusannya tidak boleh melonggar
-_CONTOH_NAMA_RAHASIA += [".htpasswd", "kredensial.txt", "zx.p8", "zx.mobileprovision"]  # `zx`: awalan yang tidak dipakai glob harian
-# Pola nama milik proyek ikut punya contoh (1.7.0): `*.kunci` -> `data.kunci`. Pola ber-`?`/`[` tidak dibuatkan contoh.
-_CONTOH_NAMA_RAHASIA += [p.replace("*", "data") for p in POLA_BERKAS_RAHASIA if not re.search(r"[?\[]", p)
+_CONTOH_NAMA_RAHASIA += [".htpasswd", "kredensial.txt", "zx.p8"]  # `zx`: awalan yang tidak dipakai glob harian
+# Pola nama milik proyek ikut punya contoh (1.7.0): `*.kunci` -> `data.kunci`. Pola ber-`?`/`[` tidak dibuatkan contoh, juga
+# `*.mobileprovision`: glob harian `*mobile*` dan `*vision*` akan ikut tertolak (1.8.1).
+_CONTOH_NAMA_RAHASIA += [p.replace("*", "data") for p in POLA_BERKAS_RAHASIA if not re.search(r"[?\[]|^\*\.mobileprovision$", p)
                          and not any(fnmatch.fnmatchcase(n, p) for n in _CONTOH_NAMA_RAHASIA)]
 _CONTOH_NAMA_BIASA = ["readme.md", "main.py", "index.js", "app.ts", "notes.txt", "package.json", "config.yaml",
                       "data.csv", "index.html", "style.css", "makefile", "a", "x.md", "app.log", "main.go", "lib.rs",

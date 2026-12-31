@@ -2208,7 +2208,8 @@ _k171("Bash", "allow", *(f"python - <<'EOF'\n{x}\nEOF" for x in (
     "import re, glob\nM = {}\nfor t, b in re.findall(r'A (.*?)\\n', open('a.sql').read()): print(set()^M[t])\nprint(glob.glob('prisma/*.sql'))")),
       "node - <<'JS'\nconst fs = require('fs')\nconsole.log(fs.readFileSync('a.html','utf8').match(/x(.*?)y/))\nJS",
       "node -e 'const s=require(\"fs\").readFileSync(\"a.md\",\"utf8\"); console.log(s.replace(/<[^>]+>.*?<\\/a>/g, \"\"))'",
-      "git branch --list 'rilis*'", "cat config/ios.*", "cat src/auth*",
+      "git branch --list 'rilis*'", "cat config/ios.*", "cat src/auth*", "find . -name '*mobile*'", "rg -g '*Mobile*' TODO src", "cat src/*vision*",
+      "grep -rn x --include='*mobile*' src", "rg --files -g '.env*' | sort -u", "rg --files | sort -r | uniq -c",
       "rg --files -g '.env*'", "rg --files -g '.env*' 2>/dev/null | wc -l", "rg --files --hidden -g '.env*' | head -5", "rg --files -g '*.ts' src",
       "git log --oneline HEAD^", "git diff HEAD^ -- src/a.ts", "grep -n '^import' src/a.ts")
 _k171("Bash", "deny", *(f"python - <<'EOF'\n{x}\nEOF" for x in (
@@ -2224,7 +2225,8 @@ _k171("Bash", "deny", *(f"python - <<'EOF'\n{x}\nEOF" for x in (
       "rg --files -g '.env*' | xargs cat", "cat $(rg --files -g '.env*')", "rg --files -g '.env*' | while read f; do cat \"$f\"; done",
       "rg --files --hidden -g '.env*' | tar -czf cadangan.tgz -T -", "rg --files -g '.env*' | zip -@ x.zip", "powershell -c \"rg --files --hidden -g '.env*' | Get-Content\"",
       "powershell -c \"gc (rg --files -g '.env*')\"", "rg --files --hidden -g '.env*' > daftar.txt; while read f; do cat \"$f\"; done < daftar.txt",
-      "rg --files -g '.env*' > d.txt && tar -czf c.tgz -T d.txt",
+      "rg --files -g '.env*' > d.txt && tar -czf c.tgz -T d.txt", "rg --files -g '.env*' | sort -o d.txt; tar -czf c.tgz -T d.txt",
+      "rg --files -g '.env*' | uniq - d.txt", "rg --files -0 -g '.env*' | sort --files0-from=-",
       "cmd /c type .e^nv", "cmd.exe /c \"type .e^nv\"", "cat AuthKey_AB12.p8", "base64 -i ios/toko.mobileprovision")
 # 1.8.1: jalur yang dirakit dengan Join-Path langsung di perintahnya
 _k171("PowerShell", "deny", "Get-Content (Join-Path $HOME '.ssh/id_rsa')", "Get-Content (Join-Path (Join-Path $HOME .aws) credentials)", "gc (Join-Path ~/.aws credentials)",
@@ -2241,6 +2243,9 @@ KASUS_171_FILES = [
     ({"tool_name": "Read", "tool_input": {"file_path": "ios/AuthKey_AB12.p8"}}, "deny"),
     ({"tool_name": "Read", "tool_input": {"file_path": "ios/toko.mobileprovision"}}, "deny"),
     ({"tool_name": "Glob", "tool_input": {"pattern": "**/*.p8"}}, "deny"),
+    ({"tool_name": "Glob", "tool_input": {"pattern": "**/*.mobileprovision"}}, "deny"),
+    ({"tool_name": "Glob", "tool_input": {"pattern": "**/*Mobile*"}}, "allow"),
+    ({"tool_name": "Grep", "tool_input": {"pattern": "x", "glob": "*provision*"}}, "allow"),
     ({"tool_name": "Read", "tool_input": {"file_path": "docs/p8.md"}}, "allow"),
     ({"tool_name": "Write", "tool_input": {"file_path": "C:/Users/x/.agentforge/alat/y/ASAL-PEMASANGAN.txt", "content": "x"}}, "allow"),
     ({"tool_name": "Edit", "tool_input": {"file_path": "tools/izin_pagar.py"}}, "ask"),
