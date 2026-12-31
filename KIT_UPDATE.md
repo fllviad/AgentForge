@@ -9,8 +9,8 @@ Antigravity (`agy`, `~/.gemini/`, `test_antigravity.py`, `ESSENTIAL_STACK.md` 3G
 `.agents/` di repo tetap ikut disalin karena repo dipakai bersama.
 
 Pemicu satu kalimat dari User di sesi agent proyek: `<jalur folder AgentForge> baca semua dan implementasikan`.
-Agent lalu menjalankan `PROMPT_PERBARUI_PROYEK.txt` di folder kit: baca SEMUA berkas kit (termasuk yang sudah
-diterapkan), langkah 1-10 di bawah, dan satu laporan akhir berisi titik ACC yang terkumpul.
+Agent lalu menjalankan `PROMPT_PERBARUI_PROYEK.txt` di folder kit: baca yang BERUBAH sejak versi kit proyek
+(langkah 1 berkas itu; sejak 1.8.1), langkah 1-10 di bawah, dan satu laporan akhir berisi titik ACC yang terkumpul.
 
 Prinsip: **bandingkan -> laporkan -> timpa hanya atas ACC User.** Perbaikan lokal proyek dibawa ke kit DULU,
 baru proyek diperbarui, supaya berkas kit bisa disalin utuh tanpa pengecualian.
@@ -438,8 +438,18 @@ lokasinya dicatat di `docs/PROJECT.md`), `PROMPT_PROYEK_BARU.txt`, `CHANGELOG.md
      sedang dipakai, `settings.json`, git hook) selagi User masih ada, baru User membuka izin dan pergi. Sisanya dikerjakan lewat alat Edit/Write.
   6. `/peta-bisnis` 1.8.0 punya status DIPUTUSKAN, BELUM DIBANGUN; `docs/ATURAN_BISNIS.md` yang sudah terisi dari versi uji disesuaikan.
 
+- **Pembaruan ke 1.8.1.** Dari 1.8.0 cukup prosedur biasa. Dari versi lebih lama jalankan juga butir versi di antaranya. Tambahannya:
+  1. `*.p8` dan `*.mobileprovision` masuk daftar rahasia. Bila `python tools/cek_kit.py` menyebut berkas seperti itu terlacak Git, laporkan ke
+     User (inti 19D) sebelum commit berikutnya. Entri yang sama di `tools/daftar_rahasia_proyek.py` boleh dihapus.
+  2. `tools/daftar_rahasia_proyek.py` yang punya pola isi bernama `supabase-kunci-rahasia` atau `supabase-token-akun`: ganti namanya SEBELUM
+     menyalin `tools/daftar_rahasia.py`. Nama yang sama dengan milik kit membuat pagar menahan semua perintah.
+  3. Yang punya `pagar_proyek.py`: ia dipanggil dua kali bila perintahnya memakai variabel, yang kedua dengan isi variabel sudah dimasukkan. Dari
+     panggilan kedua hanya penolakannya yang dipakai. Skrip yang mencatat ke log akan mencatat dua baris.
+  4. Agent Antigravity: jalankan `python .agents/hooks/test_antigravity.py`, lalu uji langsung (modul `platform-antigravity.md` D). Versi
+     sebelumnya tidak mengenali nama alat tulis yang baru, jadi ubahan berkas aturan di Antigravity bisa lolos tanpa ditanya.
+
 - **Naik dari DevAgentCore 1.7 atau 1.8 (temuan Spectrack, 23 Des 2026).** Butir "sekali jalan" 1.4.0, 1.4.2, 1.5.0, lalu
-  1.5.1, 1.6.0, 1.7.0, 1.7.1, 1.7.2, 1.7.3, 1.7.4, dan 1.8.0 di atas berlaku semua, berurutan. Tambahannya:
+  1.5.1, 1.6.0, 1.7.0, 1.7.1, 1.7.2, 1.7.3, 1.7.4, 1.8.0, dan 1.8.1 di atas berlaku semua, berurutan. Tambahannya:
   1. Skrip salin mengomentari berkas yang tidak bisa dipastikan, termasuk `AGENTS.md`, `CLAUDE.md`, dan modul lama. Jangan
      jalankan skrip itu sebagian: modul baru akan bercampur dengan `AGENTS.md` lama, dan hook baru belum terdaftar. Tinjau
      dulu semua baris berkomentar, lalu salin semuanya bersama `.claude/settings.json` di satu langkah, tanpa sesi agent

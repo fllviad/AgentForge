@@ -6,7 +6,7 @@
 |---|---|---|
 | Proyek BARU | tempel isi `PROMPT_PROYEK_BARU.txt` + ide proyek | Agent menyusun dokumen Sprint 0, memasang kit dan alat wajib. Pakai model Opus |
 | Ada calon klien UMKM, belum ada brief | `<jalur folder AgentForge>/templates/usaha/INDEKS.md, siapkan pertanyaan untuk owner <jenis usaha>` | Agent menyiapkan pesan siap kirim ke WhatsApp: daftar fitur, lalu pertanyaan bertahap. Jawabannya diubah menjadi PRD |
-| Proyek BERJALAN, kit ada versi baru | `<jalur folder AgentForge> baca semua dan implementasikan` | Agent menarik versi kit terbaru (folder kit = hasil clone repo AgentForge), membaca semua berkas kit, membandingkan, menerapkan, memasang alat wajib, merekomendasikan alat dari RESOURCES, dan mengaudit playbook. Pakai model Opus |
+| Proyek BERJALAN, kit ada versi baru | `<jalur folder AgentForge> baca semua dan implementasikan` | Agent menarik versi kit terbaru (folder kit = hasil clone repo AgentForge), membaca yang berubah sejak versi kit proyek, membandingkan, menerapkan, memasang alat wajib, merekomendasikan alat dari RESOURCES, dan mengaudit playbook. Pakai model Opus |
 | Rilis kit baru (sesi pemelihara kit) | ketik `push` di sesi pemelihara, lalu tempel blok uji cabang ke agent proyek | Pemelihara push cabang `rilis/<versi>`; agent proyek menguji cabang itu dari GitHub dan melapor; setelah lulus pemelihara membuka tautan PR, kamu Create PR lalu Merge (pilih "Create a merge commit") |
 | Mulai/lanjut kerja harian | `/mulai-sesi` | Agent membaca HANDOVER, TASKS, cek alat, lalu melanjutkan task |
 | Selesai sesi | `selesai dulu, siapkan /clear` | Agent menyimpan pekerjaan, menulis HANDOVER, lalu memberi tahu bila sudah aman untuk `/clear` |
@@ -30,13 +30,12 @@ Selain itu agent memutuskan sendiri dan melapor (termasuk memasang library di fo
 2. Jalankan di PowerShell atau Terminal sendiri (bukan di sesi agent), lalu ketik kode yang tampil. Berhasil bila tampil "Izin dibuka."
 3. Colokkan charger dan matikan mode tidur laptop. Bila laptop tidur, agent berhenti sedangkan waktu izin terus berjalan.
 4. Pakai mode auto di sesi agent. Mode accept edits masih menanyakan perintah tes. Jangan membuka sesi lain di folder itu.
-5. Saat kembali, minta agent menampilkan berkas aturan yang berubah, terutama sebelum membuka izin lagi. Skill dan subagen: minta juga
-   ditampilkan bagian pengaturan di atas berkasnya, karena bisa memuat perintah yang jalan otomatis. Mengakhiri lebih cepat: perintah
+5. Saat kembali, minta agent menampilkan berkas aturan yang berubah, terutama sebelum membuka izin lagi. Mengakhiri lebih cepat: perintah
    yang sama dengan `tutup` sebagai pengganti `buka 8`; ini mengakhiri izin di SEMUA folder.
 
 Yang tidak ditanyakan bila diubah lewat alat Edit/Write: `AGENTS.md`, `CLAUDE.md`, modul, skill, subagen, prompt, dan alat cek di folder itu.
-Yang tetap dijaga: rahasia, push, hapus paksa, settings, git hook, cabang utama, dan berkas pagar yang sedang dipakai sesi itu. Pagar di folder
-itu ikut terbuka hanya bila sesi agent dibuka dari folder lain. Izin ini hanya menghentikan pertanyaan berulang untuk pekerjaan yang sudah kamu
+Yang tetap dijaga: rahasia, push, hapus paksa, settings, git hook, cabang utama, skill dan subagen yang memuat `hooks:` (perintah yang jalan
+otomatis), dan berkas pagar yang sedang dipakai sesi itu. Pagar di folder itu ikut terbuka hanya bila sesi agent dibuka dari folder lain. Izin ini hanya menghentikan pertanyaan berulang untuk pekerjaan yang sudah kamu
 setujui, bukan persetujuan untuk pekerjaan baru.
 
 ## Yang kamu kerjakan sendiri (agent tidak bisa)

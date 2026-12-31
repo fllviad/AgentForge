@@ -139,14 +139,9 @@ Proses bootstrap WAJIB bersifat idempoten (idempotent):
      bahwa tidak ada baris aturan yang hilang selain yang kalah karena bentrok (tandai di peta, tunjukkan ke User sekali), simpan di `docs/PROJECT.md`. Peta + bukti = butir gate 2a (Tata
      kelola) di `TASKS.md`.
 
-# 19C PARITAS. KUNCI TEKNIS PER PLATFORM (rincian daftar di inti 19C)
+# 19C PARITAS. KUNCI TEKNIS PER PLATFORM (butir 1-3: inti 19C, Daftar Rahasia & Paritas)
 
-2. Setiap platform AI yang dipakai WAJIB punya KUNCI TEKNIS yang menutup
-   SELURUH daftar itu. Bentuknya boleh berbeda per platform (hook, ignore file,
-   aturan izin baca), cakupannya harus sama (paritas).
-3. Daftar berubah = kunci SEMUA platform diperbarui dalam task yang sama, lalu
-   diuji (pola rahasia harus ditolak, berkas biasa harus lolos).
-4. Platform yang belum punya kunci TIDAK BOLEH diberi akses ke repositori.
+4. Bentuk kunci boleh berbeda per platform (hook, ignore file, aturan izin baca); cakupannya harus sama.
    Saat bootstrap: proyek BARU belum berisi rahasia, jadi kunci cukup dipasang
    di T014. Proyek EXISTING: kunci baca rahasia platform yang sedang dipakai
    dipasang atau diverifikasi DULU (atas ACC User) dan diuji singkat sebelum audit isi repo

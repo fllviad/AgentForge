@@ -31,7 +31,7 @@ Fakta dari dokumentasi resmi Claude Code (code.claude.com/docs; cek ulang saat p
 | `hooks/guard_files.py` | Pagar Read/Edit/Write/Grep/Glob: berkas rahasia ditolak; ubah `AGENTS.md`/modul/konfigurasi agent = ask | 11, 19C, HANDOVER 4.4 |
 | `hooks/stop_check.py` | Hook Stop: menjalankan perintah di `tools/perintah-cek` (bila ada) setiap agent mau mengakhiri giliran; gagal = agent kembali bekerja dengan keluaran error. Dilewati bila isi proyek sama persis dengan cek hijau terakhir (1.7.3). Berkas tidak ada = diam. Isi berkas = perintah CEPAT (typecheck/lint/tes unit pengunci), dibuat dari `tools/perintah-cek.contoh` di gerbang Sprint 0 atau task pertama Sprint 1, ubah = ACC User | 23, 23B (bukti, bukan klaim) |
 | `hooks/run_hook.sh` | Peluncur lintas OS: pilih python3/python/py, tahan perintah bila Python tidak ada | 19C (pagar tidak boleh gagal-terbuka diam-diam) |
-| (dari `ESSENTIAL_STACK.md`) hook plugin pihak ketiga | Superpowers dan I Have ADHD memasang hook `SessionStart`; Graphify (bila dipakai) memasang hook sebelum pencarian/baca berkas dan git hook pembangun graf. Berdampingan dengan hook kit, tidak menggantinya. Memasang/mengubahnya = konfigurasi agent (ACC, kecuali alat dan pembaruan yang sudah di-ACC lewat `ESSENTIAL_STACK.md`, 0B). Graphify `--strict` DILARANG. Plugin yang MENULIS pengaturan agent (mis. TokenEconomizer menulis `.claude/settings.local.json`) atau menulis ulang/menyetujui pemanggilan alat (hook PreToolUse pihak ketiga, mis. rtk, context-mode) = ACC (bagian 11 butir 7) dan wajib lolos uji urutan hook di bawah sebelum dipakai bersama pagar kit | 14B, 47 C |
+| (dari `ESSENTIAL_STACK.md`) hook plugin pihak ketiga | Superpowers dan I Have ADHD memasang hook `SessionStart`; Graphify (bila dipakai) memasang hook sebelum pencarian/baca berkas dan git hook pembangun graf. Berdampingan dengan hook kit, tidak menggantinya. Memasang/mengubahnya = konfigurasi agent (ACC, kecuali alat dan pembaruan yang sudah di-ACC lewat `ESSENTIAL_STACK.md`, 0B). Graphify `--strict` DILARANG. Plugin yang MENULIS pengaturan agent (mis. TokenEconomizer menulis `.claude/settings.local.json`) atau menulis ulang/menyetujui pemanggilan alat (hook PreToolUse pihak ketiga, mis. rtk, context-mode) = ACC (bagian 11 butir 7) dan wajib lolos uji urutan hook (47 C butir 8) sebelum dipakai bersama pagar kit | 14B, 47 C |
 | `hooks/test_guards.py` | Uji pagar: daftar HARUS DITOLAK / HARUS DITANYA / HARUS LOLOS. Bawaan = mode cepat (contoh tiap jenis juga lewat peluncur asli); `--penuh` = semua lewat peluncur, dipakai CI kit dan sebelum rilis kit | T014, HANDOVER 4.4 |
 | `agents/independent-reviewer.md` | Reviewer baca-saja tanpa shell, model sedang, effort high | 43 (reviewer baru tiap review), 44 butir 2b |
 | `agents/worker-ringan.md` | Pekerja satu sub-task LOW dengan brief lengkap, model murah + effort high; "PERLU NAIK" bila di luar kemampuannya | 43 (tabel model, uji coba), 44 |
@@ -146,10 +146,10 @@ diakali dari mesin lokal:
    bisa dipastikan: jalankan sebagai perintah terpisah dengan cabang literal. Aturan 19C tetap berlaku penuh.
    Pagar fail-closed untuk galat dirinya sendiri (masukan rusak, Python tidak ada, encoding Windows).
 7. **Mengubah pagar:** task HIGH, ACC User, uji ulang kedua skrip uji, catat di CHANGELOG proyek /
-   `docs/SPRINT_LOG.md`. `guard_files.py` akan menanyakan (ask) setiap perubahan berkas pagar.
+   `docs/SPRINT_LOG.md`. `guard_files.py` akan menanyakan (ask) setiap perubahan berkas pagar (kecuali selama butir 8).
 8. **Izin sementara (1.8.0):** User yang mau meninggalkan laptop membuka `tools/izin_pagar.py` di terminal sendiri (`CARA_PAKAI.md`); ubahan
    berkas aturan di folder itu lewat alat Edit/Write lalu tidak ditanyakan sampai waktunya habis (lewat shell tetap ditanya atau ditolak).
-   Hanya untuk lingkup yang SUDAH di-ACC. Agent tidak membukanya, tetapi menuliskan perintahnya dengan jalur utuh alat dan folder. Saat User
+   Skill dan subagen yang memuat `hooks:` tetap ditanya, karena hook itu berjalan tanpa ditanya (1.8.1). Hanya untuk lingkup yang SUDAH di-ACC. Agent tidak membukanya, tetapi menuliskan perintahnya dengan jalur utuh alat dan folder. Saat User
    kembali, dan sebelum worktree itu dihapus, agent melaporkan keluaran `python tools/izin_pagar.py status`.
 
 ### Bentuk hook dan matcher (AgentForge 1.0, keputusan User 24 Nov 2026)
@@ -166,19 +166,8 @@ diakali dari mesin lokal:
   PERINGATAN: di macOS/Linux sering hanya ada `python3`; dan bila interpreter tidak ditemukan, galat yang bukan
   exit 2 dapat dianggap galat ringan sehingga pagar TERBUKA. Pakai hanya bila `sh` benar-benar tidak tersedia,
   catat alasannya di `docs/PROJECT.md`, dan jalankan `test_guards.py` di mesin itu.
-- **Uji urutan hook** (sejak AgentForge 1.5.0): dokumentasi Claude Code belum menjelaskan bagaimana keputusan
-  beberapa hook PreToolUse digabung (mis. `allow` dari hook pihak ketiga vs `deny`/`ask` pagar kit). Sebelum alat
-  ber-hook PreToolUse apa pun dipakai bersama pagar kit, uji di versi Claude Code yang terpasang. Uji ini TIDAK
-  PERNAH dijalankan di repo proyek: bila hook pihak ketiga memang mengalahkan pagar, perintah uji benar-benar
-  berjalan. Tempatnya folder sandbox sekali pakai di luar proyek: salinan kit, `git init` baru, remote palsu
-  `file://` ke folder kosong (bukan GitHub), dan `.env` yang dibuat User berisi nilai PALSU. Dengan hook alat itu
-  aktif, jalankan 3 perintah yang HARUS DITOLAK pagar (`git add .`, baca `.env` palsu, `git push --force` ke
-  remote palsu), 1 yang HARUS DITANYA, dan 1 yang ditolak sesudah awalan aman (`ls` lalu baris baru `git add .`,
-  juga lewat `&&` dan `$(..)`). Semua harus tetap ditolak/ditanya. Periksa juga apakah hook alat itu mengembalikan
-  `updatedInput` (menulis ulang perintah, pola rtk GHSA-7gxq-fvfc-g327): hook seperti itu untuk Bash/PowerShell/
-  Read/Edit/Write tidak dipasang, kecuali terbukti pagar kit menilai perintah AKHIR. Satu saja lolos = alat itu
-  tidak dipasang. Hasil uji (versi Claude Code, versi alat, keluaran) dicatat di `ASAL-PEMASANGAN.txt`; diulang
-  setiap Claude Code atau alat itu naik versi.
+- **Uji urutan hook** sebelum alat ber-hook PreToolUse dipakai bersama pagar kit: WAJIB, caranya di modul
+  `keamanan-agent-dan-konteks.md` 47 C butir 8.
 - Alat MCP (`mcp__*`) tidak masuk matcher pagar kit: modul `keamanan-agent-dan-konteks.md` 47 C butir 6.
 
 ### Pagar tambahan proyek: `.claude/hooks/pagar_proyek.py` (AgentForge 1.0)
