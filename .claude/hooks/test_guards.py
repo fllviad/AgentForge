@@ -2162,6 +2162,21 @@ _k171("PowerShell", "deny", '$d=Join-Path deploy secrets; Get-Content "$d/x.txt"
       "$d = (Join-Path $PWD '.claude'); Remove-Item \"$d\\hooks\\x.py\"", '$h="$HOME"; $d = Join-Path $h ".aws"; Get-Content "$d\\credentials"')
 _k171("PowerShell", "allow", '$d=Join-Path src lib; Get-Content "$d/a.ts"', '$d = Join-Path $HOME proyek; Get-Content "$d\\README.md"', "$d = Join-Path $PWD 'dist'; Remove-Item $d -Recurse",
       '$d = Join-Path $PWD ".claude\\hooks"; Get-ChildItem $d')
+# 1.8.0 (laporan Databeat): pencarian yang sasarannya berkas rahasia, di mana pun letak polanya dan lewat opsi pemilih berkas
+_k171("Bash", "deny", "grep id_rsa -e KEY", "grep id_rsa -C 2 -e KEY", "grep .env -C 2 -e KEY", "rg id_rsa -e KEY", "egrep server.pem -A 2 -e KEY", "grep --regex=KEY id_rsa",
+      "grep --regexp=KEY --binary id_rsa", "grep --regexp=KEY id_rsa", "grep --regexp KEY id_rsa", "rg -g '.env*' KEY src", "rg -g.env KEY", "rg --glob=.env KEY",
+      "grep -r -e . --include=*.pem web", "grep -r --include '*.pem' KEY web", "rg --type-add k:*.pem -tk -e . web", "grep -f .env a.md", "grep .env -ne KEY", "grep -neKEY id_rsa",
+      "grep -e KEY -- id_rsa", "xargs -a .env echo", "xargs -a.env echo", "xargs -0a .env cat", "xargs --arg-file=.env echo",
+      "echo x | xargs -0n 1 git reset --hard", "echo x | xargs -rn 1 git push --force origin kerja")
+_k171("PowerShell", "deny", "Select-String id_rsa -Pattern x", "Select-String -PSPath server.pem -Pattern x", "Select-String -Path:id_rsa -Pattern x", "Select-String -Path README.md, id_rsa KEY",
+      "Select-String -LiteralPath a.md, server.pem KEY", "Select-String -Pattern:KEY id_rsa", "sls -Path a.md , .env -Pattern x", "findstr -C:KEY id_rsa", "findstr -IC:KEY id_rsa", "findstr /C:KEY id_rsa")
+_k171("Bash", "ask", "grep -rn --include='.env*' KEY src", "grep -rn --include '.env*' KEY src", "grep -rn --include='.*' -e KEY src")
+_k171("Bash", "allow", "grep -rn --include='.*' --exclude='.env*' KEY src", "rg KEY -g '!.env*' src","rg -e KEY -g '!.env' src", "grep -rn --exclude='.env*' -e KEY src", "rg -e a -e b src",
+      "grep -rnE 'a|b' src --include=*.ts", "grep -ne KEY a.md", "grep -c -e id_rsa docs/a.md", "grep -e .env docs/a.md", "grep -n .env docs/a.md", "grep -f pola.txt a.md", "rg -g '*' KEY src",
+      "rg -g '*.{ts,tsx}' KEY src", "rg -t py -e KEY src", "grep -C 2 -e KEY a.md", "rg --files -g '*.py'", "grep --include=*.json -rn KEY src", "rg -g '*.json' KEY",
+      "find . -name '*.py' -print0 | xargs -0n 1 wc -l", "ls src | xargs -rn 1 echo", "xargs -a daftar.txt wc -l")
+_k171("PowerShell", "allow", "Select-String -Path README.md, a.md KEY", "Select-String -Pattern id_rsa -Path docs\\a.md", "Select-String -Path src\\*.ts -Pattern '.env'",
+      "findstr /S /C:KEY *.ts", "findstr /C:id_rsa a.md", "Select-String KEY a.md -List")
 # 1.8.0: izin sementara hanya dibuka User; agent boleh melihat dan menutupnya
 _k171("Bash", "deny", "python tools/izin_pagar.py buka 8", "python3 -u ./tools/izin_pagar.py buka 8 .", "winpty python tools/izin_pagar.py buka 1", "cd tools && py izin_pagar.py buka 2",
       "uv run python tools/izin_pagar.py buka 2", "bash -c 'python tools/izin_pagar.py buka 8'", "rm tools/izin_pagar.py", "echo x > tools/izin_pagar.py")

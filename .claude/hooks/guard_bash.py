@@ -1103,7 +1103,12 @@ def buang_pembungkus(tok: list[str]) -> tuple[list[str], list[str]]:
                         nilai_s, i = tok[i], i + 1
                     pecah = token_dari(nilai_s.replace("\\_", " "))  # `\_` = pemisah argumen di env -S
                     break
-                if o in ambil_nilai and "=" not in o:
+                gabung = re.fullmatch(r"-[0rtpxo]*([InPsLdEa])(.*)", o, re.DOTALL) if nama == "xargs" else None  # `-0n 1`, `-a.env` (1.8.0)
+                if DR and nama == "xargs" and ((gabung and gabung[1] == "a") or o.startswith("--arg-file")):
+                    berkas = (gabung[2] if gabung else o.partition("=")[2]) or "".join(tok[i:i + 1])
+                    if DR.adalah_berkas_rahasia(berkas) or DR.glob_menyasar_rahasia(berkas):
+                        tolak(f"`xargs -a {berkas}` membaca berkas rahasia sebagai argumen (AGENTS.md 19C). " + SARAN_SEBUT)
+                if (o in ambil_nilai and "=" not in o) or (gabung and not gabung[2]):
                     i += 1
             if pecah is not None:
                 # `env -S "<perintah>"` memecah string itu menjadi perintah (review 1.4.2 putaran 3): periksa isinya.
@@ -3731,6 +3736,8 @@ def cek_grep_rekursif(tok: list[str]):
     jalur = [j for j in jalur if not j.startswith("-")]
     menyasar_root = not jalur or any(j.rstrip("/\\") in (".", "..", "~", "", "*") or j.startswith(("..", "/", "~"))
                                      for j in jalur)
+    pemilih = [a.partition("=")[2] or b for a, b in zip(args, args[1:] + [""]) if a.startswith("--inc")]
+    menyasar_root = menyasar_root or bool(DR and any(map(DR.glob_menyasar_rahasia, pemilih)))  # `--include='.env*' KEY src` (1.8.0)
     if rekursif and not kecuali and menyasar_root:
         tanya("`grep -r` tidak menghormati .gitignore dan ikut membaca `.env`. Tambahkan `--exclude='.env*'` "
               "atau pakai `rg` (AGENTS.md 19C).")
@@ -3968,6 +3975,72 @@ def _tebal_markdown(kode: str, js: bool) -> set[str]:
     return {".**", ".***"} if all(re.search(r"\s", k) and not buka for k, buka in kalimat if ".**" in k) else set()
 
 
+_OPSI_BERNILAI = {"rg": "efgmABCMEjrtTd", "ag": "GgmABC"}  # huruf opsi pendek yang mengambil nilai; lainnya: grep
+
+
+def _sasaran_pencari(tok: list[str]) -> list[str]:
+    """Berkas yang tidak terlihat oleh `argumen_untuk_cek_rahasia`: argumen pertama bila polanya sudah diberi lewat opsi (`grep a.md -e KATA`,
+    `grep --regexp=KATA a.md`, `findstr -C:KATA a.md`), nilai pemilih berkas (`rg -g`, `--include`), dan daftar `-Path a, b` (1.8.0, laporan Databeat)."""
+    c, args = tok[0], tok[1:]
+    if c not in ("grep", "egrep", "fgrep", "rg", "ag", "findstr", "select-string", "sls"):
+        return []
+    hasil, posisi, pola, i = [], [], False, 0
+
+    def nilai(menempel: str) -> list[str]:  # nilai opsi; PowerShell: daftar berkoma bisa terpecah menjadi beberapa kata
+        nonlocal i
+        isi = [menempel] if menempel else args[i:i + 1]
+        i += not menempel
+        while c in ("select-string", "sls") and isi and i < len(args) and (isi[-1].endswith(",") or args[i].startswith(",")):
+            isi.append(args[i])
+            i += 1
+        return isi
+
+    while i < len(args):
+        a = args[i]
+        i += 1
+        if c == "findstr":
+            if re.match(r"[-/]{1,2}[a-z]*[cg]:", a, re.I):
+                pola = True
+            elif a[:1] != "-":
+                posisi.append(a)
+        elif c in ("select-string", "sls"):
+            m = re.fullmatch(r"-([a-z]+)(?::(.*))?", a, re.I | re.DOTALL)
+            nama = m[1].lower() if m else ""
+            if not m:
+                posisi.append(a)
+            elif nama in ("path", "pspath", "psp", "lp") or (len(nama) > 1 and "literalpath".startswith(nama)) or (len(nama) > 2 and "include".startswith(nama)):
+                hasil += nilai(m[2] or "")
+            elif len(nama) > 3 and "pattern".startswith(nama):
+                pola = True
+                nilai(m[2] or "")
+            elif len(nama) > 2 and "exclude".startswith(nama):
+                nilai(m[2] or "")
+        elif a == "--":
+            posisi += args[i:]
+            break
+        elif a.startswith("--"):
+            nama, sama, isi = a.partition("=")
+            if (nama.startswith("--reg") and "--regexp".startswith(nama)) or nama == "--file":
+                pola = True
+                hasil += [x for x in ([isi] if sama else nilai("")) if nama == "--file"]
+            elif nama in ("--glob", "--iglob", "--type-add"):
+                hasil += [isi if sama else "".join(nilai(""))]
+            elif nama.startswith("--inc") and "--include".startswith(nama):  # glob luas (`.env*`, `.*`) ditanyakan cek_grep_rekursif
+                hasil += [x for x in ([isi] if sama else nilai("")) if DR.adalah_berkas_rahasia(x)]
+            elif nama.startswith("--exclude") and not sama:
+                i += 1
+        elif a.startswith("-") and a != "-":
+            for k, huruf in enumerate(a[1:], 2):
+                if huruf in _OPSI_BERNILAI.get(c, "efmABCdD"):
+                    isi = nilai(a[k:])
+                    pola = pola or huruf in "ef"
+                    hasil += [x.lstrip("=") for x in isi if huruf == "f" or (huruf == "g" and c == "rg")]
+                    break
+        else:
+            posisi.append(a)
+    return [x for x in hasil + (posisi if pola else []) if x and x[0] != "!"]  # `-g '!.env*'` justru mengecualikan
+
+
 def cek_rahasia_shell(tok: list[str]):
     if not DR or not tok:
         return
@@ -3988,6 +4061,7 @@ def cek_rahasia_shell(tok: list[str]):
         return
     disebut = []
     args_cek = argumen_untuk_cek_rahasia(tok)
+    args_cek += [a for a in _sasaran_pencari(tok) if a not in args_cek]
     skrip_teks: list[str] = []
     if tok[0] in ("sed", "gsed", "awk", "gawk", "mawk", "nawk"):
         args_cek, skrip_teks = pisah_skrip(tok)
