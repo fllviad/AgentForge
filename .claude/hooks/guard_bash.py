@@ -2555,7 +2555,8 @@ _KEMBARAN = {
     "id_ed25519": "ab_te36417", "server.pem": "sarana.tes", "server.key": "sarana.tes", "credentials.json": "matahariesa.json",
     "service-account.json": "mataris-harinya.json", ".npmrc": ".tesan", ".pypirc": ".tesani", "app.p12": "tas.t34",
     "app.pfx": "tas.tes", "app.jks": "tas.tes", "release.keystore": "katalog.matahari", ".netrc": ".tesan",
-    ".git-credentials": ".tas-matahariesa", ".htpasswd": ".tesaniku", "kredensial.txt": "matahariku.txt"}
+    ".git-credentials": ".tas-matahariesa", ".htpasswd": ".tesaniku", "kredensial.txt": "matahariku.txt",
+    "ios.mobileprovision": "ios.mobilepratinjau"}  # `mobile` kata umum, bukan tanda rahasia
 _EKSTENSI_UMUM = (".json", ".txt", ".yaml", ".yml", ".toml", ".md", ".csv", ".ini", ".cfg", ".conf", ".xml")
 
 
@@ -2718,7 +2719,7 @@ def cek_pola_nama_ps(cmd: str):
         teks = m.group(1) or m.group(2)
         # Kata polos (`local`, `production|staging`) mencari kode; yang tetap dinilai hanya kata yang memang nama berkas rahasia
         if re.fullmatch(r"[\w|]+", teks) and not re.search(
-                r"id_|rsa|ed25519|p12|pfx|jks|pem|keystore|credential|kredensial|secret|passwd|netrc|npmrc|pypirc", teks, re.I):
+                r"id_|rsa|ed25519|p12|p8|pfx|jks|pem|keystore|mobileprovision|credential|kredensial|secret|passwd|netrc|npmrc|pypirc", teks, re.I):
             continue
         if any(map(pola.search, _NAMA_BIASA)) or not any(map(pola.search, DR._CONTOH_NAMA_RAHASIA)):
             continue
@@ -3724,7 +3725,7 @@ def cek_grep_rekursif(tok: list[str]):
                       (kluster_pendek(a) and set(kluster_pendek(a)) <= set("u") and len(kluster_pendek(a)) >= 2)
                       for a in args)
         kecuali = any("!.env" in a or "!*.env" in a for a in args)
-        if terbuka and not kecuali:
+        if terbuka and not kecuali and not ("--files" in args and KONTEKS["nama_saja"]):
             tanya(f"`{c}` dengan --hidden/--no-ignore/-uu ikut membaca `.env`. Tambahkan `-g '!.env*'` (AGENTS.md 19C).")
         return
     if c not in ("grep", "egrep", "fgrep"):
@@ -3901,7 +3902,7 @@ def pisah_skrip(tok: list[str]) -> tuple[list[str], list[str]]:
 
 # Menyebut nama berkas/folder rahasia tanpa isinya (1.7.2): `git log --oneline -- deploy/secrets`, `Get-ChildItem deploy/secrets`
 # disamakan dengan `ls`. Berlaku hanya bila keluaran seluruh perintah tidak bisa sampai ke pembaca (`_hanya_menampilkan`).
-KONTEKS = {"menampilkan": False, "isi_temp": set(), "keluaran_dipakai": False}
+KONTEKS = {"menampilkan": False, "isi_temp": set(), "keluaran_dipakai": False, "nama_saja": False, "cmd": True}
 _PIPA_TAMPIL = {"head", "tail", "wc", "sort", "uniq", "cat", "grep", "egrep", "cut", "tr", "column", "nl", "select-object", "select", "sort-object",
                 "measure-object", "measure", "format-table", "format-list", "format-wide", "ft", "fl", "out-string", "out-host"}
 _GIT_RINGKAS = re.compile(r"--(?:stat|shortstat|numstat|name-only|name-status|summary|dirstat|quiet)(?:=\S*)?")
@@ -3954,15 +3955,32 @@ _KELUARAN_DIPAKAI = re.compile(r"\bxargs\b|(?<!\|)\|&?(?!\|)\s*(?:[({]\s*)?(?:(?
                                r"(?:\$\(|`|<\()\s*(?:\w+=\S*\s+)*(?:env\s+)?(?:/[\w./-]*/)?(?:python[\d.]*|py|node)\b", re.I)
 
 
+_POLA_JS = re.compile(r"\.(?:match|matchAll|replace|replaceAll|search|split)\(\s*(/(?:[^/\\\n\[]|\\.|\[(?:[^\]\\\n]|\\.)*\])+/[a-z]*)")
+
+
+def _js_murni(kode: str) -> bool:
+    """Kode Node yang tidak bisa mendaftar berkas atau menjalankan perintah. `$(` dijalankan shell sebelum node; nama yang diimpor
+    (`globSync as g`) dicari di kode utuh, bukan `sisa`."""
+    sisa = _JS_MODUL_BERKAS.sub("", kode)
+    return not ("$(" in kode or _JS_MENJALANKAN.search(sisa) or re.search(r"glob|readdir|opendir", kode, re.I) or re.search(r"[\w)\]]\s*\[\s*['\"`]", sisa))
+
+
+def _pola_js_saja(kode: str) -> set[str]:
+    """`.*?` yang HANYA muncul di pola `s.match(/../)` dan sejenisnya pada kode Node yang tidak mendaftar berkas (1.8.1)."""
+    if KONTEKS["keluaran_dipakai"] or re.search(r"\.source\b", kode) or not _js_murni(kode):
+        return set()
+    pisah = r"[\s;|&<>()=,'\"`]+"
+    return {b for p in _POLA_JS.findall(kode) for b in re.split(pisah, p) if re.fullmatch(r"[/^]?\.[*+]\??(?:[/$][a-z]{0,3})?", b)} - set(
+        re.split(pisah, _POLA_JS.sub(" ", kode)))
+
+
 def _tebal_markdown(kode: str, js: bool) -> set[str]:
     """`.**` di tengah kalimat (`**Judul (ket).** isi`) = tebal Markdown, bukan glob, bila kodenya tidak bisa mendaftar berkas atau menjalankan
     perintah (Python: sudah dipastikan pemanggil). Teks satu kata dan argumen pembuka berkas tetap dibaca sebagai glob (1.8.0)."""
     if ".**" not in kode or KONTEKS["keluaran_dipakai"]:
         return set()
     if js:
-        sisa = _JS_MODUL_BERKAS.sub("", kode)
-        # `$(` dijalankan shell sebelum node; nama yang diimpor (`globSync as g`) dicari di kode utuh, bukan `sisa`
-        if "$(" in kode or _JS_MENJALANKAN.search(sisa) or re.search(r"glob|readdir|opendir", kode, re.I) or re.search(r"[\w)\]]\s*\[\s*['\"`]", sisa):
+        if not _js_murni(kode):
             return set()
         kalimat = [(m.group(0), re.search(r"(?:read|open|copy|cp)\w*\(\s*$", kode[max(0, m.start() - 60):m.start()], re.I)) for m in _TEKS_JS.finditer(kode)]
         if sum(k.count(".**") for k, _ in kalimat) != kode.count(".**"):
@@ -3980,8 +3998,10 @@ def _pola_re_saja(kode: str) -> set[str]:
     (`glob.glob('dist/*.html')`). Muncul di tempat lain, atau ada pola yang memilih nama rahasia: tidak ada yang dikecualikan (1.8.0, laporan
     Spectrack dan Sootea)."""
     if "$(" in kode or "`" in kode or not kode.isascii() or not re.search(r"\bre\.\w+\(", kode) or re.search(
-            r"setattr|globals|locals|vars\(|__|\bmodules\b|(?:def|class|as) +re\b", kode) or pola_memilih_rahasia(kode):
+            r"[gs]etattr|attrgetter|methodcaller|globals|locals|vars\(|__(?!(?:name|file|init|main|doc)__)(?<!__name__)(?<!__file__)(?<!__init__)"
+            r"(?<!__main__)(?<!__doc__)|\bsys\.modules\b|\bimport[^\n]*\bmodules\b|(?:def|class|as) +re\b", kode) or pola_memilih_rahasia(kode):
         return set()
+    kode = kode.replace("\r\n", "\n").replace("\r", "\n")  # letak baris `ast`
     awal_baris = [0]
     for b in kode.split("\n"):
         awal_baris.append(awal_baris[-1] + len(b) + 1)
@@ -3990,7 +4010,7 @@ def _pola_re_saja(kode: str) -> set[str]:
         if (isinstance(n, ast.Name) and n.id == "re" and not isinstance(n.ctx, ast.Load)) or (isinstance(n, ast.arg) and n.arg == "re") or (
                 isinstance(n, ast.alias) and n.asname == "re" and n.name != "re") or (
                 isinstance(n, ast.ImportFrom) and any(a.name in ("re", "*") for a in n.names)) or (
-                isinstance(n, ast.Attribute) and (n.attr == "pattern" or not isinstance(n.ctx, ast.Load))):
+                isinstance(n, ast.Attribute) and (n.attr == "pattern" and getattr(n.value, "id", "") != "args" or not isinstance(n.ctx, ast.Load))):
             return set()  # `re` diganti isinya, atau teks polanya dibaca lagi
         if isinstance(n, ast.Call) and isinstance(n.func, ast.Attribute) and isinstance(n.func.value, ast.Name) and n.func.value.id == "re" and n.args \
                 and n.func.attr in ("sub", "subn", "match", "fullmatch", "search", "findall", "finditer", "split", "compile") \
@@ -4013,6 +4033,8 @@ def _sasaran_pencari(tok: list[str]) -> list[str]:
     c, args = tok[0], tok[1:]
     if c not in ("grep", "egrep", "fgrep", "rg", "ag", "findstr", "select-string", "sls"):
         return []
+    if c == "rg" and "--files" in args and KONTEKS["nama_saja"]:
+        return []  # hanya mendaftar nama berkas (1.8.1)
     hasil, posisi, pola, i = [], [], False, 0
 
     def nilai(menempel: str) -> list[str]:  # nilai opsi; PowerShell: daftar berkoma bisa terpecah menjadi beberapa kata
@@ -4164,6 +4186,8 @@ def cek_rahasia_shell(tok: list[str]):
         idx_kode = next((i for i, a in enumerate(args_cek) if i and args_cek[i - 1] in ("-c", "-e")), -1)
         langsung = idx_kode > 0 and args_cek[idx_kode - 1] == "-e" and "`" in args_cek[idx_kode]  # backtick di `-e "..."` milik shell
         bagian_aman = _tebal_markdown(args_cek[idx_kode], js=True) if idx_kode > 0 and not langsung else set()
+        if idx_kode == 1 and not langsung:  # tanpa opsi lain: `node -r ./x.js -e ..` memuat kode yang tidak terlihat
+            bagian_aman |= _pola_js_saja(args_cek[1])
     # Token yang sama di luar kode (mis. `.*` sebagai argumen berkas) tidak ikut dikecualikan.
     bagian_lain = set(re.split(r"[\s;|&<>()=,'\"`]+", " ".join(args_cek[:idx_kode] + args_cek[idx_kode + 1:])))
     bagian_aman -= bagian_lain
@@ -4814,7 +4838,9 @@ def mode_pindai(cmd: str) -> list[tuple[str, bool]]:
     # (`\%` = pembatas alamat sed yang tidak dikenali pengurai sed: pola lebar tetap dipakai)
     pola_var = r"%[^%\s]+%" if re.search(r"(?i)\bcmd\b|\\%", cmd) else r"%[A-Za-z_]\w+(?::[^%\s]*)?%"
     if "^" in cmd or re.search(pola_var, cmd):
-        t = re.sub(r'("[^"]*")|\^(.?)', lambda m: m.group(1) or m.group(2), cmd) if "^" in cmd else cmd
+        # tanpa cmd.exe, `set()^M` dan `a ^ b` = operator; membuangnya merusak kode Python yang dinilai (1.8.1, laporan Spectrack)
+        operator = "(?!)" if KONTEKS["cmd"] else r"(?<=[)\]}])\^|(?<= )\^(?= )"
+        t = re.sub(rf'("[^"]*"|{operator})|\^(.?)', lambda m: m.group(1) or m.group(2), cmd) if "^" in cmd else cmd
         mode.append((re.sub(pola_var, "${__V}", t), False))  # cmd: `%VAR%` = bagian dinamis
     return mode
 
@@ -5424,7 +5450,7 @@ _RAKIT_PS = re.compile(r"\$(?P<nama>\w+)\s*[-+*/%]?=(?!=)(?:\s*(?P<isi>\"[^\"`\n
 # `$d = Join-Path deploy secrets` dibaca `$d = "deploy/secrets"` (1.8.0, laporan Databeat)
 _KUTIP = "'\""
 _KATA_PS = r"(\"[^\"`\n]*\"|'[^'\n]*'|[\w.$:~/\\-]+)"
-_GABUNG_PS = re.compile(rf"(\$\w+[ \t]*=[ \t]*)\(?[ \t]*Join-Path[ \t]+(?:-Path[ \t]+)?{_KATA_PS}[ \t]+(?:-ChildPath[ \t]+)?{_KATA_PS}[ \t]*\)?", re.I)
+_GABUNG_PS = re.compile(rf"(?:(\$\w+[ \t]*=[ \t]*)\(?|\()[ \t]*Join-Path[ \t]+(?:-Path[ \t]+)?{_KATA_PS}[ \t]+(?:-ChildPath[ \t]+)?{_KATA_PS}[ \t]*\)?", re.I)
 
 
 def rakit_variabel(cmd: str) -> str:
@@ -5433,7 +5459,8 @@ def rakit_variabel(cmd: str) -> str:
     ps, isi_var = ALAT["nama"] == "PowerShell", {}
     pola = _RAKIT_PS if ps else _RAKIT_SH
     if ps:
-        cmd = _GABUNG_PS.sub(lambda m: f'{m[1]}"{m[2].strip(_KUTIP)}/{m[3].strip(_KUTIP)}"', cmd)
+        for _ in range(3):  # bersarang; `gc (Join-Path deploy secrets)` tanpa variabel (1.8.1)
+            cmd = _GABUNG_PS.sub(lambda m: f'{m[1] or ""}"{m[2].strip(_KUTIP)}/{m[3].strip(_KUTIP)}"', cmd)
 
     def kunci(m) -> str:
         nama = m["nama"] or m["a"] or m["b"]
@@ -5506,6 +5533,8 @@ def periksa_payload(data: dict, cmd: str, cwd: str) -> int:
     KONTEKS["menampilkan"] = _hanya_menampilkan(cmd)
     KONTEKS["isi_temp"] = _temp_diisi(cmd)
     KONTEKS["keluaran_dipakai"] = bool(_KELUARAN_DIPAKAI.search(cmd))
+    KONTEKS["nama_saja"] = ALAT["nama"] == "Bash" and not KONTEKS["keluaran_dipakai"] and not re.search(r"(?:\$\(|`|<\()[^)`]*\brg\b", cmd)
+    KONTEKS["cmd"] = bool(re.search(r"(?i)\bcmd\b|\.(?:bat|cmd)\b|comspec", cmd))
     if _BERKAS_IZIN.search(cmd):  # teks utuh, termasuk isi heredoc
         KUMPULAN.append(Keputusan("ask", "Perintah menyebut berkas izin sementara milik User (`~/.agentforge/`); agent tidak membuat atau "
                                          "mengubahnya. Melihat izinnya: `python tools/izin_pagar.py status`."))
@@ -5562,7 +5591,11 @@ def periksa_payload(data: dict, cmd: str, cwd: str) -> int:
             KUMPULAN[sebelum:] = [k for k in KUMPULAN[sebelum:] if k.jenis == "deny"]
         STATUS.clear(); STATUS.update(simpan)
     MODE_PECAH["komentar"] = True
-    return keluar(jalankan_pagar_proyek(data, KUMPULAN))
+    hasil = jalankan_pagar_proyek(data, KUMPULAN)
+    if dirakit is not None and not any(k.jenis == "deny" for k in hasil):  # larangan proyek juga melihat isi variabel (1.8.1, laporan Pochi)
+        rakit = dict(data, tool_input=dict(data.get("tool_input") or {}, command=dirakit))
+        hasil = hasil + [k for k in jalankan_pagar_proyek(rakit, []) if k.jenis == "deny"]
+    return keluar(hasil)
 
 
 if __name__ == "__main__":

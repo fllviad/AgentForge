@@ -82,7 +82,7 @@ Agent: kode, manifest, ikon, draf teks toko, dan isian privasi sesuai perilaku k
 
 - Akun berbayar dan layanan build berbayar: ACC (AGENTS.md 11 butir 5).
 - Kunci penandatanganan, sertifikat, dan kunci API toko = rahasia (19C): di luar repo, punya cadangan terenkripsi, tidak ditempel ke chat.
-  `*.keystore`, `*.jks`, `*.p12` sudah dijaga; tambahkan `*.p8`, `*.mobileprovision`, `key.properties`, dan `keystore.properties` ke
+  `*.keystore`, `*.jks`, `*.p12`, `*.p8`, `*.mobileprovision` sudah dijaga; tambahkan `key.properties` dan `keystore.properties` ke
   `tools/daftar_rahasia_proyek.py`. Kunci JSON akun layanan Play diberi nama `service-account-<proyek>.json` supaya ikut terjaga.
 - Mengunggah atau merilis ke toko = deploy: ACC setiap kali.
 

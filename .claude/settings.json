@@ -29,6 +29,8 @@
             "Read(**/*.pfx)",
             "Read(**/*.jks)",
             "Read(**/*.keystore)",
+            "Read(**/*.p8)",
+            "Read(**/*.mobileprovision)",
             "Read(**/.netrc)",
             "Read(~/.aws/credentials)",
             "Read(**/.aws/credentials)",
