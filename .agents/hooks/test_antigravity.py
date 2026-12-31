@@ -75,6 +75,7 @@ KASUS = [
     (alat("edit_file", Path=str(ROOT / "src" / "app.ts"), Target="a", Replacement="b"), "allow"),
     (alat("edit_file", Path=str(ROOT / "src" / "app.ts"), Target=".env", Replacement="b"), "allow"),
     (alat("write_file", Lokasi="AGENTS.md", Content="x"), "force_ask"),
+    (alat("write_to_file", TargetFile=str(ROOT / "AGENTS.md"), Path="x.txt", CodeContent="x"), "force_ask"),
     (alat("find_by_name", SearchDirectory=str(ROOT), Pattern=".env*"), "deny"),
     (alat("find_by_name", SearchDirectory=str(ROOT), Pattern="*.ts"), "allow"),
     (alat("grep_search", SearchPath=str(ROOT / "secrets" / "server.key"), Query="x"), "deny"),

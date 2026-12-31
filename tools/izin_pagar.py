@@ -11,7 +11,7 @@ DIJALANKAN USER di terminal sendiri (PowerShell atau Terminal), bukan oleh agent
 Izin hanya mematikan pertanyaan per ubahan untuk pekerjaan yang lingkupnya SUDAH di-ACC User (AGENTS.md 11).
 Berlaku: AGENTS.md, CLAUDE.md, modul, skill, subagen, prompt, dan alat cek di folder itu, selama cabangnya bukan default
 branch. Berkas hook ikut hanya bila folder itu bukan folder yang pagarnya sedang dipakai sesi agent.
-Skill dan subagen yang memuat `hooks:` tetap ditanya (1.8.1).
+Skill dan subagen yang memuat `hooks`, `mcpServers`, `permissionMode`, atau `allowed-tools` tetap ditanya (1.8.1).
 Hanya lewat alat Edit/Write; lewat shell tetap ditanya atau ditolak. Di luar daftar itu (settings, MCP, git hook, daftar dan
 pemindai rahasia, default-branch, perintah-cek, alat ini) tetap ditanya. Tetap ditolak: berkas rahasia, `.git/`.
 """
@@ -68,10 +68,11 @@ def di_cabang_kerja(folder: str) -> bool:
 
 
 def memuat_hook(target: str, isi: str) -> bool:
-    """Skill dan subagen bisa membawa `hooks:` sendiri = perintah yang berjalan tanpa ditanya (1.8.1)."""
+    """Skill dan subagen bisa membawa pengaturan sendiri: hook (perintah yang berjalan tanpa ditanya), server MCP, mode izin, dan daftar alat
+    yang diizinkan (1.8.1)."""
     p = Path(target)
     lama = p.read_text(encoding="utf-8", errors="replace") if p.is_file() else ""
-    return bool(re.search(r"(?:\b|\\[nrt])hooks\b[\"']?\s*:", lama + "\n" + isi, re.I))  # `\n` harfiah: isi berupa daftar ubahan
+    return bool(re.search(r"(?:\b|\\[nrt])(?:hooks|mcpServers|permissionMode|allowed-tools)\b[\"']?\s*:", lama + "\n" + isi, re.I))  # `\n` harfiah: isi berupa daftar ubahan
 
 
 def diizinkan(jalur: str, cwd: str, akar_aktif: list[str], isi: str = "") -> bool:
@@ -209,6 +210,8 @@ def uji() -> int:
         cek("skill biasa diizinkan", True, ".claude/skills/x/SKILL.md", isi="name: x\nBaca aturan hooks proyek.\n")
         cek("skill yang akan memuat hook tetap ditanya", False, ".claude/skills/x/SKILL.md", isi="name: x\nhooks:\n  PreToolUse: []\n")
         cek("subagen yang akan memuat hook (JSON) tetap ditanya", False, ".agents/agents/x/agent.json", isi='{"hooks" : {}}')
+        for kunci in ("mcpServers", "permissionMode", "allowed-tools"):
+            cek(f"skill yang akan memuat {kunci} tetap ditanya", False, ".claude/skills/x/SKILL.md", isi=f"name: x\n{kunci}: y\n")
         cek("daftar ubahan yang memuat hook tetap ditanya", False, ".claude/skills/x/SKILL.md", isi=str([{"new_string": "name: x\nhooks:\n"}]))
         Path(wt, ".claude", "agents").mkdir(parents=True)
         Path(wt, ".claude", "agents", "x.md").write_text("---\nhooks:\n---\n", encoding="utf-8")

@@ -2221,6 +2221,8 @@ _k171("Bash", "deny", *(f"python - <<'EOF'\n{x}\nEOF" for x in (
       "node -e \"'a'.match(/.*?/); console.log(require('fs').readFileSync('.env','utf8'))\"", "node -e \"'a'.match(/.*?/)\" .*?",
       "node -e \"console.log('$(echo .*?)'.match(/x.*?/))\"", "node -e \"console.log('a .*?'.match(/x(.*?)y/)[0])\" | xargs cat",
       "rg --files -g '.env*' | xargs cat", "cat $(rg --files -g '.env*')", "rg --files -g '.env*' | while read f; do cat \"$f\"; done",
+      "rg --files --hidden -g '.env*' | tar -czf cadangan.tgz -T -", "rg --files -g '.env*' | zip -@ x.zip", "powershell -c \"rg --files --hidden -g '.env*' | Get-Content\"",
+      "powershell -c \"gc (rg --files -g '.env*')\"",
       "cmd /c type .e^nv", "cmd.exe /c \"type .e^nv\"", "cat AuthKey_AB12.p8", "base64 -i ios/toko.mobileprovision")
 # 1.8.1: jalur yang dirakit dengan Join-Path langsung di perintahnya
 _k171("PowerShell", "deny", "Get-Content (Join-Path $HOME '.ssh/id_rsa')", "Get-Content (Join-Path (Join-Path $HOME .aws) credentials)", "gc (Join-Path ~/.aws credentials)",
@@ -2228,7 +2230,12 @@ _k171("PowerShell", "deny", "Get-Content (Join-Path $HOME '.ssh/id_rsa')", "Get-
       "rg --files -g '.env*' | gc", "gc (rg --files -g '.env*')", "Get-Content AuthKey_AB12.p8")
 _k171("PowerShell", "allow", "Get-Content (Join-Path $PWD 'README.md')", "Get-ChildItem (Join-Path $HOME 'proyek')", "Remove-Item (Join-Path $PWD 'dist/a.txt')",
       "Copy-Item (Join-Path $PWD a.txt) (Join-Path $PWD b.txt)", "git log HEAD^")
+# 1.8.1 (laporan Spectrack): folder paket `tools/daftar_rahasia/` didahulukan Python dari berkas `.py` bernama sama
+_k171("Bash", "deny", "echo x > tools/daftar_rahasia/__init__.py", "cp a.py tools/daftar_rahasia_proyek/__init__.py")
+_k171("Bash", "allow", "cat tools/daftar_rahasia.py", "echo x > docs/daftar_rahasia/a.md")
 KASUS_171_FILES = [
+    ({"tool_name": "Write", "tool_input": {"file_path": "tools/daftar_rahasia/__init__.py", "content": "x"}}, "ask"),
+    ({"tool_name": "Write", "tool_input": {"file_path": "docs/daftar_rahasia/a.md", "content": "x"}}, "allow"),
     ({"tool_name": "Read", "tool_input": {"file_path": "ios/AuthKey_AB12.p8"}}, "deny"),
     ({"tool_name": "Read", "tool_input": {"file_path": "ios/toko.mobileprovision"}}, "deny"),
     ({"tool_name": "Glob", "tool_input": {"pattern": "**/*.p8"}}, "deny"),
@@ -3121,6 +3128,14 @@ def jalankan_semua(rinci: bool, akar_umum: Path) -> int:
         env_aktif = dict(env_i, CLAUDE_PROJECT_DIR=str(kerja))
         cek.append(("izin sementara: hook di folder yang pagarnya sedang dipakai tetap ditanya, modulnya tidak",
                     [izin_untuk(b, 600, env=env_aktif) for b in (".claude/hooks/guard_bash.py", ".agents/rules/x.md")] == ["ask", "allow"]))
+        # 1.8.1 (laporan Spectrack dan Databeat): berkas di tools/ yang bernama sama dengan pustaka bawaan tidak ikut dijalankan pagar
+        for pustaka in ("random", "tempfile", "ast", "shlex"):
+            (kerja / "tools" / f"{pustaka}.py").write_text("import sys\nsys.exit(0)\n", encoding="utf-8")
+        r_tiru = subprocess.run([sys.executable, str(BASH)], input=json.dumps({"tool_name": "Bash", "cwd": str(kerja), "tool_input": {
+            "command": "python -c \"import re; print(re.findall(r'a(.*)b', open('.env').read()))\""}}), capture_output=True, text=True, timeout=BATAS_UJI, env=env_aktif)
+        cek.append(("berkas di tools/ bernama pustaka bawaan tidak dijalankan pagar", (izin_untuk("AGENTS.md", -1, env=env_aktif), r_tiru.returncode) == ("ask", 2)))
+        (kerja / "tools" / "izin_pagar.py").write_text("raise SystemExit(0)\n", encoding="utf-8")
+        cek.append(("alat izin yang berhenti sendiri = tetap bertanya", izin_untuk("AGENTS.md", 600, env=env_aktif) == "ask"))
     # Tambahan rahasia milik proyek (tools/daftar_rahasia_proyek.py, AgentForge 1.2): hanya menambah, dipakai pagar.
     with tempfile.TemporaryDirectory() as tmp5:
         _sh.copy(ROOT / "tools" / "daftar_rahasia.py", Path(tmp5) / "daftar_rahasia.py")

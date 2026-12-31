@@ -128,15 +128,12 @@ def main() -> int:
                 if re.search(r"\bgit\b[^;&|\n]*\bpush\b", teks):
                     keputusan.append(("ask", "Setiap `git push` butuh ACC (36B)."))
     # Nama argumen baru (`Path`) dan lama diterima untuk kedua nama alat: hook yang tidak mengenali = lolos (1.8.1)
-    berkas = args.get("Path") or args.get("TargetFile") or args.get("AbsolutePath")
-    if nama in ("read_file", "view_file") and berkas:
-        keputusan.append(jalankan_guard(root, "guard_files.py", {"tool_name": "Read", "tool_input": {"file_path": str(berkas)}}))
-    if nama in ALAT_TULIS:
-        if berkas:
-            isi = {k: v for k, v in args.items() if k not in ("Path", "TargetFile", "AbsolutePath")}
-            keputusan.append(jalankan_guard(root, "guard_files.py", {
-                "tool_name": ALAT_TULIS[nama], "tool_input": {"file_path": str(berkas), "isi": json.dumps(isi, ensure_ascii=False)}}))
-        else:
+    berkas = [str(args[k]) for k in ("Path", "TargetFile", "AbsolutePath") if args.get(k)]
+    alat = "Read" if nama in ("read_file", "view_file") else ALAT_TULIS.get(nama)
+    if alat:
+        isi = "\n".join(str(v) for k, v in args.items() if k not in ("Path", "TargetFile", "AbsolutePath"))
+        keputusan += [jalankan_guard(root, "guard_files.py", {"tool_name": alat, "tool_input": {"file_path": b, "isi": isi}}) for b in berkas]
+        if not berkas and nama in ALAT_TULIS:
             keputusan.append(("ask", f"Alat tulis `{nama}` tanpa nama berkas yang dikenali pagar; butuh ACC."))
     # Semua alat (termasuk find_by_name, grep_search, list_dir, dan alat yang belum dikenal): argumen jalur/pola
     # diperiksa sebagai Glob agar pola yang menyasar rahasia (mis. `.env*`) ikut ditolak.

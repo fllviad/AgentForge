@@ -36,7 +36,7 @@ import warnings
 from pathlib import Path
 
 ROOT = os.environ.get("CLAUDE_PROJECT_DIR") or str(Path(__file__).resolve().parents[2])
-sys.path.insert(0, str(Path(ROOT) / "tools"))
+sys.path.append(str(Path(ROOT) / "tools"))  # paling belakang: `tools/ast.py` tidak menggantikan pustaka bawaan (1.8.1)
 try:
     import daftar_rahasia as DR  # noqa: N812
     GALAT_DR = ""
@@ -106,7 +106,7 @@ KELUARAN_LOG = re.compile(r"(^|[/\\])logs[/\\](?:[\w-][\w.-]*[/\\])*pagar_proyek
 
 PATH_TERLINDUNG = re.compile(
     r"(\.git[/\\]hooks|tools[/\\]git-hooks|\.claude[/\\](hooks|agents|skills|settings)|\.agents[/\\](rules|prompts|hooks|agents|skills|workflows)|\.agents[/\\](hooks|rules)\.json|\.gemini[/\\]|GEMINI\.md$|"
-    r"tools[/\\](default-branch|perintah-cek|daftar_rahasia(_proyek)?\.py|cek_|pindai_|bukti_review|jalankan_regresi|izin_pagar)|(^|[/\\])(AGENTS|CLAUDE)\.md$)",
+    r"tools[/\\](default-branch|perintah-cek|daftar_rahasia(_proyek)?(?:\.py|[/\\])|cek_|pindai_|bukti_review|jalankan_regresi|izin_pagar)|(^|[/\\])(AGENTS|CLAUDE)\.md$)",
     re.IGNORECASE)
 # Izin sementara (tools/izin_pagar.py, 1.8.0): hanya User yang membukanya, di terminal sendiri.
 _BUKA_IZIN = re.compile(r"izin_pagar(?:\.py)?['\",\s]+buka\b", re.IGNORECASE)
@@ -5533,7 +5533,7 @@ def periksa_payload(data: dict, cmd: str, cwd: str) -> int:
     KONTEKS["menampilkan"] = _hanya_menampilkan(cmd)
     KONTEKS["isi_temp"] = _temp_diisi(cmd)
     KONTEKS["keluaran_dipakai"] = bool(_KELUARAN_DIPAKAI.search(cmd))
-    KONTEKS["nama_saja"] = ALAT["nama"] == "Bash" and not KONTEKS["keluaran_dipakai"] and not re.search(r"(?:\$\(|`|<\()[^)`]*\brg\b", cmd)
+    KONTEKS["nama_saja"] = ALAT["nama"] == "Bash" and KONTEKS["menampilkan"]
     KONTEKS["cmd"] = bool(re.search(r"(?i)\bcmd\b|\.(?:bat|cmd)\b|comspec", cmd))
     if _BERKAS_IZIN.search(cmd):  # teks utuh, termasuk isi heredoc
         KUMPULAN.append(Keputusan("ask", "Perintah menyebut berkas izin sementara milik User (`~/.agentforge/`); agent tidak membuat atau "

@@ -22,7 +22,7 @@ import sys
 from pathlib import Path
 
 root = os.environ.get("CLAUDE_PROJECT_DIR") or str(Path(__file__).resolve().parents[2])
-sys.path.insert(0, str(Path(root) / "tools"))
+sys.path.append(str(Path(root) / "tools"))  # paling belakang: `tools/random.py` tidak menggantikan pustaka bawaan (1.8.1)
 try:
     import daftar_rahasia as DR  # noqa: N812
     GALAT_DR = ""
@@ -50,7 +50,7 @@ POLA_KONFIG_AGENT = [
     r"(^|/)\.claude/hooks/",
     r"(^|/)\.claude/agents/",
     r"(^|/)tools/git-hooks/",
-    r"(^|/)tools/daftar_rahasia(_proyek)?\.py$",
+    r"(^|/)tools/daftar_rahasia(_proyek)?(\.py$|/)",  # folder paket didahulukan Python dari berkas `.py`
     r"(^|/)\.mcp\.json$",
     r"(^|/)\.claude/skills/",
     r"(^|/)\.claude/hooks/",
@@ -66,7 +66,7 @@ def izin_sementara(jalur: str, cwd: str, isi: str = "") -> bool:
     try:
         from izin_pagar import diizinkan
         return diizinkan(jalur, cwd, [root, str(Path(__file__).resolve().parents[2])], isi)
-    except Exception:  # noqa: BLE001 - alat belum terpasang atau rusak
+    except BaseException:  # noqa: BLE001 - alat belum terpasang, rusak, atau menghentikan program sendiri (SystemExit)
         return False
 
 
