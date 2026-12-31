@@ -6,13 +6,19 @@ Berkas ini adalah sumber resmi nomor versi kit. Proyek mencatat versi kit yang d
 
 ## AgentForge 1.8.0 — 31 Desember 2026
 
-Status: **uji calon rilis lulus di Databeat (29 Desember 2026, 2c2747c; lanjutan 84e3442).** Sesudahnya hanya izin sementara yang dibetulkan:
-panduan, pesan, dan `tutup` yang kini menerima nama folder. Izin sementara dicoba User di repo kit (31 Desember 2026). Belum diuji di Linux dan macOS. Lingkup di-ACC User 28 Desember 2026. Dasar banding: v1.7.4. Butuh Claude Code 2.1.314 atau lebih baru.
+Status: **uji calon rilis lulus di Databeat (29 Desember 2026, 2c2747c; lanjutan 84e3442).** Sesudahnya izin sementara dibetulkan
+(panduan, pesan, dan `tutup` yang kini menerima nama folder) dan pagar perintah diubah dari laporan Databeat, Spectrack, dan Sootea; dua ubahan pagar
+itu diuji di repo kit saja, belum di proyek. Izin sementara dicoba User di repo kit (31 Desember 2026). Belum diuji di Linux dan macOS. Lingkup di-ACC User 28 Desember 2026. Dasar banding: v1.7.4. Butuh Claude Code 2.1.314 atau lebih baru.
 
 - **Pagar, lebih sedikit salah tolak**: teks tebal Markdown di heredoc Python/Node (mis. judul yang diakhiri tanda kurung dan titik) tidak lagi
   dibaca sebagai pola berkas rahasia (laporan Databeat). Pola yang benar-benar dipakai membuka atau mendaftar berkas tetap ditolak.
   Batasnya: sebagian teks masih ditolak, antara lain yang memuat perintah `python` atau `node` di dalam backtick, kata `xargs`, atau sel
   tabel yang diawali kata seperti itu, dan `".**"` yang berdiri sendiri sebagai teks; tulis lewat alat Write.
+  Pola `.*?` di `re.findall(..)` dan sejenisnya juga tidak lagi ditolak saat skrip Python mendaftar berkas biasa, misalnya `glob.glob("dist/*.html")`
+  (laporan Spectrack dan Sootea). Batasnya: skrip yang juga memakai operator `^`, dan pola yang sama di Node, masih ditolak.
+- **Pagar, pencarian di berkas rahasia**: `grep`, `rg`, `findstr`, dan `Select-String` yang sasarannya berkas rahasia ditolak di mana pun letak
+  polanya, juga lewat pemilih berkas (`rg -g`, `--include`) dan `xargs -a` (laporan Databeat). Opsi gabungan `xargs` seperti `-0n 1` dibaca benar
+  (laporan Spectrack). Diuji pada 4.000 perintah nyata: tidak ada penolakan atau pertanyaan baru.
 - **Izin sementara berbatas waktu** (`tools/izin_pagar.py`, permintaan User 29 Desember 2026): User yang mau tidur, rapat, atau di jalan membuka
   izin paling lama 12 jam di terminal sendiri, untuk satu folder kerja di luar cabang utama. Selama itu ubahan `AGENTS.md`, `CLAUDE.md`, modul,
   skill, subagen, prompt, dan alat cek lewat alat Edit/Write tidak ditanyakan; `status` menampilkan yang berubah. Rahasia, push, hapus paksa,
