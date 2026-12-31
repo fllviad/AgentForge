@@ -19,8 +19,11 @@ Dasar banding: v1.8.0. Butuh Claude Code 2.1.314 atau lebih baru.
   nama. Batasnya: kode Node di luar bentuk itu, misalnya yang mendaftar folder, tetap ditolak.
 - **Pagar, celah ditutup**: jalur yang dirakit dengan `Join-Path` langsung di perintah PowerShell kini dinilai, dan pola yang diambil lewat `getattr` atau
   sejenisnya ditolak. `pagar_proyek.py` ikut melihat isi variabel, jadi larangan proyek berlaku walau perintahnya ditulis lewat variabel (laporan Pochi).
-  Diuji pada 3.451 perintah nyata terhadap 1.8.0: dua berubah, keduanya teks catatan yang menyebut berkas `.p8`.
-- **Izin sementara** tetap bertanya untuk skill dan subagen yang memuat `hooks:`, karena hook itu berjalan tanpa ditanya.
+  Diuji pada 3.459 perintah nyata terhadap 1.8.0: dua berubah, keduanya teks catatan yang menyebut berkas `.p8`.
+- **Pagar memuat pustaka bawaan Python lebih dulu daripada `tools/`** (laporan Spectrack dan Databeat): di 1.8.0, berkas `tools/` yang bernama sama dengan
+  pustaka bawaan ikut dijalankan pagar, dan bila isinya menghentikan program, ubahan `AGENTS.md` lolos tanpa ditanya. Folder `tools/daftar_rahasia/`
+  ikut dijaga karena Python mendahulukannya dari berkas bernama sama.
+- **Izin sementara** tetap bertanya untuk skill dan subagen yang memuat `hooks`, `mcpServers`, `permissionMode`, atau `allowed-tools`.
 - **Pembaruan proyek lebih hemat**: agent membaca yang berubah sejak versi kit proyek, bukan seluruh kit. Kode pagar dan ujinya tidak perlu dibaca; yang
   menjadi bukti adalah hasil ujinya. Kalimat pemicunya tidak berubah.
 - **Dokumen aturan**: delapan pelajaran umum masuk `PITFALLS.md` (P-024 sampai P-031). Uji urutan hook pindah utuh ke `keamanan-agent-dan-konteks.md` 47 C

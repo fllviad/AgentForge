@@ -149,7 +149,7 @@ diakali dari mesin lokal:
    `docs/SPRINT_LOG.md`. `guard_files.py` akan menanyakan (ask) setiap perubahan berkas pagar (kecuali selama butir 8).
 8. **Izin sementara (1.8.0):** User yang mau meninggalkan laptop membuka `tools/izin_pagar.py` di terminal sendiri (`CARA_PAKAI.md`); ubahan
    berkas aturan di folder itu lewat alat Edit/Write lalu tidak ditanyakan sampai waktunya habis (lewat shell tetap ditanya atau ditolak).
-   Skill dan subagen yang memuat `hooks:` tetap ditanya, karena hook itu berjalan tanpa ditanya (1.8.1). Hanya untuk lingkup yang SUDAH di-ACC. Agent tidak membukanya, tetapi menuliskan perintahnya dengan jalur utuh alat dan folder. Saat User
+   Skill dan subagen yang memuat `hooks`, `mcpServers`, `permissionMode`, atau `allowed-tools` tetap ditanya (1.8.1). Hanya untuk lingkup yang SUDAH di-ACC. Agent tidak membukanya, tetapi menuliskan perintahnya dengan jalur utuh alat dan folder. Saat User
    kembali, dan sebelum worktree itu dihapus, agent melaporkan keluaran `python tools/izin_pagar.py status`.
 
 ### Bentuk hook dan matcher (AgentForge 1.0, keputusan User 24 Nov 2026)
