@@ -13,9 +13,10 @@ Pemantau mengirim pemberitahuan ke HP, jadi tidak perlu membuka apa pun setiap h
 | Kapan | Yang dicek | Di mana | Normal | Bertindak bila |
 |---|---|---|---|---|
 | Ada pemberitahuan | Aplikasi mati | [pemantau di luar server: tautan] | tidak ada pemberitahuan | mati lebih dari 5 menit: bagian 6A |
+| Ada pemberitahuan, atau mingguan | Tugas terjadwal berjalan ([mis. kirim pengingat]; coret bila tidak ada) | [pemantau tugas atau catatan jalan terakhir: tautan] | jalan terakhir sesuai jadwal | webnya hidup tetapi tugasnya berhenti: minta agent membaca log layanan tugas itu, lalu menyalakannya lagi; bukan rollback |
 | Mingguan | Cadangan data | [lokasi cadangan di luar server: tautan] | yang terbaru paling lama [24 jam], ukurannya tidak tiba-tiba mengecil | lebih tua dari itu atau mengecil: perbaiki hari itu juga |
-| Mingguan | Disk server | [panel penyedia: tautan] | di bawah 70% | 80%: kosongkan minggu ini (7A langkah 2). 90%: hari ini, karena disk penuh bisa mematikan database |
-| Mingguan | Memori dan CPU | [panel penyedia: tautan] | naik turun, tidak menempel di atas | di atas 85% lebih dari satu jam: minta agent mencari sebabnya |
+| Mingguan | Disk server | [panel penyedia: tautan; tidak tampil di sana: `df -h` di server] | di bawah 70% | 80%: kosongkan minggu ini (7A langkah 2). 90%: hari ini, karena disk penuh bisa mematikan database |
+| Mingguan | Memori dan CPU | [panel penyedia: tautan; tidak tampil di sana: `free -m` di server] | naik turun, tidak menempel di atas | di atas 85% lebih dari satu jam: minta agent mencari sebabnya |
 | Mingguan | Galat dan keluhan | ekspor ke `logs/produksi/` (samarkan dulu data pelanggan), lalu `/cek-produksi` | jumlahnya tidak naik | galat baru, atau naik dua kali lipat |
 | Bulanan | Masa berlaku | [domain: tautan], [sertifikat HTTPS: tautan], [kuota dan kartu layanan] | domain lebih dari 30 hari, sertifikat lebih dari 14 hari | kurang dari itu: perpanjang hari ini |
 | Bulanan | Tagihan dan akun | [halaman tagihan: tautan] | sesuai perkiraan | naik tanpa sebab, atau ada akun yang tidak dikenal |
@@ -83,13 +84,13 @@ yang ditempel. Jangan berasumsi penyedia yang salah sebelum langkah 1.
    | 502/504 lambat, ping hidup, SSH macet, log bolong | bisa juga VM tertahan di host penyedia | konsol web dan halaman status penyedia; tanyakan ke dukungan penyedia |
    | Galat 52x Cloudflare | Cloudflare tidak bisa menjangkau server asal | sama dengan baris timeout/502 di atas |
    Perintah diagnosa baca-saja proyek ini: [mis. `curl -sS -o /dev/null -w "%{http_code} %{time_total}" <url>`,
-   `docker ps`, `free -m`, `df -h`, `docker logs --tail 200 <layanan>`]
+   `docker ps -a` (tanpa `-a` layanan yang mati tidak tampil), `free -m`, `df -h`, `docker logs --tail 200 <layanan>`]
 2. Kabari pengguna: [kanal / halaman status / templat pesan singkat].
 3. Masuk: SSH [host]. Bila ditolak (mis. "Exceeded MaxStartups"), JANGAN mencoba SSH berulang (menambah antrean);
    pakai konsol web/VNC penyedia: [cara masuk, sudah dicoba YYYY-MM-DD].
 4. Data: bila backup di luar server terbaru LEBIH TUA dari RPO, salin backup terbaru ke luar server DULU sebelum
    memperbaiki apa pun. Bila masih dalam RPO, langsung ke langkah 5. Lokasi backup luar: [...].
-5. Pulihkan cara tercepat: restart layanan, kosongkan disk, bebaskan memori, rollback (bagian 4).
+5. Pulihkan cara tercepat: restart layanan, kosongkan disk (cara aman: 7A langkah 2), bebaskan memori, rollback (bagian 4).
 6. Batas waktu: [mis. 2-4 jam, sesuai RTO]. Lewat batas: bangun ulang di penyedia lain dari backup (bagian 5), lalu
    pindahkan DNS (TTL pendek). Langkah ini CRITICAL: ACC User.
 7. Setelah pulih: post-mortem singkat (penyebab, durasi, data hilang, pencegahan) seperti bagian 6.
@@ -107,8 +108,8 @@ yang ditempel. Jangan berasumsi penyedia yang salah sebelum langkah 1.
 Contoh perintah untuk Ubuntu/Debian dengan Docker; sesuaikan dengan server ini. Dijalankan User, atau agent dengan ACC per tindakan (modul 50 C.2
 butir 6). Kerjakan di jam sepi, sesudah cadangan hari itu berhasil dan disalin ke luar server. Cadangan gagal karena disk penuh: kerjakan dulu butir
 pertama langkah 2, lalu cadangkan.
-1. **Lihat dulu, tidak mengubah apa pun:** `df -h` (disk), `free -m` (memori), `docker ps -a` (semua layanan `Up`; `Exited` atau `Restarting` = ada yang
-   mati, kecuali tugas sekali jalan seperti migrasi; tanpa `-a` yang mati tidak tampil), `docker system df` (ruang yang dipakai Docker), `ls /var/run/reboot-required` (berkasnya ada = server perlu restart).
+1. **Lihat dulu, tidak mengubah apa pun:** `df -h` (disk), `free -m` (memori), `docker ps -a` (semua layanan `Up`; `Exited`, `Restarting`, atau
+   `Up (unhealthy)` = ada yang bermasalah, kecuali tugas sekali jalan seperti migrasi; tanpa `-a` yang mati tidak tampil), `docker system df` (ruang yang dipakai Docker), `ls /var/run/reboot-required` (berkasnya ada = server perlu restart).
 2. **Kosongkan disk bila 80% ke atas.** Lakukan SEBELUM pembaruan sistem, karena pembaruan memakai ruang. Urut dari yang paling aman, cek `df -h` tiap langkah:
    - `sudo apt clean` (sisa unduhan), `sudo journalctl --vacuum-size=500M` (log sistem lama), `docker builder prune` (sisa build), `docker image prune`
      (image tanpa tag; lewati bila versi lama untuk rollback di server ini tidak diberi tag).

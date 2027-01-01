@@ -287,3 +287,7 @@ menggantikannya.
 8. **Merge setelah tes membaca kode keluar, bukan teks**: bila tes dijalankan di latar atau lewat berkas log,
    tulis kode keluarnya ke berkas (bash: `echo $? > tes.exit`; PowerShell: `$LASTEXITCODE | Out-File tes.exit`) dan
    baca angka itu sebelum merge/komit; jangan menyimpulkan lulus dari potongan log atau dari tidak adanya kata "FAIL".
+9. **Angka laporan dicocokkan dengan hitungan tangan** (ACC User 1 Jan 2027). Buat satu contoh kecil yang memuat pembatalan, pembayaran sebagian, dan
+   uang kembali, sejauh ada di aplikasinya; hitung hasilnya di kertas sebelum melihat aplikasinya, lalu cocokkan SETIAP angka di layar, termasuk jumlah pesanan. Jadikan contoh itu tes, dan
+   simpan tabel "angka, hitungan tangan, di layar" sebagai bukti review. Tanyakan juga: apakah pemakai yang hanya membaca labelnya akan mengartikan angka itu
+   dengan benar? Di pilot, "Pesanan baru" ikut menghitung yang batal; tes hijau dan review tidak menahannya.

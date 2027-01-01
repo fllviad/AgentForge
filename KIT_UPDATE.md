@@ -33,7 +33,7 @@ proyek yang besar dan tidak perlu dibaca setiap sesi dipasang `trigger: model_de
 `python tools/cek_kit.py` menampilkan sisa byte untuk proyek dan memberi PERINGATAN mulai 90% (54.000 byte).
 
 Berkas kit yang tidak dibawa ke proyek: `RESOURCES.md` (katalog alat milik User; dibaca dari folder kit acuan,
-lokasinya dicatat di `docs/PROJECT.md`), `PROMPT_PROYEK_BARU.txt`, `CHANGELOG.md`,
+lokasinya dicatat di `docs/PROJECT.md`), `PROMPT_PROYEK_BARU.txt`, `PROMPT_PROYEK_KECIL.txt`, `CHANGELOG.md`,
 `TUGAS_USER_*.md`, `templates/` (diambil per kebutuhan).
 
 ## 2. Prosedur
@@ -96,6 +96,8 @@ lokasinya dicatat di `docs/PROJECT.md`), `PROMPT_PROYEK_BARU.txt`, `CHANGELOG.md
    `python tools/sinkron_adapter.py --cek`, `python tools/cek_kit.py` (GAGAL UKURAN wajib beres di sini; GAGAL PROYEK
    boleh tersisa sampai langkah 8B selesai), dan `python .claude/hooks/test_pagar_proyek.py` bila ada. `python .agents/hooks/test_antigravity.py` dijalankan oleh agent
    ANTIGRAVITY (saat proyek dibuka di Antigravity), bukan oleh agent Claude Code.
+   `test_guards.py` dijalankan sendirian: uji waktunya bisa gagal palsu bila laptop sedang menjalankan uji lain (laporan Sootea).
+   Kasus "executable" di `test_git_hooks.py` gagal: selesaikan sesudah berkas kit dikomit (pembaruan 1.10.0 butir 4), lalu ulangi uji itu.
    Semua WAJIB lulus. Pagar yang gagal diuji = pembaruan belum selesai. Jumlah kasus `test_guards.py` di proyek =
    angka kit ditambah atau dikurangi pemeriksaan berkas proyek (mis. konfigurasi proyek, alat kit yang tidak
    disalin), jadi boleh beda dari angka di CHANGELOG; yang wajib: 0 gagal.
@@ -322,8 +324,8 @@ lokasinya dicatat di `docs/PROJECT.md`), `PROMPT_PROYEK_BARU.txt`, `CHANGELOG.md
   9. Skrip `--skrip-powershell` tidak memuat berkas BANDING dan PROYEK (`.claude/settings.json`, `.gitattributes`, `pagar_proyek*`):
      `settings.json` lewat butir 2, `.gitattributes` digabung dengan entri proyek, dan `pagar_proyek*` milik proyek dibiarkan. Berkas BARU yang disalin di Windows kehilangan bit executable di Git, jadi stage dengan
      `git add --chmod=+x <berkas>` untuk `tools/git-hooks/pre-commit` dan `tools/git-hooks/pre-push`, lalu periksa dengan
-     `git ls-files -s tools/git-hooks`. Di Windows, komit ber-pathspec (`AGENTS.md` 34) bisa mengembalikannya ke 100644. Itu tidak masalah di
-     Windows dan untuk `run_hook.sh` (selalu dipanggil lewat `sh`); proyek yang juga dibuka di macOS/Linux memperbaikinya dari sana.
+     `git ls-tree HEAD tools/git-hooks/`. Di Windows, komit ber-pathspec (`AGENTS.md` 34) mengembalikannya ke 100644: caranya di butir 1.10.0 nomor 4. Git hook di
+     Windows tetap jalan tanpa tanda itu, tetapi sejak 1.10.0 `test_git_hooks.py` mewajibkannya, karena di Linux dan macOS hook-nya diam.
   10. Alat global: skill global yang dipakai beberapa proyek dicatat SEKALI, di folder skill itu (`ASAL-PEMASANGAN.txt`), oleh proyek yang
       memasang atau memperbaruinya; proyek lain cukup membacanya. Perintah `@latest` di berkas milik plugin Modern Web Guidance tidak
       diedit: pakai versi tetap dari `ESSENTIAL_STACK.md` blok E saat memanggilnya. Salinan Superpowers di `.agents/skills/` untuk
@@ -463,11 +465,24 @@ lokasinya dicatat di `docs/PROJECT.md`), `PROMPT_PROYEK_BARU.txt`, `CHANGELOG.md
   1.9.0: dahulukan, karena pagar berkas di ketiga versi itu punya celah di Windows. Tambahannya:
   1. Pastikan `.gitignore` proyek memuat `*.p8` dan `*.mobileprovision` (sejak 1.8.1, sering belum ada; laporan Spectrack), lalu cocokkan sisanya dengan `.gitignore` kit.
   2. Proyek yang punya `OPERATIONS.md`: salin bagian 0, 7A, dan baris "Perawatan server" di bagian 7 dari `templates/OPERATIONS.md` kit tanpa menimpa isi yang ada, lalu isi tautannya.
-     Hosting terkelola tanpa server sendiri: 7A tidak berlaku.
+     Cocokkan nomor bagian yang dirujuk (4, 5, 6, 6A) dengan berkas proyek; 6A belum ada = salin juga.
+     Hosting terkelola tanpa server sendiri: 7A tidak berlaku. Aplikasi desktop tanpa server: cukup dua baris, rilis berjalan di laptop pemakai dan cadangannya terbaru.
   3. Proyek yang sudah punya folder `prototipe/`: baris `.gitignore`-nya ditulis `/prototipe/`.
 
+- **Pembaruan ke 1.10.0.** Dari 1.9.1 cukup prosedur biasa. Dari versi lebih lama jalankan juga butir versi di antaranya. Tambahannya:
+  1. Modul baru `.agents/rules/jalur-ringkas.md`. Proyek berjalan TIDAK berubah jalur; jalur ringkas hanya untuk proyek baru.
+  2. Aplikasi yang dinyalakan pemakai di laptopnya sendiri (bukan server): bandingkan dengan modul itu bagian 53, lalu ajukan yang kurang sebagai task. Jangan langsung
+     mengubah cara cadangan data yang sudah berjalan.
+  3. Laporan berisi angka: pada perubahan berikutnya di laporan itu, buat contoh hitungan tangan (`standar-rekayasa.md` 23B butir 9).
+  4. SESUDAH semua berkas kit dikomit, cek `git ls-tree HEAD tools/git-hooks/ .claude/hooks/run_hook.sh`: `pre-commit`, `pre-push`, dan `run_hook.sh` harus `100755`.
+     Bila `100644`, git hook diam di Linux dan macOS. Perbaiki: `git update-index --chmod=+x tools/git-hooks/pre-commit tools/git-hooks/pre-push .claude/hooks/run_hook.sh`,
+     pastikan `git diff --cached --name-only` hanya memuat ketiganya, lalu `git commit -m "<pesan>"` TANPA nama berkas. Ini satu-satunya pengecualian pathspec
+     (`AGENTS.md` 34) selain penutup merge: komit dengan nama berkas di Windows mengembalikannya ke `100644`. Ulangi bila berkas itu dikomit lagi dari Windows.
+  5. `.gitattributes`: tambahkan `*.bat text eol=crlf` dan `*.cmd text eol=crlf` bila proyek punya berkas itu.
+  6. Proyek yang punya `OPERATIONS.md`: di bagian 6A pakai `docker ps -a`, dan tambahkan rujukan cara aman mengosongkan disk (7A langkah 2).
+
 - **Naik dari DevAgentCore 1.7 atau 1.8 (temuan Spectrack, 23 Des 2026).** Butir "sekali jalan" 1.4.0, 1.4.2, 1.5.0, lalu
-  1.5.1, 1.6.0, 1.7.0, 1.7.1, 1.7.2, 1.7.3, 1.7.4, 1.8.0, 1.8.1, 1.9.0, dan 1.9.1 di atas berlaku semua, berurutan. Tambahannya:
+  1.5.1, 1.6.0, 1.7.0, 1.7.1, 1.7.2, 1.7.3, 1.7.4, 1.8.0, 1.8.1, 1.9.0, 1.9.1, dan 1.10.0 di atas berlaku semua, berurutan. Tambahannya:
   1. Skrip salin mengomentari berkas yang tidak bisa dipastikan, termasuk `AGENTS.md`, `CLAUDE.md`, dan modul lama. Jangan
      jalankan skrip itu sebagian: modul baru akan bercampur dengan `AGENTS.md` lama, dan hook baru belum terdaftar. Tinjau
      dulu semua baris berkomentar, lalu salin semuanya bersama `.claude/settings.json` di satu langkah, tanpa sesi agent

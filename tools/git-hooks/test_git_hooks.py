@@ -88,10 +88,13 @@ def main() -> int:
     # Bit executable berkas ASLI (Git mengabaikan hook tanpa +x di Linux/macOS secara diam-diam).
     for nama in ("pre-commit", "pre-push"):
         f = ROOT / "tools" / "git-hooks" / nama
-        mode = subprocess.run(["git", "ls-files", "-s", "--", str(f)], cwd=ROOT, capture_output=True, text=True).stdout
-        if mode.strip():
+        # Yang dikomit, bukan indeks: komit ber-pathspec di Windows menghilangkan +x dari HEAD walau indeksnya masih benar.
+        mode = next((m for m in (subprocess.run(["git", *a, "--", f"tools/git-hooks/{nama}"], cwd=ROOT, capture_output=True, text=True).stdout
+                                 for a in (["ls-tree", "HEAD"], ["ls-files", "-s"])) if m.strip()), "")
+        if mode:
             ok = mode.startswith("100755")
-            cat = f"mode di indeks Git: {mode.split()[0]} (perbaiki: git update-index --chmod=+x tools/git-hooks/{nama})"
+            cat = (f"mode di Git: {mode.split()[0]} (perbaiki: git update-index --chmod=+x tools/git-hooks/{nama}, lalu komit TANPA nama "
+                   "berkas; KIT_UPDATE.md 1.10.0 butir 4)")
         else:
             ok = os.name == "nt" or os.access(f, os.X_OK)
             cat = "belum dilacak Git; bit +x di disk " + ("ada" if ok else "TIDAK ada (chmod +x)")

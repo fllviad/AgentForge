@@ -81,7 +81,8 @@ seluruhnya ke setiap proyek secara membabi buta. PENGECUALIAN (keputusan User
 (7 dokumen inti Bagian 29, `README.md`, `GLOSSARY.md`, berkas `.agents/`,
 `HANDOVER.md`, adapter platform bila dibutuhkan menurut bagian 1B) WAJIB ada
 dan berisi di setiap proyek; yang
-dipilih sesuai kebutuhan hanyalah aturan dan referensi tambahan.
+dipilih sesuai kebutuhan hanyalah aturan dan referensi tambahan. Aplikasi kecil yang
+memenuhi syarat modul `jalur-ringkas.md` 52 memakai `PROMPT_PROYEK_KECIL.txt` dan dokumen yang disebut di sana.
 
 Inisialisasi atau integrasi Starter Kit ke dalam proyek WAJIB menggunakan alur:
 
