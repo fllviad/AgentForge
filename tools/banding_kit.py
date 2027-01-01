@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
-"""Bandingkan proyek berjalan dengan folder kit AgentForge baru (BACA-SAJA; tidak menulis apa pun).
+"""Bandingkan proyek berjalan dengan folder kit AgentForge baru (BACA-SAJA, kecuali --pasang-baru).
 
 Dipakai di jalur pembaruan `KIT_UPDATE.md`: bandingkan -> laporkan -> timpa hanya atas ACC User.
 
 Jalankan dari root proyek:
     python tools/banding_kit.py --kit <folder AgentForge baru> [--proyek .] [--rinci]
+    python <folder kit>/tools/banding_kit.py --kit <folder kit> --proyek <proyek baru> --pasang-baru
     python tools/banding_kit.py --uji          (uji mandiri di folder sementara)
     python tools/banding_kit.py --uji-salin    (dari folder KIT: salin kit ke proyek sementara sesuai peta,
                                                 tambah skill pihak ketiga, lalu jalankan semua uji pagar di sana)
@@ -21,6 +22,7 @@ import difflib
 import fnmatch
 import json
 import re
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -910,6 +912,27 @@ def ps_literal(x) -> str:
     return "'" + teks + "'"
 
 
+def pasang_baru(kit: Path, proyek: Path) -> int:
+    """Salin semua berkas kit ke proyek BARU. Ada satu saja yang sudah ada = tidak ada yang ditulis (proyek lama: KIT_UPDATE.md)."""
+    peta = peta_kit(kit)
+    ada = [j for j in peta if (proyek / j).exists()]
+    if ada:
+        print(f"DITOLAK: {len(ada)} berkas kit sudah ada di {proyek}, mis. {', '.join(ada[:5])}. Tidak ada yang ditulis. "
+              "Proyek yang sudah memakai kit: KIT_UPDATE.md.")
+        return 1
+    if not (proyek / ".gitignore").exists() and (kit / ".gitignore").is_file():
+        peta[".gitignore"] = kit / ".gitignore"
+    for tujuan, sumber in peta.items():
+        (proyek / tujuan).parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy(sumber, proyek / tujuan)
+    print(f"Terpasang: {len(peta)} berkas dari AgentForge {versi(kit)}. Berikutnya:\n"
+          "1. Isi .agents/rules/proyek-identitas.md, lalu cocokkan .gitignore dengan stack proyek.\n"
+          "2. Sesudah `git add`, tandai hook bisa dijalankan (Windows menghilangkan tandanya):\n"
+          "   git update-index --chmod=+x tools/git-hooks/pre-commit tools/git-hooks/pre-push .claude/hooks/run_hook.sh\n"
+          "3. Uji pagar: KIT_UPDATE.md langkah 6 dan 8B butir 1-2.")
+    return 0
+
+
 def skrip_powershell(kit: Path, proyek: Path, baris) -> str:
     """Skrip PowerShell untuk USER: salin berkas kit kelas TIMPA yang BARU/BEDA ke proyek dan ganti nama modul proyek.
     Pagar agent menolak `cp`/`mv`/`rm` ke berkas aturan dan pagar, dan mengetik ulang berkas besar lewat Edit berisiko
@@ -981,6 +1004,23 @@ def cetak(baris, warisan, rinci: bool) -> None:
         for w in warisan:
             print(f"- {w}")
     print("\nLangkah berikutnya: sajikan laporan ini ke User; timpa/gabung hanya atas ACC (KIT_UPDATE.md).")
+
+
+def _uji_pasang_baru(kit: Path, baru: Path, lama: Path) -> list[tuple[str, bool]]:
+    (kit / ".gitignore").write_text("logs/\n", encoding="utf-8")
+    baru.mkdir()
+    (baru / "catatan.txt").write_text("milik User\n", encoding="utf-8")
+    sebelum = {f: f.read_bytes() for f in lama.rglob("*") if f.is_file()}
+    tolak = pasang_baru(kit, lama)
+    utuh = {f: f.read_bytes() for f in lama.rglob("*") if f.is_file()} == sebelum
+    kode = pasang_baru(kit, baru)
+    lengkap = all((baru / j).read_bytes() == f.read_bytes() for j, f in peta_kit(kit).items())
+    return [("--pasang-baru: proyek yang sudah punya berkas kit ditolak tanpa diubah", tolak == 1 and utuh),
+            ("--pasang-baru: semua berkas di peta tersalin, settings.json dan .gitignore ikut",
+             kode == 0 and lengkap and (baru / ".claude/settings.json").is_file() and (baru / ".gitignore").is_file()),
+            ("--pasang-baru: berkas User tetap, RESOURCES.md tidak ikut",
+             (baru / "catatan.txt").read_text(encoding="utf-8") == "milik User\n" and not (baru / "RESOURCES.md").exists()),
+            ("--pasang-baru: pemasangan kedua ditolak", pasang_baru(kit, baru) == 1)]
 
 
 def uji() -> int:
@@ -1103,6 +1143,7 @@ def uji() -> int:
             ("pesan PAGAR DevAgentCore terdeteksi", any("DevAgentCore" in w for w in warisan)),
             ("baca-saja: proyek tidak berubah", sorted(str(f) for f in pr.rglob("*")) == sebelum),
             ("pagar_proyek.py = PROYEK", kelas_dari(".claude/hooks/pagar_proyek.py") == "PROYEK"),
+            *_uji_pasang_baru(kit, Path(t) / "proyek-baru", pr),
             ("docs/standards = TIMPA, docs lain = PROYEK",
              kelas_dari("docs/standards/x.md") == "TIMPA" and kelas_dari("docs/PROJECT.md") == "PROYEK"),
         ]
@@ -1116,8 +1157,6 @@ def uji() -> int:
 
 def uji_salin() -> int:
     """Bukti bahwa proyek hasil salin lewat peta banding_kit lulus semua uji wajib KIT_UPDATE.md langkah 6."""
-    import shutil
-    import subprocess
     kit = Path(__file__).resolve().parents[1]
     hasil = []
     with tempfile.TemporaryDirectory() as t:
@@ -1159,6 +1198,7 @@ def main() -> int:
     ap.add_argument("--rinci", action="store_true", help="tampilkan juga berkas yang SAMA")
     ap.add_argument("--skrip-powershell", action="store_true",
                     help="cetak skrip PowerShell untuk USER: salin berkas TIMPA yang baru/beda dan ganti nama modul proyek")
+    ap.add_argument("--pasang-baru", action="store_true", help="salin semua berkas kit ke proyek BARU; menolak bila sudah ada berkas kit di sana")
     ap.add_argument("--dasar", metavar="TAG", help="tag kit versi lama sebagai pembanding (bawaan: v<.agentforge-version proyek>)")
     ap.add_argument("--uji", action="store_true", help="uji mandiri")
     ap.add_argument("--uji-salin", action="store_true", help="uji pagar di proyek sementara hasil salin kit")
@@ -1174,6 +1214,8 @@ def main() -> int:
     kit, pr = Path(a.kit).resolve(), Path(a.proyek).resolve()
     if not (kit / "AGENTS.md").is_file():
         ap.error(f"{kit} bukan folder kit (AGENTS.md tidak ada)")
+    if a.pasang_baru:
+        return pasang_baru(kit, pr)
     global DASAR_TAG
     DASAR_TAG = a.dasar
     baris, warisan = banding(kit, pr)

@@ -5,6 +5,7 @@
 | Situasi | Ketik di sesi agent | Yang terjadi |
 |---|---|---|
 | Proyek BARU | tempel isi `PROMPT_PROYEK_BARU.txt` + ide proyek | Agent menyusun dokumen Sprint 0, memasang kit dan alat wajib. Pakai model Opus |
+| Aplikasi KECIL: beberapa orang yang dikenal, satu laptop atau Wi-Fi setempat, tidak dibuka ke internet | tempel isi `PROMPT_PROYEK_KECIL.txt` + ide proyek | Agent bertanya sekali, memasang kit, lalu membuat aplikasinya sampai bisa kamu coba. Dokumennya sedikit, pagarnya tetap penuh. Masih uji coba |
 | Ada calon klien UMKM, belum ada brief | `<jalur folder AgentForge>/templates/usaha/INDEKS.md, siapkan pertanyaan untuk owner <jenis usaha>` | Agent menyiapkan pesan siap kirim ke WhatsApp: daftar fitur, lalu pertanyaan bertahap. Jawabannya diubah menjadi PRD |
 | Proyek BERJALAN, kit ada versi baru | `<jalur folder AgentForge> baca semua dan implementasikan` | Agent menarik versi kit terbaru (folder kit = hasil clone repo AgentForge), membaca yang berubah sejak versi kit proyek, membandingkan, menerapkan, memasang alat wajib, merekomendasikan alat dari RESOURCES, dan mengaudit playbook. Pakai model Opus |
 | Rilis kit baru (sesi pemelihara kit) | ketik `push` di sesi pemelihara, lalu tempel blok uji cabang ke agent proyek | Pemelihara push cabang `rilis/<versi>`; agent proyek menguji cabang itu dari GitHub dan melapor; setelah lulus pemelihara membuka tautan PR, kamu Create PR lalu Merge (pilih "Create a merge commit") |
@@ -15,7 +16,7 @@
 | Kembali dari platform lain | `/audit-kembali` | Agent mengaudit pekerjaan platform pengganti |
 | Rilis aplikasi / butuh dokumen untuk developer | `/dokumen-manusia` (atau `/dokumen-manusia semua`) | Agent menyusun Engineering Overview, Release Notes, dll. dari dokumen proyek dan mengekspor PDF ke `<proyek>-workspace/rilis/v<versi>/` |
 | Aplikasi baru di-deploy, atau mau tahu apa yang harus dicek dan dirawat | `tuntun aku cek sesudah deploy` atau `tuntun aku cek rutin` | Agent memakai `OPERATIONS.md` bagian 0: apa yang dicek, di mana, angka normalnya, dan kapan bertindak. Belum ada bagian itu: agent membuatnya dulu |
-| Aplikasi sudah dipakai pengguna (live), cek mingguan | ekspor log/keluhan ke `logs/produksi/`, lalu `/cek-produksi` | Agent mengelompokkan masalah produksi dan mengusulkan task |
+| Aplikasi sudah dipakai pengguna (live), cek mingguan | ekspor log/keluhan ke `logs/produksi/` (samarkan dulu nama, nomor HP, dan data pelanggan lain), lalu `/cek-produksi` | Agent mengelompokkan masalah produksi dan mengusulkan task |
 | Ingin tahu aturan uang, hak akses, dan batas paket yang benar-benar berjalan (ambil alih proyek, sebelum fitur besar atau Go Live) | `/peta-bisnis` | Agent mencocokkan kode dengan keputusan lamamu, lalu menyebut yang bertentangan dan paling banyak 7 pertanyaan. Masih uji coba |
 | Mau rilis atau Go Live | `/cek-siap-rilis` | Agent mencocokkan daftar cek rilis dengan bukti di repo, lalu menyebut siap atau belum dan tiga perbaikan pertama. Hanya menulis satu laporan di `logs/` |
 

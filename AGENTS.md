@@ -28,6 +28,7 @@ berkas lain merujuk. `tools/cek_kit.py` memaksa rujukan, ukuran berkas, dan atur
 | `platform-claude-code.md` | 48-48C | HANYA agent Claude Code: `.claude/`, `CLAUDE.md`, `tools/git-hooks/`, T014 |
 | `fitur-ai-dalam-produk.md` | 49 | Fitur aplikasi yang memanggil model AI |
 | `siklus-hidup-proyek.md` | 50 | Sprint 0, CI/CD/server, Sprint Hardening, proyek LIVE, jadwal perawatan |
+| `jalur-ringkas.md` | 52, 53 | **WAJIB**: `docs/PROJECT.md` memuat `Jalur: ringkas`, atau aplikasi dijalankan di laptop pemakai |
 
 Alat wajib (inti + bersyarat): `ESSENTIAL_STACK.md`. Pembaruan proyek berjalan: `KIT_UPDATE.md` (pemicu User:
 `<jalur kit> baca semua dan implementasikan`). Butuh alat lain: katalog `RESOURCES.md` di folder kit acuan (tidak
@@ -105,6 +106,9 @@ Bila ragu antara dua kelas, pilih yang lebih tinggi.
 | CRITICAL | migrasi ke database aktif, ubah/hapus data penting, konfigurasi produksi/deploy, git destruktif, rahasia/kredensial | BERHENTI, jelaskan risiko dan mitigasi, WAJIB ACC eksplisit User |
 
 Perubahan hitungan atau angka yang dilihat pengguna atau klien direview independen SEBELUM tes penuh, apa pun kelasnya (ACC User 26 Des 2026).
+
+Aplikasi kecil dengan baris `Jalur: ringkas` di `docs/PROJECT.md` (uji coba, ACC User 1 Jan 2027): aturan dokumen, sprint, dan waktu review di berkas
+mana pun diganti modul `jalur-ringkas.md` 52; satu review akhir di sana memenuhi baris HIGH dan kalimat di atas. Selebihnya tetap berlaku.
 
 # 8. ATURAN LAPOR DULU
 

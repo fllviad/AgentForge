@@ -4,6 +4,25 @@ Berkas ini adalah sumber resmi nomor versi kit. Proyek mencatat versi kit yang d
 
 ---
 
+## AgentForge 1.10.0 — 1 Januari 2027
+
+Status: **diuji di repo kit saja, belum di proyek.** Belum diuji di Linux, macOS, dan Antigravity yang berjalan. Lingkup di-ACC User 1 Januari 2027.
+Dasar banding: v1.9.1. Butuh Claude Code 2.1.314 atau lebih baru.
+
+Dasarnya pilot satu aplikasi laundry kecil yang dibuat dua kali, dengan dan tanpa kit, lalu dinilai dua penilai yang tidak diberi tahu mana yang memakai kit. Dengan
+kit 86 dan 85, tanpa kit 80 dan 84, tetapi biayanya $24,59 lawan $1,29 dan kedua penilai lebih memilih memakai yang tanpa kit. Satu pasang hanya menunjukkan
+masalah besar.
+
+- **Jalur ringkas untuk aplikasi kecil** (uji coba): `PROMPT_PROYEK_KECIL.txt` dan modul `jalur-ringkas.md` 52. Satu putaran pertanyaan, satu dokumen proyek, satu
+  sprint tanpa kalender, satu review di akhir. Pagar, rahasia, ACC, dan gerbang push tidak berubah. Tidak berlaku untuk aplikasi yang dibuka ke internet, memproses
+  pembayaran, atau menyimpan data sensitif; begitu ke sana, pindah ke jalur biasa dulu.
+- **Aplikasi yang dijalankan di laptop pemakai** (modul yang sama, 53) baru selesai bila: nyala dengan klik dua kali, bawaannya hanya untuk laptop itu, cadangan
+  otomatis dengan 30 salinan terakhir, pemulihannya sudah dicoba, dan ada petunjuk setengah halaman.
+- **Angka laporan dicocokkan dengan hitungan tangan** sebelum review, memakai contoh yang memuat pembatalan dan uang kembali (`standar-rekayasa.md` 23B butir 9).
+- **Memasang kit di proyek baru cukup satu perintah**: `banding_kit.py --pasang-baru`. Menolak bila sudah ada berkas kit di sana.
+- **Git hook ditandai bisa dijalankan**: pemasangan dari Windows menghilangkan tanda itu, sehingga hook diam di Linux dan macOS. Langkahnya ada di `KIT_UPDATE.md`.
+- `templates/OPERATIONS.md` dan `KIT_UPDATE.md` dibetulkan menurut review akhir 1.9.1; uji pagar dianjurkan dijalankan sendirian (laporan Sootea).
+
 ## AgentForge 1.9.1 — 1 Januari 2027
 
 Status: **diuji di repo kit saja, belum di proyek.** Belum diuji di Linux, macOS, dan Antigravity yang berjalan. Lingkup di-ACC User 1 Januari 2027.
