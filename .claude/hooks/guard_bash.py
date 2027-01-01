@@ -36,11 +36,19 @@ import warnings
 from pathlib import Path
 
 ROOT = os.environ.get("CLAUDE_PROJECT_DIR") or str(Path(__file__).resolve().parents[2])
-sys.path.append(str(Path(ROOT) / "tools"))  # paling belakang: `tools/ast.py` tidak menggantikan pustaka bawaan (1.8.1)
+
+
+def muat_teks(jalur: Path):
+    """Modul dari teks `.py`-nya, bukan lewat import: `.pyc` dan folder paket bernama sama tidak ikut dijalankan (1.11.0, laporan Spectrack)."""
+    modul = type(sys)(jalur.stem)
+    modul.__file__ = str(jalur)
+    exec(compile(jalur.read_bytes(), str(jalur), "exec", dont_inherit=True), modul.__dict__)
+    return modul
+
+
 try:
-    import daftar_rahasia as DR  # noqa: N812
-    GALAT_DR = ""
-except ModuleNotFoundError:
+    DR, GALAT_DR = muat_teks(Path(ROOT) / "tools" / "daftar_rahasia.py"), ""
+except FileNotFoundError:
     DR, GALAT_DR = None, "tools/daftar_rahasia.py tidak ditemukan"
 except Exception as _e:  # noqa: BLE001 - mis. tools/daftar_rahasia_proyek.py tidak sah (fail-closed)
     DR, GALAT_DR = None, str(_e)
@@ -623,6 +631,8 @@ def _mode_heredoc(b: str, samar: str, mulai: int, akhir: int, sambung: bool) -> 
         return "shell", ""  # penerima di baris lain (`bash \`+LF`<<EOF`, `cat <<EOF \`+LF`| bash`; gagal-tertutup)
     samar_tanpa = samar[:mulai] + " " * (akhir - mulai) + samar[akhir:]
     info = [_token_tahap(t.replace(b[mulai:akhir], " ", 1) if j == k else t) for j, t in enumerate(tahap)]
+    if any(nama in NAMA_SHELL_HEREDOC for nama, _, _ in info):
+        KONTEKS["heredoc_shell"] = True
     interp_kode = next((nama for j, (nama, tok, _) in enumerate(info)
                         if j >= k and NAMA_INTERP_HEREDOC.match(nama) and _interp_baca_kode(tok)), "")
     # Pemicu shell DAN interpreter sekaligus (`python3 - eval <<EOF`): ("shell", interp) = isi diperiksa dua cara
@@ -2890,6 +2900,17 @@ def _kode_tetap_membaca(alat: str, sisa: str) -> bool:
             and all(n.split()[:1] and n.split()[0] in _IMPOR_BACA for a, b in impor for n in (a or b).split(",")))
 
 
+def _hanya_mencari(cmd: str) -> bool:
+    """Satu pencarian teks yang hasilnya hanya ke layar: `grep`/`git grep`/`rg`, boleh diikuti head, tail, wc, cat, atau grep (1.11.0, laporan
+    Databeat). Opsi yang menjalankan program (`rg --pre`, `git grep -O`), variabel, pengalihan, dan perintah kedua = bukan."""
+    if ALAT["nama"] != "Bash" or re.search(r"[`\n\r]|\$[\w{('\"]", cmd) or re.search(
+            r"(?:^|\s)(?:--pre(?![-\w])|--hostname-bin|--op|-\w*O)", re.sub(r"[\"'\\]", "", cmd)):
+        return False
+    polos = re.sub(r"\s2>\s*(?:/dev/null|&1)(?=\s|$)", "", tanpa_kutip(cmd, True))
+    return not re.search(r"[;&<>()]", polos) and bool(re.fullmatch(
+        r"\s*(?:git\s+(?:--no-pager\s+)?grep|[ef]?grep|rg)\s[^|]*(?:\|\s*(?:head|tail|wc|cat|[ef]?grep)\b[^|]*)*", polos))
+
+
 def cek_teks_mentah(cmd: str):
     low = cmd.lower()
     semua_pipa = cari_pipa_unduhan(low)
@@ -2939,7 +2960,7 @@ def cek_teks_mentah(cmd: str):
         tolak("Menjalankan muatan base64 terdekode dilarang (mengakali pagar, HANDOVER_PROTOCOL 4.4).")
     if re.search(r"core\.hookspath['\"]?\s+(?:['\"]|\S{0,40}\\)\S{0,40}>", low):  # `'2>&1'` berkutip = nilai, bukan ekor perintah (1.7.3)
         tolak("Mengubah/menghapus core.hooksPath selain ke `tools/git-hooks` mematikan git hook (AGENTS.md 34; HANDOVER_PROTOCOL 4.4).")
-    if "--dangerously-skip-permissions" in low or "bypasspermissions" in low:
+    if ("--dangerously-skip-permissions" in low or "bypasspermissions" in low) and not _hanya_mencari(cmd):
         tolak("Mode tanpa izin hanya di kontainer sekali pakai atas ACC User (Playbook AK.5, AC).")
     # Pesan commit `-m "..."` tanpa `$`/backtick adalah teks, bukan penyetelan (review R2: positif palsu)
     # Teks yang dialirkan ke shell tanpa skrip (`echo 'rm X' | bash`, `rev <<EOF | sh`): isinya tidak bisa
@@ -3669,6 +3690,11 @@ def folder_lebar(teks: str) -> bool:
                 or PATH_TERLINDUNG.search(t) or menghapus_repo(t))
 
 
+# Skrip Python yang menyisir folder, dan tanda ia menyaring nama berkasnya (1.11.0, laporan Databeat; 1 dari 2.803 skrip inline di riwayat kena)
+_SISIR_SEMUA = re.compile(r"\bos\.walk\(|\.rglob\(|glob\([^)\n]*\*\*|\brecursive\s*=\s*True")
+_SARING_NAMA = re.compile(r"endswith|startswith|suffix|splitext|fnmatch|\.(?:name|stem)\b|\.\w{1,6}['\"]")
+
+
 def cek_interpreter(tok: list[str]):
     c, args = tok[0], tok[1:]
     # `uv run python -c "<kode>"`: hanya rmtree dan cetak environment yang dinilai (review keamanan 1.6.0)
@@ -3682,7 +3708,11 @@ def cek_interpreter(tok: list[str]):
         kode = " ".join(args[1:])
     if not kode:
         return
-    # Tiga tanya di bawah ditampung, bukan raise: cetak environment sesudahnya tetap DITOLAK (review 1.6.0 putaran 2-3)
+    # Tanya di bawah ditampung, bukan raise: cetak environment sesudahnya tetap DITOLAK (review 1.6.0 putaran 2-3)
+    if (lewat_run or c.startswith("py")) and _SISIR_SEMUA.search(kode) and re.search(r"\bopen\s*\(|\.read_(?:text|bytes)\b", kode) \
+            and not _SARING_NAMA.search(kode):
+        KUMPULAN.append(Keputusan("ask", "Skrip ini membaca isi SEMUA berkas di bawah sebuah folder, termasuk `.env`. Boleh: saring nama berkasnya, "
+                                         "mis. `if f.endswith('.py')` atau `rglob('*.md')` (AGENTS.md 19C)."))
     if not lewat_run and (PATH_TERLINDUNG.search(kode) or re.search(
             r"(AGENTS|CLAUDE|GEMINI)\.md|settings(\.local)?\.json|default-branch|git-hooks|guard_\w+\.py|hooks\.json|"
             r"rules\.json|stop_\w+\.py|perintah-cek|run_hook\.sh|\.git[/\\]|\.mcp\.json|\.claude\.json",
@@ -3910,7 +3940,8 @@ def pisah_skrip(tok: list[str]) -> tuple[list[str], list[str]]:
 
 # Menyebut nama berkas/folder rahasia tanpa isinya (1.7.2): `git log --oneline -- deploy/secrets`, `Get-ChildItem deploy/secrets`
 # disamakan dengan `ls`. Berlaku hanya bila keluaran seluruh perintah tidak bisa sampai ke pembaca (`_hanya_menampilkan`).
-KONTEKS = {"menampilkan": False, "isi_temp": set(), "keluaran_dipakai": False, "nama_saja": False, "cmd": True}
+KONTEKS = {"menampilkan": False, "isi_temp": set(), "keluaran_dipakai": False, "nama_saja": False, "cmd": True,
+           "heredoc_shell": False}
 _PIPA_TAMPIL = {"head", "tail", "wc", "sort", "uniq", "cat", "grep", "egrep", "cut", "tr", "column", "nl", "select-object", "select", "sort-object",
                 "measure-object", "measure", "format-table", "format-list", "format-wide", "ft", "fl", "out-string", "out-host"}
 _GIT_RINGKAS = re.compile(r"--(?:stat|shortstat|numstat|name-only|name-status|summary|dirstat|quiet)(?:=\S*)?")
@@ -4289,7 +4320,8 @@ def jalankan_pagar_proyek(data: dict, kumpulan: list[Keputusan]) -> list[Keputus
             sisa -= 1
             if sisa <= 0:
                 return kumpulan
-        r = subprocess.run([sys.executable, str(jalur)], input=json.dumps(masukan, ensure_ascii=False).encode("utf-8"),
+        # `-s`: hanya folder paket pengguna yang dimatikan; paket terpasang dan berkas di sebelahnya tetap bisa diimpor (1.11.0)
+        r = subprocess.run([sys.executable, "-s", str(jalur)], input=json.dumps(masukan, ensure_ascii=False).encode("utf-8"),
                            capture_output=True, timeout=max(0.5, sisa), cwd=ROOT)
     except Exception as e:  # fail-closed
         return kumpulan + [Keputusan("deny", f"{PAGAR_PROYEK} galat ({type(e).__name__}); perintah ditahan.")]
@@ -4983,6 +5015,40 @@ def inner_shell(c: str, tok: list[str]) -> str:
     return ""
 
 
+_TANDA_SALIN_KIT = b"# Dibuat oleh tools/banding_kit.py --skrip-powershell"
+
+
+def cek_salin_kit(seg: str, cwd: str):
+    """Mengganti pagar dan aturan proyek dengan isi rilis kit: `banding_kit.py --terapkan`, atau menjalankan skrip `.ps1` buatan alat itu.
+    Ditanya juga selama izin sementara terbuka (1.11.0)."""
+    low = seg.lower()
+    if "banding_kit" not in low and ".ps1" not in low:
+        return
+    tok = [a for a in token_dari(seg.replace("\\", "/")) if a not in ("&", ".", "source")]
+    nama = [os.path.basename(a).lower() for a in tok]
+    if not tok or nama[0] in ("git", "grep", "egrep", "fgrep", "rg", "echo", "printf", "select-string", "sls", "write-output", "write-host"):
+        return
+    pesan = "mengganti berkas aturan dan pagar proyek ini dengan isi rilis kit. Butuh ACC User (AGENTS.md 11 butir 7)."
+    arg = [b for a in tok for b in re.split(r"[\s,]+", a)] if nama[0] in ("start-process", "saps", "start") else tok  # `-ArgumentList 'a','b'`
+    skrip = next((j for j, a in enumerate(arg) if os.path.basename(a).lower() == "banding_kit.py"), len(arg))
+    if any(len(a) > 2 and "--terapkan".startswith(a) for a in arg[skrip:]):  # argparse menerima singkatan opsi
+        kit = next((b if a == "--kit" else a[6:] for a, b in zip(arg, arg[1:] + [""]) if a == "--kit" or a.startswith("--kit=")), "") or "(tidak disebut)"
+        tanya(f"`banding_kit.py --terapkan` dari folder kit `{kit}` {pesan}")
+    if not nama[0].endswith(".ps1") and not any(re.fullmatch(r"(?:powershell|pwsh)(?:\.exe)?", n) for n in nama):
+        return
+    for a in arg:
+        if not a.lower().endswith(".ps1"):
+            continue
+        a = re.sub(r"^\$\{?PWD\}?(?:\.Path)?(?=/)", ".", _rumah(a), flags=re.I)
+        for jalur in (_jalur_banding(a, STATUS.get("folder_hapus") or cwd), os.path.join(cwd, a)):  # kedua: huruf besar di Linux dan macOS
+            try:
+                isi = Path(jalur).read_bytes().replace(b"\0", b"")  # PowerShell 5.1 menyimpan `>` sebagai UTF-16
+            except OSError:
+                continue
+            if _TANDA_SALIN_KIT in isi:
+                tanya(f"Skrip `{a}` dibuat `banding_kit.py --skrip-powershell`: {pesan}")
+
+
 def periksa_segmen(seg: str, cwd: str, kedalaman: int):
     _periksa_tok(token_dari(seg), cwd, kedalaman)
 
@@ -5293,6 +5359,7 @@ def periksa_semua(cmd: str, cwd: str, kedalaman: int = 0, lapisan: int = 0):
     for seg in segmen:
         tok = token_dari(seg)
         sudah.add((tuple(tok), False))
+        coba(cek_salin_kit, seg, cwd)
         _periksa_tok(tok, cwd, kedalaman)
         for inti in isi_penugasan(seg):
             periksa_semua(inti, cwd, kedalaman, lapisan)
@@ -5342,19 +5409,20 @@ def main() -> int:
                                          f"pagar tepat waktu. {SARAN_PANJANG}")])
     if ANAK["ya"]:
         return periksa_payload(data, cmd, cwd)
+    # Jalur ini hanya untuk pemanggilan langsung (uji, Antigravity); lewat run_hook.sh induknya ada di sana (1.11.0).
     # 1.5.0 A (review keamanan putaran 1, KRITIS): pemeriksaan berjalan di PROSES ANAK; induk (tanpa regex berat)
     # menunggu paling lama TENGGAT_DETIK lalu membunuh anak dan MENOLAK. Timer di proses yang sama tidak bisa
     # menyela regex C yang memegang GIL, sehingga tenggat bisa terlambat sampai melewati batas waktu hook (30 s) yang
     # MELOLOSKAN perintah.
     try:
-        r = subprocess.run([sys.executable, os.path.abspath(__file__), "--anak"], input=json.dumps(data).encode("utf-8"),
+        r = subprocess.run([sys.executable, "-I", "-S", os.path.abspath(__file__), "--anak"], input=json.dumps(data).encode("utf-8"),
                            capture_output=True, timeout=TENGGAT_DETIK)
     except subprocess.TimeoutExpired:
         sys.stderr.write(f"DITOLAK PAGAR AgentForge: pemeriksaan perintah melewati {TENGGAT_DETIK} detik, jadi perintah "
                          f"ditahan. {SARAN_PANJANG}\n")
         return 2
-    sys.stdout.write(r.stdout.decode("utf-8", "replace"))
-    sys.stderr.write(r.stderr.decode("utf-8", "replace"))
+    sys.stdout.buffer.write(r.stdout)  # byte apa adanya: `-I` mengabaikan PYTHONIOENCODING (1.11.0)
+    sys.stderr.buffer.write(r.stderr)
     if r.returncode not in (0, 2):
         sys.stderr.write(f"PAGAR AgentForge: pemeriksa anak berhenti tidak wajar (exit {r.returncode}); perintah "
                          "ditahan. Lapor ke User.\n")
@@ -5607,9 +5675,10 @@ def periksa_payload(data: dict, cmd: str, cwd: str) -> int:
     MODE_PECAH["komentar"] = True
     hasil = jalankan_pagar_proyek(data, KUMPULAN)
     # Larangan proyek juga melihat isi variabel (1.8.1, laporan Pochi). Dibandingkan dengan teks ASLI yang diterima pagar proyek: di Bash,
-    # `sisipkan_tetap` sudah menulis isinya ke `cmd` (1.9.0, laporan Databeat)
+    # `sisipkan_tetap` sudah menulis isinya ke `cmd` (1.9.0, laporan Databeat). Isi heredoc yang dijalankan shell ikut dinilai tanpa
+    # `<<`, karena pagar proyek biasanya membuang isi heredoc (1.11.0, laporan Databeat)
     asli = (data.get("tool_input") or {}).get("command") or ""
-    if untuk_proyek not in (asli, buang_heredoc(asli)) and not any(k.jenis == "deny" for k in hasil):
+    if (KONTEKS["heredoc_shell"] or untuk_proyek not in (asli, buang_heredoc(asli))) and not any(k.jenis == "deny" for k in hasil):
         rakit = dict(data, tool_input=dict(data.get("tool_input") or {}, command=untuk_proyek))
         hasil = hasil + [k for k in jalankan_pagar_proyek(rakit, []) if k.jenis == "deny"]
     return keluar(hasil)

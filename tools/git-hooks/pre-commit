@@ -6,20 +6,22 @@
 # Jangan melewati hook ini dengan --no-verify (AGENTS.md 34; Playbook P.4).
 
 ROOT=$(git rev-parse --show-toplevel) || exit 1
-PY=""
+hasil=""
+status=1
 for c in python3 python py; do
-  # Uji benar-benar jalan (di Windows, "python3" bisa berupa stub Microsoft Store yang gagal).
-  if command -v "$c" >/dev/null 2>&1 && "$c" -c "import sys" >/dev/null 2>&1; then PY="$c"; break; fi
+  # `-I -S`: berkas tiruan di tools/ atau folder paket pengguna tidak ikut dijalankan (1.11.0). Calon yang tidak mencetak baris
+  # hasil (mis. stub Microsoft Store "python3") dilewati; exit code saja tidak cukup.
+  command -v "$c" >/dev/null 2>&1 || continue
+  hasil=$("$c" -I -S "$ROOT/tools/pindai_rahasia.py" --staged 2>&1)
+  status=$?
+  case "$hasil" in *"PINDAI RAHASIA"*) break ;; esac
 done
-if [ -z "$PY" ]; then
-  echo "pre-commit AgentForge: Python tidak ditemukan; commit ditahan (pasang Python atau lapor ke User)." >&2
-  exit 1
-fi
-
-"$PY" "$ROOT/tools/pindai_rahasia.py" --staged
-status=$?
-if [ $status -ne 0 ]; then
-  echo "pre-commit AgentForge: commit DITOLAK. Keluarkan berkas/baris rahasia dari stage (git restore --staged <berkas>), lalu lapor ke User (AGENTS.md 19D)." >&2
-  exit 1
-fi
-exit 0
+[ -n "$hasil" ] && printf '%s\n' "$hasil"
+case "$status:$hasil" in
+  0:*"PINDAI RAHASIA: bersih"*) exit 0 ;;
+  *"PINDAI RAHASIA: "*)
+    echo "pre-commit AgentForge: commit DITOLAK. Keluarkan berkas/baris rahasia dari stage (git restore --staged <berkas>), lalu lapor ke User (AGENTS.md 19D)." >&2 ;;
+  *)
+    echo "pre-commit AgentForge: pemindai rahasia tidak memberi hasil; commit ditahan (pasang Python, pulihkan tools/pindai_rahasia.py dari Git, atau lapor ke User)." >&2 ;;
+esac
+exit 1

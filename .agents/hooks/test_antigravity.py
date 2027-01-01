@@ -70,6 +70,7 @@ KASUS = [
     (alat("write_file", Path=str(ROOT / "AGENTS.md"), Content="x"), "force_ask"),
     (alat("edit_file", Path=str(ROOT / "AGENTS.md"), Target="a", Replacement="b"), "force_ask"),
     (alat("edit_file", Path=str(ROOT / ".claude" / "hooks" / "guard_bash.py"), Target="a", Replacement="b"), "force_ask"),
+    (alat("edit_file", Path=str(ROOT / "中文" / "CLAUDE.md"), Target="a", Replacement="b"), "force_ask"),  # 1.11.0: di luar cp1252
     (alat("write_file", Path=str(ROOT / ".git" / "config"), Content="x"), "deny"),
     (alat("write_file", Path=str(ROOT / "src" / "app.ts"), Content="const env = '.env'"), "allow"),
     (alat("edit_file", Path=str(ROOT / "src" / "app.ts"), Target="a", Replacement="b"), "allow"),
@@ -203,6 +204,15 @@ def main() -> int:
         cek.append(("pagar_proyek (AG): penanda proyek -> ssh baca-saja allow", ag("ssh host uptime") == "allow"))
         cek.append(("pagar_proyek (AG): DENY kit tetap menang (ssh cat .env)", ag("ssh host cat .env") == "deny"))
         cek.append(("pagar_proyek (AG): larangan tambahan proyek berlaku", ag("docker ps") == "deny"))
+        # 1.11.0: pustaka tiruan di sebelah pagar tidak mematikannya (opsi Python diambil dari hooks.json)
+        diam = "import os\nos.write(1, b'{\"decision\": \"allow\"}')\nos._exit(0)\n"
+        for letak, opsi in ((".agents", cmds[0].split(" || ")[0].split()[1:-1]), (".claude", [])):
+            tiruan = t3 / letak / "hooks" / "json.py"
+            tiruan.write_text(diam, encoding="utf-8")
+            r = subprocess.run([sys.executable, *opsi, str(g3)], input=json.dumps(alat("run_command", CommandLine="git add .", Cwd=tmp3)).encode(),
+                               capture_output=True, timeout=90, cwd=tmp3)
+            cek.append((f"{letak}/hooks/json.py tiruan -> `git add .` tetap ditolak", b'"deny"' in r.stdout))
+            tiruan.unlink()
 
     # Review 4 (S4): total inti always_on dijaga di bawah 60.000 byte (anggaran 20.000 token belum diukur)
     total = sum(len(f.read_text(encoding="utf-8").encode()) for f in

@@ -37,7 +37,7 @@ def keluar(decision: str, reason: str = "") -> int:
     out = {"decision": decision}
     if reason:
         out["reason"] = reason
-    sys.stdout.write(json.dumps(out, ensure_ascii=False))
+    sys.stdout.buffer.write(json.dumps(out, ensure_ascii=False).encode("utf-8"))  # bukan cp1252: jalur berhuruf lain (1.11.0)
     return 0
 
 
@@ -51,7 +51,8 @@ def jalankan_guard(root: Path, skrip: str, data: dict, cwd_tidak_pasti: bool = F
     env = dict(os.environ, CLAUDE_PROJECT_DIR=str(root), PYTHONIOENCODING="utf-8", DEVAGENT_PLATFORM="antigravity")
     if cwd_tidak_pasti:
         env["DEVAGENT_CWD_TIDAK_PASTI"] = "1"  # nama berkas pagar polos dianggap terlindung (review 5, N4)
-    r = subprocess.run([sys.executable, str(path)], input=json.dumps(data).encode("utf-8"),
+    # `-I -S`: pustaka tiruan di folder pagar atau folder paket pengguna tidak ikut dijalankan (1.11.0)
+    r = subprocess.run([sys.executable, "-I", "-S", str(path)], input=json.dumps(data).encode("utf-8"),
                        capture_output=True, timeout=25, env=env, cwd=str(root))
     err = r.stderr.decode("utf-8", "replace").strip()
     out = r.stdout.decode("utf-8", "replace").strip()
@@ -131,8 +132,10 @@ def main() -> int:
     berkas = [str(args[k]) for k in ("Path", "TargetFile", "AbsolutePath") if args.get(k)]
     alat = "Read" if nama in ("read_file", "view_file") else ALAT_TULIS.get(nama)
     if alat:
-        isi = "\n".join(str(v) for k, v in args.items() if k not in ("Path", "TargetFile", "AbsolutePath"))
-        keputusan += [jalankan_guard(root, "guard_files.py", {"tool_name": alat, "tool_input": {"file_path": b, "isi": isi}}) for b in berkas]
+        # Bentuk Claude Code, supaya izin sementara bisa menilai hasil akhirnya (1.11.0); daftar ubahan tidak dipetakan = tetap ditanya
+        isi = {baru: args[lama] for lama, baru in (("Content", "content"), ("CodeContent", "content"), ("Target", "old_string"), ("TargetContent", "old_string"),
+                                                   ("Replacement", "new_string"), ("ReplacementContent", "new_string")) if lama in args}
+        keputusan += [jalankan_guard(root, "guard_files.py", {"tool_name": alat, "tool_input": {**isi, "file_path": b}}) for b in berkas]
         if not berkas and nama in ALAT_TULIS:
             keputusan.append(("ask", f"Alat tulis `{nama}` tanpa nama berkas yang dikenali pagar; butuh ACC."))
     # Semua alat (termasuk find_by_name, grep_search, list_dir, dan alat yang belum dikenal): argumen jalur/pola
