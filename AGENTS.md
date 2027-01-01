@@ -17,7 +17,7 @@ berkas lain merujuk. `tools/cek_kit.py` memaksa rujukan, ukuran berkas, dan atur
 | `inti-verifikasi-git-dan-perilaku.md` (INTI) | 22B, 23, 24-25, 34-42, 45 | SELALU, awal setiap sesi |
 | `git-dan-push.md` | 32, 33, 36B | **WAJIB**: User mengetik "push" atau push ditawarkan. Bila ragu: cabang, worktree, penggabungan |
 | `sprint-dan-siklus-task.md` | 43B | Merencanakan/menutup sprint, Sprint Calendar, metrik sprint |
-| `siklus-task-dan-prioritas.md` | 7 (rincian), 43C-43E | Status, prioritas, risiko, estimasi task; batas WIP |
+| `siklus-task-dan-prioritas.md` | 7 (rincian), 43C-43E | Status, prioritas, risiko, estimasi task; batas WIP; User minta contoh atau prototipe dulu |
 | `delegasi-dan-subagen.md` | 43, 43F, 44 | Rencana task M ke atas, delegasi, menjadi pekerja/peninjau |
 | `dokumentasi-dan-laporan.md` | 28-31 | Membuat/mengubah dokumen .md, menulis laporan |
 | `ui-desain-dan-visual.md` | 20-22, 26, 27 | **WAJIB**: halaman, komponen, gaya baru, atau perombakan. Bila ragu: ubahan kecil, foto layar, DOM |

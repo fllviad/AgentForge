@@ -100,7 +100,8 @@ Sebelum memulai pekerjaan apa pun, **identifikasi fase proyek saat ini** dari
 ### A. Jika Sprint 0 (Foundation Phase) Masih Aktif:
 
 - **Fokus HANYA pada dokumentasi dan setup**.
-- **DILARANG KERAS menulis kode aplikasi apa pun** di Sprint 0.
+- **DILARANG KERAS menulis kode aplikasi apa pun** di Sprint 0. Pengecualian: prototipe sekali buang yang diminta User
+  (jalur prototipe, modul `siklus-task-dan-prioritas.md` "7 rincian").
 - Jika kamu sedang melakukan bootstrap proyek baru, ikuti panduan
   `PROMPT_PROYEK_BARU.txt` (Langkah 1-9) dari kit acuan AI Starter Kit
   (berkas itu tidak disalin ke proyek target).

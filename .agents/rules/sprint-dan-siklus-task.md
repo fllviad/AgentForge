@@ -224,7 +224,8 @@ sampai gate terpenuhi.
 #### Prinsip Kunci Sprint 0
 
 - **DILARANG menulis kode aplikasi apa pun** di Sprint 0. Setup teknis (git init,
-  `.gitignore`, `.gitattributes`, struktur folder) bukan termasuk coding.
+  `.gitignore`, `.gitattributes`, struktur folder) bukan termasuk coding. Prototipe sekali buang yang diminta User di
+  `prototipe/` boleh (jalur prototipe, modul `siklus-task-dan-prioritas.md` "7 rincian").
 - Fokus 100% pada dokumentasi, setup, dan perencanaan.
 - Checklist resmi Quality Gate Sprint 0 ada di `docs/TASKS.md`; daftar di atas
   harus sama isinya.

@@ -68,6 +68,10 @@ task ditutup. Agent tidak membaca `LESSONS.md` utuh setiap task: sebelum menyent
 berlabel area itu (`grep -n "^- Label:.*<area>" docs/LESSONS.md docs/standards/PITFALLS.md`; peta standar-rekayasa 46). Pelajaran yang berlaku umum diusulkan ke pemelihara kit (laporan); kenaikannya ke aturan hanya atas
 persetujuan User.
 
+**Masalah berulang** (ACC User 1 Jan 2027). Masalah yang sudah punya entri lalu terjadi lagi tidak dibuatkan entri baru: tambahkan tanggalnya di entri itu,
+`- Terulang: YYYY-MM-DD (bukti); YYYY-MM-DD (bukti)`. Sejak terulang pertama kali, pencegahnya harus berupa pemeriksaan mesin (tes, skrip, atau hook):
+`- Pemeriksa: <jalur>`, atau `- Pemeriksa: tidak bisa, <alasan>`. `tools/cek_kit.py` memberi peringatan untuk entri yang belum punya; tidak menahan push.
+
 **Daftar Risiko** (`PROJECT.md`): risiko yang SENGAJA diterima (mis. kondisi balapan kuota yang belum ditangani,
 ketergantungan pada satu layanan) dengan kolom: risiko, dampak, alasan diterima, pemicu tinjau ulang. Masalah yang
 akan diperbaiki tetap task `[DEBT]` di `TASKS.md`.

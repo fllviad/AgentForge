@@ -8,6 +8,7 @@
 | Ada calon klien UMKM, belum ada brief | `<jalur folder AgentForge>/templates/usaha/INDEKS.md, siapkan pertanyaan untuk owner <jenis usaha>` | Agent menyiapkan pesan siap kirim ke WhatsApp: daftar fitur, lalu pertanyaan bertahap. Jawabannya diubah menjadi PRD |
 | Proyek BERJALAN, kit ada versi baru | `<jalur folder AgentForge> baca semua dan implementasikan` | Agent menarik versi kit terbaru (folder kit = hasil clone repo AgentForge), membaca yang berubah sejak versi kit proyek, membandingkan, menerapkan, memasang alat wajib, merekomendasikan alat dari RESOURCES, dan mengaudit playbook. Pakai model Opus |
 | Rilis kit baru (sesi pemelihara kit) | ketik `push` di sesi pemelihara, lalu tempel blok uji cabang ke agent proyek | Pemelihara push cabang `rilis/<versi>`; agent proyek menguji cabang itu dari GitHub dan melapor; setelah lulus pemelihara membuka tautan PR, kamu Create PR lalu Merge (pilih "Create a merge commit") |
+| Mau lihat bentuknya dulu sebelum memutuskan | `bikin contohnya dulu: <ide>` | Agent membuat prototipe berdata palsu di `prototipe/`, tanpa PRD atau sprint. Bukan untuk dipakai orang lain; kalau lanjut, kodenya ditulis ulang. Masih uji coba |
 | Mulai/lanjut kerja harian | `/mulai-sesi` | Agent membaca HANDOVER, TASKS, cek alat, lalu melanjutkan task |
 | Selesai sesi | `selesai dulu, siapkan /clear` | Agent menyimpan pekerjaan, menulis HANDOVER, lalu memberi tahu bila sudah aman untuk `/clear` |
 | Siap kirim ke GitHub | `push` | Agent menjalankan gerbang push G1-G9, push cabang sprint, lalu membuka tautan PR di peramban |
