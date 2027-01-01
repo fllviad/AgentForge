@@ -119,7 +119,7 @@ konfirmasi dan persetujuan pengguna.
 3. Pahami bahwa `RESOURCES.md` adalah katalog referensi milik User di folder kit acuan (tidak masuk repo
    proyek), bukan dokumen kebijakan wajib. Bila butuh skill/alat yang belum ada, cari di situ lebih dulu.
 
-4. DILARANG menulis kode aplikasi apa pun di Sprint 0 (Langkah 1-8).
+4. DILARANG menulis kode aplikasi apa pun di Sprint 0 (Langkah 1-8), kecuali jalur prototipe yang diminta User.
 
 ---
 

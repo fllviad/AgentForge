@@ -197,7 +197,7 @@ placeholder. Hal yang belum diputuskan ditulis jujur di bagian PERTANYAAN/OPEN.
 - **Maksimal**: 5 hari kerja (1 minggu)
 - **Target**: 3 hari kerja
 - **Aturan**: Jika belum selesai di hari ke-5, evaluasi apakah ada scope creep.
-  Sprint 0 hanya boleh berisi dokumentasi dan setup, BUKAN kode aplikasi/fitur.
+  Sprint 0 hanya boleh berisi dokumentasi dan setup, BUKAN kode aplikasi/fitur (kecuali jalur prototipe).
 
 #### Quality Gate Sprint 0 (Wajib PASSED)
 
@@ -365,7 +365,7 @@ fase mana yang sedang aktif dan menyesuaikan perilaku:
 
 | Fase | Fokus | Larangan Keras |
 |---|---|---|
-| **Sprint 0 (Foundation)** | Dokumentasi, setup, Sprint Calendar | DILARANG menulis kode aplikasi/fitur |
+| **Sprint 0 (Foundation)** | Dokumentasi, setup, Sprint Calendar | DILARANG menulis kode aplikasi/fitur (kecuali jalur prototipe) |
 | **Sprint 1 s/d Sprint (N-1)** | Build fitur MVP | DILARANG skip Quality Gates |
 | **Sprint N (Hardening & Go Live)** | Deploy, payment, security, monitoring | DILARANG tambah fitur baru |
 

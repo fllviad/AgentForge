@@ -18,7 +18,9 @@ import json
 import posixpath
 import os
 import re
+import subprocess  # noqa: F401 - dipakai izin_pagar; dimuat sebelum tools/ masuk sys.path, karena ia mencari `fcntl` yang tidak ada di Windows (1.9.1)
 import sys
+import tempfile  # noqa: F401 - sama
 from pathlib import Path
 
 root = os.environ.get("CLAUDE_PROJECT_DIR") or str(Path(__file__).resolve().parents[2])

@@ -162,10 +162,15 @@ Bentuk PWA atau Aplikasi toko: baca `templates/PWA_DAN_TOKO.md` di folder kit ac
 Agent menambahkan butir yang jatuh tempo ke siklus maintenance dan mengingatkan User. Butir yang tidak
 relevan untuk proyek ditandai "Tidak berlaku: <alasan>" sekali di `OPERATIONS.md`, bukan dilewati diam-diam.
 
+User dituntun lewat `OPERATIONS.md` bagian 0 (0A cek rutin, 0B sesudah deploy) dan 7A (perawatan server), satu butir per langkah, dengan angka
+normal dan batas bertindaknya (sejak AgentForge 1.9.1). Agent mengisi tautannya sebelum Go Live; proyek LIVE yang belum punya bagian itu: salin dari
+`templates/OPERATIONS.md` kit tanpa menimpa isi yang ada. Akses ke server tetap mengikuti C.2 butir 6.
+
 | Frekuensi | Butir perawatan | Bukti minimum | Playbook |
 |---|---|---|---|
-| Mingguan | Periksa alert & log error, uptime, backup terakhir sukses; `/cek-produksi` atas sinyal yang diekspor (D2) | catatan ringkas + tautan dashboard + usulan task | S, W |
-| Bulanan | Audit dependensi & patch (CRITICAL/HIGH paling lambat 7x24 jam sejak patch resmi); cek kedaluwarsa sertifikat TLS, domain, kartu/kuota layanan; review biaya cloud & API; review akun dan hak akses (hapus yang tidak dipakai); web publik: Search Console (halaman terindeks, 404, Core Web Vitals lapangan); bersih-bersih cabang/worktree | keluaran audit, daftar tindakan | U.1, Z, H, R.3, 43B G |
+| Setiap deploy | `OPERATIONS.md` 0B: 15 menit, 1 jam, besok paginya; minggu pertama sesudah Go Live atau rilis besar setiap hari | hasil tiap langkah dari User | R, S |
+| Mingguan | Periksa alert & log error, uptime, disk & memori, backup terakhir sukses; `/cek-produksi` atas sinyal yang diekspor (D2) | catatan ringkas + tautan dashboard + usulan task | S, W |
+| Bulanan | Audit dependensi & patch (CRITICAL/HIGH paling lambat 7x24 jam sejak patch resmi); server sendiri: pembaruan sistem, log, sisa Docker, akses (`OPERATIONS.md` 7A); cek kedaluwarsa sertifikat TLS, domain, kartu/kuota layanan; review biaya cloud & API; review akun dan hak akses (hapus yang tidak dipakai); web publik: Search Console (halaman terindeks, 404, Core Web Vitals lapangan); bersih-bersih cabang/worktree | keluaran audit, daftar tindakan | U.1, Z, H, R.3, 43B G |
 | Triwulanan | Restore drill backup termasuk volume berkas (ukur waktu vs RTO, 0 galat); uji ulang pagar (`test_guards.py`, `test_git_hooks.py`); cek End-of-Life runtime, framework, OS, database; review rahasia yang perlu dirotasi (dirotasi User); cek kinerja query/latensi | log restore + durasi, keluaran uji, daftar EOL | W.2, U.1, Q, I.5 |
 | Semesteran | Bandingkan versi AI Starter Kit & playbook proyek dengan rilis terbaru (1D) dan usulkan pembaruan selektif; perbarui ancaman (STRIDE ringkas) & DPIA; tinjau `OPERATIONS.md` dan rencana pemulihan bencana | laporan perbandingan + ACC User | 1D, I.2, V, T |
 | Saat kejadian | CVE kritis pada dependensi; insiden; kebocoran data (3x24 jam); penyedia mengumumkan penghentian layanan/model; perubahan regulasi | task P0/P1 di siklus aktif | T, V, Y.4 |
