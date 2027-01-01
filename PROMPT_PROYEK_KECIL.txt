@@ -41,9 +41,11 @@ LANGKAH 3: PASANG KIT
    lalu ikuti petunjuk yang dicetaknya. Ditolak karena izin: minta pengguna menjalankan perintah lengkap itu di PowerShell atau Terminal. Jangan menyalin
    berkasnya satu per satu.
    Lalu coba `git add -u`: HARUS ditolak dengan pesan "PAGAR AgentForge". Bila lolos, pagarnya belum aktif: minta pengguna membuka sesi baru di folder ini dan
-   menempel "Baca docs/PROJECT.md dan <folder kit>/PROMPT_PROYEK_KECIL.txt, lalu lanjutkan dari langkah 3 butir 3 (kit sudah terpasang)". Jangan menulis
+   menempel "Baca docs/PROJECT.md dan <folder kit>/PROMPT_PROYEK_KECIL.txt, kit sudah terpasang, lanjutkan dari uji git add -u di langkah 3 butir 3". Jangan menulis
    aplikasinya sebelum pagar terbukti aktif.
-4. Isi `.agents/rules/proyek-identitas.md` dan `tools/perintah-cek` (dari contohnya, sesuai teknologinya). Komit per kelompok berkas dengan nama folder atau berkasnya. Pasang git hook dengan `git config core.hooksPath tools/git-hooks`. Uji pagar SEKALI:
+4. Isi `.agents/rules/proyek-identitas.md` dan `tools/perintah-cek` (dari contohnya, sesuai teknologinya). Komit per kelompok berkas dengan nama folder atau
+   berkasnya. Sesudah semuanya dikomit, tandai git hook bisa dijalankan: folder kit, `KIT_UPDATE.md`, "Pembaruan ke 1.10.0" butir 4. Komit terakhir ini dipakai lagi
+   di langkah 5. Pasang git hook dengan `git config core.hooksPath tools/git-hooks`. Uji pagar SEKALI:
    `python tools/git-hooks/test_git_hooks.py`, lalu `python .claude/hooks/test_guards.py` di latar selagi kamu menulis berkas (bisa belasan menit; jangan
    bersamaan dengan tes lain). Merah hanya pada uji waktu = ulangi sendirian. Hasilnya wajib lulus sebelum langkah 5.
 
@@ -56,8 +58,9 @@ Angka laporan: cocokkan dengan hitungan tangan (modul `standar-rekayasa.md` 23B 
 
 LANGKAH 5: PERIKSA SEKALI, LALU SERAHKAN
 1. Tes hijau, lalu coba sendiri sebagai pemakai (53 butir 6).
-2. Satu review independen atas seluruh diff (52 B dan C). Perbaiki temuannya. Subagen `independent-reviewer` belum dikenal di sesi ini: pakai subagen umum baru
-   dengan isi `.claude/agents/independent-reviewer.md` sebagai perannya, baca-saja.
+2. Satu review independen atas semua yang ditulis sesudah kit dipasang (52 B dan C). Siapkan buktinya: `python tools/bukti_review.py --id RINGKAS-1 --basis <komit
+   terakhir pemasangan kit> --tes "<perintah regresi>"`, lalu tunjukkan folder hasilnya ke peninjau. Perbaiki temuannya.
+   Subagen `independent-reviewer` belum dikenal di sesi ini: pakai subagen umum baru dengan isi `.claude/agents/independent-reviewer.md` sebagai perannya, baca-saja.
 3. `python tools/cek_kit.py`: bereskan yang GAGAL, sebut sisanya dengan jujur.
 4. Lapor paling panjang setengah halaman: cara menyalakan, yang bisa dicoba, yang belum ada atau belum diuji, dan keputusan yang kamu ambil sendiri.
 

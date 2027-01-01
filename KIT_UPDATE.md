@@ -97,6 +97,7 @@ lokasinya dicatat di `docs/PROJECT.md`), `PROMPT_PROYEK_BARU.txt`, `PROMPT_PROYE
    boleh tersisa sampai langkah 8B selesai), dan `python .claude/hooks/test_pagar_proyek.py` bila ada. `python .agents/hooks/test_antigravity.py` dijalankan oleh agent
    ANTIGRAVITY (saat proyek dibuka di Antigravity), bukan oleh agent Claude Code.
    `test_guards.py` dijalankan sendirian: uji waktunya bisa gagal palsu bila laptop sedang menjalankan uji lain (laporan Sootea).
+   Kasus "executable" di `test_git_hooks.py` gagal: selesaikan sesudah berkas kit dikomit (pembaruan 1.10.0 butir 4), lalu ulangi uji itu.
    Semua WAJIB lulus. Pagar yang gagal diuji = pembaruan belum selesai. Jumlah kasus `test_guards.py` di proyek =
    angka kit ditambah atau dikurangi pemeriksaan berkas proyek (mis. konfigurasi proyek, alat kit yang tidak
    disalin), jadi boleh beda dari angka di CHANGELOG; yang wajib: 0 gagal.
@@ -323,8 +324,8 @@ lokasinya dicatat di `docs/PROJECT.md`), `PROMPT_PROYEK_BARU.txt`, `PROMPT_PROYE
   9. Skrip `--skrip-powershell` tidak memuat berkas BANDING dan PROYEK (`.claude/settings.json`, `.gitattributes`, `pagar_proyek*`):
      `settings.json` lewat butir 2, `.gitattributes` digabung dengan entri proyek, dan `pagar_proyek*` milik proyek dibiarkan. Berkas BARU yang disalin di Windows kehilangan bit executable di Git, jadi stage dengan
      `git add --chmod=+x <berkas>` untuk `tools/git-hooks/pre-commit` dan `tools/git-hooks/pre-push`, lalu periksa dengan
-     `git ls-tree HEAD tools/git-hooks/`. Di Windows, komit ber-pathspec (`AGENTS.md` 34) mengembalikannya ke 100644: caranya di butir 1.10.0 nomor 4. Itu tidak masalah di
-     Windows dan untuk `run_hook.sh` (selalu dipanggil lewat `sh`); proyek yang juga dibuka di macOS/Linux memperbaikinya dari sana.
+     `git ls-tree HEAD tools/git-hooks/`. Di Windows, komit ber-pathspec (`AGENTS.md` 34) mengembalikannya ke 100644: caranya di butir 1.10.0 nomor 4. Git hook di
+     Windows tetap jalan tanpa tanda itu, tetapi sejak 1.10.0 `test_git_hooks.py` mewajibkannya, karena di Linux dan macOS hook-nya diam.
   10. Alat global: skill global yang dipakai beberapa proyek dicatat SEKALI, di folder skill itu (`ASAL-PEMASANGAN.txt`), oleh proyek yang
       memasang atau memperbaruinya; proyek lain cukup membacanya. Perintah `@latest` di berkas milik plugin Modern Web Guidance tidak
       diedit: pakai versi tetap dari `ESSENTIAL_STACK.md` blok E saat memanggilnya. Salinan Superpowers di `.agents/skills/` untuk

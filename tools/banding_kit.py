@@ -57,7 +57,8 @@ FOLDER_SAMA = [".agents", ".claude", "tools"]
 # Tidak pernah dibandingkan (milik kit acuan saja, atau templat dokumen proyek yang sudah diisi).
 LEWATI = ["RESOURCES.md", "PROMPT_PROYEK_BARU.txt", "PROMPT_PERBARUI_PROYEK.txt", "CHANGELOG.md", "TUGAS_USER_*.md", "README.md", "PRD.md",
           "APP_FLOW.md", "DESIGN_SYSTEM.md", "ARCHITECTURE.md", "TASKS.md", "DATABASE.md", "CODE.md", "LESSONS.md", "templates/*", "*/__pycache__/*",
-          "*.pyc", ".claude/settings.local.json", "tools/pecah_playbook.py", "CLAUDE.local.md", "*/CLAUDE.local.md"]
+          "*.pyc", ".claude/settings.local.json", "tools/pecah_playbook.py", "CLAUDE.local.md", "*/CLAUDE.local.md",
+          ".claude/worktrees/*", "*mcp_config.json", "*/.stop_state.json"]
 
 # Kelas kepemilikan (pola pertama yang cocok menang). Jalur = jalur di PROYEK.
 KELAS = [
@@ -1018,6 +1019,10 @@ def cetak(baris, warisan, rinci: bool) -> None:
 
 def _uji_pasang_baru(kit: Path, baru: Path, lama: Path) -> list[tuple[str, bool]]:
     (kit / ".gitignore").write_text("logs/\n", encoding="utf-8")
+    setempat = (".claude/worktrees/x/a.md", ".agents/mcp_config.json", ".agents/hooks/.stop_state.json")
+    for j in setempat:
+        (kit / j).parent.mkdir(parents=True, exist_ok=True)
+        (kit / j).write_text("{}\n", encoding="utf-8")
     baru.mkdir()
     (baru / "catatan.txt").write_text("milik User\n", encoding="utf-8")
     (kit / ".gitattributes").write_text("kit\n", encoding="utf-8")
@@ -1044,6 +1049,8 @@ def _uji_pasang_baru(kit: Path, baru: Path, lama: Path) -> list[tuple[str, bool]
              kode == 0 and all((baru / n).read_text(encoding="utf-8") == "milik User\n" for n in (".gitignore", ".gitattributes"))),
             ("--pasang-baru: berkas User tetap, RESOURCES.md tidak ikut",
              (baru / "catatan.txt").read_text(encoding="utf-8") == "milik User\n" and not (baru / "RESOURCES.md").exists()),
+            ("--pasang-baru: berkas setempat folder kit (worktree, setelan MCP, catatan hook) tidak ikut",
+             not any((baru / j).exists() for j in setempat)),
             ("--pasang-baru: pemasangan kedua ditolak", pasang_baru(kit, baru) == 1)]
 
 

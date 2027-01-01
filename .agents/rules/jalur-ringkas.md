@@ -26,7 +26,7 @@ description: 'JALUR RINGKAS UNTUK APLIKASI KECIL (52) DAN APLIKASI YANG DIJALANK
 
 Yang dibaca: inti, modul ini, `standar-rekayasa.md`, `ui-desain-dan-visual.md` (bila ada tampilan), dan playbook blok H bila ada login. Berkas kit lain
 dibuka hanya untuk pertanyaan tertentu, di bagian yang diperlukan. Langkah `/mulai-sesi` yang menunjuk dokumen di kolom kiri dilewati, begitu juga pemasangan
-Essential Stack dan Feature Catalog: daftar fungsinya cukup di `docs/PROJECT.md`. Alat yang sudah terpasang tetap dipakai.
+Essential Stack dan Feature Catalog: daftar fungsinya cukup di `docs/PROJECT.md`. Alat yang sudah terpasang tetap dipakai; yang belum ada disebut di laporan akhir.
 
 ### C. Yang tidak berubah
 Pagar, git hook, rahasia, daftar ACC, larangan push dan merge, tes untuk login, uang, dan hak akses, kejujuran laporan, serta gerbang push bila nanti di-push.
@@ -47,7 +47,7 @@ Berlaku di semua jalur bila pemakai menyalakan aplikasinya sendiri di laptop. Ti
 1. **Nyala dengan klik dua kali.** Satu berkas (Windows `mulai.bat`, macOS `mulai.command`) memeriksa runtime, menyiapkan database saat pertama kali,
    menyalakan aplikasi, lalu membuka peramban. Runtime tidak ada, atau port terpakai: jendelanya tetap terbuka dan menyebut apa yang harus dilakukan.
    Akun pertama dibuat di layar aplikasi, bukan di terminal, dan hanya bisa dari laptop itu selama belum ada akun.
-   `.bat` disimpan dengan akhir baris CRLF; `.command` harus bertanda bisa dijalankan.
+   `.bat` disimpan dengan akhir baris CRLF; `.command` harus bertanda bisa dijalankan, jadi dibuat, dikomit, dan dicoba di macOS.
 2. **Bawaannya hanya untuk laptop itu** (`127.0.0.1`). Dibuka dari HP lewat berkas kedua, mis. `mulai-dengan-hp.bat`, yang menampilkan alamatnya dan
    mengingatkan: hanya di Wi-Fi yang dipercaya.
 3. **Cadangan otomatis** saat menyala dan selama ada perubahan (paling lama tiap jam), dengan cara resmi database (SQLite: backup API, bukan menyalin

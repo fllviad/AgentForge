@@ -13,9 +13,11 @@ Dasarnya pilot satu aplikasi laundry kecil yang dibuat dua kali, dengan dan tanp
 kit 86 dan 85, tanpa kit 80 dan 84, tetapi biayanya $19,29 lawan $1,29 dan kedua penilai lebih memilih memakai yang tanpa kit.
 Sisi kit lalu diulang dengan jalur ringkas di bawah: 89 dan 84 lawan 79 dan 77, kedua penilai memilih yang memakai kit, biayanya $9,04. Jadi biayanya turun sekitar
 separuh, tetapi masih sekitar 7 kali yang tanpa kit. Dua percobaan hanya menunjukkan masalah besar, bukan ukuran manfaat kit secara umum.
+Pilot ulang memakai draf 1.10.0, sebelum perbaikan terakhir pada prompt, dan aplikasinya belum dicoba di HP sungguhan.
 
 - **Jalur ringkas untuk aplikasi kecil** (uji coba): `PROMPT_PROYEK_KECIL.txt` dan modul `jalur-ringkas.md` 52. Satu putaran pertanyaan, satu dokumen proyek, satu
-  sprint tanpa kalender, satu review di akhir, lalu review untuk tiap perubahan berisiko sesudahnya. Pagar, rahasia, ACC, dan gerbang push tidak berubah. Tidak berlaku untuk aplikasi yang dibuka ke internet, memproses
+  sprint tanpa kalender, satu review di akhir, lalu review untuk tiap perubahan berisiko sesudahnya. Pemasangan
+  Essential Stack dilewati: alat yang sudah ada dipakai, yang belum ada disebut di laporan. Pagar, rahasia, ACC, dan gerbang push tidak berubah. Tidak berlaku untuk aplikasi yang dibuka ke internet, memproses
   pembayaran, atau menyimpan data sensitif; begitu ke sana, pindah ke jalur biasa dulu.
 - **Aplikasi yang dijalankan di laptop pemakai** (modul yang sama, 53) baru selesai bila: nyala dengan klik dua kali, bawaannya hanya untuk laptop itu, cadangan
   otomatis (30 salinan terakhir, dan satu per hari selama 30 hari), pemulihannya sudah dicoba, dan ada petunjuk setengah halaman.
