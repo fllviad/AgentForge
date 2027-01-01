@@ -167,9 +167,12 @@ def cek_aturan(root: Path, h: Hasil) -> None:
         if not p.is_file():
             h.gagal.append(f"ATURAN MODEL: .claude/agents/{nama}.md tidak ada")
             continue
-        m = re.search(r"^model:\s*(\S+)", p.read_text(encoding="utf-8"), re.M)
+        isi = p.read_text(encoding="utf-8")
+        m = re.search(r"^model:\s*(\S+)", isi, re.M)
         if not m or m.group(1) != model:
             h.gagal.append(f"ATURAN MODEL: {nama} harus model {model} (tertulis: {m.group(1) if m else '-'})")
+        if re.search(r"^[\w-]+: +[^\s'\"|>].*: ", isi.split("\n---", 1)[0], re.M):  # 1.11.0: pembaca YAML biasa menolak nilai begini
+            h.gagal.append(f"ATURAN FORMAT: .claude/agents/{nama}.md, nilai yang memuat `: ` harus diberi kutip tunggal")
     ver = (root / ".agentforge-version").read_text(encoding="utf-8").strip() if (root / ".agentforge-version").is_file() else ""
     cl = root / "CHANGELOG.md"
     if cl.is_file():
@@ -740,6 +743,10 @@ def uji() -> int:
         (r / "AGENTS.md").write_text("ok\n", encoding="utf-8")
         (r / ".claude" / "agents" / "worker-kuat.md").write_text("---\nmodel: opus\n---\n", encoding="utf-8")
         kasus.append(("model subagen salah -> GAGAL", any("MODEL" in x for x in jalankan(r, True).gagal)))
+        for isi, gagal in (("description: pakai `model: opus`", True), ("description: 'pakai `model: opus`'", False)):
+            (r / ".claude" / "agents" / "worker-kuat.md").write_text(f"---\n{isi}\nmodel: sonnet\n---\nisi: a: b\n", encoding="utf-8")
+            kasus.append((f"subagen dengan `{isi[:20]}..` {'tanpa' if gagal else 'berkutip'} -> {'GAGAL' if gagal else 'lolos'}",
+                          any("FORMAT" in x for x in jalankan(r, True).gagal) == gagal))
         (r / ".claude" / "agents" / "worker-kuat.md").write_text("---\nmodel: sonnet\n---\n", encoding="utf-8")
         (r / ".agentforge-version").write_text("9.8\n", encoding="utf-8")
         kasus.append(("versi beda CHANGELOG -> GAGAL", any("VERSI" in x for x in jalankan(r, True).gagal)))
