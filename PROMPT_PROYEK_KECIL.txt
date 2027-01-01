@@ -31,16 +31,17 @@ TUNGGU JAWABAN. Yang dijawab "terserah": pilih sendiri dan catat.
 LANGKAH 3: PASANG KIT
 1. `git init -b main`, cek `git config user.name` dan `user.email` (kosong = minta pengguna mengisinya), komit awal kosong, lalu buat cabang
    `sprint/sprint-1`. Semua pekerjaan di cabang itu.
-2. `python "<folder kit>/tools/banding_kit.py" --kit "<folder kit>" --proyek "<folder proyek>" --pasang-baru`, ketiganya jalur lengkap dalam tanda kutip,
-   lalu ikuti petunjuk yang dicetaknya. Ditolak karena izin: minta pengguna menjalankan perintah lengkap itu di PowerShell atau Terminal. Jangan menyalin
-   berkasnya satu per satu.
-   Lalu coba `git add .`: HARUS ditolak pagar. Bila lolos: jalankan `git reset` (hanya melepas staging), minta pengguna membuka sesi baru di folder ini dan
-   mengetik "lanjutkan", lalu coba lagi di sana. Jangan menulis aplikasinya sebelum pagar terbukti aktif.
-3. Tulis `docs/PROJECT.md` dari jawaban pengguna, paling panjang dua halaman. Isi wajib: baris `Jalur: ringkas (ACC User <tanggal>)`,
+2. Tulis `docs/PROJECT.md` dari jawaban pengguna, paling panjang dua halaman. Isi wajib: baris `Jalur: ringkas (ACC User <tanggal>)`,
    `Versi kit: AgentForge <versi>`, `Versi aplikasi: 0.1.0`, `Default branch: main`, `CI: ditunda sampai repo punya remote`, dan `Perintah regresi:`; kebutuhan dan hak
    akses; aturan hitung dan arti tiap angka laporan, dengan satu contoh yang dihitung tangan; layar; teknologi dan alasannya; tabel data; yang belum
-   diputuskan; bagian "Status pengaturan kit".
+   diputuskan; bagian "Status pengaturan kit" (memuat jalur folder kit).
    Lalu `docs/TASKS.md`: satu tabel (task, risiko, status, bukti) dan bagian TECH DEBT.
+3. `python "<folder kit>/tools/banding_kit.py" --kit "<folder kit>" --proyek "<folder proyek>" --pasang-baru`, ketiganya jalur lengkap dalam tanda kutip,
+   lalu ikuti petunjuk yang dicetaknya. Ditolak karena izin: minta pengguna menjalankan perintah lengkap itu di PowerShell atau Terminal. Jangan menyalin
+   berkasnya satu per satu.
+   Lalu coba `git add -u`: HARUS ditolak dengan pesan "PAGAR AgentForge". Bila lolos, pagarnya belum aktif: minta pengguna membuka sesi baru di folder ini dan
+   menempel "Baca docs/PROJECT.md dan <folder kit>/PROMPT_PROYEK_KECIL.txt, lalu lanjutkan dari langkah 3 butir 3 (kit sudah terpasang)". Jangan menulis
+   aplikasinya sebelum pagar terbukti aktif.
 4. Komit per kelompok berkas dengan nama folder atau berkasnya. Pasang git hook dengan `git config core.hooksPath tools/git-hooks`. Uji pagar SEKALI:
    `python tools/git-hooks/test_git_hooks.py`, lalu `python .claude/hooks/test_guards.py` di latar selagi kamu menulis berkas (bisa belasan menit; jangan
    bersamaan dengan tes lain). Merah hanya pada uji waktu = ulangi sendirian. Hasilnya wajib lulus sebelum langkah 5.

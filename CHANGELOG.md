@@ -22,7 +22,7 @@ masalah besar.
 - **Memasang kit di proyek baru cukup satu perintah**: `banding_kit.py --pasang-baru`. Menolak bila sudah ada berkas kit di sana. Pagar terbukti langsung
   aktif di sesi Claude Code yang sama (dicoba sekali di Windows, 1 Januari 2027).
 - **Git hook ditandai bisa dijalankan**: pemasangan dari Windows menghilangkan tanda itu, sehingga hook diam di Linux dan macOS. Komit dengan nama berkas juga
-  menghilangkannya, jadi khusus tanda ini dikomit tanpa nama berkas. Langkah dan cara memeriksanya ada di `KIT_UPDATE.md`.
+  menghilangkannya, jadi khusus tanda ini dikomit tanpa nama berkas. Uji git hook kini memeriksa komit terakhir, bukan indeks. Langkahnya ada di `KIT_UPDATE.md`.
 - `templates/OPERATIONS.md` dan `KIT_UPDATE.md` dibetulkan menurut review akhir 1.9.1; uji pagar dianjurkan dijalankan sendirian (laporan Sootea).
 
 ## AgentForge 1.9.1 — 1 Januari 2027

@@ -465,7 +465,7 @@ lokasinya dicatat di `docs/PROJECT.md`), `PROMPT_PROYEK_BARU.txt`, `PROMPT_PROYE
   1. Pastikan `.gitignore` proyek memuat `*.p8` dan `*.mobileprovision` (sejak 1.8.1, sering belum ada; laporan Spectrack), lalu cocokkan sisanya dengan `.gitignore` kit.
   2. Proyek yang punya `OPERATIONS.md`: salin bagian 0, 7A, dan baris "Perawatan server" di bagian 7 dari `templates/OPERATIONS.md` kit tanpa menimpa isi yang ada, lalu isi tautannya.
      Cocokkan nomor bagian yang dirujuk (4, 5, 6, 6A) dengan berkas proyek; 6A belum ada = salin juga.
-     Hosting terkelola tanpa server sendiri: 7A tidak berlaku.
+     Hosting terkelola tanpa server sendiri: 7A tidak berlaku. Aplikasi desktop tanpa server: cukup dua baris, rilis berjalan di laptop pemakai dan cadangannya terbaru.
   3. Proyek yang sudah punya folder `prototipe/`: baris `.gitignore`-nya ditulis `/prototipe/`.
 
 - **Pembaruan ke 1.10.0.** Dari 1.9.1 cukup prosedur biasa. Dari versi lebih lama jalankan juga butir versi di antaranya. Tambahannya:

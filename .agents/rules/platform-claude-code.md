@@ -112,9 +112,9 @@ diakali dari mesin lokal:
    `settings.local.json`), `tools/` ke proyek target. Pastikan `logs/` dan `.claude/settings.local.json`
    ada di `.gitignore`. Bila default branch bukan `main`/`master`, tulis namanya di `tools/default-branch`
    (satu baris). Pagar SELALU melindungi `main` dan `master` DITAMBAH isi berkas itu; variabel lingkungan
-   tidak dipakai supaya tidak bisa diganti dari perintah agent. Di Linux/macOS, pastikan git hook
-   executable di indeks Git: `git update-index --chmod=+x tools/git-hooks/pre-commit tools/git-hooks/pre-push`
-   (di Windows dengan `core.filemode=false`, bit ini tidak tercatat otomatis).
+   tidak dipakai supaya tidak bisa diganti dari perintah agent. Pastikan git hook
+   executable di komit terakhir (`git ls-tree HEAD tools/git-hooks/`): Windows menghilangkan tandanya. Cara memperbaiki:
+   `KIT_UPDATE.md`, pembaruan 1.10.0 butir 4.
 2. **Peluncur lintas OS:** `settings.json` menjalankan hook lewat `sh .claude/hooks/run_hook.sh <skrip>`.
    Peluncur memilih Python 3.8+ yang benar-benar jalan (`python3` -> `python` -> `py`), jadi tidak perlu
    mengedit konfigurasi per OS. Tanpa Python, peluncur MENAHAN perintah (exit 2, fail-closed). Sisa risiko:
