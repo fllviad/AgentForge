@@ -459,10 +459,10 @@ lokasinya dicatat di `docs/PROJECT.md`), `PROMPT_PROYEK_BARU.txt`, `CHANGELOG.md
      pola yang ditambahkan di 1.8.1 sering tertinggal di sana.
   4. Agent Antigravity: uji satu subagen dengan tugas membaca satu berkas; macet = lapor ke pemelihara kit.
 
-- **Pembaruan ke 1.9.1.** Dari 1.9.0 cukup prosedur biasa. Dari versi lebih lama jalankan juga butir versi di antaranya. Dari 1.8.1 atau 1.9.0:
-  dahulukan, karena pagar berkas di kedua versi itu punya celah di Windows. Tambahannya:
-  1. Cocokkan `.gitignore` proyek dengan Daftar Rahasia inti 19C; `*.p8` dan `*.mobileprovision` (sejak 1.8.1) sering belum ada (laporan Spectrack).
-  2. Proyek yang punya `OPERATIONS.md`: salin bagian 0 dan 7A dari `templates/OPERATIONS.md` kit tanpa menimpa isi yang ada, lalu isi tautannya.
+- **Pembaruan ke 1.9.1.** Dari 1.9.0 cukup prosedur biasa. Dari versi lebih lama jalankan juga butir versi di antaranya. Dari 1.8.0, 1.8.1, atau
+  1.9.0: dahulukan, karena pagar berkas di ketiga versi itu punya celah di Windows. Tambahannya:
+  1. Pastikan `.gitignore` proyek memuat `*.p8` dan `*.mobileprovision` (sejak 1.8.1, sering belum ada; laporan Spectrack), lalu cocokkan sisanya dengan `.gitignore` kit.
+  2. Proyek yang punya `OPERATIONS.md`: salin bagian 0, 7A, dan baris "Perawatan server" di bagian 7 dari `templates/OPERATIONS.md` kit tanpa menimpa isi yang ada, lalu isi tautannya.
      Hosting terkelola tanpa server sendiri: 7A tidak berlaku.
   3. Proyek yang sudah punya folder `prototipe/`: baris `.gitignore`-nya ditulis `/prototipe/`.
 

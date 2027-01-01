@@ -14,9 +14,9 @@ Pemantau mengirim pemberitahuan ke HP, jadi tidak perlu membuka apa pun setiap h
 |---|---|---|---|---|
 | Ada pemberitahuan | Aplikasi mati | [pemantau di luar server: tautan] | tidak ada pemberitahuan | mati lebih dari 5 menit: bagian 6A |
 | Mingguan | Cadangan data | [lokasi cadangan di luar server: tautan] | yang terbaru paling lama [24 jam], ukurannya tidak tiba-tiba mengecil | lebih tua dari itu atau mengecil: perbaiki hari itu juga |
-| Mingguan | Disk server | [panel penyedia: tautan] | di bawah 70% | 80%: bersihkan minggu ini (7A). 90%: hari ini, karena disk penuh bisa mematikan database |
+| Mingguan | Disk server | [panel penyedia: tautan] | di bawah 70% | 80%: kosongkan minggu ini (7A langkah 2). 90%: hari ini, karena disk penuh bisa mematikan database |
 | Mingguan | Memori dan CPU | [panel penyedia: tautan] | naik turun, tidak menempel di atas | di atas 85% lebih dari satu jam: minta agent mencari sebabnya |
-| Mingguan | Galat dan keluhan | ekspor ke `logs/produksi/`, lalu `/cek-produksi` | jumlahnya tidak naik | galat baru, atau naik dua kali lipat |
+| Mingguan | Galat dan keluhan | ekspor ke `logs/produksi/` (samarkan dulu data pelanggan), lalu `/cek-produksi` | jumlahnya tidak naik | galat baru, atau naik dua kali lipat |
 | Bulanan | Masa berlaku | [domain: tautan], [sertifikat HTTPS: tautan], [kuota dan kartu layanan] | domain lebih dari 30 hari, sertifikat lebih dari 14 hari | kurang dari itu: perpanjang hari ini |
 | Bulanan | Tagihan dan akun | [halaman tagihan: tautan] | sesuai perkiraan | naik tanpa sebab, atau ada akun yang tidak dikenal |
 | Bulanan | Perawatan server | bagian 7A | selesai dan dicatat di bagian 7 | belum dikerjakan lebih dari sebulan |
@@ -24,8 +24,8 @@ Pemantau mengirim pemberitahuan ke HP, jadi tidak perlu membuka apa pun setiap h
 
 ### 0B. Sesudah setiap deploy
 1. **15 menit pertama.** Buka [url] dari HP memakai data seluler (bukan Wi-Fi kantor). Login dengan akun uji, lalu jalankan satu alur utama sampai
-   selesai: [mis. buat pesanan sampai tersimpan]. Versi yang tampil sama dengan yang dirilis. Ada yang gagal = kembalikan versi lama (bagian 4) dulu,
-   baru cari sebabnya; jangan memperbaiki langsung di server. Rilisnya mengubah database: tanya agent sebelum mengembalikan versi.
+   selesai: [mis. buat pesanan sampai tersimpan]. Versi yang tampil sama dengan yang dirilis. Ada yang gagal: bila rilis ini
+   mengubah database, tanya agent dulu; bila tidak, kembalikan versi lama (bagian 4), baru cari sebabnya. Jangan memperbaiki langsung di server.
 2. **1 jam.** Galat di log tidak bertambah, pemantau tetap hijau, memori tidak terus naik.
 3. **Besok paginya.** Cadangan semalam berhasil, dan tugas terjadwal ([mis. kirim pengingat]) berjalan.
 4. **Minggu pertama sesudah Go Live atau rilis besar.** Lihat galat, disk, dan keluhan setiap hari. Hari ke-7 tanpa masalah baru = pindah ke cek rutin 0A.
@@ -97,24 +97,30 @@ yang ditempel. Jangan berasumsi penyedia yang salah sebelum langkah 1.
 ## 7. Kalender Perawatan (modul siklus-hidup-proyek.md bagian 50 D)
 | Frekuensi | Butir | Berlaku? (bila tidak: alasan) | Terakhir dilakukan | Bukti |
 |---|---|---|---|---|
-| Mingguan | Alert, log error, uptime, backup sukses | [ya] | [YYYY-MM-DD] | [tautan] |
+| Mingguan | Alert, log error, uptime, disk & memori, backup sukses | [ya] | [YYYY-MM-DD] | [tautan] |
 | Bulanan | Audit dependensi & patch; sertifikat/domain/kuota; biaya & tagihan cloud; akses akun; Search Console (indeks, 404, Core Web Vitals) bila web publik | [ya] | [YYYY-MM-DD] | [...] |
-| Triwulanan | Restore drill; uji pagar; EOL runtime/DB; rotasi rahasia (oleh User); kinerja | [ya] | [YYYY-MM-DD] | [...] |
 | Bulanan | Perawatan server (7A) | [ya / tidak berlaku: hosting terkelola] | [YYYY-MM-DD] | [...] |
+| Triwulanan | Restore drill; uji pagar; EOL runtime/DB; rotasi rahasia (oleh User); kinerja | [ya] | [YYYY-MM-DD] | [...] |
 | Semesteran | Bandingkan kit & playbook terbaru; ancaman & DPIA; runbook & DR | [ya] | [YYYY-MM-DD] | [...] |
 
 ## 7A. Perawatan server bulanan (hanya bila mengurus server sendiri, mis. VPS)
 Contoh perintah untuk Ubuntu/Debian dengan Docker; sesuaikan dengan server ini. Dijalankan User, atau agent dengan ACC per tindakan (modul 50 C.2
 butir 6). Kerjakan di jam sepi, sesudah cadangan hari itu berhasil dan disalin ke luar server.
-1. **Lihat dulu, tidak mengubah apa pun:** `df -h` (disk), `free -m` (memori), `docker ps` (semua layanan `Up`, tidak berulang kali restart),
-   `docker system df` (ruang yang dipakai Docker), `ls /var/run/reboot-required` (berkasnya ada = server perlu restart).
-2. **Pembaruan sistem:** `sudo apt update && sudo apt upgrade`. Bila perlu restart: `sudo reboot`, lalu pastikan semua layanan hidup sendiri dan jalankan
-   0B langkah 1. Siapkan jalur konsol penyedia (6A langkah 3) sebelum restart. Naik versi besar sistem operasi bukan bagian dari ini; buat task.
-3. **Log:** log container Docker bisa tumbuh tanpa batas. Atur `max-size` dan `max-file` di bagian `logging` berkas compose; berlaku
-   sesudah container dibuat ulang. Log sistem: `journalctl --disk-usage`.
-4. **Sisa Docker:** hapus image lama yang tidak dipakai, tetapi sisakan versi sebelumnya untuk rollback. JANGAN `docker volume prune` atau
-   `docker system prune --volumes`: keduanya menghapus volume yang sedang tidak dipakai container (volume tanpa nama; dengan `-a` juga yang bernama),
-   dan itu bisa berisi data.
+1. **Lihat dulu, tidak mengubah apa pun:** `df -h` (disk), `free -m` (memori), `docker ps -a` (semua layanan `Up`; `Exited` atau `Restarting` = ada yang
+   mati, kecuali tugas sekali jalan seperti migrasi; tanpa `-a` yang mati tidak tampil), `docker system df` (ruang yang dipakai Docker), `ls /var/run/reboot-required` (berkasnya ada = server perlu restart).
+2. **Kosongkan disk bila 80% ke atas.** Lakukan SEBELUM pembaruan sistem, karena pembaruan memakai ruang. Urut dari yang paling aman, cek `df -h` tiap langkah:
+   - `sudo apt clean` (sisa unduhan), `sudo journalctl --vacuum-size=500M` (log sistem lama), `docker builder prune` (sisa build), `docker image prune`
+     (image tanpa tag; lewati bila versi lama untuk rollback di server ini tidak diberi tag).
+   - Image versi lama: `docker image ls`, lalu `docker image rm <ID>` satu per satu. Sisakan versi yang berjalan dan satu versi sebelumnya untuk rollback.
+   - Masih penuh, atau disk sudah 90%: tempel hasil `df -h` dan `docker system df` ke agent sebelum menghapus yang lain. Jangan menghapus berkas database atau
+     unggahan dengan tangan.
+   - JANGAN `docker image prune -a` atau `docker system prune -a` (versi untuk rollback ikut hilang), dan JANGAN `docker volume prune` atau `--volumes` (volume yang
+     sedang tidak dipakai container ikut terhapus, dan itu bisa berisi data).
+3. **Pembaruan sistem:** siapkan dulu jalur konsol penyedia (6A langkah 3), lalu `sudo apt update && sudo apt upgrade`. Bila perlu restart: `sudo reboot`.
+   Sesudahnya, dengan atau tanpa restart, jalankan lagi `docker ps -a` dan 0B langkah 1, karena pembaruan Docker juga bisa mematikan layanan. Naik versi besar sistem
+   operasi bukan bagian dari ini; buat task.
+4. **Log container** bisa tumbuh tanpa batas. Cukup diatur sekali: minta agent menambah `max-size` dan `max-file` di bagian `logging` berkas compose di repo, lalu
+   deploy seperti biasa. Jangan mengubahnya langsung di server, karena tertimpa deploy berikutnya.
 5. **Akses:** `ss -tlnp` (hanya port yang seharusnya terbuka), `last -n 20` (login yang tidak dikenal = bagian 6), fail2ban masih berjalan.
 6. Catat tanggal dan hasilnya di tabel bagian 7.
 

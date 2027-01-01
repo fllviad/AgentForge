@@ -9,7 +9,7 @@ Berkas ini adalah sumber resmi nomor versi kit. Proyek mencatat versi kit yang d
 Status: **diuji di repo kit saja, belum di proyek.** Belum diuji di Linux, macOS, dan Antigravity yang berjalan. Lingkup di-ACC User 1 Januari 2027.
 Dasar banding: v1.9.0. Butuh Claude Code 2.1.314 atau lebih baru.
 
-- **Pagar, celah 1.8.1 dan 1.9.0 ditutup** (laporan Spectrack): di Windows, berkas di `tools/` yang bernama sama dengan modul Python yang tidak ada di sistem itu
+- **Pagar, celah 1.8.0 sampai 1.9.0 ditutup** (laporan Spectrack): di Windows, berkas di `tools/` yang bernama sama dengan modul Python yang tidak ada di sistem itu
   bisa ikut dijalankan pagar berkas, sehingga ubahan berkas aturan lolos tanpa ditanya. Berkas rahasia tetap tertolak. Uji lamanya memakai cara berhenti yang
   memang sudah ditahan, jadi celahnya tidak terlihat; kini diuji dengan sepuluh nama modul.
 - **Halaman untuk User sesudah aplikasi live**: `templates/OPERATIONS.md` bagian 0 berisi cek rutin dengan angka normal dan batas bertindaknya, serta cek sesudah
