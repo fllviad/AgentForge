@@ -541,9 +541,10 @@ def main() -> int:
     if kode != 0:
         hasil.append(("G2 cakupan berkas", "GAGAL", f"git diff gagal: {files}"))
     else:
-        sys.path.insert(0, str(HERE))
+        DR = type(sys)("daftar_rahasia")  # dari teks `.py`, bukan import: `.pyc` tidak ikut dijalankan (1.11.0)
+        DR.__file__ = str(HERE / "daftar_rahasia.py")
         try:
-            import daftar_rahasia as DR  # noqa: E402
+            exec(compile(Path(DR.__file__).read_bytes(), DR.__file__, "exec", dont_inherit=True), DR.__dict__)
         except Exception as e:  # noqa: BLE001 - mis. tools/daftar_rahasia_proyek.py tidak sah (fail-closed)
             DR = None
             hasil.append(("G2 cakupan berkas", "GAGAL", f"daftar rahasia tidak dapat dimuat: {e}"))
@@ -558,12 +559,13 @@ def main() -> int:
 
     # G4
     # Alat anak mencetak UTF-8 (P9); dibaca UTF-8, bukan cp1252, agar nama berkas non-ASCII tidak membuat gerbang crash.
-    r = subprocess.run([sys.executable, str(HERE / "pindai_rahasia.py"), "--range", f"{basis}...{cabang}"],
+    # `-I -S` dan baris hasil wajib: pemindai yang berhenti tanpa hasil dengan exit 0 bukan bukti bersih (1.11.0).
+    r = subprocess.run([sys.executable, "-I", "-S", str(HERE / "pindai_rahasia.py"), "--range", f"{basis}...{cabang}"],
                        capture_output=True, encoding="utf-8", errors="replace")
-    ringkas = r.stdout.strip().splitlines()[0] if r.stdout else r.stderr.strip()
+    ringkas = (r.stdout.strip() or r.stderr.strip() or "pemindai berhenti tanpa baris hasil").splitlines()[0]
     konfig = [f for f in daftar if re.search(r"(\.ya?ml|\.properties|\.ini|\.toml|\.conf|\.cfg|\.json|"
                                              r"docker-compose[^/]*|\.env\.example)$", f, re.IGNORECASE)]
-    if r.returncode != 0:
+    if r.returncode != 0 or not ringkas.startswith("PINDAI RAHASIA: bersih"):
         hasil.append(("G4 pindai rahasia", "GAGAL", ringkas))
     elif konfig:
         hasil.append(("G4 pindai rahasia", "PERLU-TINJAU", ringkas + "; pola lolos, tetapi berkas konfigurasi berubah: "

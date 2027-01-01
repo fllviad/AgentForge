@@ -37,7 +37,7 @@ def keluar(decision: str, reason: str = "") -> int:
     out = {"decision": decision}
     if reason:
         out["reason"] = reason
-    sys.stdout.write(json.dumps(out, ensure_ascii=False))
+    sys.stdout.buffer.write(json.dumps(out, ensure_ascii=False).encode("utf-8"))  # bukan cp1252: jalur berhuruf lain (1.11.0)
     return 0
 
 
@@ -51,7 +51,8 @@ def jalankan_guard(root: Path, skrip: str, data: dict, cwd_tidak_pasti: bool = F
     env = dict(os.environ, CLAUDE_PROJECT_DIR=str(root), PYTHONIOENCODING="utf-8", DEVAGENT_PLATFORM="antigravity")
     if cwd_tidak_pasti:
         env["DEVAGENT_CWD_TIDAK_PASTI"] = "1"  # nama berkas pagar polos dianggap terlindung (review 5, N4)
-    r = subprocess.run([sys.executable, str(path)], input=json.dumps(data).encode("utf-8"),
+    # `-I -S`: pustaka tiruan di folder pagar atau folder paket pengguna tidak ikut dijalankan (1.11.0)
+    r = subprocess.run([sys.executable, "-I", "-S", str(path)], input=json.dumps(data).encode("utf-8"),
                        capture_output=True, timeout=25, env=env, cwd=str(root))
     err = r.stderr.decode("utf-8", "replace").strip()
     out = r.stdout.decode("utf-8", "replace").strip()

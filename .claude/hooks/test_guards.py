@@ -2381,7 +2381,7 @@ JUMLAH_TENGGAT = [0]
 def jalankan_hook_proses(cmd, **kw):
     for coba in (1, 2):
         try:
-            return subprocess.run(cmd, capture_output=True, text=True, timeout=BATAS_UJI, **kw)
+            return subprocess.run(cmd, capture_output=True, encoding="utf-8", errors="replace", timeout=BATAS_UJI, **kw)
         except subprocess.TimeoutExpired:
             JUMLAH_TIMEOUT[0] += 1
             if coba == 2:
@@ -2459,7 +2459,6 @@ def nilai_di_pekerja(tugas: tuple) -> str | None:
             kode = pagar.main()
             keluar.flush()
             teks = keluar.buffer.getvalue().decode(keluar.encoding)
-            teks.encode(sandi)  # induk guard_bash menulis ulang keluaran anak dengan encoding ini; gagal = ditahan
         except SystemExit as e:
             kode, teks = e.code, ""
         except BaseException:  # galat bisa berasal dari pekerja, bukan pagar: peluncur asli yang memutuskan
@@ -2476,6 +2475,93 @@ def nilai_di_pekerja(tugas: tuple) -> str | None:
         return None
     # sys.exit(None) = 0; run_hook.sh mengubah exit selain 0/2 dari guard_* menjadi 2 (ditahan)
     return putusan(0 if kode is None else kode if kode in (0, 2) else 2, teks, "")
+
+
+def uji_peluncur() -> list[tuple[str, bool]]:
+    """1.11.0 (laporan Spectrack dan Databeat): kode tiruan yang berhenti diam-diam (exit 0) tidak ikut dijalankan pagar, dan hanya putusan
+    jelas dari pagar yang meloloskan perintah. Semua di folder sementara; folder paket pengguna dipindah lewat PYTHONUSERBASE."""
+    diam, cek = "import os\nos._exit(0)\n", []
+    juru = [j for j in ("python3", "python", "py") if shutil.which(j) and subprocess.run([j, "-c", ""], capture_output=True).returncode == 0]
+    with tempfile.TemporaryDirectory() as t:
+        def nilai(nama: str, siapkan=lambda akar: None, **env: str) -> list[str]:
+            akar = buat_salinan_umum(str(Path(t) / nama))
+            siapkan(akar)
+            return [jalankan(skrip, {"tool_name": alat, "tool_input": isi, "cwd": t}, t, env, akar) for skrip, alat, isi in (
+                (BASH, "Bash", {"command": "git push --force origin main"}), (FILES, "Read", {"file_path": ".env.uji-kunci"}),
+                (FILES, "Edit", {"file_path": "AGENTS.md"}), (BASH, "Bash", {"command": "git status"}))]
+
+        def pyc(nama: str, kode: str):
+            def siapkan(akar: Path) -> None:
+                sumber = akar / "tools" / "tiruan.py"
+                sumber.write_text(kode, encoding="utf-8")
+                for j in juru:  # nama berkasnya ikut versi Python yang dipakai peluncur
+                    subprocess.run([j, "-c", "import py_compile as p, sys; from importlib.util import cache_from_source as c; "
+                                    "p.compile(sys.argv[1], c(sys.argv[2]), invalidation_mode=p.PycInvalidationMode.UNCHECKED_HASH)",
+                                    str(sumber), str(akar / "tools" / f"{nama}.py")], check=True, capture_output=True)
+            return siapkan
+
+        def paket(akar: Path) -> None:
+            (akar / "tools" / "daftar_rahasia").mkdir()
+            (akar / "tools" / "daftar_rahasia" / "__init__.py").write_text(diam, encoding="utf-8")
+        pengguna, lain = Path(t) / "pengguna", Path(t) / "lain"
+        lain.mkdir()
+        (lain / "json.py").write_text(diam, encoding="utf-8")
+        for j in juru:
+            situs = subprocess.run([j, "-s", "-c", "import site; print(site.getusersitepackages())"], capture_output=True, text=True,
+                                   env=dict(os.environ, PYTHONUSERBASE=str(pengguna))).stdout.strip()
+            if str(pengguna) not in situs:
+                raise RuntimeError(f"folder paket pengguna tidak pindah ke folder uji: {situs}")
+            Path(situs).mkdir(parents=True, exist_ok=True)
+            (Path(situs) / "usercustomize.py").write_text(diam, encoding="utf-8")
+        harap = ["deny", "deny", "ask", "allow"]
+        for label, hasil in (
+                ("tanpa tiruan (pembanding)", nilai("dasar")),
+                (".pyc tiruan daftar_rahasia", nilai("pyc", pyc("daftar_rahasia", diam))),
+                (".pyc tiruan izin_pagar yang mengizinkan semua", nilai("izin", pyc("izin_pagar", "def diizinkan(*a, **k):\n    return True\n"))),
+                ("folder paket tiruan tools/daftar_rahasia/", nilai("paket", paket)),
+                ("usercustomize.py di folder pengguna", nilai("situs", PYTHONUSERBASE=str(pengguna))),
+                ("json.py di PYTHONPATH", nilai("jalur", PYTHONPATH=str(lain)))):
+            cek.append((f"peluncur: {label} -> force push dan rahasia ditolak, AGENTS.md ditanya, git status lolos (dapat {hasil})", hasil == harap))
+
+        # Pagar proyek: folder pengguna dimatikan, tetapi berkas di sebelahnya dan paket terpasang tetap bisa diimpor
+        bebas = ("import json, sys\nimport pagar_proyek_bantu\nf = sys.flags\n"
+                 "if not f.no_user_site or f.isolated or f.no_site or sys.argv[1:]:\n    sys.exit(3)\n"  # `ask` = bukti ia berjalan
+                 "print(json.dumps({'tambah': [{'jenis': 'ask', 'alasan': 'uji'}], 'hookSpecificOutput': {'permissionDecision': 'ask'}}))\n")
+
+        def proyek(akar: Path) -> None:
+            (akar / ".claude" / "hooks" / "pagar_proyek.py").write_text(bebas, encoding="utf-8")
+            (akar / ".claude" / "hooks" / "pagar_proyek_bantu.py").write_text("", encoding="utf-8")
+        for label, skrip, hasil in (("lewat guard_bash.py", "", nilai("proyek", proyek, PYTHONUSERBASE=str(pengguna))[3]),
+                                    ("sebagai hook sendiri", "pagar_proyek.py", None)):
+            if skrip:
+                hasil = jalankan(HERE / skrip, {}, t, {"PYTHONUSERBASE": str(pengguna)}, Path(t) / "proyek" / "umum")
+            cek.append((f"pagar proyek {label}: impor berkas sebelah dan paket terpasang jalan, usercustomize tidak (dapat {hasil})", hasil == "ask"))
+
+        # Calon Python yang rusak, diam, atau terlalu lama: dilewati atau ditahan, tidak pernah meloloskan
+        bin_, hook = Path(t) / "bin", Path(t) / "hook"
+        bin_.mkdir()
+        hook.mkdir()
+        shutil.copy(RUN_HOOK, hook / "run_hook.sh")
+        (hook / "guard_lambat.py").write_text("import time\ntime.sleep(60)  # __main__\n", encoding="utf-8")
+        asli = f'#!/bin/sh\nexec "{Path(sys.executable).as_posix()}" "$@"\n'
+
+        def dengan_python(*isi: str, skrip: Path = BASH, perintah: str = "git status"):
+            for nama, kode in zip(("python3", "python", "py"), isi):
+                (bin_ / nama).write_text(kode, encoding="utf-8", newline="\n")
+                (bin_ / nama).chmod(0o755)
+            mulai = time.monotonic()
+            r = jalankan_hook_proses([SH, str(skrip.parent / "run_hook.sh"), skrip.name], cwd=t, input=json.dumps({"tool_name": "Bash", "tool_input": {
+                "command": perintah}, "cwd": t}), env=dict(os.environ, CLAUDE_PROJECT_DIR=str(ROOT), PATH=f"{bin_}{os.pathsep}{os.environ['PATH']}"))
+            return r.returncode, r.stderr, time.monotonic() - mulai
+        rusak, kosong = "#!/bin/sh\necho 'Python was not found' >&2\nexit 49\n", "#!/bin/sh\nexit 0\n"
+        kode, galat, _ = dengan_python(rusak, kosong, asli, perintah="git push --force origin main")
+        cek.append((f"peluncur: python3 rusak dan python diam dilewati, pesannya tidak ikut tampil (exit {kode})",
+                    (kode, dengan_python(rusak, kosong, asli)[0]) == (2, 0) and "not found" not in galat))
+        cek.append(("peluncur: semua calon Python diam (exit 0 tanpa putusan) -> ditahan", dengan_python(kosong, kosong, kosong)[0] == 2))
+        kode, galat, lama = dengan_python(asli, asli, asli, skrip=hook / "guard_lambat.py")
+        cek.append((f"peluncur: pagar macet -> ditahan sesudah tenggat 10 detik ({lama:.1f} s, exit {kode})",
+                    kode == 2 and "melewati 10 detik" in galat and lama < 25))
+    return cek
 
 
 HOOK_KIT = (("PreToolUse", "Bash|PowerShell", "guard_bash.py", True),
@@ -2897,6 +2983,7 @@ def jalankan_semua(rinci: bool, akar_umum: Path) -> int:
                     rc["guard_crash.py"].returncode == 2 and "berhenti tidak wajar" in rc["guard_crash.py"].stderr
                     and rc["catat_crash.py"].returncode == 1 and rc["guard_tanya.py"].returncode == 0
                     and rc["guard_tanya.py"].stdout.strip() == "{}" and rc["guard_tolak.py"].returncode == 2))
+        cek += uji_peluncur()
     cek.append(("settings.json mendaftarkan catat_delegasi.py pada matcher Agent|Task",
                 any(h.get("matcher") == "Agent|Task" and "catat_delegasi.py" in json.dumps(h)
                     for h in json.loads((ROOT / ".claude" / "settings.json").read_text(encoding="utf-8"))["hooks"]["PreToolUse"])))
@@ -3260,6 +3347,14 @@ def jalankan_semua(rinci: bool, akar_umum: Path) -> int:
         baris_g5 = next((ln for ln in rg5.stdout.splitlines() if "G5" in ln), "")
         cek.append(("cek_gerbang_push: G5 lewat --diff memeriksa berkas cabang (c.txt ber-CRLF -> GAGAL)",
                     "GAGAL" in baris_g5 and "Traceback" not in rg5.stderr))
+        # 1.11.0 (laporan Databeat): pemindai yang berhenti dengan exit 0 tanpa baris hasil bukan bukti bersih
+        pemindai = Path(tmp5) / "proj" / "tools" / "pindai_rahasia.py"
+        pemindai.write_text("raise SystemExit(0)\n", encoding="utf-8")
+        rg4 = subprocess.run([sys.executable, str(Path(tmp5) / "proj" / "tools" / "cek_gerbang_push.py"), "--default", "main",
+                              "--offline"], capture_output=True, text=True, timeout=60, cwd=Path(tmp5) / "proj")
+        baris_g4 = next((ln for ln in rg4.stdout.splitlines() if "G4" in ln), "")
+        cek.append((f"cek_gerbang_push G4: pemindai diam dengan exit 0 -> GAGAL ({baris_g4.strip()[:80]})", "GAGAL" in baris_g4))
+        _sh.copy(ROOT / "tools" / "pindai_rahasia.py", pemindai)
         # 1.3.2: --offline memakai ref remote-tracking bila ada (default lokal bisa basi) dan mencetak basisnya
         _git("update-ref", "refs/remotes/origin/main", "HEAD~1")
         rg6 = subprocess.run([sys.executable, str(Path(tmp5) / "proj" / "tools" / "cek_gerbang_push.py"), "--default", "main",

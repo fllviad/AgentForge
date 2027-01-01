@@ -18,17 +18,23 @@ import json
 import posixpath
 import os
 import re
-import subprocess  # noqa: F401 - dipakai izin_pagar; dimuat sebelum tools/ masuk sys.path, karena ia mencari `fcntl` yang tidak ada di Windows (1.9.1)
 import sys
-import tempfile  # noqa: F401 - sama
 from pathlib import Path
 
 root = os.environ.get("CLAUDE_PROJECT_DIR") or str(Path(__file__).resolve().parents[2])
-sys.path.append(str(Path(root) / "tools"))  # paling belakang: `tools/random.py` tidak menggantikan pustaka bawaan (1.8.1)
+
+
+def muat_teks(jalur: Path):
+    """Modul dari teks `.py`-nya, bukan lewat import: `.pyc` dan folder paket bernama sama tidak ikut dijalankan (1.11.0, laporan Spectrack)."""
+    modul = type(sys)(jalur.stem)
+    modul.__file__ = str(jalur)
+    exec(compile(jalur.read_bytes(), str(jalur), "exec", dont_inherit=True), modul.__dict__)
+    return modul
+
+
 try:
-    import daftar_rahasia as DR  # noqa: N812
-    GALAT_DR = ""
-except ModuleNotFoundError:
+    DR, GALAT_DR = muat_teks(Path(root) / "tools" / "daftar_rahasia.py"), ""
+except FileNotFoundError:
     DR, GALAT_DR = None, "tools/daftar_rahasia.py tidak ditemukan"
 except Exception as _e:  # noqa: BLE001 - mis. tools/daftar_rahasia_proyek.py tidak sah (fail-closed)
     DR, GALAT_DR = None, str(_e)
@@ -66,8 +72,8 @@ POLA_KONFIG_AGENT = [
 def izin_sementara(jalur: str, cwd: str, isi: str = "") -> bool:
     """User sedang mengizinkan ubahan berkas aturan di folder ini (tools/izin_pagar.py, 1.8.0). Galat = tetap bertanya."""
     try:
-        from izin_pagar import diizinkan
-        return diizinkan(jalur, cwd, [root, str(Path(__file__).resolve().parents[2])], isi)
+        alat = muat_teks(Path(root) / "tools" / "izin_pagar.py")
+        return alat.diizinkan(jalur, cwd, [root, str(Path(__file__).resolve().parents[2])], isi)
     except BaseException:  # noqa: BLE001 - alat belum terpasang, rusak, atau menghentikan program sendiri (SystemExit)
         return False
 
@@ -128,6 +134,8 @@ def folder_rahasia_sebagian(jalur: str) -> bool:
 
 
 def main() -> int:
+    sys.stdout.reconfigure(encoding="utf-8")  # peluncur mengabaikan PYTHONIOENCODING (`-I`, 1.11.0)
+    sys.stderr.reconfigure(encoding="utf-8")
     data = json.loads(sys.stdin.buffer.read().decode("utf-8"))  # UTF-8 eksplisit (Windows: bukan cp1252)
     tool = data.get("tool_name") or ""
     inp = data.get("tool_input") or {}

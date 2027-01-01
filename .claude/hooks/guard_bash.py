@@ -36,11 +36,19 @@ import warnings
 from pathlib import Path
 
 ROOT = os.environ.get("CLAUDE_PROJECT_DIR") or str(Path(__file__).resolve().parents[2])
-sys.path.append(str(Path(ROOT) / "tools"))  # paling belakang: `tools/ast.py` tidak menggantikan pustaka bawaan (1.8.1)
+
+
+def muat_teks(jalur: Path):
+    """Modul dari teks `.py`-nya, bukan lewat import: `.pyc` dan folder paket bernama sama tidak ikut dijalankan (1.11.0, laporan Spectrack)."""
+    modul = type(sys)(jalur.stem)
+    modul.__file__ = str(jalur)
+    exec(compile(jalur.read_bytes(), str(jalur), "exec", dont_inherit=True), modul.__dict__)
+    return modul
+
+
 try:
-    import daftar_rahasia as DR  # noqa: N812
-    GALAT_DR = ""
-except ModuleNotFoundError:
+    DR, GALAT_DR = muat_teks(Path(ROOT) / "tools" / "daftar_rahasia.py"), ""
+except FileNotFoundError:
     DR, GALAT_DR = None, "tools/daftar_rahasia.py tidak ditemukan"
 except Exception as _e:  # noqa: BLE001 - mis. tools/daftar_rahasia_proyek.py tidak sah (fail-closed)
     DR, GALAT_DR = None, str(_e)
@@ -4289,7 +4297,8 @@ def jalankan_pagar_proyek(data: dict, kumpulan: list[Keputusan]) -> list[Keputus
             sisa -= 1
             if sisa <= 0:
                 return kumpulan
-        r = subprocess.run([sys.executable, str(jalur)], input=json.dumps(masukan, ensure_ascii=False).encode("utf-8"),
+        # `-s`: hanya folder paket pengguna yang dimatikan; paket terpasang dan berkas di sebelahnya tetap bisa diimpor (1.11.0)
+        r = subprocess.run([sys.executable, "-s", str(jalur)], input=json.dumps(masukan, ensure_ascii=False).encode("utf-8"),
                            capture_output=True, timeout=max(0.5, sisa), cwd=ROOT)
     except Exception as e:  # fail-closed
         return kumpulan + [Keputusan("deny", f"{PAGAR_PROYEK} galat ({type(e).__name__}); perintah ditahan.")]
@@ -5342,19 +5351,20 @@ def main() -> int:
                                          f"pagar tepat waktu. {SARAN_PANJANG}")])
     if ANAK["ya"]:
         return periksa_payload(data, cmd, cwd)
+    # Jalur ini hanya untuk pemanggilan langsung (uji, Antigravity); lewat run_hook.sh induknya ada di sana (1.11.0).
     # 1.5.0 A (review keamanan putaran 1, KRITIS): pemeriksaan berjalan di PROSES ANAK; induk (tanpa regex berat)
     # menunggu paling lama TENGGAT_DETIK lalu membunuh anak dan MENOLAK. Timer di proses yang sama tidak bisa
     # menyela regex C yang memegang GIL, sehingga tenggat bisa terlambat sampai melewati batas waktu hook (30 s) yang
     # MELOLOSKAN perintah.
     try:
-        r = subprocess.run([sys.executable, os.path.abspath(__file__), "--anak"], input=json.dumps(data).encode("utf-8"),
+        r = subprocess.run([sys.executable, "-I", "-S", os.path.abspath(__file__), "--anak"], input=json.dumps(data).encode("utf-8"),
                            capture_output=True, timeout=TENGGAT_DETIK)
     except subprocess.TimeoutExpired:
         sys.stderr.write(f"DITOLAK PAGAR AgentForge: pemeriksaan perintah melewati {TENGGAT_DETIK} detik, jadi perintah "
                          f"ditahan. {SARAN_PANJANG}\n")
         return 2
-    sys.stdout.write(r.stdout.decode("utf-8", "replace"))
-    sys.stderr.write(r.stderr.decode("utf-8", "replace"))
+    sys.stdout.buffer.write(r.stdout)  # byte apa adanya: `-I` mengabaikan PYTHONIOENCODING (1.11.0)
+    sys.stderr.buffer.write(r.stderr)
     if r.returncode not in (0, 2):
         sys.stderr.write(f"PAGAR AgentForge: pemeriksa anak berhenti tidak wajar (exit {r.returncode}); perintah "
                          "ditahan. Lapor ke User.\n")

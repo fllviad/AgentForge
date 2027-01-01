@@ -7,7 +7,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "python3 .agents/hooks/guard_antigravity.py || python .agents/hooks/guard_antigravity.py || py -3 .agents/hooks/guard_antigravity.py",
+            "command": "python3 -I -S .agents/hooks/guard_antigravity.py || python -I -S .agents/hooks/guard_antigravity.py || py -3 -I -S .agents/hooks/guard_antigravity.py",
             "timeout": 30
           }
         ]
