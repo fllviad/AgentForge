@@ -442,7 +442,8 @@ lokasinya dicatat di `docs/PROJECT.md`), `PROMPT_PROYEK_BARU.txt`, `CHANGELOG.md
   1. `*.p8` dan `*.mobileprovision` masuk daftar rahasia. Bila `python tools/cek_kit.py` menyebut berkas seperti itu terlacak Git, laporkan ke
      User (inti 19D) sebelum commit berikutnya. Entri yang sama di `tools/daftar_rahasia_proyek.py` boleh dihapus.
   2. `tools/daftar_rahasia_proyek.py` yang punya pola isi bernama `supabase-kunci-rahasia` atau `supabase-token-akun`: ganti namanya SEBELUM
-     menyalin `tools/daftar_rahasia.py`. Nama yang sama dengan milik kit membuat pagar menahan semua perintah.
+     menyalin `tools/daftar_rahasia.py`. Nama yang sama dengan milik kit membuat pagar menahan semua perintah. Tes proyek yang mengunci daftar
+     nama temuan pemindai bisa merah walau namanya berbeda, karena kini ada dua temuan untuk teks yang sama (Sootea); sesuaikan harapan tesnya.
   3. Yang punya `pagar_proyek.py`: ia dipanggil dua kali bila perintahnya memakai variabel, yang kedua dengan isi variabel sudah dimasukkan. Dari
      panggilan kedua hanya penolakannya yang dipakai, dan daftar keputusan kit yang diterimanya kosong. Skrip yang mencatat ke log akan mencatat dua baris.
   4. Agent Antigravity: jalankan `python .agents/hooks/test_antigravity.py`, lalu uji langsung (modul `platform-antigravity.md` D). Versi
