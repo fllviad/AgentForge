@@ -178,6 +178,8 @@ def uji() -> int:
         kasus.append(("tiap temuan memuat SHA komitnya", k == 1 and len(set(re.findall(r"komit=([0-9a-f]{12})", keluar))) == 3))
         for label, isi, nama in (("kunci rahasia Supabase ditemukan", "sb_" + "secret_" + "Q" * 24, "supabase-kunci-rahasia"),
                                  ("token akun Supabase ditemukan", "sbp" + "_" + "a1" * 20, "supabase-token-akun"),
+                                 ("kunci Supabase sesudah `\\n` di teks JSON ditemukan", "\\nsb_" + "secret_" + "Q" * 24, "supabase-kunci-rahasia"),
+                                 ("token Supabase yang menempel ke huruf ditemukan", "xsbp" + "_" + "a1" * 20, "supabase-token-akun"),
                                  ("kunci publik Supabase boleh", "sb_" + "publishable_" + "Q" * 24, "")):
             komit("supabase.txt", f"K={isi}\n")
             k, keluar = pindai_akhir()
