@@ -2589,7 +2589,7 @@ HOOK_KIT = (("PreToolUse", "Bash|PowerShell", "guard_bash.py", True),
             ("PreToolUse", "Read|Edit|Write|MultiEdit|NotebookEdit|Grep|Glob", "guard_files.py", True),
             ("PreToolUse", "Agent|Task", "catat_delegasi.py", False),
             ("Stop", None, "stop_check.py", False), ("SessionEnd", None, "catat_sesi.py", False),
-            ("SessionStart", "compact", "ingat_clear.py", False), ("PostToolUse", "Edit|Write|MultiEdit", "ingat_tampilan.py", False))
+            ("SessionStart", "startup|resume|clear|compact", "ingat_clear.py", False), ("PostToolUse", "Edit|Write|MultiEdit", "ingat_tampilan.py", False))
 
 
 def hook_kit_lengkap(cfg: dict) -> bool:
@@ -3311,7 +3311,7 @@ def jalankan_semua(rinci: bool, akar_umum: Path) -> int:
         izin.write_text(json.dumps({str(kerja): {"dibuka": time.time() - 60, "habis": time.time() + 3600, "sha": "x"}}), encoding="utf-8")
         mutlak = (kerja / "salin.ps1").as_posix()
         kasus_s = [("Bash", "ask", c) for c in (
-            "python tools/banding_kit.py --kit D:/kit --terapkan", "python3 ../AgentForge/tools/banding_kit.py --terapkan --kit=D:/kit", "py -3 D:/kit/tools/banding_kit.py --kit D:/kit --proyek . --terapkan",
+            "python tools/banding_kit.py --kit D:/kit --terapkan", 'T="D:/00. kit/tools/banding_kit.py"; python "$T" --kit "D:/00. kit" --proyek . --terapkan', "python3 ../AgentForge/tools/banding_kit.py --terapkan --kit=D:/kit", "py -3 D:/kit/tools/banding_kit.py --kit D:/kit --proyek . --terapkan",
             "cd /d/kit && python tools/banding_kit.py --kit . --terapkan", "uv run python tools/banding_kit.py --kit D:/kit --terap", "powershell -Command \"python tools/banding_kit.py --kit D:/kit --terapkan\"",
             "powershell -File salin.ps1", "pwsh -NoProfile -File ./salin.ps1", f"powershell -ExecutionPolicy RemoteSigned -File '{mutlak}'", "pwsh -File 'sub dir/salin16.ps1'", "cd 'sub dir' && pwsh salin16.ps1",
             "powershell -c '& .\\salin.ps1'", "powershell.exe -Command \"& './sub dir/salin16.ps1'\"", "./salin.ps1")] + [("PowerShell", "ask", c) for c in (

@@ -104,7 +104,7 @@ def pindai(nama_berkas: list[str], diff: str) -> list[str]:
                 berkas_kini = baris[6:] if baris.startswith("+++ b/") else baris[4:]
                 continue
             if baris.startswith("Binary files ") and baris.endswith(" differ"):
-                BINER.append(baris[:-len(" differ")].rpartition(" and ")[2].removeprefix("b/"))
+                BINER.append(re.sub(r"^b/", "", baris[:-len(" differ")].rpartition(" and ")[2]))  # removeprefix baru ada di Python 3.9
             if not baris.startswith("@@"):
                 continue  # ---, index, new file mode, dst.
             dalam_header = False

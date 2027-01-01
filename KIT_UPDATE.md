@@ -482,8 +482,19 @@ lokasinya dicatat di `docs/PROJECT.md`), `PROMPT_PROYEK_BARU.txt`, `PROMPT_PROYE
   5. `.gitattributes`: tambahkan `*.bat text eol=crlf` dan `*.cmd text eol=crlf` bila proyek punya berkas itu.
   6. Proyek yang punya `OPERATIONS.md`: di bagian 6A pakai `docker ps -a`, dan tambahkan rujukan cara aman mengosongkan disk (7A langkah 2).
 
+- **Pembaruan ke 1.11.0.** Dari 1.10.0 cukup prosedur biasa. Dari versi lebih lama jalankan juga butir versi di antaranya. Tambahannya:
+  1. Berkas disalin agent dengan `banding_kit.py --terapkan` (langkah 5). Pagar lama di proyek belum menanyakannya, jadi ACC User di percakapan wajib ada lebih dulu.
+     Jangan menyalin sebagian: `run_hook.sh`, `guard_bash.py`, `guard_files.py`, dan `izin_pagar.py` saling bergantung.
+  2. `.claude/settings.json` digabung lewat Edit: `deny` rahasia bentuk `Read(**/..)` dan `Edit(**/..)` diganti `Read(//**/..)` dan `Edit(//**/..)` seperti di kit,
+     aturan `Write(..)` dihapus (tidak berefek; pasangan `Edit` yang berlaku), dan matcher `SessionStart` menjadi `startup|resume|clear|compact`. Larangan tambahan
+     milik proyek dipertahankan. Aktif di sesi berikutnya.
+  3. Pagar proyek (`pagar_proyek.py`) kini berjalan tanpa paket yang dipasang dengan `pip install --user`. Bila ia mengimpor paket seperti itu, semua perintah ditahan:
+     cek barisnya SEBELUM menyalin. Paket di Python sistem atau venv dan berkas di sebelahnya tetap terbaca.
+  4. Git hook berubah, jadi ulangi pembaruan 1.10.0 butir 4 (tanda bisa dijalankan).
+  5. `pre-push` memindai rahasia di komit yang belum ada di remote. Bila push tertahan, perlakukan sebagai temuan (`AGENTS.md` 19D), jangan dilewati.
+
 - **Naik dari DevAgentCore 1.7 atau 1.8 (temuan Spectrack, 23 Des 2026).** Butir "sekali jalan" 1.4.0, 1.4.2, 1.5.0, lalu
-  1.5.1, 1.6.0, 1.7.0, 1.7.1, 1.7.2, 1.7.3, 1.7.4, 1.8.0, 1.8.1, 1.9.0, 1.9.1, dan 1.10.0 di atas berlaku semua, berurutan. Tambahannya:
+  1.5.1, 1.6.0, 1.7.0, 1.7.1, 1.7.2, 1.7.3, 1.7.4, 1.8.0, 1.8.1, 1.9.0, 1.9.1, 1.10.0, dan 1.11.0 di atas berlaku semua, berurutan. Tambahannya:
   1. Skrip salin mengomentari berkas yang tidak bisa dipastikan, termasuk `AGENTS.md`, `CLAUDE.md`, dan modul lama. Jangan
      jalankan skrip itu sebagian: modul baru akan bercampur dengan `AGENTS.md` lama, dan hook baru belum terdaftar. Tinjau
      dulu semua baris berkomentar, lalu salin semuanya bersama `.claude/settings.json` di satu langkah, tanpa sesi agent
