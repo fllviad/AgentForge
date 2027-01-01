@@ -32,7 +32,7 @@ Selain itu agent memutuskan sendiri dan melapor (termasuk memasang library di fo
    paling banyak 12; di macOS/Linux `python3`).
 2. Jalankan di PowerShell atau Terminal sendiri (bukan di sesi agent), lalu ketik kode yang tampil. Berhasil bila tampil "Izin dibuka."
 3. Colokkan charger dan matikan mode tidur laptop. Bila laptop tidur, agent berhenti sedangkan waktu izin terus berjalan.
-4. Pakai mode auto di sesi agent. Mode accept edits masih menanyakan perintah tes. Jangan membuka sesi lain di folder itu.
+4. Pakai mode auto di sesi agent (sudah bawaan sejak Claude Code 2.1.283, kecuali kamu mengaturnya lain). Mode accept edits masih menanyakan perintah tes. Jangan membuka sesi lain di folder itu.
 5. Saat kembali, minta agent menampilkan berkas aturan yang berubah, terutama sebelum membuka izin lagi. Skill dan subagen: minta juga
    ditampilkan bagian pengaturan di atas berkasnya dan skrip di foldernya, karena daftar alat subagen (`tools`) tidak ikut dijaga. Mengakhiri lebih cepat:
    perintah yang sama dengan `tutup` sebagai pengganti `buka 8`; ini mengakhiri izin di SEMUA folder.

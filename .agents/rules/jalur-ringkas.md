@@ -32,7 +32,8 @@ Essential Stack dan Feature Catalog: daftar fungsinya cukup di `docs/PROJECT.md`
 Pagar, git hook, rahasia, daftar ACC, larangan push dan merge, tes untuk login, uang, dan hak akses, kejujuran laporan, serta gerbang push bila nanti di-push.
 
 Review akhir memakai model menurut tabel `delegasi-dan-subagen.md` 43 (menyentuh login = kuat). Temuan pada keamanan, hak akses, uang, penghapusan data, atau
-angka laporan: perbaiki, lalu satu review ulang yang hanya memeriksa perbaikannya. Temuan lain cukup dites.
+angka laporan: perbaiki, lalu satu review ulang yang hanya memeriksa perbaikannya. Temuan lain cukup dites. Peninjau ulang
+diberi temuan lama dan diff perbaikan saja, dan hanya membuka berkas yang ada di diff itu; membaca ulang seluruh aplikasi memakan hampir sama mahalnya dengan review pertama.
 **Sesudah review akhir**, mis. permintaan User sesudah mencoba: perubahan yang menyentuh hal-hal itu direview independen sebelum diserahkan, cukup atas perubahannya.
 
 ### D. Pindah ke jalur biasa
