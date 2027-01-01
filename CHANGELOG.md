@@ -10,8 +10,9 @@ Status: **diuji di repo kit saja, belum di proyek.** Belum diuji di Linux, macOS
 Dasar banding: v1.9.1. Butuh Claude Code 2.1.314 atau lebih baru.
 
 Dasarnya pilot satu aplikasi laundry kecil yang dibuat dua kali, dengan dan tanpa kit, lalu dinilai dua penilai yang tidak diberi tahu mana yang memakai kit. Dengan
-kit 86 dan 85, tanpa kit 80 dan 84, tetapi biayanya $24,59 lawan $1,29 dan kedua penilai lebih memilih memakai yang tanpa kit. Satu pasang hanya menunjukkan
-masalah besar.
+kit 86 dan 85, tanpa kit 80 dan 84, tetapi biayanya $19,29 lawan $1,29 dan kedua penilai lebih memilih memakai yang tanpa kit.
+Sisi kit lalu diulang dengan jalur ringkas di bawah: 89 dan 84 lawan 79 dan 77, kedua penilai memilih yang memakai kit, biayanya $9,04. Jadi biayanya turun sekitar
+separuh, tetapi masih sekitar 7 kali yang tanpa kit. Dua percobaan hanya menunjukkan masalah besar, bukan ukuran manfaat kit secara umum.
 
 - **Jalur ringkas untuk aplikasi kecil** (uji coba): `PROMPT_PROYEK_KECIL.txt` dan modul `jalur-ringkas.md` 52. Satu putaran pertanyaan, satu dokumen proyek, satu
   sprint tanpa kalender, satu review di akhir, lalu review untuk tiap perubahan berisiko sesudahnya. Pagar, rahasia, ACC, dan gerbang push tidak berubah. Tidak berlaku untuk aplikasi yang dibuka ke internet, memproses
@@ -24,6 +25,7 @@ masalah besar.
 - **Git hook ditandai bisa dijalankan**: pemasangan dari Windows menghilangkan tanda itu, sehingga hook diam di Linux dan macOS. Komit dengan nama berkas juga
   menghilangkannya, jadi khusus tanda ini dikomit tanpa nama berkas. Uji git hook kini memeriksa komit terakhir, bukan indeks. Langkahnya ada di `KIT_UPDATE.md`.
 - `templates/OPERATIONS.md` dan `KIT_UPDATE.md` dibetulkan menurut review akhir 1.9.1; uji pagar dianjurkan dijalankan sendirian (laporan Sootea).
+  Panduan server juga menyebut layanan `Up (unhealthy)` dan tugas terjadwal yang berhenti (laporan Databeat).
 
 ## AgentForge 1.9.1 — 1 Januari 2027
 

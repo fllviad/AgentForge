@@ -24,8 +24,9 @@ LANGKAH 2: TANYA SEKALI
 Ajukan satu putaran pertanyaan, paling banyak delapan, yang jawabannya mengubah aplikasi: harga dan cara hitung, siapa boleh melihat dan
 mengubah apa, urutan status, cara salah input dibetulkan, isi dan arti setiap angka laporan (mis. pesanan batal ikut dihitung atau tidak), dan data
 pelanggan yang disimpan. Beri pilihan yang kamu sarankan di setiap pertanyaan.
-Di pesan yang sama minta satu persetujuan: memakai jalur ringkas, `git init`, memasang kit dan pagarnya, lalu membuat aplikasinya sampai bisa
-dicoba. Sebut teknologi pilihanmu dan alasannya: gratis, sesedikit mungkin paket, runtime-nya mudah dipasang di laptop pemakai.
+Di pesan yang sama minta satu persetujuan: memakai jalur ringkas, `git init`, memasang kit dan pagarnya (termasuk mengisi identitas proyek,
+`tools/perintah-cek`, dan mengaktifkan git hook), lalu membuat aplikasinya sampai bisa dicoba. Beri tahu bahwa jendela izin tetap muncul untuk tiga hal
+dalam kurung itu, karena dijaga pagar. Sebut teknologi pilihanmu dan alasannya: gratis, sesedikit mungkin paket, runtime-nya mudah dipasang di laptop pemakai.
 TUNGGU JAWABAN. Yang dijawab "terserah": pilih sendiri dan catat.
 
 LANGKAH 3: PASANG KIT
@@ -42,14 +43,14 @@ LANGKAH 3: PASANG KIT
    Lalu coba `git add -u`: HARUS ditolak dengan pesan "PAGAR AgentForge". Bila lolos, pagarnya belum aktif: minta pengguna membuka sesi baru di folder ini dan
    menempel "Baca docs/PROJECT.md dan <folder kit>/PROMPT_PROYEK_KECIL.txt, lalu lanjutkan dari langkah 3 butir 3 (kit sudah terpasang)". Jangan menulis
    aplikasinya sebelum pagar terbukti aktif.
-4. Komit per kelompok berkas dengan nama folder atau berkasnya. Pasang git hook dengan `git config core.hooksPath tools/git-hooks`. Uji pagar SEKALI:
+4. Isi `.agents/rules/proyek-identitas.md` dan `tools/perintah-cek` (dari contohnya, sesuai teknologinya). Komit per kelompok berkas dengan nama folder atau berkasnya. Pasang git hook dengan `git config core.hooksPath tools/git-hooks`. Uji pagar SEKALI:
    `python tools/git-hooks/test_git_hooks.py`, lalu `python .claude/hooks/test_guards.py` di latar selagi kamu menulis berkas (bisa belasan menit; jangan
    bersamaan dengan tes lain). Merah hanya pada uji waktu = ulangi sendirian. Hasilnya wajib lulus sebelum langkah 5.
 
 LANGKAH 4: BUAT APLIKASINYA
 Baca `standar-rekayasa.md`, `ui-desain-dan-visual.md`, dan, bila ada login, `docs/standards/playbook/block-h.md`. Lalu tulis aplikasinya dengan tes untuk
 hitungan uang, hak akses tiap peran, dan laporan. Kode sesederhana mungkin: berkas dan lapisan baru hanya bila ada gunanya sekarang.
-Isi `tools/perintah-cek` dari contohnya sesuai stack.
+Pekerjaan yang diulang puluhan kali sehari dibuat sesingkat mungkin, mis. DP diisi di formulir pesanan yang sama dan status diubah langsung dari daftar.
 Aplikasi yang dijalankan di laptop pemakai: penuhi keenam butir bagian 53 modul `jalur-ringkas.md`.
 Angka laporan: cocokkan dengan hitungan tangan (modul `standar-rekayasa.md` 23B butir 9).
 
