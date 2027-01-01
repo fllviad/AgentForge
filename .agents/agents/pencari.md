@@ -2,7 +2,7 @@
 name: pencari
 description: 'Pencari/perangkum murah. Dipakai untuk mencari berkas, simbol, pemanggil fungsi bersama, tes pengunci, atau merangkum bacaan panjang, supaya konteks Main Agent tidak penuh. Mengembalikan kesimpulan + jalur berkas, bukan isi berkas.'
 tools:
-  - view_file
+  - read_file
   - grep_search
   - find_by_name
   - list_dir

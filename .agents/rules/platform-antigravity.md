@@ -36,7 +36,7 @@ rahasia (19C) dan Git (34-36) tidak terbaca otomatis. DevAgentCore 1.8 memperbai
 | `.agents/hooks/stop_antigravity.py` | Hook Stop: perintah di `tools/perintah-cek` gagal = agent lanjut memperbaiki, maksimal 3 kali berturut-turut, lalu berhenti dan lapor | 23, 23B |
 | `.agents/hooks/test_antigravity.py` | Uji: pagar, hook Stop, frontmatter + ukuran semua aturan, sinkron adapter | T014 |
 | `.agents/skills/*/SKILL.md` | Perintah `/mulai-sesi`, `/gerbang-push`, `/review-independen`, `/delegasi`, `/audit-kembali`, `/cek-spesifikasi`, `/cek-siap-rilis`, `/peta-bisnis` | Sama dengan Claude Code |
-| `.agents/agents/*.md` | Subagen `independent-reviewer` (baca-saja: hanya `view_file`, `grep_search`, `find_by_name`, `list_dir`), `worker-ringan`, `worker`, `worker-kuat`, `specialist-security`, `pencari`; `mainAgent: false`. Model: opus -> `pro`, sonnet -> `inherit`, haiku -> `flash` | 43, 44 |
+| `.agents/agents/*.md` | Subagen `independent-reviewer` (baca-saja: hanya `read_file`, `grep_search`, `find_by_name`, `list_dir`), `worker-ringan`, `worker`, `worker-kuat`, `specialist-security`, `pencari`; `mainAgent: false`. Model: opus -> `pro`, sonnet -> `inherit`, haiku -> `flash` | 43, 44 |
 | `templates/antigravity-izin.json` | Contoh aturan izin `deny`/`ask` untuk Antigravity CLI (berkas global `~/.gemini/antigravity-cli/settings.json`) dan acuan pengaturan per proyek di App | 19C, 34-36 |
 
 **Satu sumber untuk skill dan subagen:** sumbernya `.claude/skills/` dan `.claude/agents/`. Salinan Antigravity
@@ -64,10 +64,11 @@ DIBUAT oleh `python tools/sinkron_adapter.py` dan diperiksa `--cek` di uji. Jang
 4. **Kapan hook dimuat** tidak dijelaskan dokumentasi; anggap perlu percakapan baru setelah mengubah
    `.agents/hooks.json`, lalu cek di App: menu ... > Customizations > Hooks; di CLI: `/hooks` (pengamatan).
 5. `/clear` di dokumen kit = mulai percakapan baru di Antigravity.
-6. Subagen dengan nama alat yang salah bisa macet. Dicek 31 Des 2026: dokumentasi hook menyebut `view_file`, `write_to_file`, dan
-   `replace_file_content` nama lama, penggantinya `read_file`, `write_file`, `edit_file`. Pagar mengenali keduanya; subagen buatan
-   `tools/sinkron_adapter.py` masih memakai nama lama karena nama baru untuk mencari dan mendaftar berkas belum ditemukan di dokumentasi.
-   Agent Antigravity menguji satu subagen sesudah memasang kit; macet = lapor ke pemelihara kit.
+6. Subagen dengan nama alat yang salah bisa macet. Dicek 1 Jan 2027: dokumentasi subagen memakai `read_file`, `write_file`, `edit_file`, dan
+   `run_command`; subagen buatan `tools/sinkron_adapter.py` memakai nama itu, dan pagar mengenali nama baru dan lama. Alat cari dan daftar berkas
+   (`grep_search`, `find_by_name`, `list_dir`) dilaporkan tidak berfungsi di subagen (Antigravity CLI 1.5.6 sampai 1.5.28, issue antigravity-cli 1525).
+   Jadi subagen baca-saja mungkin hanya bisa membuka berkas yang jalurnya disebut: tulis jalur lengkapnya di prompt dan lampirkan keluaran
+   `tools/bukti_review.py`. Agent Antigravity menguji satu subagen sesudah memasang kit; macet = lapor ke pemelihara kit.
 7. Apakah panggilan alat oleh SUBAGEN juga melewati hook `PreToolUse` tidak terdokumentasi: diuji langsung (D).
 8. Mesin pagar selalu diambil dari proyek tempat `.agents/hooks/` berada, bukan dari `workspacePaths` pertama
    (multi-root tidak bisa mengganti pagar). Konfigurasi global `~/.gemini/` dan `.agents/workflows/` juga dijaga.

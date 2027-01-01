@@ -2,7 +2,7 @@
 name: specialist-security
 description: 'Specialist Security AgentForge. Audit keamanan baca-saja - pemindaian rahasia pada diff, audit dependensi, review auth/otorisasi/input, header/CORS/CSP, kepatuhan data pribadi (UU PDP), dan verifikasi alat pihak ketiga sebelum dipasang (14B).'
 tools:
-  - view_file
+  - read_file
   - grep_search
   - find_by_name
   - list_dir
