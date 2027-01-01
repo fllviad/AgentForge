@@ -15,7 +15,7 @@ Dasar banding: v1.8.1. Butuh Claude Code 2.1.314 atau lebih baru.
 - **Larangan `pagar_proyek.py` kini benar-benar berlaku lewat variabel di Bash** (laporan Databeat). Di 1.8.1 hanya berlaku di PowerShell, walau catatan
   rilisnya menyebut keduanya; uji kitnya lulus karena kasusnya keliru, dan sudah dibetulkan.
 - **Jalur prototipe** (uji coba): User mengetik "bikin contohnya dulu", agent membuat contoh berdata palsu di `prototipe/<nama>/` tanpa PRD, sprint, tes, atau
-  review, juga saat Sprint 0. Tidak boleh dipakai umum, tersambung ke layanan asli, atau diimpor kode aplikasi; bila lanjut, kodenya ditulis ulang
+  review, juga saat Sprint 0. Foldernya tidak masuk Git. Tidak boleh dipakai umum, tersambung ke layanan asli, atau diimpor kode aplikasi; bila lanjut, kodenya ditulis ulang
   (modul `siklus-task-dan-prioritas.md` "7 rincian").
 - **Masalah berulang dihitung**: entri `docs/LESSONS.md` yang masalahnya terjadi lagi diberi baris `Terulang` dan `Pemeriksa`. `tools/cek_kit.py` memberi peringatan bila
   pencegahnya belum berupa tes, skrip, atau hook. Push tidak ditahan, dan yang tidak dicatat tetap tidak terhitung.

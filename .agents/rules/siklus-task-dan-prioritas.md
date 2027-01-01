@@ -222,9 +222,9 @@ dan pemeriksaan sebelum push tidak berubah.
 
 **Jalur prototipe** (uji coba, ACC User 1 Jan 2027). Untuk melihat bentuk atau mencoba ide SEBELUM memutuskan membangunnya, juga saat Sprint 0. Hanya
 dimulai bila User memintanya ("bikin contohnya dulu"). Tempatnya `prototipe/<nama>/`, terpisah dari kode aplikasi, dengan data palsu berlabel "contoh
-demo". Tidak boleh: dipasang untuk umum, tersambung ke database, login, atau layanan asli, memuat rahasia atau data pelanggan, atau diimpor kode aplikasi.
+demo". Folder `prototipe/` ditambahkan ke `.gitignore` sebelum diisi, jadi tidak ikut PR dan tidak bisa dipulihkan dari Git. Tidak boleh: dipasang untuk umum, tersambung ke database, login, atau layanan asli, memuat rahasia atau data pelanggan, atau diimpor kode aplikasi.
 
-Tidak perlu PRD, sprint, baris `TASKS.md`, tes, atau review. Buka dan lihat hasilnya, lalu lapor tiga baris: apa yang bisa dicoba, apa yang palsu, dan
+Tidak perlu PRD, sprint, baris `TASKS.md`, tes, atau review; angka palsunya bukan "angka yang dilihat pengguna" (`AGENTS.md` 7). Buka dan lihat hasilnya, lalu lapor tiga baris: apa yang bisa dicoba, apa yang palsu, dan
 keputusan yang dibutuhkan. Selesainya salah satu: **lanjut** (keputusannya masuk PRD atau task, kodenya ditulis ulang lewat cara biasa) atau **buang**
 (dihapus sesudah ACC User). Aturan inti, pagar, dan gerbang push tidak berubah.
 
