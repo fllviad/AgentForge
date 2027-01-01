@@ -16,7 +16,7 @@ Dasar banding: v1.9.0. Butuh Claude Code 2.1.314 atau lebih baru.
   deploy (15 menit, 1 jam, besok paginya, minggu pertama). Bagian 7A berisi perawatan server bulanan. Ketik `tuntun aku cek sesudah deploy` atau
   `tuntun aku cek rutin`. Angka batasnya nilai awal, disesuaikan per aplikasi; belum dicoba di proyek.
 - **Jalur prototipe**: dibuat di folder utama proyek, bukan di worktree; `.gitignore` memakai `/prototipe/`; pengecualiannya kini disebut di semua larangan Sprint 0.
-- `KIT_UPDATE.md` mengingatkan `.gitignore` proyek dicocokkan dengan Daftar Rahasia.
+- `KIT_UPDATE.md` mengingatkan `.gitignore` proyek memuat `*.p8` dan `*.mobileprovision`, lalu dicocokkan dengan `.gitignore` kit.
 
 ## AgentForge 1.9.0 — 1 Januari 2027
 
