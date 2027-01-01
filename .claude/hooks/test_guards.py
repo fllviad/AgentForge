@@ -2935,6 +2935,25 @@ def jalankan_semua(rinci: bool, akar_umum: Path) -> int:
     cek.append(("test_guards.py: --help/-h exit 0, argumen asing exit 2, keduanya mencetak cara pakai", [r.returncode for r in r_arg] == [0, 0, 2]
                 and all("--paralel N" in r.stdout + r.stderr and "RINGKASAN" not in r.stdout for r in r_arg)
                 and [bantuan(a.split()) for a in ("", "--rinci --penuh", "--paralel 2 --rinci", "--paralel=2")] == [None] * 4))
+    # 1.11.0: izin sementara yang masih terbuka tampil di awal sesi; pengingat /clear hanya sesudah diringkas. Tidak pernah memblokir.
+    with tempfile.TemporaryDirectory() as tmp_iz:
+        izin_iz = Path(tmp_iz) / ".agentforge" / "izin_aturan.json"
+        izin_iz.parent.mkdir()
+
+        def awal_sesi(sumber: str, sisa: int | None, isi: str = "") -> tuple[int, bool, bool]:
+            """(exit code, folder + sisa waktu + cara menutup tampil ke User dan agent, pengingat /clear tampil)."""
+            izin_iz.write_text(isi or json.dumps({"D:/kerja/x": {"dibuka": time.time() - 60, "habis": time.time() + sisa, "sha": "x"}} if sisa else {}), encoding="utf-8")
+            r = subprocess.run([sys.executable, str(HERE / "ingat_clear.py")], capture_output=True, encoding="utf-8", timeout=BATAS_UJI, input=sumber and json.dumps(
+                {"hook_event_name": "SessionStart", "source": sumber}), env=dict(os.environ, HOME=tmp_iz, USERPROFILE=tmp_iz, CLAUDE_PROJECT_DIR=str(ROOT)))
+            try:
+                d = json.loads(r.stdout)
+                tampil = all(k in t for t in (d["systemMessage"], d["hookSpecificOutput"]["additionalContext"]) for k in ("D:/kerja/x", "1 jam 59 menit", "izin_pagar.py\" tutup"))
+            except (ValueError, KeyError):
+                tampil = False
+            return r.returncode, tampil, "/clear" in r.stdout
+        hasil_iz = [awal_sesi(*a) for a in (("startup", 7190), ("compact", 7190), ("startup", -5), ("startup", None), ("compact", None), ("", None), ("resume", 1, "{rusak"))]
+        cek.append((f"ingat_clear.py: izin terbuka tampil beserta folder dan sisa waktunya; /clear hanya sesudah diringkas {hasil_iz}", hasil_iz == [
+            (0, True, False), (0, True, True), (0, False, False), (0, False, False), (0, False, True), (0, False, True), (0, False, False)]))
     # 1.7.3: pengingat standar tampilan, sekali per sesi dan per subagen; tidak pernah memblokir.
     with tempfile.TemporaryDirectory() as tmp_ui:
         # cp1252 = bawaan Python di Windows; isi berkas memuat byte yang tidak dikenalnya
