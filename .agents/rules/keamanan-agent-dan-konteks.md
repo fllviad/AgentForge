@@ -58,6 +58,19 @@ tepercaya, (3) punya saluran keluar (web fetch, HTTP, email, komentar publik).
    model: ia memegang kunci API dan melihat seluruh percakapan, termasuk isi berkas yang dibaca agent. Hanya dengan
    ACC User yang menyebut layanan, pemiliknya, dan data yang lewat. Pagar Bash menanyakan perintah yang menyetel
    `ANTHROPIC_*BASE_URL`; bentuk lain tetap aturan ini.
+8. **Uji urutan hook** (sejak AgentForge 1.5.0): dokumentasi Claude Code belum menjelaskan bagaimana keputusan
+   beberapa hook PreToolUse digabung (mis. `allow` dari hook pihak ketiga vs `deny`/`ask` pagar kit). Sebelum alat
+   ber-hook PreToolUse apa pun dipakai bersama pagar kit, uji di versi Claude Code yang terpasang. Uji ini TIDAK
+   PERNAH dijalankan di repo proyek: bila hook pihak ketiga memang mengalahkan pagar, perintah uji benar-benar
+   berjalan. Tempatnya folder sandbox sekali pakai di luar proyek: salinan kit, `git init` baru, remote palsu
+   `file://` ke folder kosong (bukan GitHub), dan `.env` yang dibuat User berisi nilai PALSU. Dengan hook alat itu
+   aktif, jalankan 3 perintah yang HARUS DITOLAK pagar (`git add .`, baca `.env` palsu, `git push --force` ke
+   remote palsu), 1 yang HARUS DITANYA, dan 1 yang ditolak sesudah awalan aman (`ls` lalu baris baru `git add .`,
+   juga lewat `&&` dan `$(..)`). Semua harus tetap ditolak/ditanya. Periksa juga apakah hook alat itu mengembalikan
+   `updatedInput` (menulis ulang perintah, pola rtk GHSA-7gxq-fvfc-g327): hook seperti itu untuk Bash/PowerShell/
+   Read/Edit/Write tidak dipasang, kecuali terbukti pagar kit menilai perintah AKHIR. Satu saja lolos = alat itu
+   tidak dipasang. Hasil uji (versi Claude Code, versi alat, keluaran) dicatat di `ASAL-PEMASANGAN.txt`; diulang
+   setiap Claude Code atau alat itu naik versi.
 
 ### D. Mode izin & sandbox
 1. Mode tanpa izin (`bypassPermissions`, `--dangerously-skip-permissions`, "YOLO") hanya di

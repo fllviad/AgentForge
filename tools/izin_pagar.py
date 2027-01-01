@@ -11,6 +11,7 @@ DIJALANKAN USER di terminal sendiri (PowerShell atau Terminal), bukan oleh agent
 Izin hanya mematikan pertanyaan per ubahan untuk pekerjaan yang lingkupnya SUDAH di-ACC User (AGENTS.md 11).
 Berlaku: AGENTS.md, CLAUDE.md, modul, skill, subagen, prompt, dan alat cek di folder itu, selama cabangnya bukan default
 branch. Berkas hook ikut hanya bila folder itu bukan folder yang pagarnya sedang dipakai sesi agent.
+Skill dan subagen yang memuat `hooks`, `mcpServers`, `permissionMode`, atau `allowed-tools` tetap ditanya (1.8.1).
 Hanya lewat alat Edit/Write; lewat shell tetap ditanya atau ditolak. Di luar daftar itu (settings, MCP, git hook, daftar dan
 pemindai rahasia, default-branch, perintah-cek, alat ini) tetap ditanya. Tetap ditolak: berkas rahasia, `.git/`.
 """
@@ -66,8 +67,16 @@ def di_cabang_kerja(folder: str) -> bool:
     return bool(m) and m.group(1).lower() not in default
 
 
-def diizinkan(jalur: str, cwd: str, akar_aktif: list[str]) -> bool:
-    """Dipanggil guard_files.py. Galat apa pun = tidak diizinkan (kembali bertanya)."""
+def memuat_hook(target: str, isi: str) -> bool:
+    """Skill dan subagen bisa membawa pengaturan sendiri: hook (perintah yang berjalan tanpa ditanya), server MCP, mode izin, dan daftar alat
+    yang diizinkan (1.8.1)."""
+    p = Path(target)
+    lama = p.read_text(encoding="utf-8", errors="replace") if p.is_file() else ""
+    return bool(re.search(r"(?:\b|\\[nrt])(?:hooks|mcpServers|permissionMode|allowed-tools)\b[\"']?\s*:", lama + "\n" + isi, re.I))  # `\n` harfiah: isi berupa daftar ubahan
+
+
+def diizinkan(jalur: str, cwd: str, akar_aktif: list[str], isi: str = "") -> bool:
+    """Dipanggil guard_files.py; `isi` = teks yang akan ditulis. Galat apa pun = tidak diizinkan (kembali bertanya)."""
     if os.environ.get("AGENTFORGE_TANPA_IZIN"):  # dipakai uji pagar; hanya bisa memperketat
         return False
     try:
@@ -76,6 +85,8 @@ def diizinkan(jalur: str, cwd: str, akar_aktif: list[str]) -> bool:
             if not berlaku(i) or not os.path.normcase(target).startswith(os.path.normcase(folder) + os.sep):
                 continue
             rel = os.path.relpath(target, folder).replace("\\", "/")
+            if re.match(r"\.(?:claude|agents)/(?:agents|skills)/", rel, re.I) and memuat_hook(target, isi):
+                continue
             aktif = any(os.path.normcase(os.path.realpath(a)) == os.path.normcase(folder) for a in akar_aktif)
             if (BOLEH.fullmatch(rel) or (HOOK.fullmatch(rel) and not aktif)) and di_cabang_kerja(folder):
                 return True
@@ -178,9 +189,9 @@ def uji() -> int:
         git(repo, "worktree", "add", "-q", "-b", "sprint/x", wt)
         sha, kini = git(repo, "rev-parse", "HEAD").strip(), time.time()
 
-        def cek(nama, harap, jalur="AGENTS.md", cwd=wt, aktif=(), dibuka=kini - 60, habis=kini + 3600):
+        def cek(nama, harap, jalur="AGENTS.md", cwd=wt, aktif=(), dibuka=kini - 60, habis=kini + 3600, isi=""):
             tulis({f: {"dibuka": dibuka, "habis": habis, "sha": sha} for f in (wt, repo)})
-            hasil.append((nama, diizinkan(jalur, cwd, list(aktif)) is harap))
+            hasil.append((nama, diizinkan(jalur, cwd, list(aktif), isi) is harap))
 
         cek("AGENTS.md di worktree cabang kerja diizinkan", True)
         cek("jalur mutlak diizinkan", True, os.path.join(wt, ".claude", "skills", "x", "SKILL.md"), cwd=t)
@@ -196,6 +207,17 @@ def uji() -> int:
         for j in (".claude/settings.json", ".mcp.json", "tools/git-hooks/pre-push", "tools/daftar_rahasia.py", "tools/pindai_rahasia.py",
                   "tools/izin_pagar.py", "tools/default-branch", "tools/perintah-cek", ".agents/hooks.json", "sub/AGENTS.md"):
             cek(f"{j} tetap ditanya", False, j)
+        cek("skill biasa diizinkan", True, ".claude/skills/x/SKILL.md", isi="name: x\nBaca aturan hooks proyek.\n")
+        cek("skill yang akan memuat hook tetap ditanya", False, ".claude/skills/x/SKILL.md", isi="name: x\nhooks:\n  PreToolUse: []\n")
+        cek("subagen yang akan memuat hook (JSON) tetap ditanya", False, ".agents/agents/x/agent.json", isi='{"hooks" : {}}')
+        for kunci in ("mcpServers", "permissionMode", "allowed-tools"):
+            cek(f"skill yang akan memuat {kunci} tetap ditanya", False, ".claude/skills/x/SKILL.md", isi=f"name: x\n{kunci}: y\n")
+        cek("daftar ubahan yang memuat hook tetap ditanya", False, ".claude/skills/x/SKILL.md", isi=str([{"new_string": "name: x\nhooks:\n"}]))
+        Path(wt, ".claude", "agents").mkdir(parents=True)
+        Path(wt, ".claude", "agents", "x.md").write_text("---\nhooks:\n---\n", encoding="utf-8")
+        cek("subagen yang sudah memuat hook tetap ditanya", False, ".claude/agents/x.md", isi="command: y")
+        cek("kata hooks: di modul aturan tidak menahan", True, ".agents/rules/x.md", isi="hooks: lihat modul 48")
+        Path(wt, ".claude", "agents", "x.md").unlink()
         os.environ["AGENTFORGE_TANPA_IZIN"] = "1"
         cek("AGENTFORGE_TANPA_IZIN mematikan izin", False)
         del os.environ["AGENTFORGE_TANPA_IZIN"]

@@ -46,7 +46,7 @@ nomor `L-NNN`). PITFALLS.md adalah daftar jebakan bersama semua proyek (nomor `P
 - Label: `tes`, `alat`
 - Masalah: satu kasus tes gagal tanpa keterangan, lalu lulus saat diulang.
 - Penyebab: `sh run_hook.sh ...` lewat Git Bash bisa melewati 30 detik ketika mesin menjalankan banyak agent/pytest sekaligus.
-- Aturan pencegah: batas waktu panggilan hook/subproses di tes minimal 120 detik; habis waktu diulang sekali dan dilaporkan sebagai TIMEOUT, bukan kegagalan aturan.
+- Aturan pencegah: batas waktu panggilan hook/subproses di tes minimal 120 detik; habis waktu diulang sekali dan dilaporkan sebagai TIMEOUT, bukan kegagalan aturan. Perekam atau pengamat di dalam tes tidak diberi batas waktu sendiri; ia berhenti saat tes membaca hasilnya. Sebelum menaikkan batas, tirukan kegagalannya dengan jeda buatan.
 - Status: berlaku
 
 ### P-003: Default branch lokal basi membuat pemeriksaan diff memeriksa ratusan berkas
@@ -215,4 +215,68 @@ nomor `L-NNN`). PITFALLS.md adalah daftar jebakan bersama semua proyek (nomor `P
 - Masalah: `cargo build` atau `cargo test` dari Git Bash gagal dengan `link: extra operand ...` atau ``linker `link.exe` not found``, padahal Visual Studio Build Tools terpasang.
 - Penyebab: `/usr/bin/link` milik Git Bash (perintah pembuat hard link) ditemukan lebih dulu daripada `link.exe` milik MSVC, atau lingkungan MSVC belum dimuat.
 - Aturan pencegah: jalankan cargo lewat berkas `.bat` yang memanggil `vcvars64.bat` lebih dulu, lalu cargo, lalu `echo EXIT=%ERRORLEVEL%`; panggil dengan `cmd //c "<jalur>.bat"`. Hasilnya dibaca dari baris `EXIT=`, bukan dari exit code `.bat`. Jangan menghapus atau mengganti nama `/usr/bin/link`.
+- Status: berlaku
+
+### P-024: Dialog terkurung di dalam wadah yang dianimasikan
+- Asal: proyek produksi, Desember 2026 (AgentForge 1.8.1)
+- Label: `ui`
+- Masalah: dialog layar penuh hanya menutupi sebagian layar sesudah animasi masuk halaman selesai.
+- Penyebab: animasi `transform` yang ditahan di akhir (`forwards` atau `both`) membuat wadahnya menjadi acuan posisi bagi `position: fixed` di dalamnya.
+- Aturan pencegah: animasi `transform` pada wadah yang bisa memuat dialog tidak ditahan sesudah selesai; tes memeriksa latar dialog menutupi seluruh layar.
+- Status: berlaku
+
+### P-025: Isian awal formulir datang terlambat dan menimpa ketikan
+- Asal: proyek produksi, Desember 2026 (AgentForge 1.8.1)
+- Label: `ui`, `tes`
+- Masalah: ketikan cepat tercampur dengan isian awal; tesnya hanya kadang gagal, terutama di CI.
+- Penyebab: isian awal diisi lewat effect yang berjalan sesudah tampilan muncul.
+- Aturan pencegah: isian awal diberikan saat komponen dibuat. Tes yang gagal hanya di CI dicari sebabnya dulu, bukan diulang sampai hijau.
+- Status: berlaku
+
+### P-026: Backend tiruan di tes menutupi kolom yang hilang
+- Asal: proyek produksi, Desember 2026 (AgentForge 1.8.1)
+- Label: `tes`, `data`
+- Masalah: kolom baru tidak pernah sampai ke tampilan di aplikasi nyata, padahal semua tes hijau.
+- Penyebab: tiruan backend dibuat dari dugaan, dan tes kontrak hanya mengunci nama perintah, bukan bentuk datanya.
+- Aturan pencegah: tiruan mengikuti kontrak yang dikunci dari sumber nyata, termasuk bentuk datanya; fitur yang menambah kolom dicoba di aplikasi nyata sebelum review.
+- Status: berlaku
+
+### P-027: Pemeriksaan di skrip gagal tetapi skripnya tetap berjalan
+- Asal: proyek produksi, Desember 2026 (AgentForge 1.8.1)
+- Label: `alat`, `data`
+- Masalah: skrip atas data nyata melanjutkan langkah berikutnya walau pemeriksaannya gagal.
+- Penyebab: `cek && echo ok` dikecualikan dari `set -e`: kegagalan di sisi kiri `&&` tidak menghentikan skrip.
+- Aturan pencegah: di skrip yang menyentuh data nyata, setiap pemeriksaan ditulis `cek || { echo "sebab" >&2; exit 1; }`, lalu dicoba dengan setiap kegagalan buatan.
+- Status: berlaku
+
+### P-028: Tugas terjadwal hanya punya satu kesempatan per hari
+- Asal: proyek produksi, Desember 2026 (AgentForge 1.8.1)
+- Label: `deploy`, `proses`
+- Masalah: tugas harian gagal dua hari berturut-turut karena layanan luar sibuk sesaat.
+- Penyebab: tidak ada percobaan ulang di hari yang sama; pengaman biaya dihitung per putaran sehingga percobaan ulang dianggap boros.
+- Aturan pencegah: tugas terjadwal yang memanggil layanan luar punya percobaan ulang di hari yang sama; batas biaya dihitung per jendela waktu, bukan per putaran.
+- Status: berlaku
+
+### P-029: Tampilan pecah di antara dua lebar layar yang diuji
+- Asal: proyek produksi, Desember 2026 (AgentForge 1.8.1)
+- Label: `ui`, `tes`
+- Masalah: halaman lolos di ukuran HP dan laptop, tetapi pecah di lebar di antaranya; kata yang terbelah tidak dihitung galat.
+- Penyebab: uji hanya memakai beberapa ukuran tetap.
+- Aturan pencegah: uji tampilan memakai langkah lebar kecil di sekitar titik henti; kata yang terbelah atau terpotong dihitung sebagai kesalahan.
+- Status: berlaku
+
+### P-030: Garis fokus papan ketik tidak terlihat di latar tertentu
+- Asal: proyek produksi, Desember 2026 (AgentForge 1.8.1)
+- Label: `ui`
+- Masalah: elemen baru bisa difokus dengan Tab, tetapi garis fokusnya menyatu dengan latar atau terpotong wadahnya.
+- Penyebab: warna garis fokus dipilih untuk satu latar saja.
+- Aturan pencegah: setiap elemen baru yang bisa difokus dicoba dengan Tab di latar tempat ia berada; garisnya kontras terhadap latar itu dan tidak terpotong.
+- Status: berlaku
+
+### P-031: Tes penuh dihentikan karena memori laptop habis
+- Asal: proyek produksi, Desember 2026 (AgentForge 1.8.1)
+- Label: `tes`, `agent`
+- Masalah: tes penuh dari sesi agent berhenti di tengah; putaran berikutnya memakai sisa data uji.
+- Penyebab: sesi agent, server, dan tes berjalan bersamaan di laptop dengan memori terbatas.
+- Aturan pencegah: tes penuh yang panjang dijalankan dari terminal User bila sesi agent pernah terhenti karena memori; sebelum mengulang, sisa data uji dibersihkan dan jumlah tes yang dilewati dibandingkan.
 - Status: berlaku

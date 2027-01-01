@@ -176,6 +176,12 @@ def uji() -> int:
         subprocess.run(["git", "reset", "-q"], **sp)
         k, keluar = pindai_akhir("--range", "HEAD~3..HEAD")
         kasus.append(("tiap temuan memuat SHA komitnya", k == 1 and len(set(re.findall(r"komit=([0-9a-f]{12})", keluar))) == 3))
+        for label, isi, nama in (("kunci rahasia Supabase ditemukan", "sb_" + "secret_" + "Q" * 24, "supabase-kunci-rahasia"),
+                                 ("token akun Supabase ditemukan", "sbp" + "_" + "a1" * 20, "supabase-token-akun"),
+                                 ("kunci publik Supabase boleh", "sb_" + "publishable_" + "Q" * 24, "")):
+            komit("supabase.txt", f"K={isi}\n")
+            k, keluar = pindai_akhir()
+            kasus.append((label, (k == 1 and nama in keluar and isi not in keluar) if nama else k == 0))
     s1, s2 = "1" * 40, "2" * 64
     kasus.append(("_bagi_komit: penanda hanya di awal baris, diikuti SHA 40/64 sampai akhir baris",
                   [(s, i.strip()) for s, i in _bagi_komit(f"{PEMBATAS_KOMIT}{s1}\n+{PEMBATAS_KOMIT}{s2}\n{PEMBATAS_KOMIT}bukan\n"

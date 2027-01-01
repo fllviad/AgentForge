@@ -12,8 +12,8 @@ Format Antigravity (dokumentasi resmi antigravity.google/docs/hooks):
 Pemetaan: guard exit 2 -> "deny"; guard minta ACC -> "force_ask" (selalu bertanya, tidak ikut "Always Allow");
 lolos -> "allow" (kebijakan bawaan Antigravity tetap berlaku). Galat apa pun -> "deny" (gagal-tertutup).
 
-Alat yang dipetakan: run_command (CommandLine, Cwd), view_file (AbsolutePath), write_to_file (TargetFile),
-replace_file_content / multi_replace_file_content (TargetFile), find_by_name (Pattern), grep_search, list_dir.
+Alat yang dipetakan: run_command (CommandLine, Cwd), manage_task, read_file / write_file / edit_file (Path), dan nama lamanya:
+view_file (AbsolutePath), write_to_file / replace_file_content / multi_replace_file_content (TargetFile).
 Alat lain: setiap argumen bernama jalur/berkas/pola yang menunjuk Daftar Rahasia tetap ditolak.
 """
 from __future__ import annotations
@@ -29,7 +29,8 @@ from urllib.parse import unquote
 HERE = Path(__file__).resolve().parent
 ROOT_BAWAAN = HERE.parents[1]
 KUNCI_JALUR = re.compile(r"(path|file|dir|target|search|pattern|include|glob|ur[il]|workspace)", re.IGNORECASE)
-ALAT_TULIS = {"write_to_file": "Write", "replace_file_content": "Edit", "multi_replace_file_content": "Edit"}
+ALAT_TULIS = {"write_file": "Write", "edit_file": "Edit",
+              "write_to_file": "Write", "replace_file_content": "Edit", "multi_replace_file_content": "Edit"}  # nama lama
 
 
 def keluar(decision: str, reason: str = "") -> int:
@@ -126,15 +127,18 @@ def main() -> int:
                     "tool_name": "Bash", "tool_input": {"command": teks}, "cwd": str(root)}, cwd_tidak_pasti=True))
                 if re.search(r"\bgit\b[^;&|\n]*\bpush\b", teks):
                     keputusan.append(("ask", "Setiap `git push` butuh ACC (36B)."))
-    if nama == "view_file" and args.get("AbsolutePath"):
-        keputusan.append(jalankan_guard(root, "guard_files.py", {
-            "tool_name": "Read", "tool_input": {"file_path": str(args["AbsolutePath"])}}))
-    if nama in ALAT_TULIS and args.get("TargetFile"):
-        keputusan.append(jalankan_guard(root, "guard_files.py", {
-            "tool_name": ALAT_TULIS[nama], "tool_input": {"file_path": str(args["TargetFile"])}}))
+    # Nama argumen baru (`Path`) dan lama diterima untuk kedua nama alat: hook yang tidak mengenali = lolos (1.8.1)
+    berkas = [str(args[k]) for k in ("Path", "TargetFile", "AbsolutePath") if args.get(k)]
+    alat = "Read" if nama in ("read_file", "view_file") else ALAT_TULIS.get(nama)
+    if alat:
+        isi = "\n".join(str(v) for k, v in args.items() if k not in ("Path", "TargetFile", "AbsolutePath"))
+        keputusan += [jalankan_guard(root, "guard_files.py", {"tool_name": alat, "tool_input": {"file_path": b, "isi": isi}}) for b in berkas]
+        if not berkas and nama in ALAT_TULIS:
+            keputusan.append(("ask", f"Alat tulis `{nama}` tanpa nama berkas yang dikenali pagar; butuh ACC."))
     # Semua alat (termasuk find_by_name, grep_search, list_dir, dan alat yang belum dikenal): argumen jalur/pola
     # diperiksa sebagai Glob agar pola yang menyasar rahasia (mis. `.env*`) ikut ditolak.
-    for j in argumen_jalur(args):
+    # `Target` milik edit_file = teks yang diganti, bukan jalur.
+    for j in argumen_jalur({k: v for k, v in args.items() if (nama, k) != ("edit_file", "Target")}):
         keputusan.append(jalankan_guard(root, "guard_files.py", {"tool_name": "Glob", "tool_input": {"pattern": j}}))
 
     deny = [a for k, a in keputusan if k == "deny"]

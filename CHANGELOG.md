@@ -4,6 +4,34 @@ Berkas ini adalah sumber resmi nomor versi kit. Proyek mencatat versi kit yang d
 
 ---
 
+## AgentForge 1.8.1 — 31 Desember 2026
+
+Status: **diuji di repo kit saja, belum di proyek.** Belum diuji di Linux, macOS, dan Antigravity yang berjalan. Lingkup di-ACC User 31 Desember 2026.
+Dasar banding: v1.8.0. Butuh Claude Code 2.1.314 atau lebih baru.
+
+- **Pagar Antigravity mengenali nama alat yang baru**: `read_file`, `write_file`, dan `edit_file`. Sebelumnya hanya nama lama yang dikenali, jadi ubahan
+  berkas aturan, pagar, dan `.git/` lewat nama baru lolos tanpa ditanya; berkas rahasia tetap tertolak. Alat tulis tanpa nama berkas yang dikenali
+  kini ditanyakan. Batasnya: subagen Antigravity buatan kit masih memakai nama lama, dan ini belum dicoba di Antigravity yang berjalan.
+- **Daftar rahasia bertambah**: `*.p8` dan `*.mobileprovision` (kunci dan profil penandatanganan aplikasi Apple). Pemindai rahasia mengenali kunci
+  rahasia Supabase (`sb_secret_`) dan token akun Supabase (`sbp_`); kunci publiknya tidak ikut ditahan.
+- **Pagar, lebih sedikit salah tolak**: pola `.*?` diterima di skrip Python yang memakai `if __name__ == "__main__":`, kata `modules`, `args.pattern`, atau
+  operator `^`; di kode Node satu baris atau heredoc yang isinya hanya membaca teks dan mencocokkan pola; dan `rg --files -g` yang hanya mendaftar
+  nama ke layar. Batasnya: kode Node di luar bentuk itu, misalnya yang mendaftar folder, tetap ditolak; `rg --files -g` hanya di alat Bash.
+- **Pagar, celah ditutup**: jalur yang dirakit dengan `Join-Path` langsung di perintah PowerShell kini dinilai, dan pola yang diambil lewat `getattr` atau
+  sejenisnya ditolak. `pagar_proyek.py` ikut melihat isi variabel, jadi larangan proyek berlaku walau perintahnya ditulis lewat variabel (laporan Pochi).
+  Batasnya: skrip Python yang memuat `getattr` di mana pun tidak mendapat pengecualian pola di atas. Penilaian kedua `pagar_proyek.py` tidak melihat isi
+  heredoc data, dan di PowerShell spasi di isi variabel menjadi `_`; aturan proyek yang mencocokkan isi perintah perlu diuji ulang.
+  Diuji pada 3.467 perintah nyata terhadap 1.8.0 (hampir semuanya Bash; perintah PowerShell hanya diuji dengan kasus buatan): dua berubah, keduanya teks catatan yang menyebut berkas `.p8`. Pada 7.860 jalur dan pola
+  berkas nyata tidak ada yang berubah.
+- **Pagar memuat pustaka bawaan Python lebih dulu daripada `tools/`** (laporan Spectrack dan Databeat): di 1.8.0, berkas `tools/` yang bernama sama dengan
+  pustaka bawaan ikut dijalankan pagar, dan bila isinya menghentikan program, ubahan `AGENTS.md` lolos tanpa ditanya. Folder `tools/daftar_rahasia/`
+  ikut dijaga karena Python mendahulukannya dari berkas bernama sama.
+- **Izin sementara** tetap bertanya untuk skill dan subagen yang memuat `hooks`, `mcpServers`, `permissionMode`, atau `allowed-tools`.
+- **Pembaruan proyek lebih hemat**: agent membaca yang berubah sejak versi kit proyek, bukan seluruh kit. Kode pagar dan ujinya tidak perlu dibaca; yang
+  menjadi bukti adalah hasil ujinya. Kalimat pemicunya tidak berubah.
+- **Dokumen aturan**: delapan pelajaran umum masuk `PITFALLS.md` (P-024 sampai P-031). Uji urutan hook pindah utuh ke `keamanan-agent-dan-konteks.md` 47 C
+  butir 8; paritas kunci platform butir 2-3 kini hanya di inti 19C; langkah "jelaskan penyebab" kembali di inti 24.
+
 ## AgentForge 1.8.0 — 31 Desember 2026
 
 Status: **uji calon rilis lulus di Databeat (29 Desember 2026, 2c2747c; lanjutan 84e3442).** Sesudahnya izin sementara dibetulkan

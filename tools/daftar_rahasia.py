@@ -43,6 +43,9 @@ POLA_BERKAS_RAHASIA = [
     # Sejak AgentForge 1.0 (dari Databeat D7, 24 Nov 2026):
     ".htpasswd*",
     "*kredensial*",
+    # Kunci dan profil penandatanganan Apple (sejak AgentForge 1.8.1, ACC User 31 Des 2026):
+    "*.p8",
+    "*.mobileprovision",
 ]
 
 # Folder yang SELURUH isinya rahasia, dicocokkan sebagai segmen jalur (mis. "deploy/secrets").
@@ -80,6 +83,9 @@ POLA_ISI_RAHASIA = [
     ("stripe-secret", re.compile(r"\b(?:sk|rk)_live_[0-9A-Za-z]{20,}\b")),
     ("openai-key", re.compile(r"\bsk-(?:proj-)?[A-Za-z0-9_\-]{32,}\b")),
     ("anthropic-key", re.compile(r"\bsk-ant-[A-Za-z0-9_\-]{32,}\b")),
+    # Nama sengaja lain dari `supabase-secret`/`supabase-access-token` yang sudah dipakai proyek: nama bentrok menahan semua perintah
+    ("supabase-kunci-rahasia", re.compile(r"\bsb_secret_[A-Za-z0-9_\-]{16,}")),
+    ("supabase-token-akun", re.compile(r"\bsbp_[A-Za-z0-9_]{32,}")),
     ("jwt", re.compile(r"\beyJ[A-Za-z0-9_\-]{10,}\.eyJ[A-Za-z0-9_\-]{10,}\.[A-Za-z0-9_\-]{10,}\b")),
     # DSN dengan password: skema://user:password@host  (password bukan placeholder)
     ("dsn-with-password", re.compile(
@@ -286,9 +292,10 @@ _CONTOH_NAMA_RAHASIA = [".env", ".env.local", ".env.production", "id_rsa", "id_e
                         "server.key", "credentials.json", "service-account.json", ".npmrc", ".pypirc",
                         "app.p12", "app.pfx", "app.jks", "release.keystore", ".netrc", ".git-credentials"]
 _CONTOH_RAHASIA_AWAL = tuple(_CONTOH_NAMA_RAHASIA)  # contoh sampai 1.6.0; putusannya tidak boleh melonggar
-_CONTOH_NAMA_RAHASIA += [".htpasswd", "kredensial.txt"]
-# Pola nama milik proyek ikut punya contoh (1.7.0): `*.kunci` -> `data.kunci`. Pola ber-`?`/`[` tidak dibuatkan contoh.
-_CONTOH_NAMA_RAHASIA += [p.replace("*", "data") for p in POLA_BERKAS_RAHASIA if not re.search(r"[?\[]", p)
+_CONTOH_NAMA_RAHASIA += [".htpasswd", "kredensial.txt", "zx.p8"]  # `zx`: awalan yang tidak dipakai glob harian
+# Pola nama milik proyek ikut punya contoh (1.7.0): `*.kunci` -> `data.kunci`. Pola ber-`?`/`[` tidak dibuatkan contoh, juga
+# `*.mobileprovision`: glob harian `*mobile*` dan `*vision*` akan ikut tertolak (1.8.1).
+_CONTOH_NAMA_RAHASIA += [p.replace("*", "data") for p in POLA_BERKAS_RAHASIA if not re.search(r"[?\[]|^\*\.mobileprovision$", p)
                          and not any(fnmatch.fnmatchcase(n, p) for n in _CONTOH_NAMA_RAHASIA)]
 _CONTOH_NAMA_BIASA = ["readme.md", "main.py", "index.js", "app.ts", "notes.txt", "package.json", "config.yaml",
                       "data.csv", "index.html", "style.css", "makefile", "a", "x.md", "app.log", "main.go", "lib.rs",

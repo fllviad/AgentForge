@@ -40,7 +40,7 @@ Ada di modul `standar-rekayasa.md`.
 
 # 24. KETIKA SESUATU GAGAL
 
-BERHENTI → baca error → cari penyebab → pilih perbaikan teraman (ACC bila masuk daftar bagian 11) → perbaiki → verifikasi lagi.
+BERHENTI → baca error → cari penyebab → jelaskan penyebab → pilih perbaikan teraman (ACC bila masuk daftar bagian 11) → perbaiki → verifikasi lagi.
 Jangan menyembunyikan error, mengklaim sukses saat aplikasi masih rusak, atau menumpuk perbaikan spekulatif: perbaikan pertama gagal = nilai
 ulang penyebabnya.
 

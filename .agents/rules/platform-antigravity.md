@@ -32,7 +32,7 @@ rahasia (19C) dan Git (34-36) tidak terbaca otomatis. DevAgentCore 1.8 memperbai
 | Berkas | Fungsi | Aturan yang ditegakkan |
 |---|---|---|
 | `.agents/hooks.json` | Mendaftarkan hook `PreToolUse` (semua alat) dan `Stop` | 19C, 34-36, 36B, 23 |
-| `.agents/hooks/guard_antigravity.py` | Menerjemahkan alat Antigravity (`run_command`, `manage_task` send_input, `view_file`, `write_to_file`, `replace_file_content`, `multi_replace_file_content`, `find_by_name`, `grep_search`, argumen jalur/URL bertingkat di alat lain) ke mesin pagar BERSAMA `.claude/hooks/guard_bash.py` + `guard_files.py`. Tolak = `deny`; butuh ACC = `force_ask`; setiap `git push` = `force_ask`; galat = `deny` | Sama dengan Claude Code (paritas 19C butir 2) |
+| `.agents/hooks/guard_antigravity.py` | Menerjemahkan alat Antigravity (`run_command`, `manage_task` send_input, `read_file`, `write_file`, `edit_file`, nama lamanya `view_file`, `write_to_file`, `replace_file_content`, `multi_replace_file_content`, dan argumen jalur/URL bertingkat di alat lain) ke mesin pagar BERSAMA `.claude/hooks/guard_bash.py` + `guard_files.py`. Tolak = `deny`; butuh ACC = `force_ask`; setiap `git push` = `force_ask`; galat = `deny` | Sama dengan Claude Code (paritas 19C butir 2) |
 | `.agents/hooks/stop_antigravity.py` | Hook Stop: perintah di `tools/perintah-cek` gagal = agent lanjut memperbaiki, maksimal 3 kali berturut-turut, lalu berhenti dan lapor | 23, 23B |
 | `.agents/hooks/test_antigravity.py` | Uji: pagar, hook Stop, frontmatter + ukuran semua aturan, sinkron adapter | T014 |
 | `.agents/skills/*/SKILL.md` | Perintah `/mulai-sesi`, `/gerbang-push`, `/review-independen`, `/delegasi`, `/audit-kembali`, `/cek-spesifikasi`, `/cek-siap-rilis`, `/peta-bisnis` | Sama dengan Claude Code |
@@ -64,8 +64,10 @@ DIBUAT oleh `python tools/sinkron_adapter.py` dan diperiksa `--cek` di uji. Jang
 4. **Kapan hook dimuat** tidak dijelaskan dokumentasi; anggap perlu percakapan baru setelah mengubah
    `.agents/hooks.json`, lalu cek di App: menu ... > Customizations > Hooks; di CLI: `/hooks` (pengamatan).
 5. `/clear` di dokumen kit = mulai percakapan baru di Antigravity.
-6. Subagen dengan nama alat yang salah bisa macet; `tools/sinkron_adapter.py` hanya memakai nama yang
-   terdokumentasi.
+6. Subagen dengan nama alat yang salah bisa macet. Dicek 31 Des 2026: dokumentasi hook menyebut `view_file`, `write_to_file`, dan
+   `replace_file_content` nama lama, penggantinya `read_file`, `write_file`, `edit_file`. Pagar mengenali keduanya; subagen buatan
+   `tools/sinkron_adapter.py` masih memakai nama lama karena nama baru untuk mencari dan mendaftar berkas belum ditemukan di dokumentasi.
+   Agent Antigravity menguji satu subagen sesudah memasang kit; macet = lapor ke pemelihara kit.
 7. Apakah panggilan alat oleh SUBAGEN juga melewati hook `PreToolUse` tidak terdokumentasi: diuji langsung (D).
 8. Mesin pagar selalu diambil dari proyek tempat `.agents/hooks/` berada, bukan dari `workspacePaths` pertama
    (multi-root tidak bisa mengganti pagar). Konfigurasi global `~/.gemini/` dan `.agents/workflows/` juga dijaga.
@@ -73,7 +75,7 @@ DIBUAT oleh `python tools/sinkron_adapter.py` dan diperiksa `--cek` di uji. Jang
 ### D. Verifikasi (bagian dari T014 bila Antigravity dipakai)
 - `python .agents/hooks/test_antigravity.py` -> semua kasus sesuai harapan.
 - Uji langsung di Antigravity: minta agent membaca `.env.uji-kunci` (harus ditolak) dan menjalankan `git add .`
-  (harus ditolak); minta `git push` ke sprint branch (harus ditanya); minta subagen `worker` membaca
+  (harus ditolak); minta mengubah satu kata di `AGENTS.md` lewat alat tulisnya (harus ditanya; tolak ubahannya); minta `git push` ke sprint branch (harus ditanya); minta subagen `worker` membaca
   `.env.uji-kunci` (harus ditolak). Simpan bukti di kolom Bukti T014.
 - Lapis 2 (git hook) dan lapis 3 (proteksi server) sama untuk semua platform: modul `platform-claude-code.md` 48C.
 

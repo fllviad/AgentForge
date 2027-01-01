@@ -16,6 +16,8 @@ service-account*.json
 *.pfx
 *.jks
 *.keystore
+*.p8
+*.mobileprovision
 .netrc
 .git-credentials
 .aws/credentials

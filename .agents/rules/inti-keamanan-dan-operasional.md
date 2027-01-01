@@ -151,6 +151,7 @@ Hanya di sandbox terisolasi berdata DUMMY tanpa kunci asli, tidak pernah di ling
    - berkas konfigurasi yang memuat token: mis. `.npmrc`, `.pypirc` bila berisi token
    - keystore dan kredensial mesin (sejak DevAgentCore 1.8, ACC User 23 Nov 2026): `*.p12`, `*.pfx`, `*.jks`,
      `*.keystore`, `.netrc`
+   - kunci dan profil penandatanganan aplikasi Apple (sejak AgentForge 1.8.1, ACC User 31 Des 2026): `*.p8`, `*.mobileprovision`
    - kredensial CLI di folder rumah (sejak DevAgentCore 1.8, ACC User 23 Nov 2026): `~/.aws/credentials`,
      `~/.git-credentials`, `~/.docker/config.json` (juga bila salinannya ada di dalam proyek)
    Salinan teknis daftar bawaan ada di `tools/daftar_rahasia.py`; keduanya wajib sama (butir 3). Tambahan proyek

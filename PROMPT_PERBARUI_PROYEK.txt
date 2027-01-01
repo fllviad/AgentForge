@@ -38,13 +38,17 @@ langkah berikut berurutan. Aturan kit (ACC, gerbang push, larangan rahasia 19C) 
      minta User menarik sendiri di folder kit.
    - Catat versi kit proyek (`.agentforge-version` proyek) dan versi kit acuan (`.agentforge-version` kit).
 
-1. BACA SEMUA BERKAS KIT (termasuk yang sudah pernah diterapkan)
-   Baca seluruh isi kit acuan, bukan hanya yang berubah, supaya pemahamanmu utuh dan sesuai versi terbaru:
-   `AGENTS.md`, `CLAUDE.md`, semua `.agents/rules/*.md`, `.agents/HANDOVER_PROTOCOL.md` (di kit: root),
-   semua skill dan subagen (`.claude/skills/`, `.claude/agents/`), hook dan pagar (`.claude/hooks/`,
-   `.agents/hooks/`), `tools/`, `ESSENTIAL_STACK.md`, `KIT_UPDATE.md`, playbook, `GLOSSARY.md`,
-   `RESOURCES.md`, dan entri `CHANGELOG.md` sejak versi kit proyek. Berkas besar boleh dibaca bertahap atau
-   lewat subagen `pencari` (ringkasan + jalur), tetapi tidak ada berkas yang dilewati.
+1. BACA YANG BERUBAH SEJAK VERSI KIT PROYEK (sejak 1.8.1; "baca semua" di kalimat pemicu = semua yang berubah)
+   - Dibaca utuh: entri `CHANGELOG.md` sejak versi kit proyek, dan `KIT_UPDATE.md` bagian 1, 2, dan 3. Di bagian 3,
+     butir "Pembaruan ke .." cukup yang sesudah versi itu; dari DevAgentCore (1.7 atau 1.8): semua butirnya.
+   - Daftar berkas yang berbeda: `python <folder kit>/tools/banding_kit.py --kit <folder kit> --proyek .` (baca-saja).
+   - Aturan, protokol, skill, subagen, prompt, templat, playbook, dan pengaturan (`settings.json`, `hooks.json`) yang berbeda: baca bagian yang berubah. Berkas
+     baru dibaca utuh.
+   - Kode pagar, alat, dan ujinya (`.claude/hooks/`, `.agents/hooks/`, `tools/`): tidak perlu dibaca; buktinya hasil
+     uji di langkah 2. Buka hanya bila ujinya gagal atau berkas itu diubah di proyek.
+   - Versi kit proyek tidak tercatat, atau dari DevAgentCore: baca semua aturan (`AGENTS.md`, `CLAUDE.md`,
+     `.agents/rules/*.md`, `HANDOVER_PROTOCOL.md`) utuh.
+   Sebut di laporan apa yang dibaca; jangan menulis "semua sudah dibaca" bila hanya sebagian.
 
 2. PERBARUI KIT DI PROYEK: `KIT_UPDATE.md` bagian 2 langkah 1-7
    Bandingkan dengan `tools/banding_kit.py` (baca-saja), laporkan, terapkan hanya yang di-ACC, uji (langkah 6
