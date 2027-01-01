@@ -5015,6 +5015,40 @@ def inner_shell(c: str, tok: list[str]) -> str:
     return ""
 
 
+_TANDA_SALIN_KIT = b"# Dibuat oleh tools/banding_kit.py --skrip-powershell"
+
+
+def cek_salin_kit(seg: str, cwd: str):
+    """Mengganti pagar dan aturan proyek dengan isi rilis kit: `banding_kit.py --terapkan`, atau menjalankan skrip `.ps1` buatan alat itu.
+    Ditanya juga selama izin sementara terbuka (1.11.0)."""
+    low = seg.lower()
+    if "banding_kit" not in low and ".ps1" not in low:
+        return
+    tok = [a for a in token_dari(seg.replace("\\", "/")) if a not in ("&", ".", "source")]
+    nama = [os.path.basename(a).lower() for a in tok]
+    if not tok or nama[0] in ("git", "grep", "egrep", "fgrep", "rg", "echo", "printf", "select-string", "sls", "write-output", "write-host"):
+        return
+    pesan = "mengganti berkas aturan dan pagar proyek ini dengan isi rilis kit. Butuh ACC User (AGENTS.md 11 butir 7)."
+    arg = [b for a in tok for b in re.split(r"[\s,]+", a)] if nama[0] in ("start-process", "saps", "start") else tok  # `-ArgumentList 'a','b'`
+    skrip = next((j for j, a in enumerate(arg) if os.path.basename(a).lower() == "banding_kit.py"), len(arg))
+    if any(len(a) > 2 and "--terapkan".startswith(a) for a in arg[skrip:]):  # argparse menerima singkatan opsi
+        kit = next((b if a == "--kit" else a[6:] for a, b in zip(arg, arg[1:] + [""]) if a == "--kit" or a.startswith("--kit=")), "") or "(tidak disebut)"
+        tanya(f"`banding_kit.py --terapkan` dari folder kit `{kit}` {pesan}")
+    if not nama[0].endswith(".ps1") and not any(re.fullmatch(r"(?:powershell|pwsh)(?:\.exe)?", n) for n in nama):
+        return
+    for a in arg:
+        if not a.lower().endswith(".ps1"):
+            continue
+        a = re.sub(r"^\$\{?PWD\}?(?:\.Path)?(?=/)", ".", _rumah(a), flags=re.I)
+        for jalur in (_jalur_banding(a, STATUS.get("folder_hapus") or cwd), os.path.join(cwd, a)):  # kedua: huruf besar di Linux dan macOS
+            try:
+                isi = Path(jalur).read_bytes().replace(b"\0", b"")  # PowerShell 5.1 menyimpan `>` sebagai UTF-16
+            except OSError:
+                continue
+            if _TANDA_SALIN_KIT in isi:
+                tanya(f"Skrip `{a}` dibuat `banding_kit.py --skrip-powershell`: {pesan}")
+
+
 def periksa_segmen(seg: str, cwd: str, kedalaman: int):
     _periksa_tok(token_dari(seg), cwd, kedalaman)
 
@@ -5325,6 +5359,7 @@ def periksa_semua(cmd: str, cwd: str, kedalaman: int = 0, lapisan: int = 0):
     for seg in segmen:
         tok = token_dari(seg)
         sudah.add((tuple(tok), False))
+        coba(cek_salin_kit, seg, cwd)
         _periksa_tok(tok, cwd, kedalaman)
         for inti in isi_penugasan(seg):
             periksa_semua(inti, cwd, kedalaman, lapisan)

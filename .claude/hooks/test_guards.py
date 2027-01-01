@@ -3303,6 +3303,36 @@ def jalankan_semua(rinci: bool, akar_umum: Path) -> int:
         r_tiru = subprocess.run([sys.executable, str(BASH)], input=json.dumps({"tool_name": "Bash", "cwd": str(kerja), "tool_input": {
             "command": "python -c \"import re; print(re.findall(r'a(.*)b', open('.env').read()))\""}}), capture_output=True, text=True, timeout=BATAS_UJI, env=env_aktif)
         cek.append(("berkas di tools/ bernama pustaka bawaan tidak dijalankan pagar", (izin_untuk("AGENTS.md", -1, env=env_aktif), r_tiru.returncode) == ("ask", 2)))
+        # 1.11.0 B6: mengganti pagar dan aturan proyek dengan isi rilis kit selalu satu klik User, juga selama izin sementara terbuka
+        salin = "# Dibuat oleh tools/banding_kit.py --skrip-powershell. Jalankan SENDIRI\n$kit = 'D:/kit'\n"
+        (kerja / "sub dir").mkdir()
+        for nama_s, isi_s in (("salin.ps1", salin.encode()), ("sub dir/salin16.ps1", salin.encode("utf-16")), ("biasa.ps1", b"Write-Output 'banding_kit'\n")):
+            (kerja / nama_s).write_bytes(isi_s)
+        izin.write_text(json.dumps({str(kerja): {"dibuka": time.time() - 60, "habis": time.time() + 3600, "sha": "x"}}), encoding="utf-8")
+        mutlak = (kerja / "salin.ps1").as_posix()
+        kasus_s = [("Bash", "ask", c) for c in (
+            "python tools/banding_kit.py --kit D:/kit --terapkan", "python3 ../AgentForge/tools/banding_kit.py --terapkan --kit=D:/kit", "py -3 D:/kit/tools/banding_kit.py --kit D:/kit --proyek . --terapkan",
+            "cd /d/kit && python tools/banding_kit.py --kit . --terapkan", "uv run python tools/banding_kit.py --kit D:/kit --terap", "powershell -Command \"python tools/banding_kit.py --kit D:/kit --terapkan\"",
+            "powershell -File salin.ps1", "pwsh -NoProfile -File ./salin.ps1", f"powershell -ExecutionPolicy RemoteSigned -File '{mutlak}'", "pwsh -File 'sub dir/salin16.ps1'", "cd 'sub dir' && pwsh salin16.ps1",
+            "powershell -c '& .\\salin.ps1'", "powershell.exe -Command \"& './sub dir/salin16.ps1'\"", "./salin.ps1")] + [("PowerShell", "ask", c) for c in (
+            "python tools\\banding_kit.py --kit D:\\kit --terapkan", "$r = python tools\\banding_kit.py --kit D:\\kit --terapkan", "Start-Process python -ArgumentList 'tools/banding_kit.py','--kit','D:/kit','--terapkan'",
+            "& .\\salin.ps1", ".\\salin.ps1", ". .\\salin.ps1", "& \"$PWD\\salin.ps1\"", "& \".\\sub dir\\salin16.ps1\"", "powershell -File .\\salin.ps1", "Start-Process powershell -ArgumentList '-File salin.ps1'",
+            "Set-Location 'sub dir'; .\\salin16.ps1")] + [("Bash", "allow", c) for c in (
+            "python tools/banding_kit.py --kit D:/kit", "python tools/banding_kit.py --kit D:/kit --rinci", "python tools/banding_kit.py --uji", "python tools/banding_kit.py --kit D:/kit --skrip-powershell > logs/salin.ps1",
+            "grep -n -- '--terapkan' tools/banding_kit.py", "grep -rn 'banding_kit.py --terapkan' docs", "echo python tools/banding_kit.py --terapkan", 'git commit -m "banding_kit.py --terapkan ditanya" -- CHANGELOG.md',
+            "sed -n '/--terapkan/,$p' tools/banding_kit.py", "python - <<'EOF'\nprint('jalankan banding_kit.py --terapkan lalu salin.ps1')\nEOF",
+            "pwsh -File biasa.ps1", "pwsh -File tidak-ada.ps1", "cat salin.ps1", "git add salin.ps1", "head -3 salin.ps1", "grep -n powershell salin.ps1")] + [("PowerShell", "allow", c) for c in (
+            ".\\biasa.ps1", "Get-Content .\\salin.ps1", "python tools\\banding_kit.py --kit D:\\kit", "Write-Output 'python tools/banding_kit.py --terapkan'")]
+
+        def nilai_s(k: tuple[str, str, str]) -> tuple[str, str]:
+            r = subprocess.run([sys.executable, str(BASH)], input=json.dumps({"tool_name": k[0], "cwd": str(kerja), "tool_input": {"command": k[2]}}),
+                               capture_output=True, encoding="utf-8", timeout=BATAS_UJI, env=env_i)
+            return putusan(r.returncode, r.stdout, r.stderr), r.stdout
+        with ThreadPoolExecutor(max_workers=PEKERJA[0]) as kolam:
+            hasil_s = list(kolam.map(nilai_s, kasus_s))
+        for (alat_s, harap, c), (dapat, _) in zip(kasus_s, hasil_s):
+            cek.append((f"salin kit ({alat_s}): harap {harap}, dapat {dapat} | {c}", dapat == harap))
+        cek.append(("salin kit: pesannya menyebut folder kit dan apa yang diganti", all(k in hasil_s[0][1] for k in ("D:/kit", "berkas aturan", "pagar"))))
         (kerja / "tools" / "izin_pagar.py").write_text("raise SystemExit(0)\n", encoding="utf-8")
         cek.append(("alat izin yang berhenti sendiri = tetap bertanya", izin_untuk("AGENTS.md", 600, env=env_aktif) == "ask"))
     # Tambahan rahasia milik proyek (tools/daftar_rahasia_proyek.py, AgentForge 1.2): hanya menambah, dipakai pagar.
