@@ -2232,7 +2232,7 @@ _k171("Bash", "deny", *(f"python - <<'EOF'\n{x}\nEOF" for x in (
 _k171("Bash", "deny", "rg -g '.env*' -e KEY -e --files src", "rg --hidden -g '.env*' KEY . -- --files", "rg -g '.env*' --regexp --files src", "rg -g '.env*' -ie --files src",
       "python - <<'EOF'\nimport glob,re\nargs = re.compile('.*?')\nfor f in glob.glob(args.pattern): print(open(f).read())\nEOF",
       "python - <<'EOF'\nimport glob,re\nif (args := re.compile('.*?')):\n    for f in glob.glob(args.pattern): print(open(f).read())\nEOF")
-_k171("Bash", "allow", "rg -g '.env*' --files", "rg --hidden --files -g '.env*'", "rg -uu --files -g '.env*' | wc -l", "rg --no-ignore --files -g '.env*' src",
+_k171("Bash", "allow", "rg --hidden -g'!.git' --files", "rg --hidden -g'*.ts' --files src", "rg -g '.env*' --files", "rg --hidden --files -g '.env*'", "rg -uu --files -g '.env*' | wc -l", "rg --no-ignore --files -g '.env*' src",
       f"python - <<'EOF'\nimport re, glob, argparse\ndef main(args):\n    print(args.pattern)\n    {_BACA_HTML.replace(chr(10), chr(10) + '    ')}\nEOF")
 # 1.8.1: jalur yang dirakit dengan Join-Path langsung di perintahnya
 _k171("PowerShell", "deny", "Get-Content (Join-Path $HOME '.ssh/id_rsa')", "Get-Content (Join-Path (Join-Path $HOME .aws) credentials)", "gc (Join-Path ~/.aws credentials)",

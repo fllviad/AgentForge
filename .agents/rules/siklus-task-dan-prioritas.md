@@ -1,6 +1,6 @@
 ---
 trigger: model_decision
-description: 'SIKLUS TASK, PRIORITAS, RISIKO, ESTIMASI (bagian 7 rincian, 43C, 43D, 43E). Dibaca bila ragu saat: mengubah status task, memberi prioritas/risiko/estimasi, ragu menentukan kelas risiko, atau mengatur batas WIP.'
+description: 'SIKLUS TASK, PRIORITAS, RISIKO, ESTIMASI (bagian 7 rincian, 43C, 43D, 43E). Dibaca bila ragu saat: mengubah status task, memberi prioritas/risiko/estimasi, ragu menentukan kelas risiko, mengatur batas WIP, atau User minta contoh/prototipe dulu.'
 ---
 # SIKLUS TASK, PRIORITAS & RISIKO, ESTIMASI & WIP
 # Aturan inti `AGENTS.md` menang bila bertentangan.

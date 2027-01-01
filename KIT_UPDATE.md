@@ -451,7 +451,8 @@ lokasinya dicatat di `docs/PROJECT.md`), `PROMPT_PROYEK_BARU.txt`, `CHANGELOG.md
 
 - **Pembaruan ke 1.9.0.** Dari 1.8.1 cukup prosedur biasa. Dari versi lebih lama jalankan juga butir versi di antaranya. Tambahannya:
   1. Yang punya `pagar_proyek.py`: larangannya kini juga berlaku untuk perintah Bash yang memakai variabel, jadi penolakannya bisa bertambah. Uji
-     dengan beberapa perintah sah yang memakai variabel sebelum dipakai harian.
+     dengan beberapa perintah sah yang memakai variabel sebelum dipakai harian. Panggilan kedua tidak membawa isi heredoc, jadi aturan berbentuk
+     "tolak bila TIDAK memuat X" bisa salah menolak.
   2. `docs/LESSONS.md`: tambahkan baris `Terulang` dan `Pemeriksa` ke bagian "Format entri" (contohnya di `LESSONS.md` kit). Entri lama yang mencatat
      kejadian ulang dengan bentuk lain diubah menjadi `- Terulang: YYYY-MM-DD (bukti); ...` supaya terhitung.
   3. Berkas abaikan milik proyek yang menyalin daftar rahasia (`.graphifyignore`, `.cursorignore`, `.geminiignore`): cocokkan dengan inti 19C. Dua

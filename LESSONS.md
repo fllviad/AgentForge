@@ -28,7 +28,7 @@ Catatan masalah yang SUDAH DISELESAIKAN beserta aturan pencegahnya, supaya agent
 - Aturan pencegah: kalimat yang bisa langsung diikuti agent ("Fungsi bernama cek/status tidak boleh menulis"), bukan nasihat umum.
 - Bukti: komit, tes pengunci, task, ADR, atau postmortem.
 - Terulang: YYYY-MM-DD (bukti); YYYY-MM-DD (bukti) (hanya bila terjadi lagi; jangan membuat entri baru)
-- Pemeriksa: jalur tes, skrip, atau hook yang mencegahnya, atau `tidak bisa, <alasan>` (wajib bila ada baris Terulang)
+- Pemeriksa: <jalur tes, skrip, atau hook yang mencegahnya>, atau `tidak bisa, <alasan>` (wajib bila ada baris Terulang)
 - Berlaku umum: ya | tidak (ya = bukan khas proyek ini; dilaporkan ke pemelihara kit)
 - Status: berlaku | usang (alasan) | dinaikkan ke kit (P-NNN) / aturan proyek (versi/tanggal)
 

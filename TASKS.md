@@ -124,7 +124,7 @@ Status `DONE` HANYA sah jika kolom **Bukti (Evidence)** memuat bukti verifikasi 
 **Sprint Goal**: Membangun fondasi proyek yang kokoh (dokumentasi, setup teknis, tata kelola, Navigator, dan Sprint Calendar) sehingga Sprint 1 dan seterusnya berjalan lancar tanpa dokumen yang berantakan.
 **Durasi**: Maksimal 5 hari kerja (target 3 hari)
 **Sprint Branch**: `sprint/sprint-0`
-**Prinsip**: Seluruh dokumentasi WAJIB selesai di Sprint 0 dan WAJIB berisi (tidak boleh kosong atau hanya placeholder). DILARANG menulis kode aplikasi/fitur apa pun di Sprint 0. Setup teknis (git init, `.gitignore`, struktur folder) bukan termasuk coding dan memang bagian Sprint 0.
+**Prinsip**: Seluruh dokumentasi WAJIB selesai di Sprint 0 dan WAJIB berisi (tidak boleh kosong atau hanya placeholder). DILARANG menulis kode aplikasi/fitur apa pun di Sprint 0. Setup teknis (git init, `.gitignore`, struktur folder) bukan termasuk coding dan memang bagian Sprint 0. Pengecualian: jalur prototipe yang diminta User (modul `siklus-task-dan-prioritas.md`, "7 rincian").
 
 | ID | Deskripsi Task | Assignee | Status | P | R | Est | Dep | Berkas Terdampak | Approval | Cabang / Worktree | Bukti (Evidence) |
 |---|---|---|---|---|---|---|---|---|---|---|---|

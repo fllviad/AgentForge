@@ -145,7 +145,7 @@ jalankan urutan verifikasi berikut:
    dan `docs/TASKS.md` (bagian "Sprint Calendar"), identifikasi:
    - Apakah proyek masih di **Sprint 0 (Foundation Phase)**?
      - Jika YA: Fokus HANYA pada dokumentasi dan setup.
-       **DILARANG menulis kode aplikasi apa pun**.
+       **DILARANG menulis kode aplikasi apa pun** (kecuali jalur prototipe yang diminta User, modul `siklus-task-dan-prioritas.md`).
        Cek Quality Gate Sprint 0 (9 checklist di `docs/TASKS.md` bagian
        "Quality Gate Sprint 0") — apakah sudah PASSED atau belum.
      - Jika TIDAK: Proyek sudah masuk Sprint 1+ (Development atau

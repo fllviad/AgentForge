@@ -3723,7 +3723,7 @@ def _rg_mendaftar(args: list[str]) -> bool:
     args = args[:args.index("--")] if "--" in args else args
     return KONTEKS["nama_saja"] and any(a == "--files" and not (
         b.startswith("--") and not re.fullmatch(r"--(?:hidden|no-[\w-]+|follow|null|unrestricted|files)|--[\w-]+=.*", b, re.DOTALL)
-        or re.match(r"-[^-]", b) and b[-1] in _OPSI_BERNILAI["rg"]) for b, a in zip(["", *args], args))
+        or re.fullmatch(rf"-(?!-)[^{_OPSI_BERNILAI['rg']}]*[{_OPSI_BERNILAI['rg']}]", b)) for b, a in zip(["", *args], args))  # `-g'!.git'`: nilainya sudah menempel
 
 
 def cek_grep_rekursif(tok: list[str]):
