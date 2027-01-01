@@ -15,6 +15,8 @@ Dasar banding: v1.9.0. Butuh Claude Code 2.1.314 atau lebih baru.
 - **Halaman untuk User sesudah aplikasi live**: `templates/OPERATIONS.md` bagian 0 berisi cek rutin dengan angka normal dan batas bertindaknya, serta cek sesudah
   deploy (15 menit, 1 jam, besok paginya, minggu pertama). Bagian 7A berisi perawatan server bulanan. Ketik `tuntun aku cek sesudah deploy` atau
   `tuntun aku cek rutin`. Angka batasnya nilai awal, disesuaikan per aplikasi; belum dicoba di proyek.
+  Sesuaikan saat menyalinnya (temuan review akhir, templatnya dibetulkan di versi berikutnya): di 6A pakai `docker ps -a`, dan "kosongkan disk" mengikuti 7A langkah 2;
+  panel penyedia yang tidak menampilkan isi disk atau memori diganti `df -h` dan `free -m`; nomor bagian yang dirujuk dicocokkan, dan 6A ikut disalin bila belum ada.
 - **Jalur prototipe**: dibuat di folder utama proyek, bukan di worktree; `.gitignore` memakai `/prototipe/`; pengecualiannya kini disebut di semua larangan Sprint 0.
 - `KIT_UPDATE.md` mengingatkan `.gitignore` proyek memuat `*.p8` dan `*.mobileprovision`, lalu dicocokkan dengan `.gitignore` kit.
 
