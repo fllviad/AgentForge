@@ -1,6 +1,6 @@
 ---
 trigger: model_decision
-description: 'SIKLUS TASK, PRIORITAS, RISIKO, ESTIMASI (bagian 7 rincian, 43C, 43D, 43E). Dibaca bila ragu saat: mengubah status task, memberi prioritas/risiko/estimasi, ragu menentukan kelas risiko, atau mengatur batas WIP.'
+description: 'SIKLUS TASK, PRIORITAS, RISIKO, ESTIMASI (bagian 7 rincian, 43C, 43D, 43E). Dibaca bila ragu saat: mengubah status task, memberi prioritas/risiko/estimasi, ragu menentukan kelas risiko, mengatur batas WIP, atau User minta contoh/prototipe dulu.'
 ---
 # SIKLUS TASK, PRIORITAS & RISIKO, ESTIMASI & WIP
 # Aturan inti `AGENTS.md` menang bila bertentangan.
@@ -219,6 +219,14 @@ gagal sebelum perbaikan dan lulus sesudahnya. Perbaikan tampilan tetap dilihat h
 
 Kembali ke cara biasa bila ceknya gagal dua kali, penyebabnya ternyata di tempat lain, atau perubahannya melebar. Aturan inti, pagar,
 dan pemeriksaan sebelum push tidak berubah.
+
+**Jalur prototipe** (uji coba, ACC User 1 Jan 2027). Untuk melihat bentuk atau mencoba ide SEBELUM memutuskan membangunnya, juga saat Sprint 0. Hanya
+dimulai bila User memintanya ("bikin contohnya dulu"). Tempatnya `prototipe/<nama>/`, terpisah dari kode aplikasi, dengan data palsu berlabel "contoh
+demo". Folder `prototipe/` ditambahkan ke `.gitignore` sebelum diisi, jadi tidak ikut PR dan tidak bisa dipulihkan dari Git. Tidak boleh: dipasang untuk umum, tersambung ke database, login, atau layanan asli, memuat rahasia atau data pelanggan, atau diimpor kode aplikasi.
+
+Tidak perlu PRD, sprint, baris `TASKS.md`, tes, atau review; angka palsunya bukan "angka yang dilihat pengguna" (`AGENTS.md` 7). Buka dan lihat hasilnya, lalu lapor tiga baris: apa yang bisa dicoba, apa yang palsu, dan
+keputusan yang dibutuhkan. Selesainya salah satu: **lanjut** (keputusannya masuk PRD atau task, kodenya ditulis ulang lewat cara biasa) atau **buang**
+(dihapus sesudah ACC User). Aturan inti, pagar, dan gerbang push tidak berubah.
 
 ## MEDIUM (Sedang)
 Contoh:

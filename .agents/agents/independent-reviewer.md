@@ -2,7 +2,7 @@
 name: independent-reviewer
 description: 'Independent Reviewer AgentForge (baca-saja). Dipanggil BARU untuk SETIAP review task HIGH/CRITICAL, task MEDIUM yang memilih Review, Audit Kembali, atau uji pagar T014. Tidak pernah dilanjutkan dari review sebelumnya.'
 tools:
-  - view_file
+  - read_file
   - grep_search
   - find_by_name
   - list_dir

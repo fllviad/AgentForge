@@ -3717,6 +3717,15 @@ def _hanya_berkas_kode(args: list[str]) -> bool:
     return all(_INCLUDE_AMAN.fullmatch(p) and not (DR is not None and DR.adalah_berkas_rahasia(p)) for p in pola)
 
 
+def _rg_mendaftar(args: list[str]) -> bool:
+    """`rg --files` hanya mendaftar nama ke layar. `--files` sesudah `--` atau sebagai nilai opsi (`-e --files`) = teks pencarian, rg membaca isi
+    (1.9.0, laporan Databeat). Opsi sebelumnya yang tidak dikenal dianggap mengambil nilai."""
+    args = args[:args.index("--")] if "--" in args else args
+    return KONTEKS["nama_saja"] and any(a == "--files" and not (
+        b.startswith("--") and not re.fullmatch(r"--(?:hidden|no-[\w-]+|follow|null|unrestricted|files)|--[\w-]+=.*", b, re.DOTALL)
+        or re.fullmatch(rf"-(?!-)[^{_OPSI_BERNILAI['rg']}]*[{_OPSI_BERNILAI['rg']}]", b)) for b, a in zip(["", *args], args))  # `-g'!.git'`: nilainya sudah menempel
+
+
 def cek_grep_rekursif(tok: list[str]):
     c, args = tok[0], tok[1:]
     if c in ("rg", "ag"):
@@ -3724,7 +3733,7 @@ def cek_grep_rekursif(tok: list[str]):
                       (kluster_pendek(a) and set(kluster_pendek(a)) <= set("u") and len(kluster_pendek(a)) >= 2)
                       for a in args)
         kecuali = any("!.env" in a or "!*.env" in a for a in args)
-        if terbuka and not kecuali and not ("--files" in args and KONTEKS["nama_saja"]):
+        if terbuka and not kecuali and not _rg_mendaftar(args):
             tanya(f"`{c}` dengan --hidden/--no-ignore/-uu ikut membaca `.env`. Tambahkan `-g '!.env*'` (AGENTS.md 19C).")
         return
     if c not in ("grep", "egrep", "fgrep"):
@@ -4004,12 +4013,16 @@ def _pola_re_saja(kode: str) -> set[str]:
     awal_baris = [0]
     for b in kode.split("\n"):
         awal_baris.append(awal_baris[-1] + len(b) + 1)
-    potong = []
-    for n in ast.walk(ast.parse(kode)):  # terurai: sudah dipastikan `pola_memilih_rahasia`
+    potong, pohon = [], ast.parse(kode)  # terurai: sudah dipastikan `pola_memilih_rahasia`
+    # `args.pattern` hanya dikecualikan bila `args` berasal dari argparse atau parameter fungsi, bukan `args = re.compile(..)` (1.9.0)
+    dari_argparse = sum(isinstance(n, ast.Assign) and [getattr(t, "id", "") for t in n.targets] == ["args"] and isinstance(n.value, ast.Call)
+                        and getattr(n.value.func, "attr", "") == "parse_args" for n in ast.walk(pohon))
+    args_lain = sum(isinstance(n, ast.Name) and n.id == "args" and not isinstance(n.ctx, ast.Load) for n in ast.walk(pohon)) != dari_argparse
+    for n in ast.walk(pohon):
         if (isinstance(n, ast.Name) and n.id == "re" and not isinstance(n.ctx, ast.Load)) or (isinstance(n, ast.arg) and n.arg == "re") or (
                 isinstance(n, ast.alias) and n.asname == "re" and n.name != "re") or (
                 isinstance(n, ast.ImportFrom) and any(a.name in ("re", "*") for a in n.names)) or (
-                isinstance(n, ast.Attribute) and (n.attr == "pattern" and getattr(n.value, "id", "") != "args" or not isinstance(n.ctx, ast.Load))):
+                isinstance(n, ast.Attribute) and (n.attr == "pattern" and (args_lain or getattr(n.value, "id", "") != "args") or not isinstance(n.ctx, ast.Load))):
             return set()  # `re` diganti isinya, atau teks polanya dibaca lagi
         if isinstance(n, ast.Call) and isinstance(n.func, ast.Attribute) and isinstance(n.func.value, ast.Name) and n.func.value.id == "re" and n.args \
                 and n.func.attr in ("sub", "subn", "match", "fullmatch", "search", "findall", "finditer", "split", "compile") \
@@ -4032,7 +4045,7 @@ def _sasaran_pencari(tok: list[str]) -> list[str]:
     c, args = tok[0], tok[1:]
     if c not in ("grep", "egrep", "fgrep", "rg", "ag", "findstr", "select-string", "sls"):
         return []
-    if c == "rg" and "--files" in args and KONTEKS["nama_saja"]:
+    if c == "rg" and _rg_mendaftar(args):
         return []  # hanya mendaftar nama berkas (1.8.1)
     hasil, posisi, pola, i = [], [], False, 0
 
@@ -5572,7 +5585,7 @@ def periksa_payload(data: dict, cmd: str, cwd: str) -> int:
             ganti = re.sub(pola_var, _nilai_terakhir, tanpa_heredoc)
             if ganti != tanpa_heredoc:
                 varians.append((ganti, True))
-    dirakit = rakit_variabel(tanpa_heredoc)
+    dirakit = untuk_proyek = rakit_variabel(tanpa_heredoc)
     if all(dirakit != v for v in (cmd, tanpa_heredoc, *(v for v, _ in varians))):
         varians.append((dirakit, True))
     else:
@@ -5593,8 +5606,11 @@ def periksa_payload(data: dict, cmd: str, cwd: str) -> int:
         STATUS.clear(); STATUS.update(simpan)
     MODE_PECAH["komentar"] = True
     hasil = jalankan_pagar_proyek(data, KUMPULAN)
-    if dirakit is not None and not any(k.jenis == "deny" for k in hasil):  # larangan proyek juga melihat isi variabel (1.8.1, laporan Pochi)
-        rakit = dict(data, tool_input=dict(data.get("tool_input") or {}, command=dirakit))
+    # Larangan proyek juga melihat isi variabel (1.8.1, laporan Pochi). Dibandingkan dengan teks ASLI yang diterima pagar proyek: di Bash,
+    # `sisipkan_tetap` sudah menulis isinya ke `cmd` (1.9.0, laporan Databeat)
+    asli = (data.get("tool_input") or {}).get("command") or ""
+    if untuk_proyek not in (asli, buang_heredoc(asli)) and not any(k.jenis == "deny" for k in hasil):
+        rakit = dict(data, tool_input=dict(data.get("tool_input") or {}, command=untuk_proyek))
         hasil = hasil + [k for k in jalankan_pagar_proyek(rakit, []) if k.jenis == "deny"]
     return keluar(hasil)
 

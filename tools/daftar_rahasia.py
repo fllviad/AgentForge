@@ -84,8 +84,9 @@ POLA_ISI_RAHASIA = [
     ("openai-key", re.compile(r"\bsk-(?:proj-)?[A-Za-z0-9_\-]{32,}\b")),
     ("anthropic-key", re.compile(r"\bsk-ant-[A-Za-z0-9_\-]{32,}\b")),
     # Nama sengaja lain dari `supabase-secret`/`supabase-access-token` yang sudah dipakai proyek: nama bentrok menahan semua perintah
-    ("supabase-kunci-rahasia", re.compile(r"\bsb_secret_[A-Za-z0-9_\-]{16,}")),
-    ("supabase-token-akun", re.compile(r"\bsbp_[A-Za-z0-9_]{32,}")),
+    # Tanpa `\b` di depan: kunci sesudah `\n` di teks JSON menempel ke huruf n (1.9.0, laporan Sootea)
+    ("supabase-kunci-rahasia", re.compile(r"sb_secret_[A-Za-z0-9_\-]{16,}")),
+    ("supabase-token-akun", re.compile(r"sbp_[A-Za-z0-9_]{32,}")),
     ("jwt", re.compile(r"\beyJ[A-Za-z0-9_\-]{10,}\.eyJ[A-Za-z0-9_\-]{10,}\.[A-Za-z0-9_\-]{10,}\b")),
     # DSN dengan password: skema://user:password@host  (password bukan placeholder)
     ("dsn-with-password", re.compile(

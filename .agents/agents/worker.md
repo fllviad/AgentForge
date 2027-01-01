@@ -2,14 +2,13 @@
 name: worker
 description: 'Worker AgentForge untuk SATU task terbatas berisiko LOW/MEDIUM di task branch + worktree terpisah. Satu subagen baru per task; boleh dilanjutkan hanya untuk memperbaiki temuan review task yang sama.'
 tools:
-  - view_file
+  - read_file
   - grep_search
   - find_by_name
   - list_dir
   - run_command
-  - write_to_file
-  - replace_file_content
-  - multi_replace_file_content
+  - write_file
+  - edit_file
 mainAgent: false
 subagent: true
 model: inherit

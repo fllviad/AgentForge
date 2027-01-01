@@ -18,7 +18,8 @@ Pemeriksaan:
              1.7.1: git hook atau CI yang tercatat `Hook Git:`/`CI: ditunda sampai <syarat>` di PROJECT.md, dan
              produk pribadi yang sprint Go Live-nya selesai tetapi README belum LIVE (FASE);
              1.7.3: HANDOVER.md di atas 20.000 byte atau TASKS.md di atas 150.000 byte (ARSIP);
-             1.7.4: docs/arsip/ masih berisi, atau arsip workspace belum tercatat di docs/ARSIP.md (ARSIP).
+             1.7.4: docs/arsip/ masih berisi, atau arsip workspace belum tercatat di docs/ARSIP.md (ARSIP);
+             1.9.0: masalah di docs/LESSONS.md yang terulang tanpa pemeriksa mesin (BERULANG).
 Exit 0 = lulus (peringatan boleh ada), 1 = ada GAGAL. Hanya pustaka standar.
 """
 from __future__ import annotations
@@ -497,6 +498,21 @@ def cek_riwayat(root: Path, h: Hasil) -> None:
                                 "workspace dan catat di docs/ARSIP.md (dokumentasi-dan-laporan 29 E)")
 
 
+def cek_berulang(root: Path, h: Hasil) -> None:
+    """PERINGATAN (1.9.0): entri docs/LESSONS.md yang masalahnya terulang (`- Terulang: YYYY-MM-DD (bukti); ...`) tanpa `- Pemeriksa:`."""
+    f = root / "docs" / "LESSONS.md"
+    isi = f.read_text(encoding="utf-8", errors="replace") if f.is_file() else ""
+    belum = []
+    for entri in re.split(r"(?m)^### (?=L-\d)", isi)[1:]:
+        ulang = re.search(r"(?m)^- Terulang:.*(?:\n[ \t]+\S.*)*", entri)
+        kali = len(re.findall(r"\b\d{4}-\d\d-\d\d\b", ulang[0])) if ulang else 0
+        if kali and not re.search(r"(?m)^- Pemeriksa:[ \t]*[^\s<\[]", entri):
+            belum.append(f"{entri.split(':')[0]} ({kali} kali)")
+    if belum:
+        h.peringatan.append(f"BERULANG: {', '.join(belum)} di docs/LESSONS.md terulang tanpa pemeriksa mesin; buat tes, skrip, atau hook lalu tulis "
+                            "`- Pemeriksa: <jalur>` atau `- Pemeriksa: tidak bisa, <alasan>` (dokumentasi-dan-laporan 29)")
+
+
 def cek_arsip(root: Path, h: Hasil) -> None:
     """PERINGATAN (1.7.4): docs/arsip/ masih berisi, atau dokumen arsip di workspace belum tercatat di docs/ARSIP.md (nama
     berkasnya atau foldernya). Workspace tidak ada (CI, komputer lain) = diam."""
@@ -527,7 +543,7 @@ def ada_kode(root: Path) -> bool:
     for induk, folder, berkas in os.walk(root):
         lewati = {".git", "node_modules", "venv", ".venv"}
         if Path(induk) == root:
-            lewati |= {".claude", ".agents", "tools", "docs"}
+            lewati |= {".claude", ".agents", "tools", "docs", "prototipe"}
         folder[:] = [d for d in folder if d not in lewati]
         if any(n in MANIFEST_KODE or Path(n).suffix.lower() in AKHIRAN_KODE for n in berkas):
             return True
@@ -536,6 +552,7 @@ def ada_kode(root: Path) -> bool:
 
 def cek_proyek(root: Path, h: Hasil) -> None:
     cek_riwayat(root, h)
+    cek_berulang(root, h)
     cek_arsip(root, h)
     cek_templat_docs(root, h)
     cek_jalur_konteks(root, h)
@@ -762,7 +779,26 @@ def uji() -> int:
 
         kasus.append(("perintah-cek: proyek tanpa kode (Sprint 0) -> PERINGATAN, bukan GAGAL", perintah_cek() == (False, True, 3)))
         kasus.append(("perintah-cek: kode hanya di folder milik kit -> tetap PERINGATAN",
-                      all(perintah_cek(b) == (False, True, 3) for b in ("tools/a.py", ".claude/hooks/b.py", "docs/c.js"))))
+                      all(perintah_cek(b) == (False, True, 3) for b in ("tools/a.py", ".claude/hooks/b.py", "docs/c.js", "prototipe/kasir/index.html"))))
+
+        def berulang(*baris: str) -> list[str]:
+            f = r / "docs" / "LESSONS.md"
+            f.parent.mkdir(exist_ok=True)
+            f.write_text("\n".join(("# x", "### L-001: a", "- Masalah: m", *baris, "### L-002: b", "- Masalah: 2026-01-01", "")), encoding="utf-8")
+            hx = Hasil()
+            cek_berulang(r, hx)
+            f.unlink()
+            return hx.peringatan + hx.gagal
+
+        ulang = "- Terulang: 2026-12-26 (abc); 2026-12-27 (def)"
+        kasus.append(("BERULANG: entri terulang tanpa Pemeriksa -> satu PERINGATAN menyebut nomor dan jumlahnya",
+                      len(berulang(ulang)) == 1 and "L-001 (2 kali)" in berulang(ulang)[0] and "L-002" not in berulang(ulang)[0]))
+        kasus.append(("BERULANG: tanggal di baris lanjutan ikut dihitung", "L-001 (2 kali)" in "".join(berulang("- Terulang: 2026-12-26 (abc);", "  2026-12-27"))))
+        kasus.append(("BERULANG: Pemeriksa terisi, atau tidak pernah terulang -> diam",
+                      not berulang(ulang, "- Pemeriksa: tests/test_a.py") and not berulang(ulang, "- Pemeriksa: tidak bisa, di luar kode") and not berulang()))
+        kasus.append(("BERULANG: Pemeriksa kosong atau masih templat -> tetap PERINGATAN",
+                      bool(berulang(ulang, "- Pemeriksa:") and berulang(ulang, "- Pemeriksa: <jalur>"))))
+        kasus.append(("BERULANG: LESSONS.md belum ada -> diam", not (lambda hx: (cek_berulang(r, hx), hx.peringatan)[1])(Hasil())))
         kasus.append(("perintah-cek: ada kode atau manifest -> GAGAL",
                       all(perintah_cek(b) == (True, False, 4) for b in ("app.py", "src/tools/x.ts", "web/package.json"))))
         (r / "app.py").write_text("x\n", encoding="utf-8")

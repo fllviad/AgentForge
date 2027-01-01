@@ -14,7 +14,7 @@ registri publik, ACC User 16 Des 2026, dan menulis dua catatan di `logs/`).
 
 1. Baca `README.md` (status, fase, Sprint Calendar, peta dokumen). Pastikan `AGENTS.md` dan dua berkas
    inti `.agents/rules/inti-*.md` sudah termuat utuh (Claude Code: lewat import `CLAUDE.md`; platform lain: baca).
-2. Deteksi fase dari `README.md` + `docs/TASKS.md` bagian Sprint Calendar: Sprint 0 (dilarang kode aplikasi),
+2. Deteksi fase dari `README.md` + `docs/TASKS.md` bagian Sprint Calendar: Sprint 0 (dilarang kode aplikasi, kecuali prototipe yang diminta User),
    Sprint 1..N-1, Sprint N Hardening, atau Mode Maintenance pasca Go Live (modul `siklus-hidup-proyek.md`
    bagian 50). Fase tidak jelas = BERHENTI dan tanya User.
 3. Baca `docs/agent-operations/HANDOVER.md`.

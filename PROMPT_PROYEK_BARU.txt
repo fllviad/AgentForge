@@ -535,7 +535,8 @@ ATURAN KESELAMATAN & OPERASIONAL SELAMA INISIALISASI
 - Larangan Coding Sebelum Sprint 1: DILARANG menulis kode aplikasi apa pun
   di Sprint 0. Sprint 0 hanya untuk fondasi (dokumentasi, setup, Sprint
   Calendar, Quality Gate). Setup teknis (git init, .gitignore, struktur
-  folder) bukan termasuk coding.
+  folder) bukan termasuk coding. Pengecualian: jalur prototipe yang diminta User
+  (modul siklus-task-dan-prioritas.md, "7 rincian").
 
 ---
 

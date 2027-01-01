@@ -2,14 +2,13 @@
 name: worker-ringan
 description: 'Worker AgentForge bermodel murah (Haiku) untuk SATU sub-task LOW dengan brief lengkap (tujuan, berkas, cek Selesai bila yang bisa dijalankan). Bukan untuk debugging tanpa petunjuk, database, keamanan, pagar, atau keputusan desain. Gagal 2x pada cek yang sama -> naik ke worker.'
 tools:
-  - view_file
+  - read_file
   - grep_search
   - find_by_name
   - list_dir
   - run_command
-  - write_to_file
-  - replace_file_content
-  - multi_replace_file_content
+  - write_file
+  - edit_file
 mainAgent: false
 subagent: true
 model: flash

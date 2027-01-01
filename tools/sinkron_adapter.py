@@ -31,14 +31,13 @@ SRC_AGENT = ROOT / ".claude" / "agents"
 DST_SKILL = ROOT / ".agents" / "skills"
 DST_AGENT = ROOT / ".agents" / "agents"
 
+# Alat cari dan daftar berkas sudah ditinggalkan Antigravity (diabaikan dengan peringatan di CLI 1.5.6 sampai 1.5.28, issue antigravity-cli 1525);
+# tetap ditulis karena catatan rilisnya menjanjikan alat itu hidup bila diminta.
 PETA_ALAT = {
-    "Read": ["view_file"], "Grep": ["grep_search"], "Glob": ["find_by_name", "list_dir"],
-    "Bash": ["run_command"], "Write": ["write_to_file"],
-    "Edit": ["replace_file_content", "multi_replace_file_content"],
-    "MultiEdit": ["multi_replace_file_content"],
+    "Read": ["read_file"], "Grep": ["grep_search"], "Glob": ["find_by_name", "list_dir"],
+    "Bash": ["run_command"], "Write": ["write_file"], "Edit": ["edit_file"], "MultiEdit": ["edit_file"],
 }
-SEMUA_ALAT = ["view_file", "grep_search", "find_by_name", "list_dir", "run_command", "write_to_file",
-              "replace_file_content", "multi_replace_file_content"]
+SEMUA_ALAT = ["read_file", "grep_search", "find_by_name", "list_dir", "run_command", "write_file", "edit_file"]
 PETA_MODEL = {"opus": "pro", "sonnet": "inherit", "haiku": "flash"}
 
 
@@ -111,8 +110,6 @@ def buat_agent(src: Path) -> str:
     # disallowedTools selalu dikurangkan (agent tanpa `tools` tetapi dengan disallowedTools tidak boleh dapat semua alat)
     if fm.get("disallowedTools"):
         larang = set(peta(fm["disallowedTools"], src))
-        if "Edit" in fm["disallowedTools"] or "MultiEdit" in fm["disallowedTools"]:
-            larang |= {"replace_file_content", "multi_replace_file_content"}
         alat = [a for a in alat if a not in larang]
     model = PETA_MODEL.get(fm.get("model", "").strip(), "inherit")
     baris_alat = "\n".join(f"  - {a}" for a in alat)
