@@ -43,7 +43,7 @@ lokasinya dicatat di `docs/PROJECT.md`), `PROMPT_PROYEK_BARU.txt`, `PROMPT_PROYE
    fast-forward). Tulis jalur folder kit SECARA HARFIAH: `git -C "$K" pull` dengan variabel shell ditolak pagar karena
    tujuannya tidak bisa dipastikan (laporan Pochi 1.3.1). `git -C <folder kit> pull` tanpa `--ff-only` ditolak pagar (pengecualiannya dicoba di 1.2.2 dan
    bocor di review independen). Remote yang disebut (mis. `origin main`) diperiksa di repo folder kit, bukan repo
-   proyek (sejak 1.2.7). Bila fast-forward gagal, User yang menarik di folder kit. Pastikan pohon kerja proyek bersih
+   proyek (sejak 1.2.7). Agent yang menariknya; User tidak diminta membuka PowerShell. Bila gagal, laporkan pesan galatnya. Pastikan pohon kerja proyek bersih
    (`git status`) dan berada di cabang kerja, bukan default branch.
 
    **Cabang kerja pembaruan kit (pola baku, temuan Databeat):** buat cabang BARU dari cabang sprint aktif
@@ -79,17 +79,18 @@ lokasinya dicatat di `docs/PROJECT.md`), `PROMPT_PROYEK_BARU.txt`, `PROMPT_PROYE
    atau pola pencocok baru) belum terbukti berlaku tanpa sesi baru: untuk perubahan seperti itu, uji langsung di sesi
    baru.
 
-   **Berkas berpagar disalin USER, bukan agent.** Pagar menolak `cp`/`mv`/`rm` ke berkas aturan dan pagar
-   (`daftar_rahasia.py`, `guard_*.py`, `.agents/rules/`, dan sebagainya), dan mengetik ulang berkas besar lewat
-   Edit (`daftar_rahasia.py`, `cek_kit.py`, `test_guards.py`) berisiko salah satu karakter lalu mengunci semua alat.
-   Jalan yang terbukti aman: agent menjalankan `python tools/banding_kit.py --kit <folder kit> --skrip-powershell`
-   dan menyerahkan keluarannya ke User (skrip PowerShell yang menyalin berkas TIMPA yang baru/beda dan
-   menyiapkan ganti nama modul proyek ke `proyek-*.md` sebagai baris komentar). Sejak 1.3.1 berkas TIMPA yang
-   DIUBAH LOKAL atau TIDAK BISA DIPASTIKAN ditulis sebagai baris komentar (`# Copy-Item ...`) dengan alasannya;
-   perubahan lokal tidak tertimpa diam-diam. User meninjau lalu menjalankannya
-   SENDIRI di PowerShell. Agent lalu mencocokkan hasilnya dengan `cmp` terhadap kit dan melaporkannya. Berkas kecil
-   berpagar boleh diubah lewat Edit (pagar menanyakan; User menyetujui). Ganti nama modul proyek dan menghapus
-   berkas lama (mis. `databeat-khusus.md`) juga dikerjakan User lewat skrip itu.
+   **Berkas berpagar disalin AGENT dengan satu perintah (sejak 1.11.0, ACC User 2 Jan 2027).** Sesudah User menyetujui laporan
+   langkah 3, dari root proyek di cabang kerja yang bersih (jalur folder kit ditulis harfiah):
+   `python "<folder kit>/tools/banding_kit.py" --kit "<folder kit>" --proyek . --terapkan`
+   Pagar 1.11.0 ke atas menanyakannya ke User satu kali. Pagar yang lebih lama belum mengenal opsi ini, jadi ACC di percakapan wajib
+   ada SEBELUM perintahnya dijalankan. Alat ini hanya menyalin berkas TIMPA yang baru atau tertinggal versi, mencocokkan isinya, dan
+   mencetak daftarnya. Berkas yang DIUBAH LOKAL, TIDAK BISA DIPASTIKAN, atau berisi isi proyek disebut `TIDAK DISALIN`: tinjau satu per satu.
+   Alat ini menolak bila folder kit tidak persis rilis bertag di GitHub, proyek punya perubahan yang belum dikomit, berada di cabang utama,
+   atau kode pagar diubah di proyek. Penolakan dibereskan sebabnya, tidak diakali. Jangan menyalin dengan `cp` atau mengetik ulang
+   berkas besar lewat Edit: salah satu karakter bisa mengunci semua alat.
+   Berkas kecil berpagar boleh diubah lewat Edit (pagar menanyakan; User menyetujui).
+   Cadangan bila `--terapkan` menolak karena kode pagar diubah atau tidak bisa dipastikan (mis. naik dari DevAgentCore): `--skrip-powershell`
+   mencetak skrip yang ditinjau dan dijalankan User sendiri. Ganti nama modul proyek dan menghapus berkas lama juga dikerjakan User lewat skrip itu.
 6. **Uji.** Templat `docs/standards/pagar_proyek.contoh.py` ikut disalin (kelas TIMPA; dipakai `test_guards.py`).
    Skill pihak ketiga di `.agents/skills/` dilaporkan `sinkron_adapter.py` sebagai INFO, bukan kegagalan.
    `python .claude/hooks/test_guards.py`, `python tools/git-hooks/test_git_hooks.py`,

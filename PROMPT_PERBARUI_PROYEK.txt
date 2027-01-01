@@ -12,7 +12,7 @@ Di sesi agent PROYEK (folder kerja = root repo proyek), cukup ketik:
 Contoh: <folder .Coding>\AgentForge baca semua dan implementasikan
 
 (Folder kit acuan = hasil clone repo AgentForge. Agent menarik versi terbaru dulu: `git -C <folder kit> pull --ff-only`
- (fast-forward saja; tanpa `--ff-only` ditolak pagar). Bila gagal, User menarik sendiri di folder kit.)
+ (fast-forward saja; tanpa `--ff-only` ditolak pagar). Kamu tidak perlu membuka PowerShell.)
 
 Agent menemukan berkas ini di folder tersebut dan menjalankan seluruh alur di bawah. Kamu hanya diminta ACC
 di titik-titik yang disebut (disajikan sebagai daftar terkumpul, bukan tanya-jawab bertahap).
@@ -34,8 +34,8 @@ langkah berikut berurutan. Aturan kit (ACC, gerbang push, larangan rahasia 19C) 
      sesi memakai model lain, sebut di awal laporan lalu tetap bekerja.
    - Pastikan folder kerja = root repo proyek, pohon kerja bersih (`git status`), dan berada di cabang kerja,
      bukan default branch. Bila tidak, berhenti dan lapor.
-   - Perbarui folder kit acuan: `git -C <folder kit> pull --ff-only` (cabang `main`). Bila fast-forward gagal,
-     minta User menarik sendiri di folder kit.
+   - Perbarui folder kit acuan: `git -C <folder kit> pull --ff-only` (cabang `main`), dikerjakan agent. Bila gagal,
+     laporkan pesan galatnya.
    - Catat versi kit proyek (`.agentforge-version` proyek) dan versi kit acuan (`.agentforge-version` kit).
 
 1. BACA YANG BERUBAH SEJAK VERSI KIT PROYEK (sejak 1.8.1; "baca semua" di kalimat pemicu = semua yang berubah)
@@ -55,8 +55,8 @@ langkah berikut berurutan. Aturan kit (ACC, gerbang push, larangan rahasia 19C) 
    wajib lulus semua), commit semua berkas kit ke repo di cabang kerja. Tangani temuan "KEAMANAN SEGERA" lebih
    dulu (KIT_UPDATE.md bagian 3). Isi khusus proyek di berkas kit dipindah ke berkas `proyek-*` (KIT_UPDATE.md
    bagian 1) sebelum berkas kit ditimpa. Berkas berpagar (daftar_rahasia.py, cek_kit.py, test_guards.py, modul
-   aturan) disalin USER lewat skrip dari `python tools/banding_kit.py --kit <kit> --skrip-powershell`; agent
-   tidak menyalin atau mengetik ulangnya, hanya mencocokkan hasilnya dengan `cmp` (KIT_UPDATE.md langkah 5).
+   aturan) disalin agent sesudah ACC User dengan satu perintah: `python "<folder kit>/tools/banding_kit.py" --kit "<folder kit>"
+   --proyek . --terapkan`. Jangan memakai `cp` atau mengetik ulangnya (KIT_UPDATE.md langkah 5).
 
 3. PASANG ESSENTIAL STACK: `KIT_UPDATE.md` langkah 8
    Tentukan jenis proyek, pasang langsung alat wajib inti + bersyarat yang belum terpasang (tanpa ACC per alat).

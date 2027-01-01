@@ -1,11 +1,12 @@
 #!/usr/bin/env python3
-"""Bandingkan proyek berjalan dengan folder kit AgentForge baru (BACA-SAJA, kecuali --pasang-baru).
+"""Bandingkan proyek berjalan dengan folder kit AgentForge baru (BACA-SAJA, kecuali --pasang-baru dan --terapkan).
 
 Dipakai di jalur pembaruan `KIT_UPDATE.md`: bandingkan -> laporkan -> timpa hanya atas ACC User.
 
 Jalankan dari root proyek:
     python tools/banding_kit.py --kit <folder AgentForge baru> [--proyek .] [--rinci]
     python <folder kit>/tools/banding_kit.py --kit <folder kit> --proyek <proyek baru> --pasang-baru
+    python <folder kit>/tools/banding_kit.py --kit <folder kit> --proyek . --terapkan   (sesudah ACC laporan banding)
     python tools/banding_kit.py --uji          (uji mandiri di folder sementara)
     python tools/banding_kit.py --uji-salin    (dari folder KIT: salin kit ke proyek sementara sesuai peta,
                                                 tambah skill pihak ketiga, lalu jalankan semua uji pagar di sana)
@@ -18,9 +19,12 @@ Hanya pustaka standar.
 from __future__ import annotations
 
 import argparse
+import contextlib
 import difflib
 import fnmatch
+import io
 import json
+import os
 import re
 import shutil
 import subprocess
@@ -101,6 +105,7 @@ MODUL_ALAT = {"ponytail.md"}
 # Sengaja dihapus dari kit 1.7.3 (KIT_UPDATE.md "Pembaruan ke 1.7.3" butir 1): sarannya hapus, bukan biarkan.
 DIHAPUS_KIT = {".claude/skills/tutup-sesi/SKILL.md", ".agents/skills/tutup-sesi/SKILL.md", "tools/kandidat_pelajaran.py"}
 SARAN_IDENTITAS = "salin templat dari kit lalu ISI identitas proyek (wajib; nama proyek tidak lagi ditulis di AGENTS.md)"
+REPO_RESMI = r"(https://github\.com/|git@github\.com:)fllviad/AgentForge(\.git)?/?"  # sumber --terapkan
 SARAN_GANTI_NAMA = "pilih SATU nama (usul: nama kit), lalu perbarui semua rujukan; jangan pasang keduanya"
 
 
@@ -944,46 +949,126 @@ def pasang_baru(kit: Path, proyek: Path) -> int:
     return 0
 
 
-def skrip_powershell(kit: Path, proyek: Path, baris) -> str:
-    """Skrip PowerShell untuk USER: salin berkas kit kelas TIMPA yang BARU/BEDA ke proyek dan ganti nama modul proyek.
-    Pagar agent menolak `cp`/`mv`/`rm` ke berkas aturan dan pagar, dan mengetik ulang berkas besar lewat Edit berisiko
-    mengunci semua alat; jalan yang aman: User menjalankan skrip ini, lalu agent mencocokkan hasilnya dengan `cmp`."""
+def pilah_salin(kit: Path, proyek: Path, baris) -> list[tuple[str, Path, str]]:
+    """Berkas TIMPA yang baru/beda beserta keadaannya: "" = aman disalin; "berisi" (memuat isi proyek), "diubah",
+    "tidak-ada-di-tag", "tidak-pasti" = jangan ditimpa sebelum ditinjau."""
     peta = peta_kit(kit)
+    berisi = isi_proyek_per_berkas(proyek, kit, {j: (k, st) for j, k, st, _ in baris})
+    hasil = []
+    for jalur, kelas, status, _ in baris:
+        if kelas == "TIMPA" and status in ("BARU", "BEDA-ISI", "BEDA-NAMA") and jalur in peta:
+            keadaan = ""
+            if jalur in berisi:
+                keadaan = "berisi"
+            elif status == "BEDA-ISI" and (proyek / jalur).is_file():  # BEDA-NAMA = isi sama, aman disalin
+                keadaan = keadaan_lokal(proyek, kit, jalur)
+                keadaan = "" if keadaan == "tertinggal" else keadaan
+            hasil.append((jalur, peta[jalur], keadaan))
+    return hasil
+
+
+def _git(folder: Path, *args: str) -> str | None:
+    """Keluaran git, atau None bila gagal (pemanggil menganggapnya alasan menolak)."""
+    try:
+        r = subprocess.run(["git", "-C", str(folder), *args], capture_output=True, encoding="utf-8", errors="replace",
+                           timeout=60, env={**os.environ, "GIT_TERMINAL_PROMPT": "0"})
+    except (OSError, subprocess.SubprocessError):
+        return None
+    return r.stdout.strip() if r.returncode == 0 else None
+
+
+def alasan_tolak(kit: Path, proyek: Path, pilah) -> str:
+    """Alasan --terapkan ditolak, atau "" bila folder kit persis rilis resmi dan hasilnya bisa dibatalkan lewat git."""
+    tag = f"v{versi(kit)}"
+    if not re.fullmatch(REPO_RESMI, _git(kit, "remote", "get-url", "origin") or ""):
+        return "remote `origin` folder kit bukan repo resmi AgentForge."
+    if _git(kit, "status", "--porcelain") != "":
+        return "folder kit berisi ubahan atau berkas asing; pakai clone yang bersih."
+    ujung, lokal = _git(kit, "rev-parse", "HEAD"), _git(kit, "rev-parse", f"refs/tags/{tag}")
+    if not ujung or not lokal or _git(kit, "rev-parse", f"refs/tags/{tag}^{{commit}}") != ujung:
+        return f"folder kit tidak tepat di rilis {tag}; jalankan `git -C <folder kit> pull --ff-only` (jalur harfiah)."
+    if (_git(kit, "ls-remote", "origin", f"refs/tags/{tag}") or "").split("\t")[0] != lokal:
+        return f"tag {tag} di folder kit tidak cocok dengan GitHub, atau GitHub tidak terjangkau."
+    if Path(_git(proyek, "rev-parse", "--show-toplevel") or "-").resolve() != proyek or _git(proyek, "status", "--porcelain") != "":
+        return "proyek bukan root repo git, atau punya perubahan yang belum dikomit; komit dulu supaya hasilnya bisa dibatalkan."
+    utama = {"main", "master"}
+    if (proyek / "tools" / "default-branch").is_file():
+        utama |= set((proyek / "tools" / "default-branch").read_text(encoding="utf-8").split())
+    if (_git(proyek, "symbolic-ref", "--short", "HEAD") or "main") in utama:
+        return "proyek tidak berada di cabang kerja; buat dulu, mis. `task/KIT-<versi>`."
+    pagar = [j for j, _, k in pilah if k and (j.startswith((".claude/hooks/", ".agents/hooks/")) or j == "tools/daftar_rahasia.py")]
+    if pagar:
+        return (f"kode pagar tidak aman ditimpa: {', '.join(pagar)}. Pagar campuran versi lama dan baru bisa menahan semua perintah. "
+                "Tinjau dulu berkas itu (KIT_UPDATE.md langkah 2 dan 5).")
+    di_kit, di_proyek = (set((_git(f, "ls-files", "-z") or "").split("\0")) for f in (kit, proyek))
+    asing = [j for j, s, k in pilah if not k and (s.relative_to(kit).as_posix() not in di_kit
+                                                  or (proyek / j).exists() and j not in di_proyek)]
+    if asing:
+        return f"berkas ini tidak tersimpan di git (folder kit atau proyek), jadi tidak bisa dipastikan atau dipulihkan: {', '.join(asing)}."
+    return ""
+
+
+def terapkan(kit: Path, proyek: Path, baris) -> int:
+    """Salin berkas TIMPA yang aman dari rilis resmi ke proyek, menggantikan skrip PowerShell (ACC User 2 Jan 2027)."""
+    pilah = pilah_salin(kit, proyek, baris)
+    alasan = alasan_tolak(kit, proyek, pilah)
+    if alasan:
+        print(f"DITOLAK, tidak ada yang ditulis: {alasan}")
+        return 1
+    salin = [(proyek / j, s) for j, s, k in pilah if not k]
+    lama = {t: t.read_bytes() if t.is_file() else None for t, _ in salin}
+    try:
+        for tujuan, sumber in salin:
+            tujuan.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy(sumber, tujuan)
+            if tujuan.read_bytes() != sumber.read_bytes():
+                raise OSError(f"isi {tujuan} tidak sama dengan kit")
+    except OSError as e:
+        for tujuan, isi in lama.items():
+            if isi is not None:
+                tujuan.write_bytes(isi)
+            elif tujuan.exists():
+                tujuan.unlink()
+        print(f"GAGAL menyalin ({e}); semua berkas dikembalikan seperti semula.")
+        return 1
+    print(f"Tersalin dan cocok dengan AgentForge {versi(kit)}: {len(salin)} berkas.")
+    for j, _, k in pilah:
+        print(f"- {j}" if not k else f"- TIDAK DISALIN ({k}): {j}")
+    print("Berikutnya: tinjau yang TIDAK DISALIN, gabungkan .claude/settings.json dan .gitattributes, lalu uji (KIT_UPDATE.md langkah 6).\n"
+          "Batal sebelum dikomit: `git restore <berkas>`; berkas baru dihapus User.")
+    return 0
+
+
+def skrip_powershell(kit: Path, proyek: Path, baris) -> str:
+    """Cadangan --terapkan, untuk USER: salin berkas kit kelas TIMPA yang BARU/BEDA dan ganti nama modul proyek.
+    Pagar agent menolak `cp`/`mv`/`rm` ke berkas aturan dan pagar."""
     w = lambda x: str(x).replace("/", "\\")
     out = ["# Dibuat oleh tools/banding_kit.py --skrip-powershell. Jalankan SENDIRI (bukan agent) di PowerShell,",
            "# HANYA setelah laporan banding disetujui dan isi khusus proyek sudah dipindah ke proyek-*.md.",
            "# Tinjau baris demi baris dulu. Berkas PROYEK dan BANDING (settings.json, .gitattributes) tidak disentuh.",
            "$kit = " + ps_literal(kit), "$proyek = " + ps_literal(proyek), ""]
     n = nk = 0
-    berisi = isi_proyek_per_berkas(proyek, kit, {j: (k, st) for j, k, st, _ in baris})
-    for jalur, kelas, status, _ in baris:
-        if kelas == "TIMPA" and status in ("BARU", "BEDA-ISI", "BEDA-NAMA") and jalur in peta:
-            asal = peta[jalur].relative_to(kit).as_posix()
-            tanda = ""
-            if jalur in berisi:
-                out.append(f"# PERHATIAN: {jalur} berisi ISI PROYEK; pindahkan dulu ke proyek-*.md, lalu hapus tanda # di bawah.")
-                tanda = "# "
-            elif status == "BEDA-ISI" and (proyek / jalur).is_file():  # BEDA-NAMA = isi sama, aman disalin
-                k = keadaan_lokal(proyek, kit, jalur)
-                if k == "diubah":
-                    out.append(f"# DIUBAH LOKAL: {jalur} berisi perubahan lokal ({ket_beda_kit_baru(proyek, jalur, peta[jalur])}); "
-                               "bawa perbaikannya ke kit dulu (laporan pemelihara), JANGAN timpa. Hapus tanda # di bawah "
-                               "hanya bila perubahan lokal memang dibuang atau sudah diadopsi kit.")
-                    tanda = "# "
-                elif k == "tidak-ada-di-tag":
-                    out.append(f"# TIDAK BISA DIPASTIKAN: {jalur} (tag kit versi proyek ada, tetapi berkas ini tidak ada di "
-                               "tag itu). Periksa manual, lalu hapus tanda # di bawah bila aman.")
-                    tanda = "# "
-                elif k == "tidak-pasti":
-                    out.append(f"# TIDAK BISA DIPASTIKAN: {jalur} (tag kit versi proyek tidak ada di folder kit). Periksa "
-                               "manual dengan git show <tag lama>:<jalur>, lalu hapus tanda # di bawah bila aman.")
-                    tanda = "# "
-            out.append(f'{tanda}New-Item -ItemType Directory -Force -Path (Split-Path "$proyek\\{w(jalur)}") | Out-Null')
-            out.append(f'{tanda}Copy-Item -LiteralPath "$kit\\{w(asal)}" -Destination "$proyek\\{w(jalur)}" -Force')
-            if tanda:
-                nk += 1
-            else:
-                n += 1
+    for jalur, sumber, keadaan in pilah_salin(kit, proyek, baris):
+        asal = sumber.relative_to(kit).as_posix()
+        tanda = "# " if keadaan else ""
+        if keadaan == "berisi":
+            out.append(f"# PERHATIAN: {jalur} berisi ISI PROYEK; pindahkan dulu ke proyek-*.md, lalu hapus tanda # di bawah.")
+        elif keadaan == "diubah":
+            out.append(f"# DIUBAH LOKAL: {jalur} berisi perubahan lokal ({ket_beda_kit_baru(proyek, jalur, sumber)}); "
+                       "bawa perbaikannya ke kit dulu (laporan pemelihara), JANGAN timpa. Hapus tanda # di bawah "
+                       "hanya bila perubahan lokal memang dibuang atau sudah diadopsi kit.")
+        elif keadaan == "tidak-ada-di-tag":
+            out.append(f"# TIDAK BISA DIPASTIKAN: {jalur} (tag kit versi proyek ada, tetapi berkas ini tidak ada di "
+                       "tag itu). Periksa manual, lalu hapus tanda # di bawah bila aman.")
+        elif keadaan == "tidak-pasti":
+            out.append(f"# TIDAK BISA DIPASTIKAN: {jalur} (tag kit versi proyek tidak ada di folder kit). Periksa "
+                       "manual dengan git show <tag lama>:<jalur>, lalu hapus tanda # di bawah bila aman.")
+        out.append(f'{tanda}New-Item -ItemType Directory -Force -Path (Split-Path "$proyek\\{w(jalur)}") | Out-Null')
+        out.append(f'{tanda}Copy-Item -LiteralPath "$kit\\{w(asal)}" -Destination "$proyek\\{w(jalur)}" -Force')
+        if tanda:
+            nk += 1
+        else:
+            n += 1
     aturan = proyek / ".agents" / "rules"
     ganti = []
     for f in sorted(aturan.glob("*.md")) if aturan.is_dir() else []:
@@ -1052,6 +1137,87 @@ def _uji_pasang_baru(kit: Path, baru: Path, lama: Path) -> list[tuple[str, bool]
             ("--pasang-baru: berkas setempat folder kit (worktree, setelan MCP, catatan hook) tidak ikut",
              not any((baru / j).exists() for j in setempat)),
             ("--pasang-baru: pemasangan kedua ditolak", pasang_baru(kit, baru) == 1)]
+
+
+def _uji_terapkan() -> list[tuple[str, bool]]:
+    """Kit git bertag dengan remote lokal, proyek git di v1.0 (KIT_UPDATE.md langkah 5)."""
+    global REPO_RESMI
+    lama_resmi = REPO_RESMI
+    hasil = []
+    with tempfile.TemporaryDirectory() as t:
+        k, p, jauh = Path(t) / "kit", Path(t) / "proyek", Path(t) / "jauh.git"
+
+        def g(folder, *x):
+            r = subprocess.run(["git", "-C", str(folder), "-c", "user.email=u@x", "-c", "user.name=u", "-c", "core.autocrlf=false", *x],
+                               capture_output=True, text=True)
+            if r.returncode:
+                raise RuntimeError(f"git {x}: {r.stderr}")
+
+        def tulis(folder, isi):
+            for j, teks in isi.items():
+                (folder / j).parent.mkdir(parents=True, exist_ok=True)
+                (folder / j).write_text(teks, encoding="utf-8")
+
+        def komit(folder):
+            g(folder, "add", "-A")
+            g(folder, "commit", "-q", "-m", "x")
+
+        def coba(kode, sebut=""):
+            sebelum = {f: f.read_bytes() for f in p.rglob("*") if f.is_file() and ".git" not in f.relative_to(p).parts}
+            keluar = io.StringIO()
+            with contextlib.redirect_stdout(keluar):
+                r = terapkan(k, p, banding(k, p)[0])
+            sesudah = {f: f.read_bytes() for f in p.rglob("*") if f.is_file() and ".git" not in f.relative_to(p).parts}
+            return r == kode and sebut in keluar.getvalue() and (r == 0 or sebelum == sesudah)
+
+        v1 = {"AGENTS.md": "a1\n", "tools/a.py": "a1\n", "tools/b.py": "b1\n", ".claude/hooks/guard_bash.py": "g1\n",
+              ".claude/settings.json": "{}\n", ".agentforge-version": "1.0\n"}
+        for d in (k, p):
+            d.mkdir()
+            tulis(d, v1)
+        subprocess.run(["git", "init", "-q", "--bare", str(jauh)], capture_output=True)
+        g(k, "init", "-q", "-b", "main"); g(k, "remote", "add", "origin", str(jauh)); komit(k); g(k, "tag", "v1.0")
+        tulis(k, {**{j: x.replace("1", "2") for j, x in v1.items()}, ".claude/settings.json": '{"a": 2}\n',
+                  ".agentforge-version": "2.0\n", "tools/baru.py": "n\n"})
+        komit(k)
+        tulis(p, {"tools/b.py": "b1 lokal\n"})
+        g(p, "init", "-q", "-b", "task/kit"); komit(p)
+        try:
+            hasil.append(("--terapkan: remote folder kit bukan repo AgentForge DITOLAK", coba(1, "repo resmi")))
+            REPO_RESMI = re.escape(str(jauh))
+            hasil.append(("--terapkan: folder kit tanpa tag rilis DITOLAK", coba(1, "v2.0")))
+            g(k, "tag", "v2.0")
+            hasil.append(("--terapkan: tag hanya ada di laptop, belum di GitHub, DITOLAK", coba(1, "v2.0")))
+            g(k, "push", "-q", "origin", "main", "v1.0", "v2.0")
+            tulis(k, {"tools/a.py": "sisipan\n"})
+            hasil.append(("--terapkan: folder kit berisi ubahan DITOLAK", coba(1, "folder kit")))
+            g(k, "checkout", "-q", "--", "tools/a.py")
+            tulis(p, {"catatan.txt": "x\n"})
+            hasil.append(("--terapkan: ubahan proyek yang belum dikomit DITOLAK", coba(1, "belum dikomit")))
+            (p / "catatan.txt").unlink()
+            g(p, "checkout", "-q", "-b", "main")
+            hasil.append(("--terapkan: di cabang utama DITOLAK", coba(1, "cabang")))
+            g(p, "checkout", "-q", "task/kit")
+            tulis(p, {".claude/hooks/guard_bash.py": "g1 lokal\n"}); komit(p)
+            hasil.append(("--terapkan: kode pagar diubah proyek DITOLAK seluruhnya (pagar tidak boleh campuran)", coba(1, "guard_bash.py")))
+            tulis(p, {".claude/hooks/guard_bash.py": "g1\n"}); komit(p)
+            tulis(p, {".git/info/exclude": "tools/a.py\n"}); g(p, "rm", "-q", "--cached", "tools/a.py"); g(p, "commit", "-q", "-m", "x")
+            hasil.append(("--terapkan: berkas yang tidak tersimpan di git proyek DITOLAK (tidak bisa dipulihkan)", coba(1, "tools/a.py")))
+            g(p, "add", "-f", "tools/a.py"); komit(p)
+            asli = shutil.copy
+            shutil.copy = lambda a, b: asli(a, b) if Path(b).name != "a.py" else (_ for _ in ()).throw(OSError("terkunci"))
+            try:
+                hasil.append(("--terapkan: gagal di tengah = semua berkas dikembalikan", coba(1, "dikembalikan")))
+            finally:
+                shutil.copy = asli
+            ok = coba(0, "tools/b.py")
+            isi = {j: (p / j).read_text(encoding="utf-8") for j in (*v1, "tools/baru.py")}
+            hasil.append(("--terapkan: yang tertinggal dan baru disalin; diubah lokal dan settings.json dibiarkan", ok and isi == {
+                "AGENTS.md": "a2\n", "tools/a.py": "a2\n", "tools/b.py": "b1 lokal\n", ".claude/hooks/guard_bash.py": "g2\n",
+                ".claude/settings.json": "{}\n", ".agentforge-version": "2.0\n", "tools/baru.py": "n\n"}))
+        finally:
+            REPO_RESMI = lama_resmi
+    return hasil
 
 
 def uji() -> int:
@@ -1175,6 +1341,7 @@ def uji() -> int:
             ("baca-saja: proyek tidak berubah", sorted(str(f) for f in pr.rglob("*")) == sebelum),
             ("pagar_proyek.py = PROYEK", kelas_dari(".claude/hooks/pagar_proyek.py") == "PROYEK"),
             *_uji_pasang_baru(kit, Path(t) / "proyek-baru", pr),
+            *_uji_terapkan(),
             ("docs/standards = TIMPA, docs lain = PROYEK",
              kelas_dari("docs/standards/x.md") == "TIMPA" and kelas_dari("docs/PROJECT.md") == "PROYEK"),
         ]
@@ -1223,12 +1390,13 @@ def uji_salin() -> int:
 
 
 def main() -> int:
-    ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    ap = argparse.ArgumentParser(description=__doc__.splitlines()[0], allow_abbrev=False)  # pagar mengenali `--terapkan` utuh
     ap.add_argument("--kit", help="folder kit acuan (hasil clone repo AgentForge, sudah di-pull)")
     ap.add_argument("--proyek", default=".", help="root proyek (bawaan: folder kerja)")
     ap.add_argument("--rinci", action="store_true", help="tampilkan juga berkas yang SAMA")
     ap.add_argument("--skrip-powershell", action="store_true",
                     help="cetak skrip PowerShell untuk USER: salin berkas TIMPA yang baru/beda dan ganti nama modul proyek")
+    ap.add_argument("--terapkan", action="store_true", help="salin berkas TIMPA yang aman dari rilis resmi ke proyek berjalan (sesudah ACC User)")
     ap.add_argument("--pasang-baru", action="store_true", help="salin semua berkas kit ke proyek BARU; menolak bila sudah ada berkas kit di sana")
     ap.add_argument("--dasar", metavar="TAG", help="tag kit versi lama sebagai pembanding (bawaan: v<.agentforge-version proyek>)")
     ap.add_argument("--uji", action="store_true", help="uji mandiri")
@@ -1250,6 +1418,8 @@ def main() -> int:
     global DASAR_TAG
     DASAR_TAG = a.dasar
     baris, warisan = banding(kit, pr)
+    if a.terapkan:
+        return terapkan(kit, pr, baris)
     if a.skrip_powershell:
         print(skrip_powershell(kit, pr, baris), end="")
         return 0
