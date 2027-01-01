@@ -449,8 +449,17 @@ lokasinya dicatat di `docs/PROJECT.md`), `PROMPT_PROYEK_BARU.txt`, `CHANGELOG.md
   4. Agent Antigravity: jalankan `python .agents/hooks/test_antigravity.py`, lalu uji langsung (modul `platform-antigravity.md` D). Versi
      sebelumnya tidak mengenali nama alat tulis yang baru, jadi ubahan berkas aturan di Antigravity bisa lolos tanpa ditanya.
 
+- **Pembaruan ke 1.9.0.** Dari 1.8.1 cukup prosedur biasa. Dari versi lebih lama jalankan juga butir versi di antaranya. Tambahannya:
+  1. Yang punya `pagar_proyek.py`: larangannya kini juga berlaku untuk perintah Bash yang memakai variabel, jadi penolakannya bisa bertambah. Uji
+     dengan beberapa perintah sah yang memakai variabel sebelum dipakai harian.
+  2. `docs/LESSONS.md`: tambahkan baris `Terulang` dan `Pemeriksa` ke bagian "Format entri" (contohnya di `LESSONS.md` kit). Entri lama yang mencatat
+     kejadian ulang dengan bentuk lain diubah menjadi `- Terulang: YYYY-MM-DD (bukti); ...` supaya terhitung.
+  3. Berkas abaikan milik proyek yang menyalin daftar rahasia (`.graphifyignore`, `.cursorignore`, `.geminiignore`): cocokkan dengan inti 19C. Dua
+     pola yang ditambahkan di 1.8.1 sering tertinggal di sana.
+  4. Agent Antigravity: uji satu subagen dengan tugas membaca satu berkas; macet = lapor ke pemelihara kit.
+
 - **Naik dari DevAgentCore 1.7 atau 1.8 (temuan Spectrack, 23 Des 2026).** Butir "sekali jalan" 1.4.0, 1.4.2, 1.5.0, lalu
-  1.5.1, 1.6.0, 1.7.0, 1.7.1, 1.7.2, 1.7.3, 1.7.4, 1.8.0, dan 1.8.1 di atas berlaku semua, berurutan. Tambahannya:
+  1.5.1, 1.6.0, 1.7.0, 1.7.1, 1.7.2, 1.7.3, 1.7.4, 1.8.0, 1.8.1, dan 1.9.0 di atas berlaku semua, berurutan. Tambahannya:
   1. Skrip salin mengomentari berkas yang tidak bisa dipastikan, termasuk `AGENTS.md`, `CLAUDE.md`, dan modul lama. Jangan
      jalankan skrip itu sebagian: modul baru akan bercampur dengan `AGENTS.md` lama, dan hook baru belum terdaftar. Tinjau
      dulu semua baris berkomentar, lalu salin semuanya bersama `.claude/settings.json` di satu langkah, tanpa sesi agent

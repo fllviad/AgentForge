@@ -4,6 +4,25 @@ Berkas ini adalah sumber resmi nomor versi kit. Proyek mencatat versi kit yang d
 
 ---
 
+## AgentForge 1.9.0 — 1 Januari 2027
+
+Status: **diuji di repo kit saja, belum di proyek.** Belum diuji di Linux, macOS, dan Antigravity yang berjalan. Lingkup di-ACC User 1 Januari 2027.
+Dasar banding: v1.8.1. Butuh Claude Code 2.1.314 atau lebih baru.
+
+- **Pagar, celah 1.8.1 ditutup** (laporan Databeat): `rg` yang memakai kata `--files` sebagai teks pencarian (`-e --files`, atau sesudah `--`) dikira hanya mendaftar
+  nama, jadi isi berkas rahasia bisa terbaca. Kini ditolak seperti di 1.8.0. `args.pattern` hanya dikecualikan bila `args` berasal dari `argparse` atau
+  parameter fungsi.
+- **Larangan `pagar_proyek.py` kini benar-benar berlaku lewat variabel di Bash** (laporan Databeat). Di 1.8.1 hanya berlaku di PowerShell, walau catatan
+  rilisnya menyebut keduanya; uji kitnya lulus karena kasusnya keliru, dan sudah dibetulkan.
+- **Jalur prototipe** (uji coba): User mengetik "bikin contohnya dulu", agent membuat contoh berdata palsu di `prototipe/<nama>/` tanpa PRD, sprint, tes, atau
+  review, juga saat Sprint 0. Tidak boleh dipakai umum, tersambung ke layanan asli, atau diimpor kode aplikasi; bila lanjut, kodenya ditulis ulang
+  (modul `siklus-task-dan-prioritas.md` "7 rincian").
+- **Masalah berulang dihitung**: entri `docs/LESSONS.md` yang masalahnya terjadi lagi diberi baris `Terulang` dan `Pemeriksa`. `tools/cek_kit.py` memberi peringatan bila
+  pencegahnya belum berupa tes, skrip, atau hook. Push tidak ditahan, dan yang tidak dicatat tetap tidak terhitung.
+- **Subagen Antigravity** memakai nama alat baca, tulis, dan ubah yang baru. Alat cari dan daftar berkas dilaporkan tidak berfungsi di subagen Antigravity CLI
+  1.5.6 sampai 1.5.28, jadi prompt subagen baca-saja harus memuat jalur lengkap.
+- **Pemindai rahasia**: kunci Supabase yang menempel ke huruf ikut tertangkap, misalnya sesudah `\n` di teks JSON (laporan Sootea).
+
 ## AgentForge 1.8.1 — 31 Desember 2026
 
 Status: **diuji di repo kit saja, belum di proyek.** Belum diuji di Linux, macOS, dan Antigravity yang berjalan. Lingkup di-ACC User 31 Desember 2026.
@@ -19,6 +38,7 @@ Dasar banding: v1.8.0. Butuh Claude Code 2.1.314 atau lebih baru.
   nama ke layar. Batasnya: kode Node di luar bentuk itu, misalnya yang mendaftar folder, tetap ditolak; `rg --files -g` hanya di alat Bash.
 - **Pagar, celah ditutup**: jalur yang dirakit dengan `Join-Path` langsung di perintah PowerShell kini dinilai, dan pola yang diambil lewat `getattr` atau
   sejenisnya ditolak. `pagar_proyek.py` ikut melihat isi variabel, jadi larangan proyek berlaku walau perintahnya ditulis lewat variabel (laporan Pochi).
+  (Koreksi 1 Januari 2027: di 1.8.1 ini baru benar di PowerShell; di Bash sejak 1.9.0.)
   Batasnya: skrip Python yang memuat `getattr` di mana pun tidak mendapat pengecualian pola di atas. Penilaian kedua `pagar_proyek.py` tidak melihat isi
   heredoc data, dan di PowerShell spasi di isi variabel menjadi `_`; aturan proyek yang mencocokkan isi perintah perlu diuji ulang.
   Diuji pada 3.467 perintah nyata terhadap 1.8.0 (hampir semuanya Bash; perintah PowerShell hanya diuji dengan kasus buatan): dua berubah, keduanya teks catatan yang menyebut berkas `.p8`. Pada 7.860 jalur dan pola
