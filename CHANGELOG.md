@@ -10,18 +10,19 @@ Status: **diuji di repo kit saja, belum di proyek.** Belum diuji di Linux, macOS
 Dasar banding: v1.8.1. Butuh Claude Code 2.1.314 atau lebih baru.
 
 - **Pagar, celah 1.8.1 ditutup** (laporan Databeat): `rg` yang memakai kata `--files` sebagai teks pencarian (`-e --files`, atau sesudah `--`) dikira hanya mendaftar
-  nama, jadi isi berkas rahasia bisa terbaca. Kini ditolak seperti di 1.8.0. `args.pattern` hanya dikecualikan bila `args` berasal dari `argparse` atau
-  parameter fungsi.
+  nama, jadi isi berkas rahasia bisa terbaca. Kini ditolak seperti di 1.8.0. `args.pattern` hanya dikecualikan bila `args` berasal dari
+  `args = ...parse_args()` atau parameter fungsi; bentuk lain seperti `args, _ = ...parse_known_args()` bisa ditolak bila skripnya memuat pola seperti `.*?`.
 - **Larangan `pagar_proyek.py` kini benar-benar berlaku lewat variabel di Bash** (laporan Databeat). Di 1.8.1 hanya berlaku di PowerShell, walau catatan
   rilisnya menyebut keduanya; uji kitnya lulus karena kasusnya keliru, dan sudah dibetulkan.
 - **Jalur prototipe** (uji coba): User mengetik "bikin contohnya dulu", agent membuat contoh berdata palsu di `prototipe/<nama>/` tanpa PRD, sprint, tes, atau
   review, juga saat Sprint 0. Foldernya tidak masuk Git. Tidak boleh dipakai umum, tersambung ke layanan asli, atau diimpor kode aplikasi; bila lanjut, kodenya ditulis ulang
-  (modul `siklus-task-dan-prioritas.md` "7 rincian").
+  (modul `siklus-task-dan-prioritas.md` "7 rincian"). Buat di folder utama proyek, bukan di worktree: `git worktree remove` ikut menghapus isinya tanpa peringatan.
 - **Masalah berulang dihitung**: entri `docs/LESSONS.md` yang masalahnya terjadi lagi diberi baris `Terulang` dan `Pemeriksa`. `tools/cek_kit.py` memberi peringatan bila
   pencegahnya belum berupa tes, skrip, atau hook. Push tidak ditahan, dan yang tidak dicatat tetap tidak terhitung.
 - **Subagen Antigravity** memakai nama alat baca, tulis, dan ubah yang baru. Alat cari dan daftar berkas dilaporkan tidak berfungsi di subagen Antigravity CLI
   1.5.6 sampai 1.5.28, jadi prompt subagen baca-saja harus memuat jalur lengkap.
 - **Pemindai rahasia**: kunci Supabase yang menempel ke huruf ikut tertangkap, misalnya sesudah `\n` di teks JSON (laporan Sootea).
+  Akibatnya nama fungsi atau tes yang memuat `sb_secret_` lalu 16 huruf atau lebih juga ditahan; ganti namanya bila itu bukan kunci.
 
 ## AgentForge 1.8.1 — 31 Desember 2026
 
