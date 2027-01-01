@@ -3232,6 +3232,20 @@ def jalankan_semua(rinci: bool, akar_umum: Path) -> int:
             return putusan(r.returncode, r.stdout, r.stderr)
         for isi_i, harap in (("name: x\n", "allow"), ("name: x\nhooks:\n", "ask"), ('{"mcpServers": {}}', "ask")):
             cek.append((f"izin sementara: skill berisi {isi_i!r} -> {harap}", izin_untuk(".claude/skills/x/SKILL.md", 600, "Write", content=isi_i) == harap))
+        # 1.11.0 (laporan Spectrack): kunci yang baru utuh sesudah ubahan; yang dinilai isi berkas akhirnya, ragu = tetap bertanya
+        skill_i = kerja / ".claude" / "skills" / "x" / "SKILL.md"
+        skill_i.parent.mkdir(parents=True)
+        skill_i.write_bytes(b"name: x\r\nhook_\r\n  PreToolUse: []\r\nbaris a\r\nbaris a\r\n")
+        for label_i, harap, alat_i, ubah_i in (
+                ("kunci hooks dirakit dari dua potong", "ask", "Edit", {"old_string": "_", "new_string": "s:"}),
+                ("kunci dirakit dengan replace_all", "ask", "Edit", {"old_string": "_\n", "new_string": "s:\n", "replace_all": True}),
+                ("kunci dirakit MultiEdit", "ask", "MultiEdit", {"edits": [{"old_string": "hook_", "new_string": "hookz"}, {"old_string": "z", "new_string": "s:"}]}),
+                ("teks lama tidak ada", "ask", "Edit", {"old_string": "tidak ada", "new_string": "y"}),
+                ("teks lama ada dua tanpa replace_all", "ask", "Edit", {"old_string": "baris a", "new_string": "y"}),
+                ("ubahan biasa", "allow", "Edit", {"old_string": "name: x\n", "new_string": "name: y\n"}),
+                ("ubahan biasa replace_all", "allow", "Edit", {"old_string": "baris a", "new_string": "y", "replace_all": True}),
+                ("MultiEdit biasa", "allow", "MultiEdit", {"edits": [{"old_string": "name: x", "new_string": "name: y"}]})):
+            cek.append((f"izin sementara, skill: {label_i} -> {harap}", izin_untuk(".claude/skills/x/SKILL.md", 600, alat_i, **ubah_i) == harap))
         for berkas, sisa, harap in (("AGENTS.md", 600, "allow"), (".claude/hooks/guard_bash.py", 600, "allow"), ("AGENTS.md", -1, "ask"),
                                     (".claude/settings.json", 600, "ask"), ("tools/izin_pagar.py", 600, "ask"), (".env.uji-kunci", 600, "deny"),
                                     (".git/config", 600, "deny"), (str(izin), 600, "deny"), (str(ROOT / "AGENTS.md"), 600, "ask")):

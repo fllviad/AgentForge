@@ -67,16 +67,32 @@ def di_cabang_kerja(folder: str) -> bool:
     return bool(m) and m.group(1).lower() not in default
 
 
-def memuat_hook(target: str, isi: str) -> bool:
+def hasil_akhir(lama: str, alat: str, masukan: dict) -> str | None:
+    """Isi berkas sesudah ubahan Write/Edit/MultiEdit; None = tidak bisa dipastikan (1.11.0, laporan Spectrack: `hooks:` yang baru utuh
+    sesudah dua potongnya bertemu)."""
+    if alat == "Write":
+        return masukan["content"]
+    ubahan = {"Edit": [masukan], "MultiEdit": masukan.get("edits")}.get(alat)
+    for u in ubahan or []:
+        cari, ganti = (u[k].replace("\r\n", "\n") for k in ("old_string", "new_string"))
+        jumlah = lama.count(cari) if cari else int(not lama)  # teks lama kosong = berkas baru
+        if jumlah != 1 and not (jumlah and str(u.get("replace_all")).lower() == "true"):
+            return None
+        lama = lama.replace(cari, ganti) if cari else ganti
+    return lama if ubahan else None
+
+
+def memuat_hook(target: str, alat: str, masukan: dict) -> bool:
     """Skill dan subagen bisa membawa pengaturan sendiri: hook (perintah yang berjalan tanpa ditanya), server MCP, mode izin, dan daftar alat
-    yang diizinkan (1.8.1)."""
+    yang diizinkan (1.8.1). Yang dinilai isi sebelum dan sesudah ubahan; hasil yang tidak pasti dihitung memuat."""
     p = Path(target)
-    lama = p.read_text(encoding="utf-8", errors="replace") if p.is_file() else ""
-    return bool(re.search(r"(?:\b|\\[nrt])(?:hooks|mcpServers|permissionMode|allowed-tools)\b[\"']?\s*:", lama + "\n" + isi, re.I))  # `\n` harfiah: isi berupa daftar ubahan
+    lama = p.read_text(encoding="utf-8", errors="replace") if p.is_file() else ""  # mode teks: CRLF sudah menjadi LF
+    akhir = hasil_akhir(lama, alat, masukan)
+    return akhir is None or bool(re.search(r"(?:\b|\\[nrt])(?:hooks|mcpServers|permissionMode|allowed-tools)\b[\"']?\s*:", lama + "\n" + akhir, re.I))
 
 
-def diizinkan(jalur: str, cwd: str, akar_aktif: list[str], isi: str = "") -> bool:
-    """Dipanggil guard_files.py; `isi` = teks yang akan ditulis. Galat apa pun = tidak diizinkan (kembali bertanya)."""
+def diizinkan(jalur: str, cwd: str, akar_aktif: list[str], alat: str = "", masukan: dict | None = None) -> bool:
+    """Dipanggil guard_files.py; `alat` dan `masukan` = nama alat tulis dan isi panggilannya. Galat apa pun = tidak diizinkan (kembali bertanya)."""
     if os.environ.get("AGENTFORGE_TANPA_IZIN"):  # dipakai uji pagar; hanya bisa memperketat
         return False
     try:
@@ -85,7 +101,7 @@ def diizinkan(jalur: str, cwd: str, akar_aktif: list[str], isi: str = "") -> boo
             if not berlaku(i) or not os.path.normcase(target).startswith(os.path.normcase(folder) + os.sep):
                 continue
             rel = os.path.relpath(target, folder).replace("\\", "/")
-            if re.match(r"\.(?:claude|agents)/(?:agents|skills)/", rel, re.I) and memuat_hook(target, isi):
+            if re.match(r"\.(?:claude|agents)/(?:agents|skills)/", rel, re.I) and memuat_hook(target, alat, masukan or {}):
                 continue
             aktif = any(os.path.normcase(os.path.realpath(a)) == os.path.normcase(folder) for a in akar_aktif)
             if (BOLEH.fullmatch(rel) or (HOOK.fullmatch(rel) and not aktif)) and di_cabang_kerja(folder):
@@ -189,9 +205,10 @@ def uji() -> int:
         git(repo, "worktree", "add", "-q", "-b", "sprint/x", wt)
         sha, kini = git(repo, "rev-parse", "HEAD").strip(), time.time()
 
-        def cek(nama, harap, jalur="AGENTS.md", cwd=wt, aktif=(), dibuka=kini - 60, habis=kini + 3600, isi=""):
+        def cek(nama, harap, jalur="AGENTS.md", cwd=wt, aktif=(), dibuka=kini - 60, habis=kini + 3600, isi="", edits=None):
             tulis({f: {"dibuka": dibuka, "habis": habis, "sha": sha} for f in (wt, repo)})
-            hasil.append((nama, diizinkan(jalur, cwd, list(aktif), isi) is harap))
+            ubahan = ("MultiEdit", {"edits": edits}) if edits else ("Write", {"content": isi})
+            hasil.append((nama, diizinkan(jalur, cwd, list(aktif), *ubahan) is harap))
 
         cek("AGENTS.md di worktree cabang kerja diizinkan", True)
         cek("jalur mutlak diizinkan", True, os.path.join(wt, ".claude", "skills", "x", "SKILL.md"), cwd=t)
@@ -212,7 +229,15 @@ def uji() -> int:
         cek("subagen yang akan memuat hook (JSON) tetap ditanya", False, ".agents/agents/x/agent.json", isi='{"hooks" : {}}')
         for kunci in ("mcpServers", "permissionMode", "allowed-tools"):
             cek(f"skill yang akan memuat {kunci} tetap ditanya", False, ".claude/skills/x/SKILL.md", isi=f"name: x\n{kunci}: y\n")
-        cek("daftar ubahan yang memuat hook tetap ditanya", False, ".claude/skills/x/SKILL.md", isi=str([{"new_string": "name: x\nhooks:\n"}]))
+        cek("daftar ubahan yang memuat hook tetap ditanya", False, ".claude/skills/x/SKILL.md", edits=[{"old_string": "", "new_string": "name: x\nhooks:\n"}])
+        cek("daftar ubahan biasa di berkas baru diizinkan", True, ".claude/skills/x/SKILL.md", edits=[{"old_string": "", "new_string": "name: x\n"}])
+        for harap, lama_u, alat_u, masukan_u in (
+                ("ak", "a_", "Edit", {"old_string": "_", "new_string": "k"}), ("bb", "aa", "Edit", {"old_string": "a", "new_string": "b", "replace_all": True}),
+                (None, "aa", "Edit", {"old_string": "a", "new_string": "b"}), (None, "a", "Edit", {"old_string": "x", "new_string": "b"}),
+                (None, "a", "Edit", {"old_string": "", "new_string": "b"}), ("c", "a", "MultiEdit", {"edits": [
+                    {"old_string": "a", "new_string": "b"}, {"old_string": "b", "new_string": "c"}]}),
+                (None, "a", "MultiEdit", {"edits": []}), (None, "a", "NotebookEdit", {"new_source": "b"})):
+            hasil.append((f"hasil_akhir {alat_u} {masukan_u} atas {lama_u!r} = {harap!r}", hasil_akhir(lama_u, alat_u, masukan_u) == harap))
         Path(wt, ".claude", "agents").mkdir(parents=True)
         Path(wt, ".claude", "agents", "x.md").write_text("---\nhooks:\n---\n", encoding="utf-8")
         cek("subagen yang sudah memuat hook tetap ditanya", False, ".claude/agents/x.md", isi="command: y")

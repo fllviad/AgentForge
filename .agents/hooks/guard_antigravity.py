@@ -132,8 +132,10 @@ def main() -> int:
     berkas = [str(args[k]) for k in ("Path", "TargetFile", "AbsolutePath") if args.get(k)]
     alat = "Read" if nama in ("read_file", "view_file") else ALAT_TULIS.get(nama)
     if alat:
-        isi = "\n".join(str(v) for k, v in args.items() if k not in ("Path", "TargetFile", "AbsolutePath"))
-        keputusan += [jalankan_guard(root, "guard_files.py", {"tool_name": alat, "tool_input": {"file_path": b, "isi": isi}}) for b in berkas]
+        # Bentuk Claude Code, supaya izin sementara bisa menilai hasil akhirnya (1.11.0); daftar ubahan tidak dipetakan = tetap ditanya
+        isi = {baru: args[lama] for lama, baru in (("Content", "content"), ("CodeContent", "content"), ("Target", "old_string"), ("TargetContent", "old_string"),
+                                                   ("Replacement", "new_string"), ("ReplacementContent", "new_string")) if lama in args}
+        keputusan += [jalankan_guard(root, "guard_files.py", {"tool_name": alat, "tool_input": {**isi, "file_path": b}}) for b in berkas]
         if not berkas and nama in ALAT_TULIS:
             keputusan.append(("ask", f"Alat tulis `{nama}` tanpa nama berkas yang dikenali pagar; butuh ACC."))
     # Semua alat (termasuk find_by_name, grep_search, list_dir, dan alat yang belum dikenal): argumen jalur/pola
