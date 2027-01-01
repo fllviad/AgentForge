@@ -913,22 +913,32 @@ def ps_literal(x) -> str:
 
 
 def pasang_baru(kit: Path, proyek: Path) -> int:
-    """Salin semua berkas kit ke proyek BARU. Ada satu saja yang sudah ada = tidak ada yang ditulis (proyek lama: KIT_UPDATE.md)."""
+    """Salin semua berkas kit ke proyek BARU. Ada satu saja yang sudah ada = tidak ada yang ditulis, kecuali dua berkas
+    konfigurasi git yang wajar sudah dibuat: milik proyek dibiarkan dan disebut."""
     peta = peta_kit(kit)
+    if (kit / ".gitignore").is_file():
+        peta[".gitignore"] = kit / ".gitignore"
+    dibiarkan = [n for n in (".gitignore", ".gitattributes") if n in peta and (proyek / n).exists()]
+    for n in dibiarkan:
+        del peta[n]
     ada = [j for j in peta if (proyek / j).exists()]
     if ada:
         print(f"DITOLAK: {len(ada)} berkas kit sudah ada di {proyek}, mis. {', '.join(ada[:5])}. Tidak ada yang ditulis. "
-              "Proyek yang sudah memakai kit: KIT_UPDATE.md.")
+              "Proyek yang sudah memakai kit: KIT_UPDATE.md. Pemasangan sebelumnya terputus, atau folder ini punya konfigurasi "
+              "sendiri: jalankan lagi tanpa --pasang-baru untuk melihat bedanya, lalu tanya User.")
         return 1
-    if not (proyek / ".gitignore").exists() and (kit / ".gitignore").is_file():
-        peta[".gitignore"] = kit / ".gitignore"
     for tujuan, sumber in peta.items():
         (proyek / tujuan).parent.mkdir(parents=True, exist_ok=True)
         shutil.copy(sumber, proyek / tujuan)
-    print(f"Terpasang: {len(peta)} berkas dari AgentForge {versi(kit)}. Berikutnya:\n"
+    print(f"Terpasang: {len(peta)} berkas dari AgentForge {versi(kit)} ke {proyek}.")
+    if dibiarkan:
+        print(f"DIBIARKAN (milik proyek): {', '.join(dibiarkan)}. Tambahkan entri dari berkas kit yang sama, terutama pola rahasia dan logs/.")
+    print("Berikutnya:\n"
           "1. Isi .agents/rules/proyek-identitas.md, lalu cocokkan .gitignore dengan stack proyek.\n"
-          "2. Sesudah `git add`, tandai hook bisa dijalankan (Windows menghilangkan tandanya):\n"
+          "2. Sesudah semua berkas kit dikomit, tandai git hook bisa dijalankan dan komit TANPA nama berkas (komit dengan nama berkas\n"
+          "   menghilangkan tandanya di Windows). `git diff --cached --name-only` harus hanya memuat tiga berkas ini:\n"
           "   git update-index --chmod=+x tools/git-hooks/pre-commit tools/git-hooks/pre-push .claude/hooks/run_hook.sh\n"
+          "   Cek: `git ls-tree HEAD tools/git-hooks/` menampilkan 100755 untuk pre-commit dan pre-push.\n"
           "3. Uji pagar: KIT_UPDATE.md langkah 6 dan 8B butir 1-2.")
     return 0
 
@@ -1010,14 +1020,28 @@ def _uji_pasang_baru(kit: Path, baru: Path, lama: Path) -> list[tuple[str, bool]
     (kit / ".gitignore").write_text("logs/\n", encoding="utf-8")
     baru.mkdir()
     (baru / "catatan.txt").write_text("milik User\n", encoding="utf-8")
+    (kit / ".gitattributes").write_text("kit\n", encoding="utf-8")
+    for n in (".gitignore", ".gitattributes"):
+        (baru / n).write_text("milik User\n", encoding="utf-8")
+    satu = baru.parent / "satu-bentrok"
+    (satu / "tools").mkdir(parents=True)
+    (satu / "tools" / "sinkron_adapter.py").write_text("punya proyek\n", encoding="utf-8")
+    kosong = baru.parent / "kosong"
+    kosong.mkdir()
+    hasil_satu, hasil_kosong = pasang_baru(kit, satu), pasang_baru(kit, kosong)
     sebelum = {f: f.read_bytes() for f in lama.rglob("*") if f.is_file()}
     tolak = pasang_baru(kit, lama)
     utuh = {f: f.read_bytes() for f in lama.rglob("*") if f.is_file()} == sebelum
     kode = pasang_baru(kit, baru)
-    lengkap = all((baru / j).read_bytes() == f.read_bytes() for j, f in peta_kit(kit).items())
+    lengkap = all((baru / j).read_bytes() == f.read_bytes() for j, f in peta_kit(kit).items() if j != ".gitattributes")
     return [("--pasang-baru: proyek yang sudah punya berkas kit ditolak tanpa diubah", tolak == 1 and utuh),
             ("--pasang-baru: semua berkas di peta tersalin, settings.json dan .gitignore ikut",
-             kode == 0 and lengkap and (baru / ".claude/settings.json").is_file() and (baru / ".gitignore").is_file()),
+             kode == 0 and lengkap and (baru / ".claude/settings.json").is_file() and hasil_kosong == 0
+             and (kosong / ".gitignore").read_text(encoding="utf-8") == "logs/\n"),
+            ("--pasang-baru: SATU berkas bentrok saja cukup untuk menolak, tidak ada yang ditulis",
+             hasil_satu == 1 and [f.name for f in satu.rglob("*") if f.is_file()] == ["sinkron_adapter.py"]),
+            ("--pasang-baru: .gitignore dan .gitattributes User yang sudah ada tidak menolak dan tidak ditimpa",
+             kode == 0 and all((baru / n).read_text(encoding="utf-8") == "milik User\n" for n in (".gitignore", ".gitattributes"))),
             ("--pasang-baru: berkas User tetap, RESOURCES.md tidak ikut",
              (baru / "catatan.txt").read_text(encoding="utf-8") == "milik User\n" and not (baru / "RESOURCES.md").exists()),
             ("--pasang-baru: pemasangan kedua ditolak", pasang_baru(kit, baru) == 1)]

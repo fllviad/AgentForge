@@ -332,7 +332,7 @@ rahasia sejak awal dan setiap dokumen Sprint 0 bisa di-commit bertahap.
    `sprint/sprint-0`, SEBELUM Langkah 6):
    - Proyek yang belum punya satu pun berkas kit: satu perintah `python <folder kit>/tools/banding_kit.py --kit <folder kit>
      --proyek <proyek> --pasang-baru` menyalin semua berkas di bawah ke tempatnya (menolak bila ada yang sudah ada), lalu ikuti
-     petunjuk yang dicetaknya, termasuk menandai git hook bisa dijalankan. Butir berikut menjadi daftar cek hasilnya.
+     petunjuk yang dicetaknya, termasuk menandai git hook bisa dijalankan. `.gitignore` dan `.gitattributes` dari butir 2 dibiarkan. Butir berikut menjadi daftar cek hasilnya.
    - Salin AGENTS.md, `.agents/rules/` utuh (semua modul) + isi `proyek-identitas.md`, HANDOVER_PROTOCOL.md dan
      init_prompt.txt ke `.agents/`, serta GLOSSARY.md ke root proyek target.
    - AGENTS.md kit mulai berlaku di repo target sejak berkas itu ada di repo dan ter-commit

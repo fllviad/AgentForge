@@ -108,7 +108,7 @@ Bila ragu antara dua kelas, pilih yang lebih tinggi.
 Perubahan hitungan atau angka yang dilihat pengguna atau klien direview independen SEBELUM tes penuh, apa pun kelasnya (ACC User 26 Des 2026).
 
 Aplikasi kecil dengan baris `Jalur: ringkas` di `docs/PROJECT.md` (uji coba, ACC User 1 Jan 2027): aturan dokumen, sprint, dan waktu review di berkas
-mana pun diganti modul `jalur-ringkas.md` 52; satu review akhir di sana memenuhi baris HIGH dan kalimat di atas. Selebihnya tetap berlaku.
+mana pun diganti modul `jalur-ringkas.md` 52: satu review akhir untuk pembuatan pertama, lalu review tiap perubahan berisiko sesudahnya. Selebihnya tetap berlaku.
 
 # 8. ATURAN LAPOR DULU
 

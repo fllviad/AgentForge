@@ -72,7 +72,8 @@ ulang penyebabnya.
 - WAJIB menggunakan pathspec spesifik: `git add <file>` lalu `git commit -m "<pesan>" -- <path>`.
   Pengecualian (laporan Pochi, 25 Nov 2026): commit PENUTUP merge/rebase/cherry-pick yang sedang berjalan
   (ada `.git/MERGE_HEAD` dll.) memakai `git add <berkas hasil resolusi>` per berkas lalu `git commit --no-edit`
-  tanpa pathspec, karena git menolak commit sebagian saat merge belum selesai.
+  tanpa pathspec, karena git menolak commit sebagian saat merge belum selesai. Begitu juga commit yang HANYA menandai
+  git hook bisa dijalankan (`KIT_UPDATE.md`, pembaruan 1.10.0 butir 4).
 - DILARANG KERAS menggunakan staging massal: `git add .`, `git add -A`, `git add -u`,
   `git add -f`, atau `git commit -a`, termasuk bentuk panjang dan variannya
   (`--all`, `--update`, `--force`, `git add *`, `git add :/`, `git commit -am`).

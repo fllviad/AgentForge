@@ -31,16 +31,19 @@ TUNGGU JAWABAN. Yang dijawab "terserah": pilih sendiri dan catat.
 LANGKAH 3: PASANG KIT
 1. `git init -b main`, cek `git config user.name` dan `user.email` (kosong = minta pengguna mengisinya), komit awal kosong, lalu buat cabang
    `sprint/sprint-1`. Semua pekerjaan di cabang itu.
-2. `python <folder kit>/tools/banding_kit.py --kit <folder kit> --proyek . --pasang-baru`, lalu ikuti petunjuk yang dicetaknya. Ditolak karena izin:
-   minta pengguna menjalankan perintah yang sama di PowerShell atau Terminal. Jangan menyalin berkasnya satu per satu.
+2. `python "<folder kit>/tools/banding_kit.py" --kit "<folder kit>" --proyek "<folder proyek>" --pasang-baru`, ketiganya jalur lengkap dalam tanda kutip,
+   lalu ikuti petunjuk yang dicetaknya. Ditolak karena izin: minta pengguna menjalankan perintah lengkap itu di PowerShell atau Terminal. Jangan menyalin
+   berkasnya satu per satu.
+   Lalu coba `git add .`: HARUS ditolak pagar. Bila lolos: jalankan `git reset` (hanya melepas staging), minta pengguna membuka sesi baru di folder ini dan
+   mengetik "lanjutkan", lalu coba lagi di sana. Jangan menulis aplikasinya sebelum pagar terbukti aktif.
 3. Tulis `docs/PROJECT.md` dari jawaban pengguna, paling panjang dua halaman. Isi wajib: baris `Jalur: ringkas (ACC User <tanggal>)`,
    `Versi kit: AgentForge <versi>`, `Versi aplikasi: 0.1.0`, `Default branch: main`, `CI: ditunda sampai repo punya remote`, dan `Perintah regresi:`; kebutuhan dan hak
    akses; aturan hitung dan arti tiap angka laporan, dengan satu contoh yang dihitung tangan; layar; teknologi dan alasannya; tabel data; yang belum
    diputuskan; bagian "Status pengaturan kit".
    Lalu `docs/TASKS.md`: satu tabel (task, risiko, status, bukti) dan bagian TECH DEBT.
 4. Komit per kelompok berkas dengan nama folder atau berkasnya. Pasang git hook dengan `git config core.hooksPath tools/git-hooks`. Uji pagar SEKALI:
-   `python .claude/hooks/test_guards.py` dijalankan di latar selagi kamu menulis aplikasinya (bisa belasan menit), dan `python tools/git-hooks/test_git_hooks.py`.
-   Hasilnya wajib lulus sebelum langkah 5.
+   `python tools/git-hooks/test_git_hooks.py`, lalu `python .claude/hooks/test_guards.py` di latar selagi kamu menulis berkas (bisa belasan menit; jangan
+   bersamaan dengan tes lain). Merah hanya pada uji waktu = ulangi sendirian. Hasilnya wajib lulus sebelum langkah 5.
 
 LANGKAH 4: BUAT APLIKASINYA
 Baca `standar-rekayasa.md`, `ui-desain-dan-visual.md`, dan, bila ada login, `docs/standards/playbook/block-h.md`. Lalu tulis aplikasinya dengan tes untuk
@@ -51,7 +54,8 @@ Angka laporan: cocokkan dengan hitungan tangan (modul `standar-rekayasa.md` 23B 
 
 LANGKAH 5: PERIKSA SEKALI, LALU SERAHKAN
 1. Tes hijau, lalu coba sendiri sebagai pemakai (53 butir 6).
-2. Satu review independen atas seluruh diff (52 B dan C). Perbaiki temuannya.
+2. Satu review independen atas seluruh diff (52 B dan C). Perbaiki temuannya. Subagen `independent-reviewer` belum dikenal di sesi ini: pakai subagen umum baru
+   dengan isi `.claude/agents/independent-reviewer.md` sebagai perannya, baca-saja.
 3. `python tools/cek_kit.py`: bereskan yang GAGAL, sebut sisanya dengan jujur.
 4. Lapor paling panjang setengah halaman: cara menyalakan, yang bisa dicoba, yang belum ada atau belum diuji, dan keputusan yang kamu ambil sendiri.
 

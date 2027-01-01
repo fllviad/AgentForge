@@ -323,7 +323,7 @@ lokasinya dicatat di `docs/PROJECT.md`), `PROMPT_PROYEK_BARU.txt`, `PROMPT_PROYE
   9. Skrip `--skrip-powershell` tidak memuat berkas BANDING dan PROYEK (`.claude/settings.json`, `.gitattributes`, `pagar_proyek*`):
      `settings.json` lewat butir 2, `.gitattributes` digabung dengan entri proyek, dan `pagar_proyek*` milik proyek dibiarkan. Berkas BARU yang disalin di Windows kehilangan bit executable di Git, jadi stage dengan
      `git add --chmod=+x <berkas>` untuk `tools/git-hooks/pre-commit` dan `tools/git-hooks/pre-push`, lalu periksa dengan
-     `git ls-files -s tools/git-hooks`. Di Windows, komit ber-pathspec (`AGENTS.md` 34) bisa mengembalikannya ke 100644. Itu tidak masalah di
+     `git ls-tree HEAD tools/git-hooks/`. Di Windows, komit ber-pathspec (`AGENTS.md` 34) mengembalikannya ke 100644: caranya di butir 1.10.0 nomor 4. Itu tidak masalah di
      Windows dan untuk `run_hook.sh` (selalu dipanggil lewat `sh`); proyek yang juga dibuka di macOS/Linux memperbaikinya dari sana.
   10. Alat global: skill global yang dipakai beberapa proyek dicatat SEKALI, di folder skill itu (`ASAL-PEMASANGAN.txt`), oleh proyek yang
       memasang atau memperbaruinya; proyek lain cukup membacanya. Perintah `@latest` di berkas milik plugin Modern Web Guidance tidak
@@ -473,9 +473,12 @@ lokasinya dicatat di `docs/PROJECT.md`), `PROMPT_PROYEK_BARU.txt`, `PROMPT_PROYE
   2. Aplikasi yang dinyalakan pemakai di laptopnya sendiri (bukan server): bandingkan dengan modul itu bagian 53, lalu ajukan yang kurang sebagai task. Jangan langsung
      mengubah cara cadangan data yang sudah berjalan.
   3. Laporan berisi angka: pada perubahan berikutnya di laporan itu, buat contoh hitungan tangan (`standar-rekayasa.md` 23B butir 9).
-  4. Cek `git ls-files -s tools/git-hooks .claude/hooks/run_hook.sh`: `pre-commit`, `pre-push`, dan `run_hook.sh` harus `100755`. Bila `100644`:
-     `git update-index --chmod=+x tools/git-hooks/pre-commit tools/git-hooks/pre-push .claude/hooks/run_hook.sh`, lalu komit. Tanpa itu git hook diam di Linux dan macOS.
-  5. Proyek yang punya `OPERATIONS.md`: di bagian 6A pakai `docker ps -a`, dan tambahkan rujukan cara aman mengosongkan disk (7A langkah 2).
+  4. SESUDAH semua berkas kit dikomit, cek `git ls-tree HEAD tools/git-hooks/ .claude/hooks/run_hook.sh`: `pre-commit`, `pre-push`, dan `run_hook.sh` harus `100755`.
+     Bila `100644`, git hook diam di Linux dan macOS. Perbaiki: `git update-index --chmod=+x tools/git-hooks/pre-commit tools/git-hooks/pre-push .claude/hooks/run_hook.sh`,
+     pastikan `git diff --cached --name-only` hanya memuat ketiganya, lalu `git commit -m "<pesan>"` TANPA nama berkas. Ini satu-satunya pengecualian pathspec
+     (`AGENTS.md` 34) selain penutup merge: komit dengan nama berkas di Windows mengembalikannya ke `100644`. Ulangi bila berkas itu dikomit lagi dari Windows.
+  5. `.gitattributes`: tambahkan `*.bat text eol=crlf` dan `*.cmd text eol=crlf` bila proyek punya berkas itu.
+  6. Proyek yang punya `OPERATIONS.md`: di bagian 6A pakai `docker ps -a`, dan tambahkan rujukan cara aman mengosongkan disk (7A langkah 2).
 
 - **Naik dari DevAgentCore 1.7 atau 1.8 (temuan Spectrack, 23 Des 2026).** Butir "sekali jalan" 1.4.0, 1.4.2, 1.5.0, lalu
   1.5.1, 1.6.0, 1.7.0, 1.7.1, 1.7.2, 1.7.3, 1.7.4, 1.8.0, 1.8.1, 1.9.0, 1.9.1, dan 1.10.0 di atas berlaku semua, berurutan. Tambahannya:

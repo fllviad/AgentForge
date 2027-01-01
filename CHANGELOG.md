@@ -14,13 +14,15 @@ kit 86 dan 85, tanpa kit 80 dan 84, tetapi biayanya $24,59 lawan $1,29 dan kedua
 masalah besar.
 
 - **Jalur ringkas untuk aplikasi kecil** (uji coba): `PROMPT_PROYEK_KECIL.txt` dan modul `jalur-ringkas.md` 52. Satu putaran pertanyaan, satu dokumen proyek, satu
-  sprint tanpa kalender, satu review di akhir. Pagar, rahasia, ACC, dan gerbang push tidak berubah. Tidak berlaku untuk aplikasi yang dibuka ke internet, memproses
+  sprint tanpa kalender, satu review di akhir, lalu review untuk tiap perubahan berisiko sesudahnya. Pagar, rahasia, ACC, dan gerbang push tidak berubah. Tidak berlaku untuk aplikasi yang dibuka ke internet, memproses
   pembayaran, atau menyimpan data sensitif; begitu ke sana, pindah ke jalur biasa dulu.
 - **Aplikasi yang dijalankan di laptop pemakai** (modul yang sama, 53) baru selesai bila: nyala dengan klik dua kali, bawaannya hanya untuk laptop itu, cadangan
-  otomatis dengan 30 salinan terakhir, pemulihannya sudah dicoba, dan ada petunjuk setengah halaman.
+  otomatis (30 salinan terakhir, dan satu per hari selama 30 hari), pemulihannya sudah dicoba, dan ada petunjuk setengah halaman.
 - **Angka laporan dicocokkan dengan hitungan tangan** sebelum review, memakai contoh yang memuat pembatalan dan uang kembali (`standar-rekayasa.md` 23B butir 9).
-- **Memasang kit di proyek baru cukup satu perintah**: `banding_kit.py --pasang-baru`. Menolak bila sudah ada berkas kit di sana.
-- **Git hook ditandai bisa dijalankan**: pemasangan dari Windows menghilangkan tanda itu, sehingga hook diam di Linux dan macOS. Langkahnya ada di `KIT_UPDATE.md`.
+- **Memasang kit di proyek baru cukup satu perintah**: `banding_kit.py --pasang-baru`. Menolak bila sudah ada berkas kit di sana. Pagar terbukti langsung
+  aktif di sesi Claude Code yang sama (dicoba sekali di Windows, 1 Januari 2027).
+- **Git hook ditandai bisa dijalankan**: pemasangan dari Windows menghilangkan tanda itu, sehingga hook diam di Linux dan macOS. Komit dengan nama berkas juga
+  menghilangkannya, jadi khusus tanda ini dikomit tanpa nama berkas. Langkah dan cara memeriksanya ada di `KIT_UPDATE.md`.
 - `templates/OPERATIONS.md` dan `KIT_UPDATE.md` dibetulkan menurut review akhir 1.9.1; uji pagar dianjurkan dijalankan sendirian (laporan Sootea).
 
 ## AgentForge 1.9.1 — 1 Januari 2027

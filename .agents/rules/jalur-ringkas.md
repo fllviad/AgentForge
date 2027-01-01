@@ -25,13 +25,15 @@ description: 'JALUR RINGKAS UNTUK APLIKASI KECIL (52) DAN APLIKASI YANG DIJALANK
 | LESSONS, GLOSSARY proyek, HANDOVER, session log | dibuat saat ada isinya; HANDOVER wajib bila berhenti sebelum selesai |
 
 Yang dibaca: inti, modul ini, `standar-rekayasa.md`, `ui-desain-dan-visual.md` (bila ada tampilan), dan playbook blok H bila ada login. Berkas kit lain
-dibuka hanya untuk pertanyaan tertentu, di bagian yang diperlukan. Langkah `/mulai-sesi` yang menunjuk dokumen di kolom kiri dilewati.
+dibuka hanya untuk pertanyaan tertentu, di bagian yang diperlukan. Langkah `/mulai-sesi` yang menunjuk dokumen di kolom kiri dilewati, begitu juga pemasangan
+Essential Stack dan Feature Catalog: daftar fungsinya cukup di `docs/PROJECT.md`. Alat yang sudah terpasang tetap dipakai.
 
 ### C. Yang tidak berubah
 Pagar, git hook, rahasia, daftar ACC, larangan push dan merge, tes untuk login, uang, dan hak akses, kejujuran laporan, serta gerbang push bila nanti di-push.
 
-Review akhir memakai model menurut tabel `delegasi-dan-subagen.md` 43 (menyentuh login = kuat). Temuan pada login, hak akses, uang, penghapusan data, atau angka:
-perbaiki, lalu satu review ulang yang hanya memeriksa perbaikannya. Temuan lain cukup dites.
+Review akhir memakai model menurut tabel `delegasi-dan-subagen.md` 43 (menyentuh login = kuat). Temuan pada keamanan, hak akses, uang, penghapusan data, atau
+angka laporan: perbaiki, lalu satu review ulang yang hanya memeriksa perbaikannya. Temuan lain cukup dites.
+**Sesudah review akhir**, mis. permintaan User sesudah mencoba: perubahan yang menyentuh hal-hal itu direview independen sebelum diserahkan, cukup atas perubahannya.
 
 ### D. Pindah ke jalur biasa
 Sebelum aplikasinya dibuka ke internet, menerima pembayaran, menyimpan data di A butir 2, atau tumbuh melewati A butir 1: BERHENTI, beri tahu User, pecah
@@ -45,12 +47,15 @@ Berlaku di semua jalur bila pemakai menyalakan aplikasinya sendiri di laptop. Ti
 1. **Nyala dengan klik dua kali.** Satu berkas (Windows `mulai.bat`, macOS `mulai.command`) memeriksa runtime, menyiapkan database saat pertama kali,
    menyalakan aplikasi, lalu membuka peramban. Runtime tidak ada, atau port terpakai: jendelanya tetap terbuka dan menyebut apa yang harus dilakukan.
    Akun pertama dibuat di layar aplikasi, bukan di terminal, dan hanya bisa dari laptop itu selama belum ada akun.
+   `.bat` disimpan dengan akhir baris CRLF; `.command` harus bertanda bisa dijalankan.
 2. **Bawaannya hanya untuk laptop itu** (`127.0.0.1`). Dibuka dari HP lewat berkas kedua, mis. `mulai-dengan-hp.bat`, yang menampilkan alamatnya dan
    mengingatkan: hanya di Wi-Fi yang dipercaya.
 3. **Cadangan otomatis** saat menyala dan selama ada perubahan (paling lama tiap jam), dengan cara resmi database (SQLite: backup API, bukan menyalin
-   berkas yang sedang dipakai). Simpan 30 terakhir; yang dihapus hanya berkas cadangan buatan aplikasi sendiri. Cadangan gagal terlihat di layar pemilik.
-   Layar itu juga menyebut waktu cadangan terakhir, dan bahwa cadangannya masih di laptop yang sama: salin rutin ke flashdisk.
-4. **Memulihkan sudah dicoba** sampai datanya kembali. Keadaan sekarang disalin dulu sebelum ditimpa.
+   berkas yang sedang dipakai). Simpan 30 terakhir, ditambah satu per hari selama 30 hari; yang dihapus hanya berkas cadangan buatan aplikasi sendiri.
+   Cadangan gagal terlihat di layar pemilik. Layar itu juga menyebut waktu cadangan terakhir, dan bahwa cadangannya masih di laptop yang sama: salin rutin ke
+   flashdisk. Folder database dan cadangan masuk `.gitignore`.
+4. **Memulihkan sudah dicoba** sampai datanya kembali, dengan data uji dan aplikasi dimatikan, TIDAK dengan data yang sedang dipakai. Perintah pemulihannya
+   menyalin keadaan sekarang dulu sebelum menimpa.
 5. **Petunjuk setengah halaman** di awal `README.md` untuk orang awam: menyalakan, membuka dari HP, lupa sandi, memulihkan cadangan.
 6. **Dicoba sebagai pemakai** dari salinan bersih: klik dua kali, buat akun, satu alur utama sampai selesai, lalu laporannya, di lebar laptop dan 375 piksel.
    Yang dijalankan lewat skrip, bukan diklik tangan, ditulis begitu di laporan.
