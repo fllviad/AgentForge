@@ -631,6 +631,8 @@ def _mode_heredoc(b: str, samar: str, mulai: int, akhir: int, sambung: bool) -> 
         return "shell", ""  # penerima di baris lain (`bash \`+LF`<<EOF`, `cat <<EOF \`+LF`| bash`; gagal-tertutup)
     samar_tanpa = samar[:mulai] + " " * (akhir - mulai) + samar[akhir:]
     info = [_token_tahap(t.replace(b[mulai:akhir], " ", 1) if j == k else t) for j, t in enumerate(tahap)]
+    if any(nama in NAMA_SHELL_HEREDOC for nama, _, _ in info):
+        KONTEKS["heredoc_shell"] = True
     interp_kode = next((nama for j, (nama, tok, _) in enumerate(info)
                         if j >= k and NAMA_INTERP_HEREDOC.match(nama) and _interp_baca_kode(tok)), "")
     # Pemicu shell DAN interpreter sekaligus (`python3 - eval <<EOF`): ("shell", interp) = isi diperiksa dua cara
@@ -3918,7 +3920,8 @@ def pisah_skrip(tok: list[str]) -> tuple[list[str], list[str]]:
 
 # Menyebut nama berkas/folder rahasia tanpa isinya (1.7.2): `git log --oneline -- deploy/secrets`, `Get-ChildItem deploy/secrets`
 # disamakan dengan `ls`. Berlaku hanya bila keluaran seluruh perintah tidak bisa sampai ke pembaca (`_hanya_menampilkan`).
-KONTEKS = {"menampilkan": False, "isi_temp": set(), "keluaran_dipakai": False, "nama_saja": False, "cmd": True}
+KONTEKS = {"menampilkan": False, "isi_temp": set(), "keluaran_dipakai": False, "nama_saja": False, "cmd": True,
+           "heredoc_shell": False}
 _PIPA_TAMPIL = {"head", "tail", "wc", "sort", "uniq", "cat", "grep", "egrep", "cut", "tr", "column", "nl", "select-object", "select", "sort-object",
                 "measure-object", "measure", "format-table", "format-list", "format-wide", "ft", "fl", "out-string", "out-host"}
 _GIT_RINGKAS = re.compile(r"--(?:stat|shortstat|numstat|name-only|name-status|summary|dirstat|quiet)(?:=\S*)?")
@@ -5617,9 +5620,10 @@ def periksa_payload(data: dict, cmd: str, cwd: str) -> int:
     MODE_PECAH["komentar"] = True
     hasil = jalankan_pagar_proyek(data, KUMPULAN)
     # Larangan proyek juga melihat isi variabel (1.8.1, laporan Pochi). Dibandingkan dengan teks ASLI yang diterima pagar proyek: di Bash,
-    # `sisipkan_tetap` sudah menulis isinya ke `cmd` (1.9.0, laporan Databeat)
+    # `sisipkan_tetap` sudah menulis isinya ke `cmd` (1.9.0, laporan Databeat). Isi heredoc yang dijalankan shell ikut dinilai tanpa
+    # `<<`, karena pagar proyek biasanya membuang isi heredoc (1.11.0, laporan Databeat)
     asli = (data.get("tool_input") or {}).get("command") or ""
-    if untuk_proyek not in (asli, buang_heredoc(asli)) and not any(k.jenis == "deny" for k in hasil):
+    if (KONTEKS["heredoc_shell"] or untuk_proyek not in (asli, buang_heredoc(asli))) and not any(k.jenis == "deny" for k in hasil):
         rakit = dict(data, tool_input=dict(data.get("tool_input") or {}, command=untuk_proyek))
         hasil = hasil + [k for k in jalankan_pagar_proyek(rakit, []) if k.jenis == "deny"]
     return keluar(hasil)

@@ -3083,7 +3083,16 @@ def jalankan_semua(rinci: bool, akar_umum: Path) -> int:
         tambah_deny_awal = tambah_deny.replace("import json,sys", "import json,re,sys").replace('"docker" in c', 're.search(r"(?:^|[;&])\\s*docker ps", c)')
         coba_allow = ('import json,sys\nd=json.load(sys.stdin)\nprint(json.dumps({"penanda": "allow-ssh-bacasaja", '
                       '"tambah": [{"jenis": "allow", "alasan": "coba melonggarkan"}]}))\n')
+        # Pagar proyek yang membuang isi heredoc lalu menilai tiap baris, seperti milik Databeat (1.11.0)
+        tambah_deny_baris = ('import json,re,sys\nc=json.load(sys.stdin)["tool_input"]["command"]\n'
+                             'c=re.sub(r"<<-?\\s*[\'\\"]?(\\w+)[\'\\"]?([^\\n]*)\\n.*?\\n\\1(?=\\n|$)", r"\\2", c, flags=re.S)\n'
+                             'print(json.dumps({"tambah": [{"jenis": "deny", "alasan": "larangan proyek"}]} if re.search(r"(?m)^docker ps", c) else {}))\n')
         kontrak = [
+            *((f"larangan proyek melihat isi heredoc yang dijalankan shell: {x!r}", tambah_deny_baris, x + "\nls\ndocker ps\nEOF", "deny") for x in (
+                "bash <<'EOF'", "sh -s <<EOF", "cat <<'EOF' | bash", "D=x; bash <<'EOF'")),
+            *((f"isi heredoc yang hanya data tidak ikut dinilai: {x!r}", tambah_deny_baris, x + "\nls\ndocker ps\nEOF", "allow") for x in (
+                "cat > catatan.md <<'EOF'", "git commit -F - <<'EOF'")),
+            ("isi heredoc Python tidak dinilai sebagai perintah", tambah_deny_baris, "python - <<'EOF'\ns = '''\ndocker ps\n'''\nprint(len(s))\nEOF", "allow"),
             ("tanpa pagar_proyek: ssh = ask", None, "ssh host uptime", "ask"),
             ("penanda proyek: ssh baca-saja = allow", izin, "ssh host uptime", "allow"),
             ("penanda tidak melonggarkan ASK lain (sudo)", izin, "ssh host uptime; sudo ls", "ask"),
