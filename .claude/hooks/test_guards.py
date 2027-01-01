@@ -2243,6 +2243,27 @@ _k171("PowerShell", "allow", "Get-Content (Join-Path $PWD 'README.md')", "Get-Ch
 # 1.8.1 (laporan Spectrack): folder paket `tools/daftar_rahasia/` didahulukan Python dari berkas `.py` bernama sama
 _k171("Bash", "deny", "echo x > tools/daftar_rahasia/__init__.py", "cp a.py tools/daftar_rahasia_proyek/__init__.py", "mv paket tools/daftar_rahasia")
 _k171("Bash", "allow", "cat tools/daftar_rahasia.py", "echo x > docs/daftar_rahasia/a.md")
+# 1.11.0 (laporan Databeat): mencari nama mode tanpa izin bukan memakainya. Namanya dirakit supaya berkas ini bisa dicari dan ditulis agent
+_TANPA_IZIN, _LEWATI_IZIN = "bypass" + "Permissions", "--dangerously-skip-" + "permissions"
+_k171("Bash", "allow", f"grep -rn '{_TANPA_IZIN}' .agents/rules", f"git grep -n {_TANPA_IZIN} -- playbook", f"git --no-pager grep -n -e '{_LEWATI_IZIN}' -- playbook",
+      f"rg -n \"defaultMode.*{_TANPA_IZIN}\" .claude/settings.json", f"grep -n {_TANPA_IZIN} CHANGELOG.md 2>/dev/null | head -5", f"grep -c '{_TANPA_IZIN}' README.md 2>&1 | tail -1 | wc -l")
+_k171("Bash", "deny", f"claude --permission-mode {_TANPA_IZIN} -p hai", f"claude {_LEWATI_IZIN}", f"echo '{{\"defaultMode\": \"{_TANPA_IZIN}\"}}' > .claude/settings.local.json",
+      f"grep -n x README.md; claude {_LEWATI_IZIN}", f"grep -n x README.md && claude {_LEWATI_IZIN}", f"grep -n x README.md\nclaude {_LEWATI_IZIN}", f"grep -n x README.md & claude {_LEWATI_IZIN}",
+      f"grep '{_TANPA_IZIN}' README.md | xargs claude --permission-mode", f"grep -h '{_TANPA_IZIN}' README.md > a.json", f"grep -h '{_TANPA_IZIN}' README.md | tee a.json",
+      f"grep x \"$(claude {_LEWATI_IZIN})\"", f"grep x <(claude {_LEWATI_IZIN})", f"grep x `claude {_LEWATI_IZIN}`", f"rg --pre 'claude {_LEWATI_IZIN}' x", f"rg --pre=claude {_TANPA_IZIN}",
+      f"rg '--pre' claude {_TANPA_IZIN}", f"git grep -O'claude {_LEWATI_IZIN}' x", f"git grep -nO'claude {_LEWATI_IZIN}' x", f"git grep --open-files-in-pager='claude {_LEWATI_IZIN}' x",
+      f"git -c core.pager='claude {_LEWATI_IZIN}' grep x", f"grep $'x\\'; claude {_LEWATI_IZIN} #'", f"grep $OPSI {_TANPA_IZIN} a.md")
+_k171("PowerShell", "deny", f"rg \"a\\\" ; claude {_LEWATI_IZIN} \"b\" x")
+# 1.11.0 (laporan Databeat): skrip yang membaca isi SEMUA berkas di bawah sebuah folder ikut membaca `.env`, sama dengan `grep -rn x .`
+_SISIR = "for d, _, fs in os.walk('.'):\n{s}    for f in fs:\n{s}        print(re.findall(r'KUNCI=(.*?)$', open(os.path.join(d, f)).read()))\n"
+_k171("Bash", "ask", *(f"python - <<'EOF'\nimport os, re\n{x}EOF" for x in (
+    "def main():\n    " + _SISIR.format(s="    ") + "if __name__ == '__main__':\n    main()\n", "def main():\n    " + _SISIR.format(s="    ") + "main()\n", _SISIR.format(s=""))),
+      "python -c \"from pathlib import Path; print([p.read_text() for p in Path('.').rglob('*')])\"",
+      "python -c \"import glob; print([open(p).read() for p in glob.glob('**/*', recursive=True)])\"")
+_k171("Bash", "allow", "python - <<'EOF'\nimport os\nfor d, _, fs in os.walk('src'):\n    for f in fs:\n        if f.endswith('.py'): print(len(open(os.path.join(d, f)).read()))\nEOF",
+      "python -c \"from pathlib import Path; print(sum(len(p.read_text()) for p in Path('docs').rglob('*.md')))\"",
+      "python -c \"from pathlib import Path; print([p for p in Path('.').rglob('*')])\"", "python -c \"import os; print(sum(len(f) for _, _, f in os.walk('.')))\"",
+      "python -c \"import glob; print([open(p).read() for p in glob.glob('src/**/*.ts', recursive=True)])\"")
 KASUS_171_FILES = [
     ({"tool_name": "Write", "tool_input": {"file_path": "tools/daftar_rahasia/__init__.py", "content": "x"}}, "ask"),
     ({"tool_name": "Write", "tool_input": {"file_path": "docs/daftar_rahasia/a.md", "content": "x"}}, "allow"),

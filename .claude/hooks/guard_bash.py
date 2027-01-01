@@ -2900,6 +2900,17 @@ def _kode_tetap_membaca(alat: str, sisa: str) -> bool:
             and all(n.split()[:1] and n.split()[0] in _IMPOR_BACA for a, b in impor for n in (a or b).split(",")))
 
 
+def _hanya_mencari(cmd: str) -> bool:
+    """Satu pencarian teks yang hasilnya hanya ke layar: `grep`/`git grep`/`rg`, boleh diikuti head, tail, wc, cat, atau grep (1.11.0, laporan
+    Databeat). Opsi yang menjalankan program (`rg --pre`, `git grep -O`), variabel, pengalihan, dan perintah kedua = bukan."""
+    if ALAT["nama"] != "Bash" or re.search(r"[`\n\r]|\$[\w{('\"]", cmd) or re.search(
+            r"(?:^|\s)(?:--pre(?![-\w])|--hostname-bin|--op|-\w*O)", re.sub(r"[\"'\\]", "", cmd)):
+        return False
+    polos = re.sub(r"\s2>\s*(?:/dev/null|&1)(?=\s|$)", "", tanpa_kutip(cmd, True))
+    return not re.search(r"[;&<>()]", polos) and bool(re.fullmatch(
+        r"\s*(?:git\s+(?:--no-pager\s+)?grep|[ef]?grep|rg)\s[^|]*(?:\|\s*(?:head|tail|wc|cat|[ef]?grep)\b[^|]*)*", polos))
+
+
 def cek_teks_mentah(cmd: str):
     low = cmd.lower()
     semua_pipa = cari_pipa_unduhan(low)
@@ -2949,7 +2960,7 @@ def cek_teks_mentah(cmd: str):
         tolak("Menjalankan muatan base64 terdekode dilarang (mengakali pagar, HANDOVER_PROTOCOL 4.4).")
     if re.search(r"core\.hookspath['\"]?\s+(?:['\"]|\S{0,40}\\)\S{0,40}>", low):  # `'2>&1'` berkutip = nilai, bukan ekor perintah (1.7.3)
         tolak("Mengubah/menghapus core.hooksPath selain ke `tools/git-hooks` mematikan git hook (AGENTS.md 34; HANDOVER_PROTOCOL 4.4).")
-    if "--dangerously-skip-permissions" in low or "bypasspermissions" in low:
+    if ("--dangerously-skip-permissions" in low or "bypasspermissions" in low) and not _hanya_mencari(cmd):
         tolak("Mode tanpa izin hanya di kontainer sekali pakai atas ACC User (Playbook AK.5, AC).")
     # Pesan commit `-m "..."` tanpa `$`/backtick adalah teks, bukan penyetelan (review R2: positif palsu)
     # Teks yang dialirkan ke shell tanpa skrip (`echo 'rm X' | bash`, `rev <<EOF | sh`): isinya tidak bisa
@@ -3679,6 +3690,11 @@ def folder_lebar(teks: str) -> bool:
                 or PATH_TERLINDUNG.search(t) or menghapus_repo(t))
 
 
+# Skrip Python yang menyisir folder, dan tanda ia menyaring nama berkasnya (1.11.0, laporan Databeat; 1 dari 2.803 skrip inline di riwayat kena)
+_SISIR_SEMUA = re.compile(r"\bos\.walk\(|\.rglob\(|glob\([^)\n]*\*\*|\brecursive\s*=\s*True")
+_SARING_NAMA = re.compile(r"endswith|startswith|suffix|splitext|fnmatch|\.(?:name|stem)\b|\.\w{1,6}['\"]")
+
+
 def cek_interpreter(tok: list[str]):
     c, args = tok[0], tok[1:]
     # `uv run python -c "<kode>"`: hanya rmtree dan cetak environment yang dinilai (review keamanan 1.6.0)
@@ -3692,7 +3708,11 @@ def cek_interpreter(tok: list[str]):
         kode = " ".join(args[1:])
     if not kode:
         return
-    # Tiga tanya di bawah ditampung, bukan raise: cetak environment sesudahnya tetap DITOLAK (review 1.6.0 putaran 2-3)
+    # Tanya di bawah ditampung, bukan raise: cetak environment sesudahnya tetap DITOLAK (review 1.6.0 putaran 2-3)
+    if (lewat_run or c.startswith("py")) and _SISIR_SEMUA.search(kode) and re.search(r"\bopen\s*\(|\.read_(?:text|bytes)\b", kode) \
+            and not _SARING_NAMA.search(kode):
+        KUMPULAN.append(Keputusan("ask", "Skrip ini membaca isi SEMUA berkas di bawah sebuah folder, termasuk `.env`. Boleh: saring nama berkasnya, "
+                                         "mis. `if f.endswith('.py')` atau `rglob('*.md')` (AGENTS.md 19C)."))
     if not lewat_run and (PATH_TERLINDUNG.search(kode) or re.search(
             r"(AGENTS|CLAUDE|GEMINI)\.md|settings(\.local)?\.json|default-branch|git-hooks|guard_\w+\.py|hooks\.json|"
             r"rules\.json|stop_\w+\.py|perintah-cek|run_hook\.sh|\.git[/\\]|\.mcp\.json|\.claude\.json",
