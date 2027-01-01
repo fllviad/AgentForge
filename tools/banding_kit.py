@@ -188,7 +188,7 @@ def temuan_warisan(proyek: Path, kit: Path | None = None) -> list[str]:
             if m and not any("PowerShell" in x for x in m):
                 t.append("KEAMANAN SEGERA: matcher hook guard_bash di `.claude/settings.json` tanpa `PowerShell` = perintah "
                          "PowerShell tidak terjaga pagar kit. Perbarui settings.json + guard_bash.py lebih dulu (KIT_UPDATE.md 3).")
-            deny = set(cfg.get("permissions", {}).get("deny", []))
+            deny = {x.replace("(//**/", "(**/") for x in cfg.get("permissions", {}).get("deny", [])}  # `//` = semua folder (1.11.0)
             if not {"Read(**/.env.local)", "Read(**/.env.production)", "Read(**/.env.*.local)"} <= deny \
                     and "Read(**/.env.*)" not in deny:
                 t.append("Daftar deny `.env.*` di `.claude/settings.json` belum lengkap (lapis kedua); penjamin utama tetap "
