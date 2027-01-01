@@ -11,8 +11,8 @@ Pemakaian (dari root repositori):
   python tools/pindai_rahasia.py --range A..B           # SETIAP komit di rentang (patch per komit, AUD-02b)
   python tools/pindai_rahasia.py --uji                  # uji mandiri di repo git sementara
 Mode --range memindai patch tiap komit, bukan hanya diff ujung-ke-ujung, supaya rahasia yang ditambah lalu dihapus di
-dalam rentang tetap terlihat. "A...B" diperlakukan sebagai "A..B" (komit di B yang belum ada di A). Komit merge dipindai
-terhadap induk pertamanya (tidak ada isi yang lolos tanpa dipindai; sisinya mungkin terlapor dua kali). Temuan memuat SHA komit.
+dalam rentang tetap terlihat. "A...B" diperlakukan sebagai "A..B" (komit di B yang belum ada di A). Dari komit merge
+hanya dinilai isi yang tidak berasal dari induknya (1.11.0); komit sisi yang ada di rentang dipindai sendiri. Temuan memuat SHA komit.
 Exit code: 0 bersih, 1 ada temuan, 2 galat pemakaian.
 
 Pengecualian baris: tambahkan komentar `pindai-rahasia: abaikan` pada baris yang terbukti contoh/placeholder
@@ -69,7 +69,9 @@ def _baris_nama(teks: str) -> list[str]:
 def pindai_rentang(nilai: str) -> tuple[int, list[str]]:
     """Pindai tiap komit di rentang. Mengembalikan (jumlah berkas diperiksa, temuan)."""
     rng = nilai.replace("...", "..").split()  # pre-push: "<sha> --not --remotes=origin" (1.11.0)
-    dasar = ["log", "--reverse", "--root", "--diff-merges=first-parent", "--no-color", "--diff-filter=ACMR", f"--format={PEMBATAS_KOMIT}%H"]
+    # Git di bawah 2.35 belum mengenal `remerge`: kembali ke induk pertama, yang melapor ulang isi cabang yang digabung
+    merge = "first-parent" if subprocess.run(["git", "log", "-0", "--diff-merges=remerge"], capture_output=True).returncode else "remerge"
+    dasar = ["log", "--reverse", "--root", f"--diff-merges={merge}", "--no-color", "--diff-filter=ACMR", f"--format={PEMBATAS_KOMIT}%H"]
     nama_per_komit = dict(_bagi_komit(git(*dasar, "--name-only", *rng)))
     diff_per_komit = _bagi_komit(git(*dasar, "-p", "--unified=0", *rng))
     jumlah = 0

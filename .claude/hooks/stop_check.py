@@ -184,8 +184,10 @@ def _uji() -> int:
         cek("cek yang mengubah pohon -> jalan", True)
         cek("cek yang mengubah pohon tidak disimpan -> jalan lagi", True)
         # Batas waktu (1.11.0): dua perintah yang masing-masing di bawah batas, lalu program di dalam shell yang menahan keluaran
+        tanda = luar / "masih-hidup"
         for label, isi, maks in (("batas waktu berlaku untuk JUMLAH semua perintah", "import time; time.sleep(3)", 15),
-                                 ("program di dalam shell ikut dihentikan saat waktunya habis", "import time; time.sleep(40)", 25)):
+                                 ("program di dalam shell ikut dihentikan saat waktunya habis",
+                                  f"import time; time.sleep(12); open({str(tanda)!r}, 'w').close(); time.sleep(28)", 25)):
             (luar / "tidur.py").write_text(isi, encoding="utf-8")
             tulis("tools/perintah-cek", f'"{sys.executable}" "{luar / "tidur.py"}"\n' * 2)
             kode = (f"import sys; sys.path.insert(0, {str(Path(__file__).resolve().parent)!r}); import stop_check as s; "
@@ -193,6 +195,8 @@ def _uji() -> int:
             mulai = time.monotonic()
             p = subprocess.run([sys.executable, "-c", kode], input="{}", env=env, capture_output=True, encoding="utf-8", errors="replace", timeout=120)
             kasus.append((label, p.returncode == 2 and "melewati" in p.stderr and time.monotonic() - mulai < maks))
+        time.sleep(max(0.0, mulai + 16 - time.monotonic()))
+        kasus.append(("program yang dihentikan benar-benar mati, bukan hanya ditinggalkan", not tanda.exists()))
     gagal = sum(not ok for _, ok in kasus)
     for label, ok in kasus:
         print(f"{'LULUS' if ok else 'GAGAL'}  {label}")

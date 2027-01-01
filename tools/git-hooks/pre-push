@@ -66,7 +66,10 @@ while read -r local_ref local_sha remote_ref remote_sha; do
     fi
   fi
 
-  if [ $gagal -eq 0 ] && [ -n "$(git for-each-ref --count=1 "refs/remotes/$REMOTE/")" ] && ! pindai "$local_sha"; then
+  [ $gagal -eq 0 ] || continue
+  if [ -z "$(git for-each-ref --count=1 "refs/remotes/$REMOTE/")" ]; then
+    echo "pre-push AgentForge: pemindaian rahasia dilewati, belum ada catatan cabang dari remote ini (push pertama, atau push ke alamat URL)." >&2
+  elif ! pindai "$local_sha"; then
     echo "pre-push AgentForge: DITOLAK - pemindai rahasia menemukan sesuatu atau tidak memberi hasil untuk '$cabang'. Jangan push; lapor ke User (AGENTS.md 19D)." >&2
     gagal=1
   fi

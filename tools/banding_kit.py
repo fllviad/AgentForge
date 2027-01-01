@@ -388,16 +388,9 @@ def _bagian(teks: str) -> dict[str, list[str]]:
 def _dasar_kit(proyek: Path, kit: Path, jalur: str, sumber: Path) -> tuple[str, str]:
     """Teks pembanding: kit versi proyek (tag git v<versi> di folder kit) bila ada, kalau tidak kit sekarang.
     Dengan dasar versi proyek, perubahan kit yang sah tidak dihitung sebagai isi proyek."""
-    v = versi(proyek)
-    asal = next((k for k, tujuan in PETA_ROOT.items() if tujuan == jalur), jalur)
-    if re.fullmatch(r"\d+(\.\d+){1,2}", v) and (kit / ".git").exists():
-        for rujukan in (f"v{v}", v):
-            try:
-                r = subprocess.run(["git", "-C", str(kit), "show", f"{rujukan}:{asal}"], capture_output=True, timeout=20)
-            except Exception:  # noqa: BLE001
-                break
-            if r.returncode == 0:
-                return r.stdout.decode("utf-8", "replace"), f"kit {rujukan}"
+    lama = isi_kit_pada_versi_proyek(proyek, kit, jalur)
+    if lama is not None:
+        return lama.decode("utf-8", "replace"), f"kit {rujukan_dasar(proyek)[0]}"
     return sumber.read_text(encoding="utf-8", errors="replace"), "kit sekarang"
 
 
@@ -996,7 +989,8 @@ def alasan_tolak(kit: Path, proyek: Path, pilah) -> str:
         utama |= set((proyek / "tools" / "default-branch").read_text(encoding="utf-8").split())
     if (_git(proyek, "symbolic-ref", "--short", "HEAD") or "main") in utama:
         return "proyek tidak berada di cabang kerja; buat dulu, mis. `task/KIT-<versi>`."
-    pagar = [j for j, _, k in pilah if k and (j.startswith((".claude/hooks/", ".agents/hooks/")) or j == "tools/daftar_rahasia.py")]
+    pagar = [j for j, _, k in pilah if k and (j.startswith((".claude/hooks/", ".agents/hooks/", "tools/git-hooks/"))
+                                            or j in ("tools/daftar_rahasia.py", "tools/izin_pagar.py", "tools/pindai_rahasia.py"))]
     if pagar:
         return (f"kode pagar tidak aman ditimpa: {', '.join(pagar)}. Pagar campuran versi lama dan baru bisa menahan semua perintah. "
                 "Tinjau dulu berkas itu (KIT_UPDATE.md langkah 2 dan 5).")
@@ -1024,18 +1018,24 @@ def terapkan(kit: Path, proyek: Path, baris) -> int:
             if tujuan.read_bytes() != sumber.read_bytes():
                 raise OSError(f"isi {tujuan} tidak sama dengan kit")
     except OSError as e:
+        sisa = []
         for tujuan, isi in lama.items():
-            if isi is not None:
-                tujuan.write_bytes(isi)
-            elif tujuan.exists():
-                tujuan.unlink()
-        print(f"GAGAL menyalin ({e}); semua berkas dikembalikan seperti semula.")
+            try:
+                if isi is None:
+                    tujuan.unlink(missing_ok=True)
+                elif tujuan.read_bytes() != isi:
+                    tujuan.write_bytes(isi)
+            except OSError:
+                sisa.append(str(tujuan))
+        print(f"GAGAL menyalin ({e}); " + (f"TIDAK bisa dikembalikan: {', '.join(sisa)}. User: jalankan `git restore <berkas>`." if sisa
+                                            else "semua berkas dikembalikan seperti semula."))
         return 1
     print(f"Tersalin dan cocok dengan AgentForge {versi(kit)}: {len(salin)} berkas.")
     for j, _, k in pilah:
         print(f"- {j}" if not k else f"- TIDAK DISALIN ({k}): {j}")
     print("Berikutnya: tinjau yang TIDAK DISALIN, gabungkan .claude/settings.json dan .gitattributes, lalu uji (KIT_UPDATE.md langkah 6).\n"
-          "Batal sebelum dikomit: `git restore <berkas>`; berkas baru dihapus User.")
+          "Yang TIDAK DISALIN: kembalikan dulu isinya ke kit versi lama lewat Edit, komit, lalu ulangi dengan `--dasar v<versi lama>` (langkah 5).\n"
+          "Batal sebelum dikomit: User menjalankan `git restore <berkas>` dan menghapus berkas barunya.")
     return 0
 
 
@@ -1141,11 +1141,12 @@ def _uji_pasang_baru(kit: Path, baru: Path, lama: Path) -> list[tuple[str, bool]
 
 def _uji_terapkan() -> list[tuple[str, bool]]:
     """Kit git bertag dengan remote lokal, proyek git di v1.0 (KIT_UPDATE.md langkah 5)."""
-    global REPO_RESMI
+    global REPO_RESMI, DASAR_TAG
     lama_resmi = REPO_RESMI
     hasil = []
     with tempfile.TemporaryDirectory() as t:
-        k, p, jauh = Path(t) / "kit", Path(t) / "proyek", Path(t) / "jauh.git"
+        akar = Path(t).resolve()  # macOS dan TEMP bernama pendek
+        k, p, jauh = akar / "kit", akar / "proyek", akar / "jauh.git"
 
         def g(folder, *x):
             r = subprocess.run(["git", "-C", str(folder), "-c", "user.email=u@x", "-c", "user.name=u", "-c", "core.autocrlf=false", *x],
@@ -1170,7 +1171,7 @@ def _uji_terapkan() -> list[tuple[str, bool]]:
             sesudah = {f: f.read_bytes() for f in p.rglob("*") if f.is_file() and ".git" not in f.relative_to(p).parts}
             return r == kode and sebut in keluar.getvalue() and (r == 0 or sebelum == sesudah)
 
-        v1 = {"AGENTS.md": "a1\n", "tools/a.py": "a1\n", "tools/b.py": "b1\n", ".claude/hooks/guard_bash.py": "g1\n",
+        v1 = {"AGENTS.md": "a1\n", "CLAUDE.md": "c1\n", "tools/a.py": "a1\n", "tools/b.py": "b1\n", ".claude/hooks/guard_bash.py": "g1\n",
               ".claude/settings.json": "{}\n", ".agentforge-version": "1.0\n"}
         for d in (k, p):
             d.mkdir()
@@ -1204,19 +1205,22 @@ def _uji_terapkan() -> list[tuple[str, bool]]:
             tulis(p, {".git/info/exclude": "tools/a.py\n"}); g(p, "rm", "-q", "--cached", "tools/a.py"); g(p, "commit", "-q", "-m", "x")
             hasil.append(("--terapkan: berkas yang tidak tersimpan di git proyek DITOLAK (tidak bisa dipulihkan)", coba(1, "tools/a.py")))
             g(p, "add", "-f", "tools/a.py"); komit(p)
-            asli = shutil.copy
-            shutil.copy = lambda a, b: asli(a, b) if Path(b).name != "a.py" else (_ for _ in ()).throw(OSError("terkunci"))
-            try:
-                hasil.append(("--terapkan: gagal di tengah = semua berkas dikembalikan", coba(1, "dikembalikan")))
-            finally:
-                shutil.copy = asli
+            (p / "tools" / "a.py").chmod(0o444)  # hanya-baca: menyalin gagal sesudah berkas sebelumnya tersalin
+            hasil.append(("--terapkan: gagal di tengah = semua berkas dikembalikan", coba(1, "semua berkas dikembalikan")))
+            (p / "tools" / "a.py").chmod(0o644)
+            tulis(p, {"CLAUDE.md": "c1\nbaris proyek\n"}); komit(p)
             ok = coba(0, "tools/b.py")
             isi = {j: (p / j).read_text(encoding="utf-8") for j in (*v1, "tools/baru.py")}
             hasil.append(("--terapkan: yang tertinggal dan baru disalin; diubah lokal dan settings.json dibiarkan", ok and isi == {
-                "AGENTS.md": "a2\n", "tools/a.py": "a2\n", "tools/b.py": "b1 lokal\n", ".claude/hooks/guard_bash.py": "g2\n",
+                "AGENTS.md": "a2\n", "CLAUDE.md": "c1\nbaris proyek\n", "tools/a.py": "a2\n", "tools/b.py": "b1 lokal\n", ".claude/hooks/guard_bash.py": "g2\n",
                 ".claude/settings.json": "{}\n", ".agentforge-version": "2.0\n", "tools/baru.py": "n\n"}))
+            tulis(p, {"CLAUDE.md": "c1\n"}); komit(p)  # baris proyek dipindah sesudah versi proyek terlanjur naik
+            DASAR_TAG = "v1.0"
+            hasil.append(("--terapkan --dasar: berkas yang tadi dilewati tersalin sesudah isi proyeknya dipindah",
+                          coba(0) and (p / "CLAUDE.md").read_text(encoding="utf-8") == "c2\n"
+                          and (p / "tools/b.py").read_text(encoding="utf-8") == "b1 lokal\n"))
         finally:
-            REPO_RESMI = lama_resmi
+            REPO_RESMI, DASAR_TAG = lama_resmi, None
     return hasil
 
 

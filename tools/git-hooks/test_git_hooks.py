@@ -90,6 +90,24 @@ def main() -> int:
         r = sh(["git", "push", "-q", "origin", "sprint/rahasia"], kerja, ok=False)
         hasil.append(("push DITOLAK bila komitnya memuat token palsu, nilainya tidak dicetak", r.returncode != 0 and "github-token" in r.stderr
                       and palsu_gh not in r.stderr, r.stderr.strip()[-200:]))
+        # Merge main: isi yang sudah ada di remote tidak dinilai lagi, isi yang baru ditulis di komit merge tetap dinilai (review 1.11.0)
+        bebas = ["git", "-c", "core.hooksPath=tidak-ada"]
+        for cabang_m, sisip, harap in (("sprint/gabung", False, True), ("sprint/gabung-sisip", True, False)):
+            sh(["git", "checkout", "-q", "main"], kerja)
+            nama_m = cabang_m.replace("/", "-") + ".py"
+            (kerja / nama_m).write_text(f"TOKEN = '{palsu_gh}'\n", encoding="utf-8")
+            sh(["git", "add", "--", nama_m], kerja)
+            sh([*bebas, "commit", "-q", "-m", "lama", "--", nama_m], kerja)
+            sh([*bebas, "push", "-q", "origin", "main"], kerja)
+            sh(["git", "checkout", "-q", "-b", cabang_m, "sprint/sprint-1"], kerja)
+            sh([*bebas, "merge", "-q", "--no-ff", "--no-commit", "main"], kerja)
+            if sisip:
+                (kerja / "sisip.py").write_text(f"T2 = '{palsu_gh}'\n", encoding="utf-8")
+                sh(["git", "add", "--", "sisip.py"], kerja)
+            sh([*bebas, "commit", "-q", "--no-edit"], kerja)
+            r = sh(["git", "push", "-q", "origin", cabang_m], kerja, ok=False)
+            hasil.append((f"push merge main yang berisi temuan lama {'DITOLAK karena sisipan baru' if sisip else 'LOLOS'}", (r.returncode == 0) is harap
+                          and (not sisip or "sisip.py" in r.stderr and nama_m not in r.stderr), r.stderr.strip()[-200:]))
         sh(["git", "checkout", "-q", "sprint/sprint-1"], kerja)
         r = sh(["git", "push", "-q", "origin", "sprint/sprint-1:main"], kerja, ok=False)
         hasil.append(("push ke default branch DITOLAK", r.returncode != 0, r.stderr.strip()[-200:]))

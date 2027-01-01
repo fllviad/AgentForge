@@ -5030,7 +5030,7 @@ def cek_salin_kit(seg: str, cwd: str):
         return
     pesan = "mengganti berkas aturan dan pagar proyek ini dengan isi rilis kit. Butuh ACC User (AGENTS.md 11 butir 7)."
     arg = [b for a in tok for b in re.split(r"[\s,]+", a)] if nama[0] in ("start-process", "saps", "start") else tok  # `-ArgumentList 'a','b'`
-    skrip = next((j for j, a in enumerate(arg) if os.path.basename(a).lower() == "banding_kit.py" or re.fullmatch(r"\$\{?\w+\}?", a)), len(arg))  # `python "$T" --terapkan`
+    skrip = next((j for j, a in enumerate(arg) if os.path.basename(a).lower() in ("banding_kit.py", "banding_kit") or re.fullmatch(r"\$\{?\w+\}?", a)), len(arg))  # `python "$T" --terapkan`
     if any(len(a) > 2 and "--terapkan".startswith(a) for a in arg[skrip:]):  # argparse menerima singkatan opsi
         kit = next((b if a == "--kit" else a[6:] for a, b in zip(arg, arg[1:] + [""]) if a == "--kit" or a.startswith("--kit=")), "") or "(tidak disebut)"
         tanya(f"`banding_kit.py --terapkan` dari folder kit `{kit}` {pesan}")

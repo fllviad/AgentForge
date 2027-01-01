@@ -53,7 +53,8 @@ setujui, bukan persetujuan untuk pekerjaan baru.
 - Memilih model sesi (`/model`): Opus (effort medium, atau high untuk kerja berat/berisiko) sebagai sesi utama.
   Sejak 1.4.0 Opus membagi kerja ke subagen: Haiku (`worker-ringan`) mengerjakan lebih dulu, naik ke Sonnet bila
   gagal 2 kali. Kamu tidak perlu mengganti model di tengah sesi.
-- Klik setuju satu kali saat agent memperbarui kit di proyek. Sejak 1.11.0 agent yang menarik folder kit dan menyalin berkasnya, tanpa PowerShell.
+- Menyetujui pembaruan kit di proyek: satu klik untuk menyalin berkas dan satu klik untuk `settings.json`. Sejak 1.11.0 agent yang menarik folder kit dan
+  menyalin berkasnya, tanpa PowerShell.
 - Menjalankan skrip PowerShell yang disiapkan agent untuk berkas di luar repo (mis. memindahkan isi folder kerja
   lama ke `<proyek>-workspace`, folder pendamping repo untuk desain, uji, bukti, cadangan, PDF rilis).
 
