@@ -4,6 +4,20 @@ Berkas ini adalah sumber resmi nomor versi kit. Proyek mencatat versi kit yang d
 
 ---
 
+## AgentForge 1.9.1 — 1 Januari 2027
+
+Status: **diuji di repo kit saja, belum di proyek.** Belum diuji di Linux, macOS, dan Antigravity yang berjalan. Lingkup di-ACC User 1 Januari 2027.
+Dasar banding: v1.9.0. Butuh Claude Code 2.1.314 atau lebih baru.
+
+- **Pagar, celah 1.8.1 dan 1.9.0 ditutup** (laporan Spectrack): di Windows, berkas di `tools/` yang bernama sama dengan modul Python yang tidak ada di sistem itu
+  bisa ikut dijalankan pagar berkas, sehingga ubahan berkas aturan lolos tanpa ditanya. Berkas rahasia tetap tertolak. Uji lamanya memakai cara berhenti yang
+  memang sudah ditahan, jadi celahnya tidak terlihat; kini diuji dengan sepuluh nama modul.
+- **Halaman untuk User sesudah aplikasi live**: `templates/OPERATIONS.md` bagian 0 berisi cek rutin dengan angka normal dan batas bertindaknya, serta cek sesudah
+  deploy (15 menit, 1 jam, besok paginya, minggu pertama). Bagian 7A berisi perawatan server bulanan. Ketik `tuntun aku cek sesudah deploy` atau
+  `tuntun aku cek rutin`. Angka batasnya nilai awal, disesuaikan per aplikasi; belum dicoba di proyek.
+- **Jalur prototipe**: dibuat di folder utama proyek, bukan di worktree; `.gitignore` memakai `/prototipe/`; pengecualiannya kini disebut di semua larangan Sprint 0.
+- `KIT_UPDATE.md` mengingatkan `.gitignore` proyek dicocokkan dengan Daftar Rahasia.
+
 ## AgentForge 1.9.0 — 1 Januari 2027
 
 Status: **diuji di repo kit saja, belum di proyek.** Belum diuji di Linux, macOS, dan Antigravity yang berjalan. Lingkup di-ACC User 1 Januari 2027.

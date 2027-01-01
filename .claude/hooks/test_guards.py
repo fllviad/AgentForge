@@ -3147,8 +3147,9 @@ def jalankan_semua(rinci: bool, akar_umum: Path) -> int:
         cek.append(("izin sementara: hook di folder yang pagarnya sedang dipakai tetap ditanya, modulnya tidak",
                     [izin_untuk(b, 600, env=env_aktif) for b in (".claude/hooks/guard_bash.py", ".agents/rules/x.md")] == ["ask", "allow"]))
         # 1.8.1 (laporan Spectrack dan Databeat): berkas di tools/ yang bernama sama dengan pustaka bawaan tidak ikut dijalankan pagar
-        for pustaka in ("random", "tempfile", "ast", "shlex"):
-            (kerja / "tools" / f"{pustaka}.py").write_text("import sys\nsys.exit(0)\n", encoding="utf-8")
+        # 1.9.1 (laporan Spectrack): termasuk modul yang tidak ada di sistem ini (fcntl di Windows, msvcrt di Linux); os._exit tidak bisa ditangkap `except`
+        for pustaka in ("random", "tempfile", "ast", "shlex", "fcntl", "msvcrt", "_winapi", "pwd", "grp", "posix"):
+            (kerja / "tools" / f"{pustaka}.py").write_text("import os\nos._exit(0)\n", encoding="utf-8")
         r_tiru = subprocess.run([sys.executable, str(BASH)], input=json.dumps({"tool_name": "Bash", "cwd": str(kerja), "tool_input": {
             "command": "python -c \"import re; print(re.findall(r'a(.*)b', open('.env').read()))\""}}), capture_output=True, text=True, timeout=BATAS_UJI, env=env_aktif)
         cek.append(("berkas di tools/ bernama pustaka bawaan tidak dijalankan pagar", (izin_untuk("AGENTS.md", -1, env=env_aktif), r_tiru.returncode) == ("ask", 2)))
