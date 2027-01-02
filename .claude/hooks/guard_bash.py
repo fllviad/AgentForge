@@ -930,19 +930,22 @@ def buang_heredoc(cmd: str) -> str:
     return "\n".join(hasil)
 
 
-_AWAL_PASTI = re.compile(r"'[^']*'|\"(?:[^\"\\`$]|\\.|\$(?![({]))*\"|\\[^\r]|\$(?=\w)|<(?!<)|[^'\"\\#`$<\r]", re.S)
+_AWAL_PASTI = re.compile(r"'[^']*'|\"(?:[^\"\\`$]|\\[^\r\n]|\$(?=\w))*\"|\\[^\r]|\$(?=\w)|[^'\"\\#`$<\r]", re.S)
 
 
 def sambung_pasti(cmd: str) -> str:
-    """Gabungkan `\\`+LF yang PASTI sambungan baris di bash, untuk bentuk kedua dan ketiga (1.11.1: `sed -i \\`, lalu `-e 's/a .*/b/'` di baris berikutnya
-    dulu dibaca sebagai perintah `-e`). Bash membaca dari kiri, jadi berhenti di tanda pertama yang membuat keadaannya tidak pasti:
-    `#`, heredoc, backtick, `$(`, `${`, `$'`, CR, atau kutip yang tidak tertutup. Sesudahnya apa adanya."""
+    """Gabungkan `\\`+LF di perintah Bash untuk bentuk kedua dan ketiga, hanya bila tidak bisa menyembunyikan perintah (1.11.1: `sed -i \\`, lalu
+    `-e 's/a .*/b/'` di baris berikutnya dulu dibaca sebagai perintah `-e`). Dua syarat sekaligus:
+    (1) baris berikutnya diawali opsi (`-e` bukan nama perintah), atau baris ini berakhir `&&`, `||`, `|` (pemisahnya tetap ada);
+    (2) belum ada tanda yang membuat letak kutip, komentar, atau heredoc tidak pasti: `#`, `<`, backtick, `$` selain `$nama`, CR, kutip yang
+    tidak tertutup, dan `\\`+LF di dalam kutip ganda (review 1.11.1: `<\\`+LF+`<` dan `$\\`+LF+`(` terbentuk sesudah digabung)."""
     hasil, i = [], 0
     while i < len(cmd):
         m = _AWAL_PASTI.match(cmd, i)
         if not m:
             break
-        hasil.append("" if m[0] == "\\\n" else m[0])
+        gabung = m[0] == "\\\n" and (re.match(r"[ \t]*--?[A-Za-z]", cmd[m.end():m.end() + 200]) or re.search(r"(?:&&|(?<!\\)\|)[ \t]*\Z", cmd[max(0, i - 20):i]))
+        hasil.append("" if gabung else m[0])
         i = m.end()
     return "".join(hasil) + cmd[i:]
 
@@ -3825,7 +3828,7 @@ def _pola_git_grep(args: list[str]) -> int:
         if re.fullmatch(r"-[nliIcwohHEGPF]+|--(?:count|line-number|ignore-case|word-regexp|extended-regexp|perl-regexp|fixed-strings|files-with-matches)", a):
             continue
         a = re.sub(r"\\([()|])", r"\1", a)
-        if not re.search(r"[ (]", a) or not re.fullmatch(r"[\w .*()|:=-]+", a) or a[0] == "-" or re.search(r"(?<=[^\s()|])\.\*|(?<!\.)\*", a):
+        if (" " not in a and ("(" not in a or "*(" in a)) or not re.fullmatch(r"[\w .*()|:=-]+", a) or a[0] == "-" or re.search(r"(?<=[^\s()|])\.\*|(?<!\.)\*", a):
             return 0
         kata = [k for k in re.split(r"[ *(|)]+", a) if k]
         nama = [a.replace(".*", "x"), a.replace(".*", ".x"), *(["." + k for k in kata] + kata if ".*(" in a else [])]  # `*(..)`: extglob
@@ -5643,13 +5646,14 @@ def periksa_payload(data: dict, cmd: str, cwd: str) -> int:
     # Keputusan digabung; tolak menang. Bentuk kedua menangkap backtick-baris-baru yang di bash bukan sambungan.
     # Bentuk ketiga (review 6, B1): `#` TIDAK dianggap komentar dan `\`+LF tetap pemisah, supaya `#` yang di shell
     # bukan komentar (`x\ #`, di dalam backtick/$'...', cmd.exe) tidak menyembunyikan perintah sesudahnya.
-    # Setiap normalisasi MENAMBAH varian, tidak mengganti teks asli (review 7, RENDAH-3).
+    # Setiap normalisasi MENAMBAH varian, tidak mengganti teks asli (review 7, RENDAH-3). Satu pengecualian: `sambung_pasti`, hanya bila
+    # shellnya pasti bash; Antigravity mengirim nama alat Bash juga untuk PowerShell, yang tidak menyambung baris dengan `\` (1.11.1).
     tanpa_heredoc = buang_heredoc(cmd)
     if ALAT["nama"] != "PowerShell" and kutip_terbuka(tanpa_heredoc):
         KUMPULAN.append(Keputusan("ask", "Pagar membaca kutip/`$(`/`${`/backtick yang tidak tertutup (atau batas heredoc "
                                          "yang tidak dikenal), jadi perintah sesudahnya tidak bisa diperiksa pasti. Rapikan "
                                          "kutipnya atau pecah perintahnya (review keamanan R4)."))
-    pasti = sambung_pasti(cmd) if ALAT["nama"] == "Bash" else cmd
+    pasti = sambung_pasti(cmd) if ALAT["nama"] == "Bash" and os.environ.get("DEVAGENT_PLATFORM") != "antigravity" else cmd
     varians = [(gabung_sambungan(tanpa_heredoc), True), (pasti, True), (pasti, False)]
     if re.search(r"\$\{?IFS", cmd):
         # Setiap bentuk IFS juga dibaca sebagai PEMISAH (bacaan kedua; tolak menang): `${IFS@L}`, `${IFS:+$IFS}`

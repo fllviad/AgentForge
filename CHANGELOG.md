@@ -10,17 +10,22 @@ Status: **diuji di repo kit saja, belum di proyek.** Belum diuji di Linux, macOS
 Dasar banding: v1.11.0. Butuh Claude Code 2.1.314 atau lebih baru.
 
 - **Kit jalan di Python 3.8 dan 3.9** (3.9 bawaan macOS). Sebelumnya di 3.8 pagar salah menahan perulangan `for` biasa, dan beberapa alat kit berhenti dengan galat di
-  3.8 atau 3.9. `cek_kit.py --kit` kini menolak bentuk yang pernah lolos itu.
+  3.8 atau 3.9. `cek_kit.py --kit` kini menolak tiga bentuk yang paling sering lolos.
 - **Salah tolak pagar dihilangkan** (laporan Sootea): `sed` atau `grep` yang ditulis beberapa baris dengan `\` dan berisi pola `.*`, dan pola `git grep` berisi
-  `.*` bersama `\(`, `\)`, atau `\|`. Sambungan baris hanya digabung selama keadaannya pasti: belum ada `#`, heredoc, backtick, `$(`, `${`, atau CR sebelumnya.
-- `banding_kit.py --terapkan`: bila gagal di tengah, tanda bisa dijalankan ikut dikembalikan (Linux dan macOS); pesannya membedakan berkas baru dan menyuruh
-  memindahkan isi proyek ke `proyek-*.md` lebih dulu.
+  `.*` bersama `\(`, `\)`, atau `\|`. Baris hanya digabung bila baris berikutnya diawali opsi (`-e`) atau baris sebelumnya berakhir `&&`, `||`, atau `|`, dan belum
+  ada tanda yang membuat letak kutip, komentar, atau heredoc tidak pasti. Di Antigravity tidak berubah. Dari 13.949 perintah di
+  riwayat, 3.685 yang bisa terpengaruh dan 600 contoh sisanya dibandingkan dengan 1.11.0: dua yang putusannya berubah, keduanya salah tolak seperti ini.
+- **Uji kit** (laporan Spectrack): uji salin kit tidak lagi gagal karena pagar proyek, dan uji waktu tidak gagal bila pemeriksaannya tuntas tepat sebelum tenggat.
+- `banding_kit.py --terapkan`: bila gagal di tengah, tanda bisa dijalankan ikut dikembalikan (Linux dan macOS, belum diuji di sana); pesannya membedakan berkas
+  baru dan menyuruh memindahkan isi proyek ke `proyek-*.md` lebih dulu.
+- **Katalog dan playbook** ditambah dari 23 posting Instagram (permintaan User 2 Jan 2027): skill desain dan Blender, pustaka UI dan animasi, Trivy, CrowdSec, RAG, framework
+  aplikasi HP, xtool, dan Code Mode. Tidak ada alat wajib baru. jcode masuk daftar bahaya karena memakai login langganan Claude di luar aplikasi resmi.
 - Larangan `Read(//**/..)` dari 1.11.0 dicoba di sesi Claude sungguhan dengan berkas contoh: menolak di dalam dan di luar folder proyek, sedangkan bentuk lama membiarkan
   berkas di luar proyek terbaca.
 
 ## AgentForge 1.11.0 — 2 Januari 2027
 
-Status: **terpasang di dua proyek (Sootea dan Pochi).** Belum diuji di Linux, macOS, dan Antigravity yang berjalan; di Python 3.8 ada cacat yang dibetulkan di 1.11.1. Lingkup di-ACC User 2 Januari 2027.
+Status: **terpasang di tiga proyek (Sootea, Pochi, dan Spectrack).** Belum diuji di Linux, macOS, dan Antigravity yang berjalan; di Python 3.8 ada cacat yang dibetulkan di 1.11.1. Lingkup di-ACC User 2 Januari 2027.
 Dasar banding: v1.10.0. Butuh Claude Code 2.1.314 atau lebih baru.
 
 - **Memperbarui kit tidak lagi menyuruh User membuka PowerShell**: agent menarik folder kit, lalu menyalin berkasnya dengan `banding_kit.py --terapkan` sesudah

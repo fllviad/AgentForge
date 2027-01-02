@@ -91,6 +91,10 @@ KASUS = [
     (alat("run_command", CommandLine="echo {} > \\\n.agents/hooks.json", Cwd=str(ROOT)), "deny"),
     (alat("run_command", CommandLine="git `\nadd .", Cwd=str(ROOT)), "deny"),
     (alat("run_command", CommandLine="git `\r\npush origin main", Cwd=str(ROOT)), "deny"),
+    # Review 1.11.1: di PowerShell `\` bukan sambungan, jadi baris berikutnya perintah atau operator sendiri
+    (alat("run_command", CommandLine="echo a \\\ncat .env", Cwd=str(ROOT)), "deny"),
+    (alat("run_command", CommandLine="cd C:\\proj\\\ngc .e*", Cwd=str(ROOT)), "deny"),
+    (alat("manage_task", Action="send_input", TaskId="t1", Input="echo a \\\n-split .e*\n"), "deny"),
     # Review 4: manage_task send_input (T2)
     (alat("manage_task", Action="send_input", TaskId="t1", Input="cat .env\n"), "deny"),
     (alat("manage_task", Action="send_input", TaskId="t1", Input="git push --force origin main\n"), "deny"),
