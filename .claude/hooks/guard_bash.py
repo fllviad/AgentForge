@@ -934,11 +934,11 @@ _AWAL_PASTI = re.compile(r"'[^']*'|\"(?:[^\"\\`$]|\\[^\r\n]|\$(?=\w))*\"|\\[^\r]
 
 
 def _sebut_berkas_samar(cmd: str, awal: int) -> bool:
-    """Baris mulai `awal` memuat, di luar kutip, wildcard, nama berawalan titik, atau nama rahasia: `sed -n \\`, lalu `-E .e* -e p`
-    (review 1.11.1-c). Baris seperti itu tidak digabung, jadi dinilai seperti 1.11.0."""
+    """Baris mulai `awal` memuat, di luar kutip, wildcard atau nama berawalan titik: `sed -n \\`, lalu `-E .e* -e p` (review 1.11.1-c).
+    Baris seperti itu tidak digabung, jadi dinilai seperti 1.11.0."""
     akhir = cmd.find("\n", awal)
     polos = re.sub(r"'[^']*'|\"[^\"]*\"", " ", cmd[awal:akhir if akhir >= 0 else len(cmd)])
-    return DR is None or bool(re.search(r"[*?\[{]|(?:^|[\s=:/\\])\.\w", polos)) or any(DR.adalah_berkas_rahasia(k) for k in re.split(r"[\s=:]+", polos) if k)
+    return bool(re.search(r"[*?\[{]|(?:^|[\s=:/\\])\.\w", polos))
 
 
 def sambung_pasti(cmd: str) -> str:
@@ -946,7 +946,10 @@ def sambung_pasti(cmd: str) -> str:
     `-e 's/a .*/b/'` di baris berikutnya dulu dibaca sebagai perintah `-e`). Dua syarat sekaligus:
     (1) baris berikutnya diawali opsi (`-e` bukan nama perintah), atau baris ini berakhir `&&`, `||`, `|` (pemisahnya tetap ada);
     (2) belum ada tanda yang membuat letak kutip, komentar, atau heredoc tidak pasti: `#`, `<`, backtick, `$` selain `$nama`, CR, kutip yang
-    tidak tertutup, dan `\\`+LF di dalam kutip ganda (review 1.11.1: `<\\`+LF+`<` dan `$\\`+LF+`(` terbentuk sesudah digabung)."""
+    tidak tertutup, dan `\\`+LF di dalam kutip ganda (review 1.11.1: `<\\`+LF+`<` dan `$\\`+LF+`(` terbentuk sesudah digabung).
+    Perintah yang menyebut nama rahasia di mana pun, juga di dalam kutip, tidak digabung sama sekali (review 1.11.1-d)."""
+    if "\\\n" not in cmd or DR is None or DR.menyebut_berkas_rahasia((cmd + " " + re.sub(r"['\"\\]", "", cmd)).replace(":", " ")):
+        return cmd
     hasil, i = [], 0
     while i < len(cmd):
         m = _AWAL_PASTI.match(cmd, i)
