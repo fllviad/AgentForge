@@ -3820,15 +3820,16 @@ def _pola_git_grep(args: list[str]) -> int:
     """Letak pola pada `git grep [opsi tanpa nilai] <pola> ..` bila hurufnya biasa, berspasi, dan satu-satunya wildcard-nya `.*` di awal
     atau sesudah spasi/kurung; 0 bila tidak pasti: ada `-e`/`-f` (argumen pertama jadi jalur), opsi bernilai, atau teksnya sebagai glob bisa
     mengenai nama rahasia (kutip sebagian `"kunci "*.pem` tidak terlihat di sini). Contoh: `git grep -c 'npm run .*'` (1.7.2).
-    `\\(`, `\\)`, `\\|` dinilai seperti tanda tanpa garis miringnya (1.11.1, laporan Sootea)."""
+    Di bash, `\\(`, `\\)`, `\\|` dinilai seperti tanda tanpa garis miringnya (1.11.1, laporan Sootea); di PowerShell `(..)` menjalankan isinya."""
     opsi = args[1:args.index("--")] if "--" in args else args[1:]
     if DR is None or any(re.match(r"-(?!-)[A-Za-z0-9]*[ef]|--(?:file|and|or|not|end)", a) for a in opsi):
         return 0
     for j, a in enumerate(args[1:], 1):
         if re.fullmatch(r"-[nliIcwohHEGPF]+|--(?:count|line-number|ignore-case|word-regexp|extended-regexp|perl-regexp|fixed-strings|files-with-matches)", a):
             continue
-        a = re.sub(r"\\([()|])", r"\1", a)
-        if (" " not in a and ("(" not in a or "*(" in a)) or not re.fullmatch(r"[\w .*()|:=-]+", a) or a[0] == "-" or re.search(r"(?<=[^\s()|])\.\*|(?<!\.)\*", a):
+        bash = KONTEKS["pasti_bash"]
+        a =re.sub(r"\\([()|])", r"\1", a) if bash else a
+        if (" " not in a and (not bash or "(" not in a or "*(" in a)) or not re.fullmatch(r"[\w .*()|:=-]+", a) or a[0] == "-" or re.search(r"(?<=[^\s()|])\.\*|(?<!\.)\*", a):
             return 0
         kata = [k for k in re.split(r"[ *(|)]+", a) if k]
         nama = [a.replace(".*", "x"), a.replace(".*", ".x"), *(["." + k for k in kata] + kata if ".*(" in a else [])]  # `*(..)`: extglob
@@ -3963,7 +3964,7 @@ def pisah_skrip(tok: list[str]) -> tuple[list[str], list[str]]:
 # Menyebut nama berkas/folder rahasia tanpa isinya (1.7.2): `git log --oneline -- deploy/secrets`, `Get-ChildItem deploy/secrets`
 # disamakan dengan `ls`. Berlaku hanya bila keluaran seluruh perintah tidak bisa sampai ke pembaca (`_hanya_menampilkan`).
 KONTEKS = {"menampilkan": False, "isi_temp": set(), "keluaran_dipakai": False, "nama_saja": False, "cmd": True,
-           "heredoc_shell": False}
+           "heredoc_shell": False, "pasti_bash": False}
 _PIPA_TAMPIL = {"head", "tail", "wc", "sort", "uniq", "cat", "grep", "egrep", "cut", "tr", "column", "nl", "select-object", "select", "sort-object",
                 "measure-object", "measure", "format-table", "format-list", "format-wide", "ft", "fl", "out-string", "out-host"}
 _GIT_RINGKAS = re.compile(r"--(?:stat|shortstat|numstat|name-only|name-status|summary|dirstat|quiet)(?:=\S*)?")
@@ -5639,6 +5640,10 @@ def periksa_payload(data: dict, cmd: str, cwd: str) -> int:
     KONTEKS["nama_saja"] = ALAT["nama"] == "Bash" and KONTEKS["menampilkan"] and not re.search(
         r"[<>]|\b(?:sort|uniq|wc)\b[^|;&\n]*\s-(?:\w*o|-|\s|$)", re.sub(r"2>\s*(?:/dev/null|&1)", "", cmd))
     KONTEKS["cmd"] = bool(re.search(r"(?i)\bcmd\b|\.(?:bat|cmd)\b|comspec", cmd))
+    # Pelonggaran 1.11.1 hanya untuk bash: Antigravity mengirim nama alat Bash juga untuk PowerShell, dan bash bisa memanggil `powershell -c '..'`.
+    # `PowerShell.` = akhir kalimat di teks yang ditulis, bukan nama program (laporan Sootea).
+    KONTEKS["pasti_bash"] = ALAT["nama"] == "Bash" and os.environ.get("DEVAGENT_PLATFORM") != "antigravity" and not re.search(
+        r"(?i)(?:powershell|pwsh)(?!\.(?!exe\b))", re.sub(r"[\"'\\]", "", cmd))
     if _BERKAS_IZIN.search(cmd):  # teks utuh, termasuk isi heredoc
         KUMPULAN.append(Keputusan("ask", "Perintah menyebut berkas izin sementara milik User (`~/.agentforge/`); agent tidak membuat atau "
                                          "mengubahnya. Melihat izinnya: `python tools/izin_pagar.py status`."))
@@ -5647,13 +5652,13 @@ def periksa_payload(data: dict, cmd: str, cwd: str) -> int:
     # Bentuk ketiga (review 6, B1): `#` TIDAK dianggap komentar dan `\`+LF tetap pemisah, supaya `#` yang di shell
     # bukan komentar (`x\ #`, di dalam backtick/$'...', cmd.exe) tidak menyembunyikan perintah sesudahnya.
     # Setiap normalisasi MENAMBAH varian, tidak mengganti teks asli (review 7, RENDAH-3). Satu pengecualian: `sambung_pasti`, hanya bila
-    # shellnya pasti bash; Antigravity mengirim nama alat Bash juga untuk PowerShell, yang tidak menyambung baris dengan `\` (1.11.1).
+    # shellnya pasti bash; PowerShell tidak menyambung baris dengan `\` (1.11.1).
     tanpa_heredoc = buang_heredoc(cmd)
     if ALAT["nama"] != "PowerShell" and kutip_terbuka(tanpa_heredoc):
         KUMPULAN.append(Keputusan("ask", "Pagar membaca kutip/`$(`/`${`/backtick yang tidak tertutup (atau batas heredoc "
                                          "yang tidak dikenal), jadi perintah sesudahnya tidak bisa diperiksa pasti. Rapikan "
                                          "kutipnya atau pecah perintahnya (review keamanan R4)."))
-    pasti = sambung_pasti(cmd) if ALAT["nama"] == "Bash" and os.environ.get("DEVAGENT_PLATFORM") != "antigravity" else cmd
+    pasti = sambung_pasti(cmd) if KONTEKS["pasti_bash"] else cmd
     varians = [(gabung_sambungan(tanpa_heredoc), True), (pasti, True), (pasti, False)]
     if re.search(r"\$\{?IFS", cmd):
         # Setiap bentuk IFS juga dibaca sebagai PEMISAH (bacaan kedua; tolak menang): `${IFS@L}`, `${IFS:+$IFS}`

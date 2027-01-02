@@ -2025,7 +2025,9 @@ _k171("Bash", "allow", "sed -i \\\n -e 's/x/y/' \\\n -e 's/^- Kit: `a` 40, \\(.*
       "git grep -n 'x .*\\|'", "git grep -n 'foo(.*\\)' -- a.py", "git grep -nE 'def a\\(.*\\)' -- '*.py'")
 _k171("Bash", "deny", "sed -n \\\n -e 's/a .*/b/p' \\\n .env", "cat \\\n  .e*", "echo x # \\\ncat .env", "cat <<'E'\nx \\\nE\ncat .env", "cat <<'E'\nx \\\nE\ncat \\\n.*", "echo a \\\r\ncat .*",
       "echo `x` \\\n -e '.*'", "powershell -c 'echo a \\\ncat .env'", "cat .e\\\nnv", "git grep -n 'x .*\\|' .e*", "git grep -h \"a \\(\".*\\(env\\|pem\\)", "git grep -h \"a\\(\"*.pem", "git grep 'a .*\\.env'")
-_k171("PowerShell", "deny", "echo a \\\ncat .env", "echo a \\\ngc .*")
+_k171("PowerShell", "deny", "echo a \\\ncat .env", "echo a \\\ngc .*", "git grep (gc(\".env\")) src", "git grep -n (gc('.env')) -- src")
+_k171("Bash", "deny", "powershell -c 'git grep (gc(\".env\")) src'", "pwsh -Command \"git grep (gc('.env')) src\"", "po\\wershell.exe -c 'git grep (gc(\".env\")) src'")
+_k171("Bash", "allow", "sed -i \\\n -e 's/^- Kit: \\(.*\\) 16$/\\1 17, tanpa PowerShell./' docs/a.md")
 # Review 1.11.1: heredoc, `$(`, dan komentar yang baru terbentuk sesudah `\`+LF dibuang tidak menyembunyikan perintah di bawahnya
 _k171("Bash", "deny", "cat <\\\n<'E'\nx \\\nE\ncat .env\nE", "cat <\\\n<'-e'\nx \\\n-e\ncat .env\n-e", "echo \"$\\\n(true #\" x \\\ncat .env\n)\"\n# \"", "echo \"$\\\n(true #\" x \\\n-e 1\ncat .env\n)\"\n# \"",
       "echo a && \\\ncat .env", "echo a \\| \\\n cat .e*", "echo 'a |' \\\n cat .e*", "git grep .*(e|n|v)")
