@@ -2028,6 +2028,7 @@ _k171("Bash", "deny", "sed -n \\\n -e 's/a .*/b/p' \\\n .env", "cat \\\n  .e*", 
 _k171("PowerShell", "deny", "echo a \\\ncat .env", "echo a \\\ngc .*", "git grep (gc(\".env\")) src", "git grep -n (gc('.env')) -- src")
 _k171("Bash", "deny", "powershell -c 'git grep (gc(\".env\")) src'", "pwsh -Command \"git grep (gc('.env')) src\"", "po\\wershell.exe -c 'git grep (gc(\".env\")) src'")
 _k171("Bash", "allow", "sed -i \\\n -e 's/^- Kit: \\(.*\\) 16$/\\1 17, tanpa PowerShell./' docs/a.md")
+_k171("Bash", "deny", "sed -n \\\n  -E .e* -e p", "sed -n \\\n  -E *.pem -e p", "docker compose \\\n  --env-file .env config")  # review 1.11.1-c
 # Review 1.11.1: heredoc, `$(`, dan komentar yang baru terbentuk sesudah `\`+LF dibuang tidak menyembunyikan perintah di bawahnya
 _k171("Bash", "deny", "cat <\\\n<'E'\nx \\\nE\ncat .env\nE", "cat <\\\n<'-e'\nx \\\n-e\ncat .env\n-e", "echo \"$\\\n(true #\" x \\\ncat .env\n)\"\n# \"", "echo \"$\\\n(true #\" x \\\n-e 1\ncat .env\n)\"\n# \"",
       "echo a && \\\ncat .env", "echo a \\| \\\n cat .e*", "echo 'a |' \\\n cat .e*", "git grep .*(e|n|v)")
@@ -3198,7 +3199,7 @@ def jalankan_semua(rinci: bool, akar_umum: Path) -> int:
         cek.append(("kontrak pagar_proyek: `tambah` bukan list ditolak dengan pesan jelas",
                     all("`tambah` harus list" in pesan_p.get(i, "") for i, k in enumerate(kontrak) if "tambah bukan list" in k[0])))
         # 1.11.1: tiap tanda berhenti `sambung_pasti` diuji langsung, karena bacaan pertama pagar sudah menolak sebagian perintahnya
-        sisa_s = [f"a {awal}\\\n-e x" for awal in ("# k ", "<f ", "<\\\n<'E' ", "`x` ", "$(x) ", "${x} ", "$'x' ", "\"$(x)\" ", "\"a\\\nb\" ", "\"buka ", "\r ")] + ["a \\\ncat x", "a \\| \\\ncat x"]
+        sisa_s = [f"a {awal}\\\n-e x" for awal in ("# k ", "<f ", "<\\\n<'E' ", "`x` ", "$(x) ", "${x} ", "$'x' ", "\"$(x)\" ", "\"a\\\nb\" ", "\"buka ", "\r ")] + ["a \\\ncat x", "a \\| \\\ncat x", "a \\\n-E .e* -e p", "a \\\n-E *.pem", "a \\\n--k=server.key", "a \\\n-E '.e'*"]
         gabung_s = ["a \\\n-e x", "a 'b' \"c $d\" \\\n  --opsi x", "a && \\\ncat x", "a | \\\ncat x", "a || \\\n -e x"]
         r_s = subprocess.run([sys.executable, "-c", "import json, sys; sys.path.insert(0, sys.argv[1]); import guard_bash as g; print(json.dumps([g.sambung_pasti(c) for c in json.load(sys.stdin)]))",
                               str(HERE)], input=json.dumps(sisa_s + gabung_s), capture_output=True, text=True, timeout=BATAS_UJI)

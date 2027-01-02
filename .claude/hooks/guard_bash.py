@@ -933,6 +933,14 @@ def buang_heredoc(cmd: str) -> str:
 _AWAL_PASTI = re.compile(r"'[^']*'|\"(?:[^\"\\`$]|\\[^\r\n]|\$(?=\w))*\"|\\[^\r]|\$(?=\w)|[^'\"\\#`$<\r]", re.S)
 
 
+def _sebut_berkas_samar(cmd: str, awal: int) -> bool:
+    """Baris mulai `awal` memuat, di luar kutip, wildcard, nama berawalan titik, atau nama rahasia: `sed -n \\`, lalu `-E .e* -e p`
+    (review 1.11.1-c). Baris seperti itu tidak digabung, jadi dinilai seperti 1.11.0."""
+    akhir = cmd.find("\n", awal)
+    polos = re.sub(r"'[^']*'|\"[^\"]*\"", " ", cmd[awal:akhir if akhir >= 0 else len(cmd)])
+    return DR is None or bool(re.search(r"[*?\[{]|(?:^|[\s=:/\\])\.\w", polos)) or any(DR.adalah_berkas_rahasia(k) for k in re.split(r"[\s=:]+", polos) if k)
+
+
 def sambung_pasti(cmd: str) -> str:
     """Gabungkan `\\`+LF di perintah Bash untuk bentuk kedua dan ketiga, hanya bila tidak bisa menyembunyikan perintah (1.11.1: `sed -i \\`, lalu
     `-e 's/a .*/b/'` di baris berikutnya dulu dibaca sebagai perintah `-e`). Dua syarat sekaligus:
@@ -944,7 +952,7 @@ def sambung_pasti(cmd: str) -> str:
         m = _AWAL_PASTI.match(cmd, i)
         if not m:
             break
-        gabung = m[0] == "\\\n" and (re.match(r"[ \t]*--?[A-Za-z]", cmd[m.end():m.end() + 200]) or re.search(r"(?:&&|(?<!\\)\|)[ \t]*\Z", cmd[max(0, i - 20):i]))
+        gabung = m[0] == "\\\n" and not _sebut_berkas_samar(cmd, m.end()) and (re.match(r"[ \t]*--?[A-Za-z]", cmd[m.end():m.end() + 200]) or re.search(r"(?:&&|(?<!\\)\|)[ \t]*\Z", cmd[max(0, i - 20):i]))
         hasil.append("" if gabung else m[0])
         i = m.end()
     return "".join(hasil) + cmd[i:]

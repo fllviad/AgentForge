@@ -79,7 +79,7 @@
 | Suara ke teks, model lokal | Whisper (https://github.com/openai/whisper), Ollama (https://ollama.com) | Data tidak keluar dari mesin; butuh RAM/GPU |
 | Riset untuk agen | Exa, Perplexity | Berbayar per panggilan (`AGENTS.md` 17) |
 | Tanya jawab dokumen (RAG) | Pencarian teks penuh PostgreSQL dulu (AI.4) | RAG-Anything (https://github.com/HKUDS/RAG-Anything, MIT) bila PDF berisi tabel, rumus, dan gambar; model bahasa, gambar, dan embedding disediakan sendiri, jadi ada biaya dan isi dokumen terkirim ke penyedianya (IG27-10) |
-| Jadwal temu | Cal.com (berbayar) | Cal.diy (https://github.com/calcom/cal.diy, MIT) versi komunitasnya; pembuatnya sendiri menyarankan hanya untuk pemakaian pribadi, bukan produksi (IG27-15) |
+| Jadwal temu | Bangun sendiri: pilih tanggal dan jam, cegah jadwal ganda di database | Cal.diy (https://github.com/calcom/cal.diy, MIT) hanya untuk pemakaian pribadi, bukan produksi (saran pembuatnya sendiri); Cal.com berbayar, butuh ACC (IG27-15) |
 | Sandbox kode agen | Daytona | |
 
 ---
