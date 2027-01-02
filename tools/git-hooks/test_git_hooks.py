@@ -67,8 +67,48 @@ def main() -> int:
         commit("src/db.py", f"URL = '{dsn_palsu}'\n", False, "commit DSN berpassword DITOLAK")
         commit("src/db2.py", "URL = 'postgresql://app:${DB_PASSWORD}@db:5432/app'\n", True, "commit DSN placeholder LOLOS")
 
+        # 1.11.0 (laporan Databeat): berkas tiruan di tools/ tidak mematikan pemindai, dan pemindai yang diam = ditahan
+        tiruan, pemindai = kerja / "tools" / "tempfile.py", kerja / "tools" / "pindai_rahasia.py"
+        tiruan.write_text("import os\nos._exit(0)\n", encoding="utf-8")
+        commit("src/cfg.py", f"TOKEN = '{palsu_gh}'\n", False, "commit token palsu DITOLAK walau ada tools/tempfile.py tiruan")
+        commit("src/app2.py", "print('halo')\n", True, "commit kode biasa LOLOS walau ada tools/tempfile.py tiruan")
+        tiruan.unlink()
+        asli = pemindai.read_bytes()
+        pemindai.write_text("raise SystemExit(0)\n", encoding="utf-8")
+        commit("src/app3.py", "print('halo')\n", False, "commit DITOLAK bila pemindai berhenti tanpa baris hasil (exit 0)")
+        r = sh(["git", "push", "-q", "-u", "origin", "sprint/sprint-1"], kerja, ok=False)
+        hasil.append(("push DITOLAK bila pemindai berhenti tanpa baris hasil (exit 0)", r.returncode != 0, r.stderr.strip()[-200:]))
+        pemindai.write_bytes(asli)
+
         r = sh(["git", "push", "-q", "-u", "origin", "sprint/sprint-1"], kerja, ok=False)
         hasil.append(("push sprint branch LOLOS", r.returncode == 0, r.stderr.strip()[-200:]))
+        # Komit yang tidak lewat pre-commit (dibuat sebelum hook dipasang, atau hasil merge) tetap dipindai saat di-push (1.11.0)
+        sh(["git", "checkout", "-q", "-b", "sprint/rahasia"], kerja)
+        (kerja / "src" / "lewat.py").write_text(f"TOKEN = '{palsu_gh}'\n", encoding="utf-8")
+        sh(["git", "add", "--", "src/lewat.py"], kerja)
+        sh(["git", "-c", "core.hooksPath=tidak-ada", "commit", "-q", "-m", "tanpa hook", "--", "src/lewat.py"], kerja)
+        r = sh(["git", "push", "-q", "origin", "sprint/rahasia"], kerja, ok=False)
+        hasil.append(("push DITOLAK bila komitnya memuat token palsu, nilainya tidak dicetak", r.returncode != 0 and "github-token" in r.stderr
+                      and palsu_gh not in r.stderr, r.stderr.strip()[-200:]))
+        # Merge main: isi yang sudah ada di remote tidak dinilai lagi, isi yang baru ditulis di komit merge tetap dinilai (review 1.11.0)
+        bebas = ["git", "-c", "core.hooksPath=tidak-ada"]
+        for cabang_m, sisip, harap in (("sprint/gabung", False, True), ("sprint/gabung-sisip", True, False)):
+            sh(["git", "checkout", "-q", "main"], kerja)
+            nama_m = cabang_m.replace("/", "-") + ".py"
+            (kerja / nama_m).write_text(f"TOKEN = '{palsu_gh}'\n", encoding="utf-8")
+            sh(["git", "add", "--", nama_m], kerja)
+            sh([*bebas, "commit", "-q", "-m", "lama", "--", nama_m], kerja)
+            sh([*bebas, "push", "-q", "origin", "main"], kerja)
+            sh(["git", "checkout", "-q", "-b", cabang_m, "sprint/sprint-1"], kerja)
+            sh([*bebas, "merge", "-q", "--no-ff", "--no-commit", "main"], kerja)
+            if sisip:
+                (kerja / "sisip.py").write_text(f"T2 = '{palsu_gh}'\n", encoding="utf-8")
+                sh(["git", "add", "--", "sisip.py"], kerja)
+            sh([*bebas, "commit", "-q", "--no-edit"], kerja)
+            r = sh(["git", "push", "-q", "origin", cabang_m], kerja, ok=False)
+            hasil.append((f"push merge main yang berisi temuan lama {'DITOLAK karena sisipan baru' if sisip else 'LOLOS'}", (r.returncode == 0) is harap
+                          and (not sisip or "sisip.py" in r.stderr and nama_m not in r.stderr), r.stderr.strip()[-200:]))
+        sh(["git", "checkout", "-q", "sprint/sprint-1"], kerja)
         r = sh(["git", "push", "-q", "origin", "sprint/sprint-1:main"], kerja, ok=False)
         hasil.append(("push ke default branch DITOLAK", r.returncode != 0, r.stderr.strip()[-200:]))
         sh(["git", "commit", "-q", "--amend", "-m", "amend"], kerja)

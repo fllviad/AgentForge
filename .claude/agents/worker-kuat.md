@@ -1,6 +1,6 @@
 ---
 name: worker-kuat
-description: Worker AgentForge untuk SATU task berisiko HIGH/CRITICAL (skema/migrasi database, autentikasi/otorisasi, keamanan, payment, deploy, data persisten). Model sedang (Sonnet) + effort high sesuai tabel AGENTS.md 43; task yang menyentuh keamanan (auth, rahasia, payment, data pribadi) dipanggil dengan `model: opus`. Satu task per eksekusi, tidak pernah dalam batch.
+description: 'Worker AgentForge untuk SATU task berisiko HIGH/CRITICAL (skema/migrasi database, autentikasi/otorisasi, keamanan, payment, deploy, data persisten). Model sedang (Sonnet) + effort high sesuai tabel AGENTS.md 43; task yang menyentuh keamanan (auth, rahasia, payment, data pribadi) dipanggil dengan `model: opus`. Satu task per eksekusi, tidak pernah dalam batch.'
 model: sonnet
 effort: high
 maxTurns: 80

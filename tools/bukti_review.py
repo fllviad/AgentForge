@@ -64,7 +64,7 @@ def main() -> int:
     here = Path(__file__).resolve().parent
     kode, out = jalankan([py, str(here / "cek_akhir_baris.py"), "--diff", a.basis, "--ref", a.ujung])
     tulis(folder, "eol.txt", f"python tools/cek_akhir_baris.py --diff {a.basis} --ref {a.ujung}", out, kode)
-    kode, out = jalankan([py, str(here / "pindai_rahasia.py"), "--range", rng3])
+    kode, out = jalankan([py, "-I", "-S", str(here / "pindai_rahasia.py"), "--range", rng3])
     tulis(folder, "secrets.txt", f"python tools/pindai_rahasia.py --range {rng3}", out, kode)
 
     if a.tes:

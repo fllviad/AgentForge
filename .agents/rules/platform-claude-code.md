@@ -40,7 +40,7 @@ Fakta dari dokumentasi resmi Claude Code (code.claude.com/docs; cek ulang saat p
 | `agents/specialist-security.md` | Audit keamanan baca-saja tanpa shell, model kuat; hasil pindai rahasia dan audit dependensi disiapkan agent utama | 43, 14B, 19B-19F |
 | `agents/pencari.md` | Pencari/perangkum murah, kembalikan `berkas:baris`; `omitClaudeMd` (konteks kecil, pagar tetap aktif) | 43 (tabel model), 47B |
 | `hooks/catat_delegasi.py` | Hook PreToolUse Agent: catat subagen + model ke `logs/delegasi.jsonl`; tidak pernah memblokir. Ringkasan: `tools/ringkas_delegasi.py` | 43 |
-| `hooks/ingat_clear.py` | Hook SessionStart `compact`: sesudah percakapan diringkas, satu baris pengingat menawarkan `/clear` | HANDOVER 2.5 |
+| `hooks/ingat_clear.py` | Hook SessionStart: izin sementara yang masih terbuka tampil beserta sisa waktunya; sesudah percakapan diringkas, pengingat menawarkan `/clear` | HANDOVER 2.5 |
 | `hooks/ingat_tampilan.py` | Hook PostToolUse Edit/Write: satu pengingat standar tampilan per sesi (dan per subagen); tidak pernah memblokir (tanpa Python peluncur keluar exit 2, tetapi berkasnya sudah tersimpan) | 20 |
 | `skills/*/SKILL.md` | `/mulai-sesi`, `/gerbang-push`, `/review-independen`, `/delegasi`, `/audit-kembali`, `/cek-spesifikasi` (mutu & konsistensi PRD/APP_FLOW/DESIGN_SYSTEM/ARCHITECTURE/TASKS sebelum kode; baca-saja), `/dokumen-manusia` (dokumen developer/engineer + PDF ke workspace), `/cek-produksi` (sinyal produksi -> usulan task), `/cek-siap-rilis` (sebelum Go Live), `/peta-bisnis` (aturan bisnis yang berjalan vs keputusan User; uji coba) | HANDOVER 2.2-2.4, 36B, 43-44, 43B, dokumentasi 29 F-G, siklus 50 D2 |
 
@@ -91,7 +91,7 @@ diakali dari mesin lokal:
 1. **Pagar agent** (`.claude/hooks/`, khusus Claude Code): menolak/menanyakan sedini mungkin dan menjelaskan
    aturannya ke agent. Menangkap kelalaian umum, bukan jaminan.
 2. **Git hook** (`tools/git-hooks/`, semua platform): `pre-commit` menahan rahasia, `pre-push` menahan push ke
-   default branch, force push, dan hapus cabang remote. Aktif setelah `core.hooksPath` dipasang (T014). Bisa
+   default branch, force push, hapus cabang remote, dan komit baru berisi rahasia. Aktif setelah `core.hooksPath` dipasang (T014). Bisa
    dimatikan oleh siapa pun yang punya akses shell, jadi masih lapis lokal.
 3. **Proteksi di server (WAJIB begitu remote dibuat, dipasang User):** di GitHub: Settings -> Branches/Rules ->
    ruleset untuk default branch: *Require a pull request before merging*, *Block force pushes*, *Restrict

@@ -43,7 +43,7 @@ lokasinya dicatat di `docs/PROJECT.md`), `PROMPT_PROYEK_BARU.txt`, `PROMPT_PROYE
    fast-forward). Tulis jalur folder kit SECARA HARFIAH: `git -C "$K" pull` dengan variabel shell ditolak pagar karena
    tujuannya tidak bisa dipastikan (laporan Pochi 1.3.1). `git -C <folder kit> pull` tanpa `--ff-only` ditolak pagar (pengecualiannya dicoba di 1.2.2 dan
    bocor di review independen). Remote yang disebut (mis. `origin main`) diperiksa di repo folder kit, bukan repo
-   proyek (sejak 1.2.7). Bila fast-forward gagal, User yang menarik di folder kit. Pastikan pohon kerja proyek bersih
+   proyek (sejak 1.2.7). Agent yang menariknya; User tidak diminta membuka PowerShell. Bila gagal, laporkan pesan galatnya. Pastikan pohon kerja proyek bersih
    (`git status`) dan berada di cabang kerja, bukan default branch.
 
    **Cabang kerja pembaruan kit (pola baku, temuan Databeat):** buat cabang BARU dari cabang sprint aktif
@@ -67,7 +67,8 @@ lokasinya dicatat di `docs/PROJECT.md`), `PROMPT_PROYEK_BARU.txt`, `PROMPT_PROYE
    warisan. Untuk setiap berkas BANDING yang BEDA, sebutkan apakah perbedaannya perbaikan lokal proyek
    (dibawa ke kit dulu), penyesuaian khusus proyek (dipertahankan), atau versi kit yang lebih baru (diambil). Sebutkan juga aturan
    proyek yang kalah karena bentrok dengan aturan kit yang baru (`AGENTS.md` 11).
-4. **ACC.** User memilih per berkas atau per kelas. Tanpa ACC, tidak ada yang ditimpa.
+4. **ACC.** User memilih per berkas atau per kelas. Tanpa ACC, tidak ada yang ditimpa. `--terapkan` (langkah 5) menyalin SEMUA berkas aman di
+   daftar; berkas yang ditolak User disebut lebih dulu, dan sesudah menyalin User mengembalikannya dengan `git restore <berkas>`.
 5. **Terapkan.** Pindahkan dulu isi khusus proyek dari berkas kit ke berkas PROYEK (temuan `banding_kit.py`
    menyebut tujuannya), lalu timpa berkas TIMPA yang di-ACC; untuk BANDING ambil versi kit dan tambahkan kembali
    entri proyek. `proyek-identitas.md` yang belum ada disalin dari templat kit lalu diisi. Jangan pernah menyalin
@@ -79,17 +80,23 @@ lokasinya dicatat di `docs/PROJECT.md`), `PROMPT_PROYEK_BARU.txt`, `PROMPT_PROYE
    atau pola pencocok baru) belum terbukti berlaku tanpa sesi baru: untuk perubahan seperti itu, uji langsung di sesi
    baru.
 
-   **Berkas berpagar disalin USER, bukan agent.** Pagar menolak `cp`/`mv`/`rm` ke berkas aturan dan pagar
-   (`daftar_rahasia.py`, `guard_*.py`, `.agents/rules/`, dan sebagainya), dan mengetik ulang berkas besar lewat
-   Edit (`daftar_rahasia.py`, `cek_kit.py`, `test_guards.py`) berisiko salah satu karakter lalu mengunci semua alat.
-   Jalan yang terbukti aman: agent menjalankan `python tools/banding_kit.py --kit <folder kit> --skrip-powershell`
-   dan menyerahkan keluarannya ke User (skrip PowerShell yang menyalin berkas TIMPA yang baru/beda dan
-   menyiapkan ganti nama modul proyek ke `proyek-*.md` sebagai baris komentar). Sejak 1.3.1 berkas TIMPA yang
-   DIUBAH LOKAL atau TIDAK BISA DIPASTIKAN ditulis sebagai baris komentar (`# Copy-Item ...`) dengan alasannya;
-   perubahan lokal tidak tertimpa diam-diam. User meninjau lalu menjalankannya
-   SENDIRI di PowerShell. Agent lalu mencocokkan hasilnya dengan `cmp` terhadap kit dan melaporkannya. Berkas kecil
-   berpagar boleh diubah lewat Edit (pagar menanyakan; User menyetujui). Ganti nama modul proyek dan menghapus
-   berkas lama (mis. `databeat-khusus.md`) juga dikerjakan User lewat skrip itu.
+   **Berkas berpagar disalin AGENT dengan satu perintah (sejak 1.11.0, ACC User 2 Jan 2027).** Sesudah User menyetujui laporan
+   langkah 3, dari root proyek di cabang kerja yang bersih (jalur folder kit ditulis harfiah):
+   `python "<folder kit>/tools/banding_kit.py" --kit "<folder kit>" --proyek . --terapkan`
+   Pagar 1.11.0 ke atas menanyakannya ke User satu kali. Pagar yang lebih lama belum mengenal opsi ini, jadi ACC di percakapan wajib
+   ada SEBELUM perintahnya dijalankan. Alat ini hanya menyalin berkas TIMPA yang baru atau tertinggal versi, mencocokkan isinya, dan
+   mencetak daftarnya. Berkas yang DIUBAH LOKAL, TIDAK BISA DIPASTIKAN, atau berisi isi proyek disebut `TIDAK DISALIN`.
+   Supaya berkas itu ikut tersalin: pindahkan isi proyeknya ke `proyek-*.md`, buang barisnya dari berkas kit lewat Edit, komit, BARU jalankan `--terapkan`.
+   Terlanjur dijalankan: lakukan hal yang sama, lalu ulangi dengan tambahan `--dasar v<versi kit proyek sebelum pembaruan>`. Ubahan lokal yang memang
+   dipertahankan dibiarkan dan disebut di laporan.
+   Ditolak karena izin platform (bukan oleh alatnya): User menyetujuinya di jendela izin, atau menjalankan perintah yang sama persis di terminalnya sendiri.
+   Alat ini menolak bila folder kit tidak persis rilis bertag di GitHub, proyek punya perubahan yang belum dikomit, berada di cabang utama,
+   atau kode pagar diubah di proyek. Penolakan dibereskan sebabnya, tidak diakali. Jangan menyalin dengan `cp` atau mengetik ulang
+   berkas besar lewat Edit: salah satu karakter bisa mengunci semua alat.
+   Berkas kecil berpagar boleh diubah lewat Edit (pagar menanyakan; User menyetujui).
+   Cadangan bila `--terapkan` menolak karena kode pagar diubah atau tidak bisa dipastikan (mis. naik dari DevAgentCore): `--skrip-powershell`
+   mencetak skrip yang ditinjau dan dijalankan User sendiri. Baris ganti nama modul proyek juga ada di sana.
+   Menghapus berkas lama tetap dikerjakan User; agent menuliskan perintahnya.
 6. **Uji.** Templat `docs/standards/pagar_proyek.contoh.py` ikut disalin (kelas TIMPA; dipakai `test_guards.py`).
    Skill pihak ketiga di `.agents/skills/` dilaporkan `sinkron_adapter.py` sebagai INFO, bukan kegagalan.
    `python .claude/hooks/test_guards.py`, `python tools/git-hooks/test_git_hooks.py`,
@@ -436,7 +443,7 @@ lokasinya dicatat di `docs/PROJECT.md`), `PROMPT_PROYEK_BARU.txt`, `PROMPT_PROYE
      `bootstrap-dan-kit.md`, 19C paritas butir 4 (atau 5)".
   5. Izin sementara (`CARA_PAKAI.md`, "Mau meninggalkan laptop"): bisa dipakai sesudah `tools/izin_pagar.py` dan `guard_files.py` 1.8.0 terpasang di folder
      tempat sesi agent dibuka.
-     Urutannya saat memperbarui kit: User menjalankan skrip salin (langkah salin di atas), lalu agent menyelesaikan yang tetap ditanyakan (hook yang
+     Urutannya saat memperbarui kit: agent menjalankan `--terapkan` (langkah 5), lalu menyelesaikan yang tetap ditanyakan (hook yang
      sedang dipakai, `settings.json`, git hook) selagi User masih ada, baru User membuka izin dan pergi. Sisanya dikerjakan lewat alat Edit/Write.
   6. `/peta-bisnis` 1.8.0 punya status DIPUTUSKAN, BELUM DIBANGUN; `docs/ATURAN_BISNIS.md` yang sudah terisi dari versi uji disesuaikan.
 
@@ -481,8 +488,21 @@ lokasinya dicatat di `docs/PROJECT.md`), `PROMPT_PROYEK_BARU.txt`, `PROMPT_PROYE
   5. `.gitattributes`: tambahkan `*.bat text eol=crlf` dan `*.cmd text eol=crlf` bila proyek punya berkas itu.
   6. Proyek yang punya `OPERATIONS.md`: di bagian 6A pakai `docker ps -a`, dan tambahkan rujukan cara aman mengosongkan disk (7A langkah 2).
 
+- **Pembaruan ke 1.11.0.** Dari 1.10.0 cukup prosedur biasa. Dari versi lebih lama jalankan juga butir versi di antaranya. Tambahannya:
+  1. Berkas disalin agent dengan `banding_kit.py --terapkan` (langkah 5). Pagar lama di proyek belum menanyakannya, jadi ACC User di percakapan wajib ada lebih dulu.
+     Jangan menyalin sebagian: kode pagar, git hook, `izin_pagar.py`, dan `pindai_rahasia.py` saling bergantung, jadi alatnya menolak bila salah satunya diubah di proyek.
+  2. `.claude/settings.json` digabung lewat Edit: `deny` rahasia bentuk `Read(**/..)` dan `Edit(**/..)` diganti `Read(//**/..)` dan `Edit(//**/..)` seperti di kit,
+     aturan `Write(..)` dihapus (tidak berefek; pasangan `Edit` yang berlaku), dan matcher `SessionStart` menjadi `startup|resume|clear|compact`. Larangan tambahan
+     milik proyek dipertahankan. Aktif di sesi berikutnya.
+  3. Pagar proyek (`pagar_proyek.py`) kini berjalan tanpa paket yang dipasang dengan `pip install --user`. Bila ia mengimpor paket seperti itu, semua perintah ditahan:
+     cek barisnya SEBELUM menyalin. Paket di Python sistem atau venv dan berkas di sebelahnya tetap terbaca.
+  4. Git hook berubah, jadi ulangi pembaruan 1.10.0 butir 4 (tanda bisa dijalankan).
+  5. `pre-push` memindai rahasia di komit yang belum ada di remote. Bila push tertahan: rahasia asli = `AGENTS.md` 19D.
+     Salah tangkap = beri penanda `pindai-rahasia: abaikan` di baris itu, lalu `git commit --amend` bila komitnya yang terakhir dan belum di-push; selain itu lapor
+     ke User. Git hook tidak dilewati dengan `--no-verify`. Butuh Git 2.35 ke atas supaya isi `main` yang digabung ke cabang kerja tidak dinilai lagi.
+
 - **Naik dari DevAgentCore 1.7 atau 1.8 (temuan Spectrack, 23 Des 2026).** Butir "sekali jalan" 1.4.0, 1.4.2, 1.5.0, lalu
-  1.5.1, 1.6.0, 1.7.0, 1.7.1, 1.7.2, 1.7.3, 1.7.4, 1.8.0, 1.8.1, 1.9.0, 1.9.1, dan 1.10.0 di atas berlaku semua, berurutan. Tambahannya:
+  1.5.1, 1.6.0, 1.7.0, 1.7.1, 1.7.2, 1.7.3, 1.7.4, 1.8.0, 1.8.1, 1.9.0, 1.9.1, 1.10.0, dan 1.11.0 di atas berlaku semua, berurutan. Tambahannya:
   1. Skrip salin mengomentari berkas yang tidak bisa dipastikan, termasuk `AGENTS.md`, `CLAUDE.md`, dan modul lama. Jangan
      jalankan skrip itu sebagian: modul baru akan bercampur dengan `AGENTS.md` lama, dan hook baru belum terdaftar. Tinjau
      dulu semua baris berkomentar, lalu salin semuanya bersama `.claude/settings.json` di satu langkah, tanpa sesi agent

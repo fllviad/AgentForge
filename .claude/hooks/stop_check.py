@@ -23,8 +23,11 @@ from __future__ import annotations
 import hashlib
 import json
 import os
+import signal
 import subprocess
 import sys
+import tempfile
+import time
 from pathlib import Path
 
 ROOT = Path(os.environ.get("CLAUDE_PROJECT_DIR") or Path(__file__).resolve().parents[2])
@@ -55,7 +58,25 @@ def _sidik() -> tuple[str, Path | None]:
         return "", None
 
 
+def _jalankan(cmd: str, sisa: float) -> tuple[int | None, str]:
+    """(kode keluar, keluaran); kode None = waktu habis. Keluaran ke berkas, bukan pipa: pipa baru tertutup sesudah program di
+    dalam shell selesai, jadi batas waktunya dulu tidak berlaku (1.11.0, laporan Spectrack)."""
+    with tempfile.TemporaryFile() as f:
+        p = subprocess.Popen(cmd, shell=True, cwd=ROOT, stdout=f, stderr=subprocess.STDOUT, start_new_session=os.name != "nt")
+        try:
+            kode = p.wait(max(0.1, sisa))
+        except subprocess.TimeoutExpired:
+            kode = None
+            if os.name == "nt":
+                subprocess.run(["taskkill", "/PID", str(p.pid), "/T", "/F"], capture_output=True, timeout=10)
+            else:
+                os.killpg(p.pid, signal.SIGKILL)
+        f.seek(0)
+        return kode, f.read().decode("utf-8", "replace").strip()
+
+
 def main() -> int:
+    selesai = time.monotonic() + BATAS_DETIK  # untuk SEMUA perintah; harus di bawah batas hook di settings.json (320)
     try:
         sys.stdin.buffer.read()  # masukan JSON hook tidak dipakai
     except Exception:
@@ -73,16 +94,13 @@ def main() -> int:
         except (OSError, UnicodeError):
             pass
     for cmd in perintah:
-        try:
-            r = subprocess.run(cmd, shell=True, cwd=ROOT, capture_output=True, text=True,
-                               encoding="utf-8", errors="replace", timeout=BATAS_DETIK)
-        except subprocess.TimeoutExpired:
-            print(f"CEK SELESAI GAGAL: `{cmd}` melewati {BATAS_DETIK} detik. Perbaiki atau laporkan ke User.",
+        kode, keluaran = _jalankan(cmd, selesai - time.monotonic())
+        if kode is None:
+            print(f"CEK SELESAI GAGAL: seluruh cek melewati {BATAS_DETIK} detik, terhenti di `{cmd}`. Pilih cek yang lebih cepat atau laporkan ke User.",
                   file=sys.stderr)
             return 2
-        if r.returncode != 0:
-            keluaran = (r.stdout + "\n" + r.stderr).strip()
-            print(f"CEK SELESAI GAGAL: `{cmd}` exit {r.returncode}. Perbaiki sebelum menyatakan selesai "
+        if kode != 0:
+            print(f"CEK SELESAI GAGAL: `{cmd}` exit {kode}. Perbaiki sebelum menyatakan selesai "
                   f"(AGENTS.md 23). Keluaran (akhir):\n{keluaran[-3000:]}", file=sys.stderr)
             return 2
     if simpanan and _sidik()[0] == sidik:  # pohon berubah selama cek (lint --fix, agent lain) = tidak disimpan
@@ -95,7 +113,6 @@ def main() -> int:
 
 def _uji() -> int:
     """Lewati-bila-sama di repo git sementara; penghitung dan saklar merah ada di luar repo."""
-    import tempfile
     kasus = []
     with tempfile.TemporaryDirectory() as t:
         luar, r = Path(t), Path(t) / "repo"
@@ -166,6 +183,20 @@ def _uji() -> int:
         tulis("app.py", "d\n")
         cek("cek yang mengubah pohon -> jalan", True)
         cek("cek yang mengubah pohon tidak disimpan -> jalan lagi", True)
+        # Batas waktu (1.11.0): dua perintah yang masing-masing di bawah batas, lalu program di dalam shell yang menahan keluaran
+        tanda = luar / "masih-hidup"
+        for label, isi, maks in (("batas waktu berlaku untuk JUMLAH semua perintah", "import time; time.sleep(3)", 15),
+                                 ("program di dalam shell ikut dihentikan saat waktunya habis",
+                                  f"import time; time.sleep(12); open({str(tanda)!r}, 'w').close(); time.sleep(28)", 25)):
+            (luar / "tidur.py").write_text(isi, encoding="utf-8")
+            tulis("tools/perintah-cek", f'"{sys.executable}" "{luar / "tidur.py"}"\n' * 2)
+            kode = (f"import sys; sys.path.insert(0, {str(Path(__file__).resolve().parent)!r}); import stop_check as s; "
+                    "s.BATAS_DETIK = 5; sys.exit(s.main())")
+            mulai = time.monotonic()
+            p = subprocess.run([sys.executable, "-c", kode], input="{}", env=env, capture_output=True, encoding="utf-8", errors="replace", timeout=120)
+            kasus.append((label, p.returncode == 2 and "melewati" in p.stderr and time.monotonic() - mulai < maks))
+        time.sleep(max(0.0, mulai + 16 - time.monotonic()))
+        kasus.append(("program yang dihentikan benar-benar mati, bukan hanya ditinggalkan", not tanda.exists()))
     gagal = sum(not ok for _, ok in kasus)
     for label, ok in kasus:
         print(f"{'LULUS' if ok else 'GAGAL'}  {label}")

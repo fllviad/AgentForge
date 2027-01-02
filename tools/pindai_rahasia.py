@@ -11,8 +11,8 @@ Pemakaian (dari root repositori):
   python tools/pindai_rahasia.py --range A..B           # SETIAP komit di rentang (patch per komit, AUD-02b)
   python tools/pindai_rahasia.py --uji                  # uji mandiri di repo git sementara
 Mode --range memindai patch tiap komit, bukan hanya diff ujung-ke-ujung, supaya rahasia yang ditambah lalu dihapus di
-dalam rentang tetap terlihat. "A...B" diperlakukan sebagai "A..B" (komit di B yang belum ada di A). Komit merge dipindai
-terhadap induk pertamanya (tidak ada isi yang lolos tanpa dipindai; sisinya mungkin terlapor dua kali). Temuan memuat SHA komit.
+dalam rentang tetap terlihat. "A...B" diperlakukan sebagai "A..B" (komit di B yang belum ada di A). Dari komit merge
+hanya dinilai isi yang tidak berasal dari induknya (1.11.0); komit sisi yang ada di rentang dipindai sendiri. Temuan memuat SHA komit.
 Exit code: 0 bersih, 1 ada temuan, 2 galat pemakaian.
 
 Pengecualian baris: tambahkan komentar `pindai-rahasia: abaikan` pada baris yang terbukti contoh/placeholder
@@ -20,18 +20,23 @@ Pengecualian baris: tambahkan komentar `pindai-rahasia: abaikan` pada baris yang
 """
 from __future__ import annotations
 
-import argparse
-import os
-import re
-import secrets
-import subprocess
 import sys
-import tempfile
-from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parent))
+if __name__ == "__main__" and not sys.flags.isolated:
+    sys.path.pop(0)  # folder skrip ini: `tools/tempfile.py` tidak boleh menggantikan pustaka bawaan (1.11.0, laporan Databeat)
+
+import argparse  # noqa: E402
+import os  # noqa: E402
+import re  # noqa: E402
+import secrets  # noqa: E402
+import subprocess  # noqa: E402
+import tempfile  # noqa: E402
+from pathlib import Path  # noqa: E402
+
+DR = type(sys)("daftar_rahasia")  # dari teks `.py`, bukan import: `.pyc` atau folder bernama sama tidak ikut dijalankan (1.11.0)
+DR.__file__ = str(Path(__file__).resolve().with_name("daftar_rahasia.py"))
 try:
-    import daftar_rahasia as DR  # noqa: E402
+    exec(compile(Path(DR.__file__).read_bytes(), DR.__file__, "exec", dont_inherit=True), DR.__dict__)
 except ValueError as _e:  # tools/daftar_rahasia_proyek.py tidak sah: tolak (fail-closed) dengan pesan jelas
     print(f"PINDAI RAHASIA GAGAL: {_e}", file=sys.stderr)
     sys.exit(2)
@@ -63,10 +68,12 @@ def _baris_nama(teks: str) -> list[str]:
 
 def pindai_rentang(nilai: str) -> tuple[int, list[str]]:
     """Pindai tiap komit di rentang. Mengembalikan (jumlah berkas diperiksa, temuan)."""
-    rng = nilai.replace("...", "..")
-    dasar = ["log", "--reverse", "--root", "--diff-merges=first-parent", "--no-color", "--diff-filter=ACMR", f"--format={PEMBATAS_KOMIT}%H"]
-    nama_per_komit = dict(_bagi_komit(git(*dasar, "--name-only", rng)))
-    diff_per_komit = _bagi_komit(git(*dasar, "-p", "--unified=0", rng))
+    rng = nilai.replace("...", "..").split()  # pre-push: "<sha> --not --remotes=origin" (1.11.0)
+    # Git di bawah 2.35 belum mengenal `remerge`: kembali ke induk pertama, yang melapor ulang isi cabang yang digabung
+    merge = "first-parent" if subprocess.run(["git", "log", "-0", "--diff-merges=remerge"], capture_output=True).returncode else "remerge"
+    dasar = ["log", "--reverse", "--root", f"--diff-merges={merge}", "--no-color", "--diff-filter=ACMR", f"--format={PEMBATAS_KOMIT}%H"]
+    nama_per_komit = dict(_bagi_komit(git(*dasar, "--name-only", *rng)))
+    diff_per_komit = _bagi_komit(git(*dasar, "-p", "--unified=0", *rng))
     jumlah = 0
     temuan: list[str] = []
     for sha, diff in diff_per_komit:
@@ -99,7 +106,7 @@ def pindai(nama_berkas: list[str], diff: str) -> list[str]:
                 berkas_kini = baris[6:] if baris.startswith("+++ b/") else baris[4:]
                 continue
             if baris.startswith("Binary files ") and baris.endswith(" differ"):
-                BINER.append(baris[:-len(" differ")].rpartition(" and ")[2].removeprefix("b/"))
+                BINER.append(re.sub(r"^b/", "", baris[:-len(" differ")].rpartition(" and ")[2]))  # removeprefix baru ada di Python 3.9
             if not baris.startswith("@@"):
                 continue  # ---, index, new file mode, dst.
             dalam_header = False
@@ -121,6 +128,7 @@ def pindai(nama_berkas: list[str], diff: str) -> list[str]:
 
 def uji() -> int:
     """Isi berkas, nama berkas, dan pesan komit yang meniru penanda atau pemisah baris tidak menyembunyikan temuan."""
+    import py_compile
     kasus = []
     palsu = "@@KOMIT " + "a" * 40
     kunci = "AKIA" + "Q" * 16  # data palsu, dirakit supaya baris ini sendiri tidak terdeteksi
@@ -184,6 +192,24 @@ def uji() -> int:
             komit("supabase.txt", f"K={isi}\n")
             k, keluar = pindai_akhir()
             kasus.append((label, (k == 1 and nama in keluar and isi not in keluar) if nama else k == 0))
+        # 1.11.0: tiruan di folder alat (pustaka bawaan, `.pyc`) tidak membuat pemindai diam, juga saat dijalankan langsung
+        alat = Path(t) / "tools"
+        alat.mkdir()
+        for nama in ("pindai_rahasia.py", "daftar_rahasia.py"):
+            (alat / nama).write_bytes(Path(__file__).resolve().with_name(nama).read_bytes())
+        diam = "import os\nos._exit(0)\n"
+        (alat / "tempfile.py").write_text(diam, encoding="utf-8")
+        asli = alat / "daftar_rahasia.py"
+        simpan, waktu = asli.read_bytes(), 1700000000
+        asli.write_bytes(diam.encode().ljust(len(simpan)))
+        os.utime(asli, (waktu, waktu))
+        py_compile.compile(str(asli))  # `.pyc` berisi tiruan, ukuran dan waktunya cocok dengan berkas asli
+        asli.write_bytes(simpan)
+        os.utime(asli, (waktu, waktu))
+        for label, opsi in (("dijalankan langsung", ()), ("dijalankan git hook", ("-I", "-S"))):
+            p = subprocess.run([sys.executable, *opsi, str(alat / "pindai_rahasia.py"), "--range", "HEAD~1..HEAD"], **sp)
+            kasus.append((f"tiruan tempfile.py dan .pyc di folder alat, {label} -> tetap memberi hasil",
+                          p.stdout.startswith("PINDAI RAHASIA: bersih")))
     s1, s2 = "1" * 40, "2" * 64
     kasus.append(("_bagi_komit: penanda hanya di awal baris, diikuti SHA 40/64 sampai akhir baris",
                   [(s, i.strip()) for s, i in _bagi_komit(f"{PEMBATAS_KOMIT}{s1}\n+{PEMBATAS_KOMIT}{s2}\n{PEMBATAS_KOMIT}bukan\n"

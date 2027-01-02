@@ -4,6 +4,32 @@ Berkas ini adalah sumber resmi nomor versi kit. Proyek mencatat versi kit yang d
 
 ---
 
+## AgentForge 1.11.0 — 2 Januari 2027
+
+Status: **diuji di repo kit saja, belum di proyek.** Belum diuji di Linux, macOS, Python 3.8, dan Antigravity yang berjalan. Lingkup di-ACC User 2 Januari 2027.
+Dasar banding: v1.10.0. Butuh Claude Code 2.1.314 atau lebih baru.
+
+- **Memperbarui kit tidak lagi menyuruh User membuka PowerShell**: agent menarik folder kit, lalu menyalin berkasnya dengan `banding_kit.py --terapkan` sesudah
+  ACC. Yang disalin hanya berkas yang baru atau tertinggal versi, dari rilis yang tagnya sama dengan di GitHub. Berkas yang diubah di proyek tidak ditimpa. Ditolak bila
+  proyek punya perubahan yang belum dikomit, berada di cabang utama, atau kode pagarnya
+  diubah. Gagal di tengah = semua dikembalikan. Pagar menanyakannya satu kali.
+- **Pagar lebih cepat**: pemeriksaan satu perintah turun dari 1,23 menjadi 0,74 detik, pemeriksaan berkas dari 0,64 menjadi 0,55 detik (median, satu laptop Windows).
+- **Celah pagar ditutup** (laporan Spectrack dan Databeat): berkas tiruan (`.pyc`, `usercustomize`, pustaka bernama sama di `tools/`) tidak lagi ikut dijalankan pagar
+  dan pemindai rahasia; pemindai yang berhenti tanpa hasil dihitung gagal; larangan pagar proyek juga melihat isi heredoc yang dijalankan shell; izin sementara menilai
+  isi akhir berkas skill dan subagen, bukan potongan ubahannya.
+- **Git hook `pre-push` ikut memindai rahasia** di komit yang belum ada di remote. Push pertama ke remote baru dan push ke alamat URL dilewati, dengan pemberitahuan. Dari komit merge
+  hanya dinilai isi yang tidak berasal dari induknya (Git 2.35 ke atas), jadi menggabungkan `main` tidak menahan push; berlaku juga di gerbang push.
+- **Ditanya**: skrip Python satu baris atau heredoc yang membaca isi semua berkas tanpa menyaring nama. **Tidak lagi ditolak**: mencari nama mode tanpa izin dengan
+  `grep`, `git grep`, atau `rg`. Dari 12.767 perintah di riwayat, tidak ada putusan yang berubah.
+- **Izin sementara yang masih terbuka tampil di awal setiap sesi** beserta sisa waktunya. Berkas izin yang ditulis skrip tidak bisa dicegah, hanya terlihat.
+- **`settings.json`** (laporan Sootea): larangan baca dan ubah rahasia berlaku juga di luar folder proyek; empat aturan `Write(..)` yang tidak berefek dibuang.
+- **`stop_check.py` punya satu batas waktu untuk semua perintah** dan menghentikan program di dalam shell (laporan Spectrack: pernah lewat 320 detik).
+- `worker-kuat.md` terbaca pembaca YAML, dan `cek_kit.py` memeriksa bentuk kepala berkas itu (laporan Sootea dan Pochi).
+- Jalur ringkas: hasil dikomit sebelum review, dan review ulang hanya membaca temuan lama serta perbaikannya. Penghematannya belum diukur.
+- Batas yang diketahui: skrip salin yang dijalankan lewat bentuk PowerShell tidak langsung (mis. nama berkas di variabel) masih lolos tanpa ditanya,
+  begitu juga skrip Python pembaca semua berkas yang menyebut nama berkas lain di kodenya. Larangan pagar proyek
+  tidak melihat isi heredoc untuk shell di tempat lain (mis. `docker exec -i app sh`). Penggabungan tiga cabang sekaligus hanya dinilai lewat komit asalnya.
+
 ## AgentForge 1.10.0 — 1 Januari 2027
 
 Status: **diuji di repo kit saja, belum di proyek.** Belum diuji di Linux, macOS, dan Antigravity yang berjalan. Lingkup di-ACC User 1 Januari 2027.
