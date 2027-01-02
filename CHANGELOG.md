@@ -27,7 +27,8 @@ Dasar banding: v1.10.0. Butuh Claude Code 2.1.314 atau lebih baru.
 - `worker-kuat.md` terbaca pembaca YAML, dan `cek_kit.py` memeriksa bentuk kepala berkas itu (laporan Sootea dan Pochi).
 - Jalur ringkas: hasil dikomit sebelum review, dan review ulang hanya membaca temuan lama serta perbaikannya. Penghematannya belum diukur.
 - Batas yang diketahui: skrip salin yang dijalankan lewat bentuk PowerShell tidak langsung (mis. nama berkas di variabel) masih lolos tanpa ditanya,
-  begitu juga skrip Python pembaca semua berkas yang menyebut nama berkas lain di kodenya.
+  begitu juga skrip Python pembaca semua berkas yang menyebut nama berkas lain di kodenya. Larangan pagar proyek
+  tidak melihat isi heredoc untuk shell di tempat lain (mis. `docker exec -i app sh`). Penggabungan tiga cabang sekaligus hanya dinilai lewat komit asalnya.
 
 ## AgentForge 1.10.0 — 1 Januari 2027
 
