@@ -192,7 +192,7 @@ def status() -> int:
 def uji() -> int:
     os.environ.pop("AGENTFORGE_TANPA_IZIN", None)
     hasil: list[tuple[str, bool]] = []
-    with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as t:
+    with tempfile.TemporaryDirectory(**({"ignore_cleanup_errors": True} if sys.version_info >= (3, 10) else {})) as t:
         t = os.path.realpath(t)
         os.environ["HOME"] = os.environ["USERPROFILE"] = os.path.join(t, "rumah")
         os.mkdir(os.path.join(t, "rumah"))

@@ -2568,7 +2568,7 @@ def uji_peluncur() -> list[tuple[str, bool]]:
 
         def dengan_python(*isi: str, skrip: Path = BASH, perintah: str = "git status"):
             for nama, kode in zip(("python3", "python", "py"), isi):
-                (bin_ / nama).write_text(kode, encoding="utf-8", newline="\n")
+                (bin_ / nama).write_bytes(kode.encode("utf-8"))
                 (bin_ / nama).chmod(0o755)
             mulai = time.monotonic()
             r = jalankan_hook_proses([SH, str(skrip.parent / "run_hook.sh"), skrip.name], cwd=t, input=json.dumps({"tool_name": "Bash", "tool_input": {
@@ -3433,7 +3433,7 @@ def jalankan_semua(rinci: bool, akar_umum: Path) -> int:
                     "Traceback" not in rg.stderr and "daftar rahasia tidak dapat dimuat" in rg.stdout and rg.returncode != 0))
         # 1.3.1: G5 memakai --diff (tanpa daftar berkas sebagai argumen; WinError 206 di Windows untuk diff besar)
         _sh.copy(ROOT / "tools" / "cek_akhir_baris.py", Path(tmp5) / "proj" / "tools" / "cek_akhir_baris.py")
-        (Path(tmp5) / "proj" / "c.txt").write_text("c\r\n", encoding="utf-8", newline="")
+        (Path(tmp5) / "proj" / "c.txt").write_bytes(b"c\r\n")
         _git("add", "c.txt"); _git("commit", "-q", "-m", "c")
         rg5 = subprocess.run([sys.executable, str(Path(tmp5) / "proj" / "tools" / "cek_gerbang_push.py"), "--default", "main",
                               "--offline"], capture_output=True, text=True, timeout=60, cwd=Path(tmp5) / "proj")

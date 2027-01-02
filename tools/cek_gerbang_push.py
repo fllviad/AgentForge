@@ -660,7 +660,7 @@ def _uji() -> int:
 
         def tulis(nama: str, isi: str = "x\n") -> None:
             (r / nama).parent.mkdir(parents=True, exist_ok=True)
-            (r / nama).write_text(isi, encoding="utf-8", newline="\n")
+            (r / nama).write_bytes(isi.encode("utf-8"))
 
         def catat(*nama: str) -> None:
             sh("add", "--", *nama)

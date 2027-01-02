@@ -2193,8 +2193,8 @@ def _menyusun_nama_pagar(isi: str, nama: str, daftar: list[str]) -> bool:
     for d in daftar:
         if not re.fullmatch(r"[\w./:@+-]+", d):
             continue
-        # `\x01` menandai nama yang disisipkan; `rm $f.md AGENTS.txt` tetap hanya menilai yang tersusun
-        for seg in pecah_segmen(re.sub(var, lambda m: "\x01" + d.removesuffix(m.group(1) or ""), isi)):
+        # `\x01` menandai nama yang disisipkan; `rm $f.md AGENTS.txt` tetap hanya menilai yang tersusun. `removesuffix` baru ada di Python 3.9
+        for seg in pecah_segmen(re.sub(var, lambda m: "\x01" + re.sub(re.escape(m.group(1) or "") + r"\Z", "", d), isi)):
             if re.match(r"\s*(?:rm|unlink|mv|remove-item|ri|del|erase)\s", seg, re.I) and any(
                     "\x01" in k and _menyebut_pagar(k.replace("\x01", "")) for k in token_dari(seg)[1:]
                     if not k.startswith(("/tmp/", "/var/tmp/"))):

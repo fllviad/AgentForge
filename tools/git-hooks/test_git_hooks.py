@@ -106,7 +106,8 @@ def main() -> int:
                 sh(["git", "add", "--", "sisip.py"], kerja)
             sh([*bebas, "commit", "-q", "--no-edit"], kerja)
             r = sh(["git", "push", "-q", "origin", cabang_m], kerja, ok=False)
-            hasil.append((f"push merge main yang berisi temuan lama {'DITOLAK karena sisipan baru' if sisip else 'LOLOS'}", (r.returncode == 0) is harap
+            hasil.append((f"push merge main yang berisi temuan lama {'DITOLAK karena sisipan baru' if sisip else 'LOLOS'} (butuh Git 2.35; di sini "
+                          f"{sh(['git', '--version'], kerja).stdout.strip()})", (r.returncode == 0) is harap
                           and (not sisip or "sisip.py" in r.stderr and nama_m not in r.stderr), r.stderr.strip()[-200:]))
         sh(["git", "checkout", "-q", "sprint/sprint-1"], kerja)
         r = sh(["git", "push", "-q", "origin", "sprint/sprint-1:main"], kerja, ok=False)

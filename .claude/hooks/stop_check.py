@@ -121,7 +121,7 @@ def _uji() -> int:
                    GIT_AUTHOR_NAME="u", GIT_AUTHOR_EMAIL="u@x", GIT_COMMITTER_NAME="u", GIT_COMMITTER_EMAIL="u@x")
 
         def tulis(nama: str, isi: str) -> None:
-            (r / nama).write_text(isi, encoding="utf-8", newline="\n")
+            (r / nama).write_bytes(isi.encode("utf-8"))
 
         def git(*a: str) -> None:
             subprocess.run(["git", *a], cwd=r, env=env, capture_output=True, check=True)

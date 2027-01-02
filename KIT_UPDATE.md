@@ -68,7 +68,8 @@ lokasinya dicatat di `docs/PROJECT.md`), `PROMPT_PROYEK_BARU.txt`, `PROMPT_PROYE
    (dibawa ke kit dulu), penyesuaian khusus proyek (dipertahankan), atau versi kit yang lebih baru (diambil). Sebutkan juga aturan
    proyek yang kalah karena bentrok dengan aturan kit yang baru (`AGENTS.md` 11).
 4. **ACC.** User memilih per berkas atau per kelas. Tanpa ACC, tidak ada yang ditimpa. `--terapkan` (langkah 5) menyalin SEMUA berkas aman di
-   daftar; berkas yang ditolak User disebut lebih dulu, dan sesudah menyalin User mengembalikannya dengan `git restore <berkas>`.
+   daftar; berkas yang ditolak User disebut lebih dulu, dan sesudah menyalin User mengembalikannya dengan `git restore <berkas>` (berkas baru:
+   User menghapusnya). Kode pagar tidak ditolak satu per satu karena saling bergantung: terima semuanya atau tunda pembaruannya.
 5. **Terapkan.** Pindahkan dulu isi khusus proyek dari berkas kit ke berkas PROYEK (temuan `banding_kit.py`
    menyebut tujuannya), lalu timpa berkas TIMPA yang di-ACC; untuk BANDING ambil versi kit dan tambahkan kembali
    entri proyek. `proyek-identitas.md` yang belum ada disalin dari templat kit lalu diisi. Jangan pernah menyalin
