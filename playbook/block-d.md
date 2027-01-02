@@ -129,7 +129,11 @@ Tiga pola terakhir hanya untuk halaman yang dilihat pelanggan (promosi, toko, po
 | shadcn-admin | https://github.com/satnaing/shadcn-admin | Templat dasbor admin |
 | solid-glass, OpenUI | https://github.com/deeplethe/solid-glass, https://github.com/thesysdev/openui | Khusus produk AI: kartu tool-call, diff viewer; OpenUI (MIT) untuk UI yang dibuat model |
 | Pico CSS | https://picocss.com | CSS tanpa class untuk halaman sederhana |
-| Rune | https://github.com/anomalyco/rune | UI native Rust (desktop dan web), proyek baru |
+| Rune | https://github.com/anomalyco/rune | MIT. UI native Rust (desktop dan web), proyek baru (Okt 2026); bisa jalan tanpa layar, jadi agen bisa memotret hasilnya ke PNG |
+| beUI | https://beui.dev | MIT, sekitar 250 komponen animasi React dan 100 React Native, dipasang lewat CLI shadcn; koleksi Pro terpisah dan berbayar (IG27-12) |
+| Liquid Glass | https://github.com/bilalgursen/liquid-glass | MIT, kontrol kaca React berbasis WebGL; uji keterbacaan teks dan HP lambat dulu (IG27-8) |
+| Looseleaf | https://github.com/kevintngo/looseleaf | MIT, 123 komponen gaya coretan tangan di atas API shadcn/ui; baru dan belum banyak dipakai (IG27-8) |
+| Canvas UI | https://github.com/DavidHDev/canvas-ui | Efek WebGL di atas HTML asli. MIT + Commons Clause (komponennya tidak boleh dijual lagi). Efek penuh hanya di Chrome 157+; browser lain dan Android memakai versi sederhana (IG27-8) |
 | Penpot, Onlook | https://penpot.app, https://onlook.com | Alternatif Figma open source; penyunting visual kode |
 
 ### D.8.2 Animasi, 3D, dan ikon
@@ -138,6 +142,11 @@ Tiga pola terakhir hanya untuk halaman yang dilihat pelanggan (promosi, toko, po
 | Motion (V) | https://motion.dev | Animasi deklaratif React/Vue; dokumentasinya punya `llms.txt` |
 | GSAP, anime.js, React Spring | https://gsap.com, https://animejs.com, https://react-spring.dev | Cek lisensi GSAP sebelum pemakaian komersial |
 | Threlte, Spline, COBE | https://threlte.xyz, https://spline.design, https://github.com/shuding/cobe | 3D untuk Svelte; desain 3D sematan; globe WebGL sekitar 5 KB |
+| Three.js | https://github.com/mrdoob/three.js | MIT, dasar 3D di web; muat hanya di halaman yang memakainya (D.7.7) |
+| Tegaki, Hairline, ascii.rest | https://github.com/gkurt/tegaki, https://github.com/lucasmarkes/hairline, https://github.com/bas3line/ascii | MIT. Animasi tulisan tangan; gambar garis isometrik yang mengikuti kursor; animasi karakter ASCII (IG27-8) |
+| css-doodle, Spectral.js | https://github.com/css-doodle/css-doodle, https://github.com/rvanwijnen/spectral.js | MPL-2.0 dan MIT. Pola latar dari CSS; campuran warna seperti cat, mis. untuk gradasi (IG27-8) |
+| GLSL Studies, Cloud Lab | https://github.com/gokayfem/glsl-studies, https://github.com/lovisdotio/cloud-lab | MIT. Seribu contoh shader; awan 3D WebGL 2. Berat di HP: sediakan gambar diam pengganti (IG27-8) |
+| MapToPoster | https://github.com/originalankur/maptoposter | MIT, Python. Poster peta kota; cek atribusi data petanya sebelum dipakai komersial (IG27-8) |
 | Lucide, Tabler Icons (V) | https://lucide.dev, https://github.com/tabler/tabler-icons | Ikon SVG konsisten; pilih satu set per proyek |
 
 ### D.8.3 Inspirasi dan referensi

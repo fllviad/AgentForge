@@ -59,7 +59,9 @@
 | Kebutuhan | Pilihan awal | Alternatif dan catatan |
 |---|---|---|
 | Bahasa dan runtime | TypeScript (Node/Bun) atau Python (FastAPI) | Laravel |
-| Frontend | Next.js, Vite (React), Astro untuk situs konten | Tailwind CSS + shadcn/ui; Turborepo bila monorepo |
+| Frontend | Next.js, Vite (React), Astro untuk situs konten | TanStack Start (rute dan data bertipe dari ujung ke ujung); Tailwind CSS + shadcn/ui; Turborepo bila monorepo |
+| Aplikasi HP | Expo (React Native), Flutter | Satu kode untuk Android dan iOS. Cek dulu apakah PWA cukup (modul 50) |
+| Coba aplikasi iPhone tanpa Mac | xtool (https://github.com/xtool-org/xtool, MIT) | Bangun dan pasang aplikasi SwiftPM dari Linux atau Windows (WSL). Butuh unduhan Xcode dan Apple ID; pakai Apple ID khusus uji. Dengan akun gratis aplikasi harus dipasang ulang tiap 7 hari (kata unggahan). Bukan jalur rilis App Store yang sudah terbukti (IG27-7) |
 | Database | PostgreSQL (self-host, Supabase, Neon) | Turso dan Cloudflare D1 (SQLite), Convex, Firebase, MongoDB. Akses dari klien WAJIB RLS (I.7) |
 | Autentikasi | Better Auth, Auth.js, Supabase Auth | Clerk |
 | Background job | Trigger.dev, Inngest | Redis untuk cache dan antrean |
@@ -71,11 +73,13 @@
 | Domain dan DNS | Cloudflare, Namecheap, Spaceship | DNS di luar penyedia server (modul 50 C.2 butir 7) |
 | Analitik | Plausible, PostHog | |
 | Log dan galat | Sentry, GlitchTip (self-host), Axiom | Samarkan data pribadi sebelum dikirim |
-| Uptime dan server | Uptime Kuma (https://github.com/louislam/uptime-kuma, MIT), Beszel | Dijalankan DI LUAR server yang dipantau (S) |
+| Uptime dan server | Uptime Kuma (https://github.com/louislam/uptime-kuma, MIT), Beszel (https://github.com/henrygd/beszel, MIT) | Dijalankan DI LUAR server yang dipantau (S). Beszel: pengganti ringan Prometheus + Grafana untuk CPU, RAM, disk, dan Docker. Hub (port 8090) hanya lewat HTTPS atau jaringan privat; lewat internet pakai mode WebSocket; port agent 45876 hanya dibuka untuk hub; token universal dimatikan sesudah server terdaftar (IG27-11) |
 | Otomasi | n8n (https://github.com/n8n-io/n8n), Windmill | n8n berlisensi fair-code: cek sebelum dijual sebagai jasa |
 | Chatbot dan layanan pelanggan | Flowise (https://github.com/FlowiseAI/Flowise), Chatwoot (https://github.com/chatwoot/chatwoot) | Chatwoot punya bagian berlisensi enterprise |
 | Suara ke teks, model lokal | Whisper (https://github.com/openai/whisper), Ollama (https://ollama.com) | Data tidak keluar dari mesin; butuh RAM/GPU |
 | Riset untuk agen | Exa, Perplexity | Berbayar per panggilan (`AGENTS.md` 17) |
+| Tanya jawab dokumen (RAG) | Pencarian teks penuh PostgreSQL dulu (AI.4) | RAG-Anything (https://github.com/HKUDS/RAG-Anything, MIT) bila PDF berisi tabel, rumus, dan gambar; model bahasa, gambar, dan embedding disediakan sendiri, jadi ada biaya dan isi dokumen terkirim ke penyedianya (IG27-10) |
+| Jadwal temu | Bangun sendiri: pilih tanggal dan jam, cegah jadwal ganda di database | Cal.diy (https://github.com/calcom/cal.diy, MIT) hanya untuk pemakaian pribadi, bukan produksi (saran pembuatnya sendiri); Cal.com berbayar, butuh ACC (IG27-15) |
 | Sandbox kode agen | Daytona | |
 
 ---

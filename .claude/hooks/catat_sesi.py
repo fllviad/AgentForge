@@ -49,7 +49,7 @@ def main() -> int:
             "",
             "Dipakai /mulai-sesi berikutnya bila session log/HANDOVER sesi ini belum ditulis.",
         ]
-        (tujuan / f"{waktu}-{sesi}.md").write_text("\n".join(isi) + "\n", encoding="utf-8", newline="\n")
+        (tujuan / f"{waktu}-{sesi}.md").write_bytes(("\n".join(isi) + "\n").encode("utf-8"))
     except Exception:
         pass
     return 0

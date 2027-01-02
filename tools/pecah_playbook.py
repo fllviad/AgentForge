@@ -90,7 +90,7 @@ def main() -> int:
         return 0 if ok else 1
     tujuan.mkdir(exist_ok=True)
     for n in beda:
-        (tujuan / n).write_text(berkas[n], encoding="utf-8", newline="\n")
+        (tujuan / n).write_bytes(berkas[n].encode("utf-8"))
     for n in lebih:
         (tujuan / n).unlink()
     print(f"RINGKASAN: {len(beda)} berkas ditulis, {len(lebih)} dihapus, {len(berkas)} total.")

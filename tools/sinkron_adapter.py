@@ -154,7 +154,7 @@ def main() -> int:
         return 0 if ok else 1
     for p in beda:
         p.parent.mkdir(parents=True, exist_ok=True)
-        p.write_text(target[p], encoding="utf-8", newline="\n")
+        p.write_bytes(target[p].encode("utf-8"))
     for p in yatim:
         print(f"PERINGATAN: {p.relative_to(ROOT).as_posix()} tidak punya sumber; hapus manual bila memang usang.")
     print(f"RINGKASAN: {len(beda)} berkas ditulis, {len(target) - len(beda)} sudah sama.")

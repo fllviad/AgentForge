@@ -156,12 +156,16 @@ XSS (skrip disusupkan ke browser pengguna lain), SQL injection, CSRF (memanfaatk
 | Reticle | https://github.com/reticlehq/reticle | Menjalankan aplikasi lokal lalu melaporkan lulus/gagal | Kode belum diaudit |
 | foxguard | `npx foxguard@<versi> .` | Pemindai keamanan Rust, 200+ aturan | Belum diverifikasi; versi dipatok |
 | Codex Security CLI | https://github.com/openai/codex-security | Cari dan perbaiki celah, bisa di CI | Mengirim potongan kode ke OpenAI: layanan eksternal, ACC |
-| Cybersecurity Skills (mukul975) | https://github.com/mukul975/Anthropic-Cybersecurity-Skills | 817 skill komunitas, BUKAN resmi Anthropic | Ambil satu-dua, jangan semua |
+| Cybersecurity Skills (mukul975) | https://github.com/mukul975/Anthropic-Cybersecurity-Skills | 817 skill komunitas (Apache-2.0), BUKAN resmi Anthropic; sebagian teknik serang (IG27-9) | Ambil satu-dua yang defensif, jangan semua |
+| Trivy (Aqua) | https://github.com/aquasecurity/trivy | Pindai image container, dependensi, konfigurasi, dan SBOM (Apache-2.0) | Rilisnya pernah disusupi (19 sampai 23 Mar 2026, GHSA-69fq-xp46-6x23: 0.69.4 sampai 0.69.6 dan hampir semua tag `trivy-action`). Patok versi di luar itu, GitHub Action dipatok ke SHA komit penuh (IG27-19) |
+| CrowdSec | https://github.com/crowdsecurity/crowdsec | Blokir IP penyerang dan WAF di VPS (MIT); pilihan di atas fail2ban | Perubahan server = ACC; pastikan IP sendiri tidak ikut terblokir (IG27-15) |
+| Wazuh | https://github.com/wazuh/wazuh | SIEM/XDR untuk banyak server | Terlalu berat untuk satu VPS aplikasi kecil (IG27-15) |
 | securityheaders.com, DeploySafe | https://securityheaders.com, https://deploysafe.io | Cek header dan celah umum dari luar | Hanya situs sendiri; tidak menggantikan I.7 |
 | Strix | https://github.com/usestrix/strix | Pentest AI aktif; wajib bersyarat sebelum deploy (`ESSENTIAL_STACK.md`) | [BAHAYA] lihat di bawah |
 | Agentic Bug Hunter, Claude-BugHunter | https://github.com/awarexone/Agentic-Bug-Hunter, https://github.com/elementalsouls/Claude-BugHunter | Bug bounty/red team; pembanding saja | [BAHAYA] mode otomatis dan password spray; klaim `/scope` tidak terbukti; data bisa terkirim ke penyedia AI luar |
+| ARTEX | https://github.com/BaaRai/ARTEX | Pentest AI di server sendiri, bukti bisa diputar ulang (AGPL-3.0, proyek baru Okt 2026) | [BAHAYA] lihat di bawah; bisa memakai Ollama lokal agar data tidak ke penyedia AI luar. Kode belum diaudit (IG27-22) |
 
-**[BAHAYA] Alat serang aktif** (Strix, Agentic Bug Hunter, Claude-BugHunter): hanya di sandbox terisolasi dengan data dummy dan tanpa kredensial asli, hanya untuk aplikasi milik sendiri atau berizin tertulis, jaringan keluar dibatasi, ACC User per run (`AGENTS.md` 19B). Tidak pernah di lingkungan yang terhubung ke produksi. Menguji milik orang lain tanpa izin adalah tindak pidana.
+**[BAHAYA] Alat serang aktif** (Strix, Agentic Bug Hunter, Claude-BugHunter, ARTEX): hanya di sandbox terisolasi dengan data dummy dan tanpa kredensial asli, hanya untuk aplikasi milik sendiri atau berizin tertulis, jaringan keluar dibatasi, ACC User per run (`AGENTS.md` 19B). Tidak pernah di lingkungan yang terhubung ke produksi. Menguji milik orang lain tanpa izin adalah tindak pidana.
 
 Audit AI tidak menangkap semua celah logika; review manual dan tes negatif (I.9 butir 3) tetap wajib.
 

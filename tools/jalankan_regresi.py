@@ -117,7 +117,7 @@ def lipat_msys(a: str) -> str:
 def mem_push(perintah: list[str]) -> bool:
     """`git push` langsung atau lewat shell/pembungkus (1.7.2). Pagar meloloskan push ke cabang kerja karena User yang memintanya di
     percakapan; di balik alat ini aturan izin platform tidak melihatnya. Skrip yang mem-push dari dalam tidak dikenali."""
-    program = re.split(r"[\\/]", perintah[0])[-1].lower().removesuffix(".exe")
+    program = re.sub(r"\.exe\Z", "", re.split(r"[\\/]", perintah[0])[-1].lower())
     return program in ("git", "sh", "bash", "zsh", "dash", "cmd", "pwsh", "powershell", "env", "timeout", "nohup", "time", "nice", "xargs") and bool(
         re.search(r"\bgit\b[^;&|\n]*\spush\b", " ".join([program, *perintah[1:]])))
 

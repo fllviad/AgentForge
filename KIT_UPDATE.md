@@ -68,7 +68,8 @@ lokasinya dicatat di `docs/PROJECT.md`), `PROMPT_PROYEK_BARU.txt`, `PROMPT_PROYE
    (dibawa ke kit dulu), penyesuaian khusus proyek (dipertahankan), atau versi kit yang lebih baru (diambil). Sebutkan juga aturan
    proyek yang kalah karena bentrok dengan aturan kit yang baru (`AGENTS.md` 11).
 4. **ACC.** User memilih per berkas atau per kelas. Tanpa ACC, tidak ada yang ditimpa. `--terapkan` (langkah 5) menyalin SEMUA berkas aman di
-   daftar; berkas yang ditolak User disebut lebih dulu, dan sesudah menyalin User mengembalikannya dengan `git restore <berkas>`.
+   daftar; berkas yang ditolak User disebut lebih dulu, dan sesudah menyalin User mengembalikannya dengan `git restore <berkas>` (berkas baru:
+   User menghapusnya). Kode pagar tidak ditolak satu per satu karena saling bergantung: terima semuanya atau tunda pembaruannya.
 5. **Terapkan.** Pindahkan dulu isi khusus proyek dari berkas kit ke berkas PROYEK (temuan `banding_kit.py`
    menyebut tujuannya), lalu timpa berkas TIMPA yang di-ACC; untuk BANDING ambil versi kit dan tambahkan kembali
    entri proyek. `proyek-identitas.md` yang belum ada disalin dari templat kit lalu diisi. Jangan pernah menyalin
@@ -501,8 +502,10 @@ lokasinya dicatat di `docs/PROJECT.md`), `PROMPT_PROYEK_BARU.txt`, `PROMPT_PROYE
      Salah tangkap = beri penanda `pindai-rahasia: abaikan` di baris itu, lalu `git commit --amend` bila komitnya yang terakhir dan belum di-push; selain itu lapor
      ke User. Git hook tidak dilewati dengan `--no-verify`. Butuh Git 2.35 ke atas supaya isi `main` yang digabung ke cabang kerja tidak dinilai lagi.
 
+- **Pembaruan ke 1.11.1.** Dari 1.11.0 cukup prosedur biasa; `.claude/settings.json` tidak berubah.
+
 - **Naik dari DevAgentCore 1.7 atau 1.8 (temuan Spectrack, 23 Des 2026).** Butir "sekali jalan" 1.4.0, 1.4.2, 1.5.0, lalu
-  1.5.1, 1.6.0, 1.7.0, 1.7.1, 1.7.2, 1.7.3, 1.7.4, 1.8.0, 1.8.1, 1.9.0, 1.9.1, 1.10.0, dan 1.11.0 di atas berlaku semua, berurutan. Tambahannya:
+  1.5.1, 1.6.0, 1.7.0, 1.7.1, 1.7.2, 1.7.3, 1.7.4, 1.8.0, 1.8.1, 1.9.0, 1.9.1, 1.10.0, 1.11.0, dan 1.11.1 di atas berlaku semua, berurutan. Tambahannya:
   1. Skrip salin mengomentari berkas yang tidak bisa dipastikan, termasuk `AGENTS.md`, `CLAUDE.md`, dan modul lama. Jangan
      jalankan skrip itu sebagian: modul baru akan bercampur dengan `AGENTS.md` lama, dan hook baru belum terdaftar. Tinjau
      dulu semua baris berkomentar, lalu salin semuanya bersama `.claude/settings.json` di satu langkah, tanpa sesi agent

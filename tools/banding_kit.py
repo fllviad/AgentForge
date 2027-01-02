@@ -743,7 +743,7 @@ def _uji_samar_token() -> bool:
              "Bash(llm --max-tokens=4096:*)", "Bash(npm_config_cache=.cache npm ci)", "Bash(docker run -u 1000:1000 x)",
              "Bash(pytest -k token:*)", "Bash(task-runner-panjang:*)", "WebFetch(domain:contoh.uji)", "mcp__basis__get_token",
              "Bash(python -c \"print('a=b')\")", "Bash(NODE_ENV=test npm test)"]
-    salah = {k: samar(k) for k, v in harus.items() if samar(k) != v} | {k: samar(k) for k in biasa if samar(k) != k}
+    salah = {k: samar(k) for k, v in {**harus, **{b: b for b in biasa}}.items() if samar(k) != v}
     for k, v in salah.items():
         print(f"  samar: {k} -> {v}")
     teks = _temuan_settings({"permissions": {}}, {"permissions": {"allow": list(harus) + biasa}})
@@ -1010,7 +1010,7 @@ def terapkan(kit: Path, proyek: Path, baris) -> int:
         print(f"DITOLAK, tidak ada yang ditulis: {alasan}")
         return 1
     salin = [(proyek / j, s) for j, s, k in pilah if not k]
-    lama = {t: t.read_bytes() if t.is_file() else None for t, _ in salin}
+    lama = {t: (t.read_bytes(), t.stat().st_mode) if t.is_file() else None for t, _ in salin}
     try:
         for tujuan, sumber in salin:
             tujuan.parent.mkdir(parents=True, exist_ok=True)
@@ -1019,22 +1019,26 @@ def terapkan(kit: Path, proyek: Path, baris) -> int:
                 raise OSError(f"isi {tujuan} tidak sama dengan kit")
     except OSError as e:
         sisa = []
-        for tujuan, isi in lama.items():
+        for tujuan, asal in lama.items():
             try:
-                if isi is None:
+                if asal is None:
                     tujuan.unlink(missing_ok=True)
-                elif tujuan.read_bytes() != isi:
-                    tujuan.write_bytes(isi)
+                    continue
+                if tujuan.read_bytes() != asal[0]:
+                    tujuan.write_bytes(asal[0])
+                if tujuan.stat().st_mode != asal[1]:  # `shutil.copy` ikut menyalin tanda bisa dijalankan (Linux, macOS)
+                    tujuan.chmod(asal[1])
             except OSError:
-                sisa.append(str(tujuan))
-        print(f"GAGAL menyalin ({e}); " + (f"TIDAK bisa dikembalikan: {', '.join(sisa)}. User: jalankan `git restore <berkas>`." if sisa
-                                            else "semua berkas dikembalikan seperti semula."))
+                sisa.append(f"{tujuan}{' (berkas baru)' if asal is None else ''}")
+        print(f"GAGAL menyalin ({e}); " + (f"TIDAK bisa dikembalikan: {', '.join(sisa)}. User: jalankan `git restore <berkas>`; yang bertanda berkas baru dihapus."
+                                            if sisa else "semua berkas dikembalikan seperti semula."))
         return 1
     print(f"Tersalin dan cocok dengan AgentForge {versi(kit)}: {len(salin)} berkas.")
     for j, _, k in pilah:
         print(f"- {j}" if not k else f"- TIDAK DISALIN ({k}): {j}")
     print("Berikutnya: tinjau yang TIDAK DISALIN, gabungkan .claude/settings.json dan .gitattributes, lalu uji (KIT_UPDATE.md langkah 6).\n"
-          "Yang TIDAK DISALIN: kembalikan dulu isinya ke kit versi lama lewat Edit, komit, lalu ulangi dengan `--dasar v<versi lama>` (langkah 5).\n"
+          "Yang TIDAK DISALIN: pindahkan dulu isi proyeknya ke `proyek-*.md`, kembalikan berkasnya ke isi kit versi lama lewat Edit, komit, lalu\n"
+          "ulangi dengan `--dasar v<versi lama>` (langkah 5).\n"
           "Batal sebelum dikomit: User menjalankan `git restore <berkas>` dan menghapus berkas barunya.")
     return 0
 
@@ -1206,7 +1210,11 @@ def _uji_terapkan() -> list[tuple[str, bool]]:
             hasil.append(("--terapkan: berkas yang tidak tersimpan di git proyek DITOLAK (tidak bisa dipulihkan)", coba(1, "tools/a.py")))
             g(p, "add", "-f", "tools/a.py"); komit(p)
             (p / "tools" / "a.py").chmod(0o444)  # hanya-baca: menyalin gagal sesudah berkas sebelumnya tersalin
-            hasil.append(("--terapkan: gagal di tengah = semua berkas dikembalikan", coba(1, "semua berkas dikembalikan")))
+            (k / "AGENTS.md").chmod(0o755)
+            g(k, "config", "core.fileMode", "false")
+            tanda = (p / "AGENTS.md").stat().st_mode
+            hasil.append(("--terapkan: gagal di tengah = semua berkas dikembalikan, juga tanda bisa dijalankan",
+                          coba(1, "semua berkas dikembalikan") and (p / "AGENTS.md").stat().st_mode == tanda))
             (p / "tools" / "a.py").chmod(0o644)
             tulis(p, {"CLAUDE.md": "c1\nbaris proyek\n"}); komit(p)
             ok = coba(0, "tools/b.py")

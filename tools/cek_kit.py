@@ -72,6 +72,9 @@ ATURAN_KUNCI = [
     ("NAMA-PROYEK-DI-KIT", "nama proyek hanya di proyek-identitas.md, bukan di AGENTS.md/init_prompt (26 Nov 2026)",
      re.compile(r"\[NAMA PROYEK\]"), LUAR_ATURAN + (".agents/rules/proyek-identitas.md", "README.md", "TASKS.md",
                                                    "templates/OPERATIONS.md", "tools/cek_kit.py")),
+    # shortcut: hanya bentuk yang pernah lolos ke rilis; yang lain baru terlihat dengan menjalankan uji di Python 3.8
+    ("PYTHON-3.8", "skrip kit jalan di Python 3.8 ke atas; bentuk ini baru ada di 3.9 atau 3.10 (2 Jan 2027)",
+     re.compile(r"\.remove(?:suffix|prefix)\(|\.write_text\([^\n]*newline=|TemporaryDirectory\(ignore_cleanup_errors"), LUAR_ATURAN),
 ]
 # Model subagen (modul delegasi-dan-subagen, keputusan User 25 Nov 2026).
 MODEL_SUBAGEN = {"independent-reviewer": "sonnet", "worker-kuat": "sonnet", "worker": "sonnet",
@@ -700,6 +703,9 @@ def uji() -> int:
         (r / "tools").mkdir()
         (r / "tools" / "ada.py").write_text("x = 1\n", encoding="utf-8")
         kasus.append(("kit bersih -> LULUS", not jalankan(r, True).gagal))
+        (r / "tools" / "ada.py").write_text("x = 'a.exe'.removesuffix('.exe')\n", encoding="utf-8")
+        kasus.append(("skrip memakai fitur Python 3.9 -> GAGAL", any("PYTHON-3.8" in x for x in jalankan(r, True).gagal)))
+        (r / "tools" / "ada.py").write_text("x = 1\n", encoding="utf-8")
         (r / ".claude" / "settings.json").write_text(json.dumps({"env": {"CLAUDE_CODE_SUBAGENT_MODEL": "haiku",
                                                                         "CLAUDE_CODE_SUBAGENT_MODEL_FORCE": "1"}}),
                                                       encoding="utf-8")

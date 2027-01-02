@@ -930,6 +930,37 @@ def buang_heredoc(cmd: str) -> str:
     return "\n".join(hasil)
 
 
+_AWAL_PASTI = re.compile(r"'[^']*'|\"(?:[^\"\\`$]|\\[^\r\n]|\$(?=\w))*\"|\\[^\r]|\$(?=\w)|[^'\"\\#`$<\r]", re.S)
+
+
+def _sebut_berkas_samar(cmd: str, awal: int) -> bool:
+    """Baris mulai `awal` memuat, di luar kutip, wildcard atau nama berawalan titik: `sed -n \\`, lalu `-E .e* -e p` (review 1.11.1-c).
+    Baris seperti itu tidak digabung, jadi dinilai seperti 1.11.0."""
+    akhir = cmd.find("\n", awal)
+    polos = re.sub(r"'[^']*'|\"[^\"]*\"", " ", cmd[awal:akhir if akhir >= 0 else len(cmd)])
+    return bool(re.search(r"[*?\[{]|(?:^|[\s=:/\\])\.\w", polos))
+
+
+def sambung_pasti(cmd: str) -> str:
+    """Gabungkan `\\`+LF di perintah Bash untuk bentuk kedua dan ketiga, hanya bila tidak bisa menyembunyikan perintah (1.11.1: `sed -i \\`, lalu
+    `-e 's/a .*/b/'` di baris berikutnya dulu dibaca sebagai perintah `-e`). Dua syarat sekaligus:
+    (1) baris berikutnya diawali opsi (`-e` bukan nama perintah), atau baris ini berakhir `&&`, `||`, `|` (pemisahnya tetap ada);
+    (2) belum ada tanda yang membuat letak kutip, komentar, atau heredoc tidak pasti: `#`, `<`, backtick, `$` selain `$nama`, CR, kutip yang
+    tidak tertutup, dan `\\`+LF di dalam kutip ganda (review 1.11.1: `<\\`+LF+`<` dan `$\\`+LF+`(` terbentuk sesudah digabung).
+    Perintah yang menyebut nama rahasia di mana pun, juga di dalam kutip, tidak digabung sama sekali (review 1.11.1-d)."""
+    if "\\\n" not in cmd or DR is None or DR.menyebut_berkas_rahasia((cmd + " " + re.sub(r"['\"\\]", "", cmd)).replace(":", " ")):
+        return cmd
+    hasil, i = [], 0
+    while i < len(cmd):
+        m = _AWAL_PASTI.match(cmd, i)
+        if not m:
+            break
+        gabung = m[0] == "\\\n" and not _sebut_berkas_samar(cmd, m.end()) and (re.match(r"[ \t]*--?[A-Za-z]", cmd[m.end():m.end() + 200]) or re.search(r"(?:&&|(?<!\\)\|)[ \t]*\Z", cmd[max(0, i - 20):i]))
+        hasil.append("" if gabung else m[0])
+        i = m.end()
+    return "".join(hasil) + cmd[i:]
+
+
 def pecah_segmen(cmd: str) -> list[str]:
     r"""Pecah pada ; && || | & dan baris baru DI LUAR tanda kutip (teks dalam kutip tetap utuh).
     MODE_PECAH["komentar"]=False: `#` tidak dianggap komentar dan `\`+LF tetap pemisah (varian ketat; review 6, B1)."""
@@ -2193,8 +2224,8 @@ def _menyusun_nama_pagar(isi: str, nama: str, daftar: list[str]) -> bool:
     for d in daftar:
         if not re.fullmatch(r"[\w./:@+-]+", d):
             continue
-        # `\x01` menandai nama yang disisipkan; `rm $f.md AGENTS.txt` tetap hanya menilai yang tersusun
-        for seg in pecah_segmen(re.sub(var, lambda m: "\x01" + d.removesuffix(m.group(1) or ""), isi)):
+        # `\x01` menandai nama yang disisipkan; `rm $f.md AGENTS.txt` tetap hanya menilai yang tersusun. `removesuffix` baru ada di Python 3.9
+        for seg in pecah_segmen(re.sub(var, lambda m: "\x01" + re.sub(re.escape(m.group(1) or "") + r"\Z", "", d), isi)):
             if re.match(r"\s*(?:rm|unlink|mv|remove-item|ri|del|erase)\s", seg, re.I) and any(
                     "\x01" in k and _menyebut_pagar(k.replace("\x01", "")) for k in token_dari(seg)[1:]
                     if not k.startswith(("/tmp/", "/var/tmp/"))):
@@ -3799,14 +3830,17 @@ def _pola_teks_biasa(a: str) -> bool:
 def _pola_git_grep(args: list[str]) -> int:
     """Letak pola pada `git grep [opsi tanpa nilai] <pola> ..` bila hurufnya biasa, berspasi, dan satu-satunya wildcard-nya `.*` di awal
     atau sesudah spasi/kurung; 0 bila tidak pasti: ada `-e`/`-f` (argumen pertama jadi jalur), opsi bernilai, atau teksnya sebagai glob bisa
-    mengenai nama rahasia (kutip sebagian `"kunci "*.pem` tidak terlihat di sini). Contoh: `git grep -c 'npm run .*'` (1.7.2)."""
+    mengenai nama rahasia (kutip sebagian `"kunci "*.pem` tidak terlihat di sini). Contoh: `git grep -c 'npm run .*'` (1.7.2).
+    Di bash, `\\(`, `\\)`, `\\|` dinilai seperti tanda tanpa garis miringnya (1.11.1, laporan Sootea); di PowerShell `(..)` menjalankan isinya."""
     opsi = args[1:args.index("--")] if "--" in args else args[1:]
     if DR is None or any(re.match(r"-(?!-)[A-Za-z0-9]*[ef]|--(?:file|and|or|not|end)", a) for a in opsi):
         return 0
     for j, a in enumerate(args[1:], 1):
         if re.fullmatch(r"-[nliIcwohHEGPF]+|--(?:count|line-number|ignore-case|word-regexp|extended-regexp|perl-regexp|fixed-strings|files-with-matches)", a):
             continue
-        if " " not in a or not re.fullmatch(r"[\w .*()|:=-]+", a) or a[0] == "-" or re.search(r"(?<=[^\s()|])\.\*|(?<!\.)\*", a):
+        bash = KONTEKS["pasti_bash"]
+        a =re.sub(r"\\([()|])", r"\1", a) if bash else a
+        if (" " not in a and (not bash or "(" not in a or "*(" in a)) or not re.fullmatch(r"[\w .*()|:=-]+", a) or a[0] == "-" or re.search(r"(?<=[^\s()|])\.\*|(?<!\.)\*", a):
             return 0
         kata = [k for k in re.split(r"[ *(|)]+", a) if k]
         nama = [a.replace(".*", "x"), a.replace(".*", ".x"), *(["." + k for k in kata] + kata if ".*(" in a else [])]  # `*(..)`: extglob
@@ -3941,7 +3975,7 @@ def pisah_skrip(tok: list[str]) -> tuple[list[str], list[str]]:
 # Menyebut nama berkas/folder rahasia tanpa isinya (1.7.2): `git log --oneline -- deploy/secrets`, `Get-ChildItem deploy/secrets`
 # disamakan dengan `ls`. Berlaku hanya bila keluaran seluruh perintah tidak bisa sampai ke pembaca (`_hanya_menampilkan`).
 KONTEKS = {"menampilkan": False, "isi_temp": set(), "keluaran_dipakai": False, "nama_saja": False, "cmd": True,
-           "heredoc_shell": False}
+           "heredoc_shell": False, "pasti_bash": False}
 _PIPA_TAMPIL = {"head", "tail", "wc", "sort", "uniq", "cat", "grep", "egrep", "cut", "tr", "column", "nl", "select-object", "select", "sort-object",
                 "measure-object", "measure", "format-table", "format-list", "format-wide", "ft", "fl", "out-string", "out-host"}
 _GIT_RINGKAS = re.compile(r"--(?:stat|shortstat|numstat|name-only|name-status|summary|dirstat|quiet)(?:=\S*)?")
@@ -5617,6 +5651,10 @@ def periksa_payload(data: dict, cmd: str, cwd: str) -> int:
     KONTEKS["nama_saja"] = ALAT["nama"] == "Bash" and KONTEKS["menampilkan"] and not re.search(
         r"[<>]|\b(?:sort|uniq|wc)\b[^|;&\n]*\s-(?:\w*o|-|\s|$)", re.sub(r"2>\s*(?:/dev/null|&1)", "", cmd))
     KONTEKS["cmd"] = bool(re.search(r"(?i)\bcmd\b|\.(?:bat|cmd)\b|comspec", cmd))
+    # Pelonggaran 1.11.1 hanya untuk bash: Antigravity mengirim nama alat Bash juga untuk PowerShell, dan bash bisa memanggil `powershell -c '..'`.
+    # `PowerShell.` = akhir kalimat di teks yang ditulis, bukan nama program (laporan Sootea).
+    KONTEKS["pasti_bash"] = ALAT["nama"] == "Bash" and os.environ.get("DEVAGENT_PLATFORM") != "antigravity" and not re.search(
+        r"(?i)(?:powershell|pwsh)(?!\.(?!exe\b))", re.sub(r"[\"'\\]", "", cmd))
     if _BERKAS_IZIN.search(cmd):  # teks utuh, termasuk isi heredoc
         KUMPULAN.append(Keputusan("ask", "Perintah menyebut berkas izin sementara milik User (`~/.agentforge/`); agent tidak membuat atau "
                                          "mengubahnya. Melihat izinnya: `python tools/izin_pagar.py status`."))
@@ -5624,13 +5662,15 @@ def periksa_payload(data: dict, cmd: str, cwd: str) -> int:
     # Keputusan digabung; tolak menang. Bentuk kedua menangkap backtick-baris-baru yang di bash bukan sambungan.
     # Bentuk ketiga (review 6, B1): `#` TIDAK dianggap komentar dan `\`+LF tetap pemisah, supaya `#` yang di shell
     # bukan komentar (`x\ #`, di dalam backtick/$'...', cmd.exe) tidak menyembunyikan perintah sesudahnya.
-    # Setiap normalisasi MENAMBAH varian, tidak mengganti teks asli (review 7, RENDAH-3).
+    # Setiap normalisasi MENAMBAH varian, tidak mengganti teks asli (review 7, RENDAH-3). Satu pengecualian: `sambung_pasti`, hanya bila
+    # shellnya pasti bash; PowerShell tidak menyambung baris dengan `\` (1.11.1).
     tanpa_heredoc = buang_heredoc(cmd)
     if ALAT["nama"] != "PowerShell" and kutip_terbuka(tanpa_heredoc):
         KUMPULAN.append(Keputusan("ask", "Pagar membaca kutip/`$(`/`${`/backtick yang tidak tertutup (atau batas heredoc "
                                          "yang tidak dikenal), jadi perintah sesudahnya tidak bisa diperiksa pasti. Rapikan "
                                          "kutipnya atau pecah perintahnya (review keamanan R4)."))
-    varians =[(gabung_sambungan(tanpa_heredoc), True), (cmd, True), (cmd, False)]
+    pasti = sambung_pasti(cmd) if KONTEKS["pasti_bash"] else cmd
+    varians = [(gabung_sambungan(tanpa_heredoc), True), (pasti, True), (pasti, False)]
     if re.search(r"\$\{?IFS", cmd):
         # Setiap bentuk IFS juga dibaca sebagai PEMISAH (bacaan kedua; tolak menang): `${IFS@L}`, `${IFS:+$IFS}`
         # (review R3 K4). Bacaan pertama (_IFS_PEMISAH) membaca bentuk lain sebagai teks.

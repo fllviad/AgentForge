@@ -72,6 +72,8 @@ Jalankan prompt audit lebih dulu. Semua tetap tunduk gerbang ACC dan bukti (`AGE
     mematikannya menghilangkan situs dari AI Overviews dan AI Mode. Cek saat Go Live, lalu pantau "Generative AI performance report"
     (dicek 29 Des 2026; nama menu bisa berubah).
 
+**SEO adalah putaran, bukan sekali jalan (IG27-23)**: audit, riset kata yang dipakai orang, pilih yang dikerjakan duluan, buat konten dan beresi teknis, ukur, lalu audit lagi. Halaman menang karena menjawab pertanyaan, bukan karena kata kuncinya diulang.
+
 ### R.3.7 Alat SEO (BARU 1.5.0, dipindah dari `RESOURCES.md` BLOK D)
 - Resmi Google: Search Console (https://search.google.com/search-console), Rich Results Test untuk JSON-LD (https://search.google.com/test/rich-results), PageSpeed Insights untuk Core Web Vitals (https://pagespeed.web.dev), Business Profile untuk bisnis lokal (https://business.google.com).
 - Opsional, dipasang lewat ACC (`AGENTS.md` 14B): Claude SEO (https://github.com/AgriciDaniel/claude-seo, skill dan subagen audit SEO), OpenSEO (https://github.com/every-app/open-seo, MIT; datanya dari DataForSEO, berbayar per pemakaian).
