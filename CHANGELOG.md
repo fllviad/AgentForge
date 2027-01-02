@@ -13,8 +13,8 @@ Dasar banding: v1.11.0. Butuh Claude Code 2.1.314 atau lebih baru.
   3.8 atau 3.9. `cek_kit.py --kit` kini menolak tiga bentuk yang paling sering lolos.
 - **Salah tolak pagar dihilangkan** (laporan Sootea): `sed` atau `grep` yang ditulis beberapa baris dengan `\` dan berisi pola `.*`, dan pola `git grep` berisi
   `.*` bersama `\(`, `\)`, atau `\|`. Baris hanya digabung bila baris berikutnya diawali opsi (`-e`) atau baris sebelumnya berakhir `&&`, `||`, atau `|`, dan belum
-  ada tanda yang membuat letak kutip, komentar, atau heredoc tidak pasti. Di Antigravity tidak berubah. Dari 13.949 perintah di
-  riwayat, 3.685 yang bisa terpengaruh dan 600 contoh sisanya dibandingkan dengan 1.11.0: dua yang putusannya berubah, keduanya salah tolak seperti ini.
+  ada tanda yang membuat letak kutip, komentar, atau heredoc tidak pasti. Di Antigravity tidak berubah. Dibandingkan dengan 1.11.0
+  pada 3.685 perintah riwayat yang bisa terpengaruh dan 600 contoh lain: dua putusan berubah, keduanya salah tolak seperti ini.
 - **Uji kit** (laporan Spectrack): uji salin kit tidak lagi gagal karena pagar proyek, dan uji waktu tidak gagal bila pemeriksaannya tuntas tepat sebelum tenggat.
 - `banding_kit.py --terapkan`: bila gagal di tengah, tanda bisa dijalankan ikut dikembalikan (Linux dan macOS, belum diuji di sana); pesannya membedakan berkas
   baru dan menyuruh memindahkan isi proyek ke `proyek-*.md` lebih dulu.
@@ -25,7 +25,7 @@ Dasar banding: v1.11.0. Butuh Claude Code 2.1.314 atau lebih baru.
 
 ## AgentForge 1.11.0 — 2 Januari 2027
 
-Status: **terpasang di tiga proyek (Sootea, Pochi, dan Spectrack).** Belum diuji di Linux, macOS, dan Antigravity yang berjalan; di Python 3.8 ada cacat yang dibetulkan di 1.11.1. Lingkup di-ACC User 2 Januari 2027.
+Status: **terpasang di empat proyek (Sootea, Pochi, Spectrack, dan Databeat).** Belum diuji di Linux, macOS, dan Antigravity yang berjalan; di Python 3.8 ada cacat yang dibetulkan di 1.11.1. Lingkup di-ACC User 2 Januari 2027.
 Dasar banding: v1.10.0. Butuh Claude Code 2.1.314 atau lebih baru.
 
 - **Memperbarui kit tidak lagi menyuruh User membuka PowerShell**: agent menarik folder kit, lalu menyalin berkasnya dengan `banding_kit.py --terapkan` sesudah
