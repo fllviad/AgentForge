@@ -4,9 +4,23 @@ Berkas ini adalah sumber resmi nomor versi kit. Proyek mencatat versi kit yang d
 
 ---
 
+## AgentForge 1.11.1 — 2 Januari 2027
+
+Status: **diuji di repo kit saja, belum di proyek.** Belum diuji di Linux, macOS, dan Antigravity yang berjalan. Pelonggaran pagar di-ACC User 2 Januari 2027.
+Dasar banding: v1.11.0. Butuh Claude Code 2.1.314 atau lebih baru.
+
+- **Kit jalan di Python 3.8 dan 3.9** (3.9 bawaan macOS). Sebelumnya di 3.8 pagar salah menahan perulangan `for` biasa, dan beberapa alat kit berhenti dengan galat di
+  3.8 atau 3.9. `cek_kit.py --kit` kini menolak bentuk yang pernah lolos itu.
+- **Salah tolak pagar dihilangkan** (laporan Sootea): `sed` atau `grep` yang ditulis beberapa baris dengan `\` dan berisi pola `.*`, dan pola `git grep` berisi
+  `.*` bersama `\(`, `\)`, atau `\|`. Sambungan baris hanya digabung selama keadaannya pasti: belum ada `#`, heredoc, backtick, `$(`, `${`, atau CR sebelumnya.
+- `banding_kit.py --terapkan`: bila gagal di tengah, tanda bisa dijalankan ikut dikembalikan (Linux dan macOS); pesannya membedakan berkas baru dan menyuruh
+  memindahkan isi proyek ke `proyek-*.md` lebih dulu.
+- Larangan `Read(//**/..)` dari 1.11.0 dicoba di sesi Claude sungguhan dengan berkas contoh: menolak di dalam dan di luar folder proyek, sedangkan bentuk lama membiarkan
+  berkas di luar proyek terbaca.
+
 ## AgentForge 1.11.0 — 2 Januari 2027
 
-Status: **diuji di repo kit saja, belum di proyek.** Belum diuji di Linux, macOS, Python 3.8, dan Antigravity yang berjalan. Lingkup di-ACC User 2 Januari 2027.
+Status: **terpasang di dua proyek (Sootea dan Pochi).** Belum diuji di Linux, macOS, dan Antigravity yang berjalan; di Python 3.8 ada cacat yang dibetulkan di 1.11.1. Lingkup di-ACC User 2 Januari 2027.
 Dasar banding: v1.10.0. Butuh Claude Code 2.1.314 atau lebih baru.
 
 - **Memperbarui kit tidak lagi menyuruh User membuka PowerShell**: agent menarik folder kit, lalu menyalin berkasnya dengan `banding_kit.py --terapkan` sesudah

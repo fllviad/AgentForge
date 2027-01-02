@@ -930,6 +930,23 @@ def buang_heredoc(cmd: str) -> str:
     return "\n".join(hasil)
 
 
+_AWAL_PASTI = re.compile(r"'[^']*'|\"(?:[^\"\\`$]|\\.|\$(?![({]))*\"|\\[^\r]|\$(?=\w)|<(?!<)|[^'\"\\#`$<\r]", re.S)
+
+
+def sambung_pasti(cmd: str) -> str:
+    """Gabungkan `\\`+LF yang PASTI sambungan baris di bash, untuk bentuk kedua dan ketiga (1.11.1: `sed -i \\`, lalu `-e 's/a .*/b/'` di baris berikutnya
+    dulu dibaca sebagai perintah `-e`). Bash membaca dari kiri, jadi berhenti di tanda pertama yang membuat keadaannya tidak pasti:
+    `#`, heredoc, backtick, `$(`, `${`, `$'`, CR, atau kutip yang tidak tertutup. Sesudahnya apa adanya."""
+    hasil, i = [], 0
+    while i < len(cmd):
+        m = _AWAL_PASTI.match(cmd, i)
+        if not m:
+            break
+        hasil.append("" if m[0] == "\\\n" else m[0])
+        i = m.end()
+    return "".join(hasil) + cmd[i:]
+
+
 def pecah_segmen(cmd: str) -> list[str]:
     r"""Pecah pada ; && || | & dan baris baru DI LUAR tanda kutip (teks dalam kutip tetap utuh).
     MODE_PECAH["komentar"]=False: `#` tidak dianggap komentar dan `\`+LF tetap pemisah (varian ketat; review 6, B1)."""
@@ -3799,14 +3816,16 @@ def _pola_teks_biasa(a: str) -> bool:
 def _pola_git_grep(args: list[str]) -> int:
     """Letak pola pada `git grep [opsi tanpa nilai] <pola> ..` bila hurufnya biasa, berspasi, dan satu-satunya wildcard-nya `.*` di awal
     atau sesudah spasi/kurung; 0 bila tidak pasti: ada `-e`/`-f` (argumen pertama jadi jalur), opsi bernilai, atau teksnya sebagai glob bisa
-    mengenai nama rahasia (kutip sebagian `"kunci "*.pem` tidak terlihat di sini). Contoh: `git grep -c 'npm run .*'` (1.7.2)."""
+    mengenai nama rahasia (kutip sebagian `"kunci "*.pem` tidak terlihat di sini). Contoh: `git grep -c 'npm run .*'` (1.7.2).
+    `\\(`, `\\)`, `\\|` dinilai seperti tanda tanpa garis miringnya (1.11.1, laporan Sootea)."""
     opsi = args[1:args.index("--")] if "--" in args else args[1:]
     if DR is None or any(re.match(r"-(?!-)[A-Za-z0-9]*[ef]|--(?:file|and|or|not|end)", a) for a in opsi):
         return 0
     for j, a in enumerate(args[1:], 1):
         if re.fullmatch(r"-[nliIcwohHEGPF]+|--(?:count|line-number|ignore-case|word-regexp|extended-regexp|perl-regexp|fixed-strings|files-with-matches)", a):
             continue
-        if " " not in a or not re.fullmatch(r"[\w .*()|:=-]+", a) or a[0] == "-" or re.search(r"(?<=[^\s()|])\.\*|(?<!\.)\*", a):
+        a = re.sub(r"\\([()|])", r"\1", a)
+        if not re.search(r"[ (]", a) or not re.fullmatch(r"[\w .*()|:=-]+", a) or a[0] == "-" or re.search(r"(?<=[^\s()|])\.\*|(?<!\.)\*", a):
             return 0
         kata = [k for k in re.split(r"[ *(|)]+", a) if k]
         nama = [a.replace(".*", "x"), a.replace(".*", ".x"), *(["." + k for k in kata] + kata if ".*(" in a else [])]  # `*(..)`: extglob
@@ -5630,7 +5649,8 @@ def periksa_payload(data: dict, cmd: str, cwd: str) -> int:
         KUMPULAN.append(Keputusan("ask", "Pagar membaca kutip/`$(`/`${`/backtick yang tidak tertutup (atau batas heredoc "
                                          "yang tidak dikenal), jadi perintah sesudahnya tidak bisa diperiksa pasti. Rapikan "
                                          "kutipnya atau pecah perintahnya (review keamanan R4)."))
-    varians =[(gabung_sambungan(tanpa_heredoc), True), (cmd, True), (cmd, False)]
+    pasti = sambung_pasti(cmd) if ALAT["nama"] == "Bash" else cmd
+    varians = [(gabung_sambungan(tanpa_heredoc), True), (pasti, True), (pasti, False)]
     if re.search(r"\$\{?IFS", cmd):
         # Setiap bentuk IFS juga dibaca sebagai PEMISAH (bacaan kedua; tolak menang): `${IFS@L}`, `${IFS:+$IFS}`
         # (review R3 K4). Bacaan pertama (_IFS_PEMISAH) membaca bentuk lain sebagai teks.

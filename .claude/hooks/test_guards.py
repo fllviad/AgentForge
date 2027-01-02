@@ -2020,6 +2020,12 @@ _k171("Bash", "deny", "git grep -h \"data kredensial\"*", "git grep -h \"a \".*.
 _k171("Bash", "deny", "git grep -c 'npm run .*' .e*", "git grep -n 'x y' {.env,a}", "for f in a.py .; do git add \"$f\"; done", "for f in .env a.py; do git add $f; done", "cd /tmp/uji; rm -rf src", "cd /tmp/uji && rm -rf ../../src", "true || cd /tmp/uji && rm -rf src",
       "echo x | cd /tmp/uji && rm -rf src", "python - <<'E'\nimport os,re\nfor f in os.listdir('.'):\n    if re.match(r'\\..*', f): print(open(f).read())\nE")
 _k171("PowerShell", "deny", "gci -Force | ? { $_.Name -match '^\\..*' } | gc", "gci | ? { $_.Name -match '.*rsa$' } | gc")
+# 1.11.1 (laporan Sootea): pola regex di baris sambungan, dan `\)`, `\|`, `\(` di pola git grep
+_k171("Bash", "allow", "sed -i \\\n -e 's/x/y/' \\\n -e 's/^- Kit: `a` 40, \\(.*\\) 16$/\\1 17/' docs/a.md", "grep -n \\\n  -e 'a .*) b' a.md", "git add a.md && \\\n sed -i \\\n -e 's#a .* b#c#' a.md",
+      "git grep -n 'x .*\\|'", "git grep -n 'foo(.*\\)' -- a.py", "git grep -nE 'def a\\(.*\\)' -- '*.py'")
+_k171("Bash", "deny", "sed -n \\\n -e 's/a .*/b/p' \\\n .env", "cat \\\n  .e*", "echo x # \\\ncat .env", "cat <<'E'\nx \\\nE\ncat .env", "cat <<'E'\nx \\\nE\ncat \\\n.*", "echo a \\\r\ncat .*",
+      "echo `x` \\\n -e '.*'", "powershell -c 'echo a \\\ncat .env'", "cat .e\\\nnv", "git grep -n 'x .*\\|' .e*", "git grep -h \"a \\(\".*\\(env\\|pem\\)", "git grep -h \"a\\(\"*.pem", "git grep 'a .*\\.env'")
+_k171("PowerShell", "deny", "echo a \\\ncat .env", "echo a \\\ngc .*")
 _k171("PowerShell", "allow", "gci -Force | ? { $_.Name -match '^\\..*' } | select Name", "gci src -Recurse | ? { $_.Name -match '\\.ts$' } | gc")
 # AgentForge 1.7.3 (laporan Databeat dan Spectrack, catatan review 1.7.2; merah di 971436e).
 # `2>&1` dan `2>/dev/null` ekor perintah: bukan berkas `1`, bukan sasaran hapus/salin
