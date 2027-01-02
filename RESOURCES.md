@@ -17,7 +17,7 @@ Alat yang WAJIB dipasang di setiap proyek (keputusan User) TIDAK ditentukan di s
 3. **Pihak ketiga tidak tepercaya secara bawaan**: pemasangan alat baru (`npx`, `pip`, `npm`, `curl`, MCP, plugin) WAJIB persetujuan eksplisit User. Prosedur pemeriksaan: playbook AK.6.
 4. **Kemandirian proyek**: menu opsi terkurasi, bukan cetak biru.
 5. **Cara menambah entri**: tambahkan ke blok yang sesuai dengan format di bawah dan cantumkan sumber. Checklist/tips/konsep, pustaka, layanan, dan alat keamanan masuk playbook (peta di bawah), bukan ke sini.
-6. **Sumber "IG #n" dan "B2-#n"**: nomor unggahan komunitas. Indeksnya (dulu BLOK I dan J), BLOK G, dan BLOK H ada di arsip pemelihara kit, tidak ikut kit.
+6. **Sumber "IG #n", "B2-#n", dan "IG27-n"**: nomor unggahan komunitas ("IG27" = bahan 2 Jan 2027). Indeksnya (dulu BLOK I dan J), BLOK G, dan BLOK H ada di arsip pemelihara kit, tidak ikut kit.
 
 ---
 
@@ -139,6 +139,7 @@ Catatan risiko awal yang perlu diperhatikan:
 - **Knowledge Work Plugins**: Plugin resmi Anthropic, tetapi konektor MCP-nya meminta akses ke akun layanan kerja (Slack, Notion, CRM, Jira).
 - **Lisensi Tidak Sepenuhnya Bebas**: Chisel memakai FSL-1.1; skill dokumen Anthropic berlisensi *source-available* (bukan open source bebas komersial); VoiceStudio dan MiroFish berlisensi AGPL-3.0.
 - **Proyek Tidak Aktif / Tutup**: Roo Code (ditutup resmi 15 Mei 2026), repositori asli GSD (diarsipkan), dan Defending Code (unmaintained).
+- **MiniMind (jingyaogong)** `[STATUS: PARTIALLY VERIFIED]`: https://github.com/jingyaogong/minimind. Apache-2.0. Melatih model bahasa kecil (64 juta parameter) dari nol; untuk belajar cara kerjanya, bukan untuk fitur produk. Sumber: IG27-22.
 
 ---
 
@@ -485,6 +486,7 @@ Catatan risiko awal yang perlu diperhatikan:
   - **Apa itu**: Server MCP resmi Cloudflare untuk mengelola Workers, KV, R2, D1 lewat agen.
   - **Catatan**: Token akun Cloudflare memberi kuasa atas DNS dan deploy; batasi cakupan token.
   - Sumber: IG #17
+- **Cloudflare API MCP (Code Mode)** `[STATUS: PARTIALLY VERIFIED]` `[STATUS: REQUIRES APPROVAL]`: https://github.com/cloudflare/mcp. Apache-2.0, resmi Cloudflare. Seluruh API Cloudflare lewat dua atau tiga alat saja (sekitar 1.000 token). Agen bisa mengubah DNS dan server produksi: pakai token baca-saja, perubahan tetap ACC (`AGENTS.md` 11). Sumber: IG27-20.
 
 - **Agent Reach (Panniantong)** `[STATUS: PARTIALLY VERIFIED]` `[STATUS: REQUIRES APPROVAL]`
   - URL: https://github.com/Panniantong/Agent-Reach | MIT | sekitar 100 ribu bintang
@@ -668,6 +670,15 @@ Catatan risiko awal yang perlu diperhatikan:
 - **jiro.build**: 1.400 sampai 1.500+ desain/prompt pembuatan situs yang bisa ditarik agen lewat MCP. Sumber: B2-#11, #30.
 - **agent-browser.dev**: situs `agent-browser` (Vercel Labs, sudah di BLOK A 1.1). Sumber: B2-#47, #75.
 
+#### Tambahan 2 Jan 2027: skill desain
+*`[STATUS: PARTIALLY VERIFIED]`: pemilik, lisensi, dan README dicek di GitHub 2 Jan 2027; kode belum diaudit. Pemasangan tetap SkillSpector + ACC User. Pustaka UI dari bahan yang sama ada di playbook D.8.*
+- **Agent Skills (Meng To, DesignCode)**: https://github.com/MengTo/Skills. MIT. Sekitar 310 skill: desain web, 3D, game, ilustrasi, edit video. Ambil satu yang cocok, jangan semua (memenuhi konteks); sebagian memakai layanan luar (ElevenLabs, HeyGen, Tripo3D). Sumber: IG27-6.
+- **awesome-design-md (VoltAgent)**: https://github.com/VoltAgent/awesome-design-md. MIT. Kumpulan `DESIGN.md` hasil analisis merek terkenal. Pakai sebagai contoh bentuk dan kelengkapan; tampilan merek orang lain tidak ditiru utuh (playbook D.8.3), dan `DESIGN_SYSTEM.md` proyek tetap menang. Sumber: IG27-21, #22.
+- **Stitch Skills (google-labs-code)** `[STATUS: REQUIRES APPROVAL]`: https://github.com/google-labs-code/stitch-skills. Apache-2.0, 16 skill untuk Stitch MCP (buat desain, ekstrak `DESIGN.md`, ubah ke React atau React Native). Butuh API key Stitch dan mengirim desain ke Google; README menyebut bukan produk Google yang didukung resmi. Sumber: IG27-22.
+- **Dimensional Drawing (enesozturk)**: https://github.com/enesozturk/dimensional-drawing. MIT. Gambar ukuran komponen (jarak, radius) bergaya Apple, membantu menyamakan hasil dengan rancangan. Sumber: IG27-8.
+- **Pixelcore (xikhar)**: https://github.com/xikhar/pixelcore. MIT. Skill gim dan animasi pixel art; baru Des 2026. Sumber: IG27-8.
+- **unslop, pembaruan**: kini sekitar 36 ribu bintang; lisensi dan catatan di BLOK A 1.1 tetap berlaku. Sumber: IG27-8.
+
 ---
 
 ### 3. UI / Visual ke Code
@@ -775,6 +786,7 @@ Catatan risiko awal yang perlu diperhatikan:
 - **ffmpeg-skill (kajisho5)**: https://github.com/kajisho5/ffmpeg-skill. 42 alat FFmpeg untuk agen (potong jeda, caption, reframe 9:16, rapikan audio), lokal tanpa API key; `npx ffmpeg-skill setup`. Sumber: B2-#94.
 - **REA Video (JuneYaooo)**: https://github.com/JuneYaooo/rea-video. Membedah video shot per shot menjadi resep remake, termasuk prompt shot AI. Sumber: B2-#94.
 - **manimgx (academa-labs)**: https://github.com/academa-labs/manimgx. Mesin animasi matematika Manim dengan inti Rust GPU, agar agen bisa render video penjelasan cepat. Sumber: B2-#88.
+- **Blender Skills (arjun988)** `[STATUS: PARTIALLY VERIFIED]` `[STATUS: REQUIRES APPROVAL]`: https://github.com/arjun988/blender-skills. MIT. 94 skill Blender untuk Claude Code, Antigravity, dan lainnya, lewat BlenderMCP. Agen menjalankan kode di dalam Blender, di luar pagar kit: pakai berkas salinan. Skill `meshy-3d` memakai layanan berbayar. Sumber: IG27-22.
 
 #### Agen coding
 - **OpenHands**: agen coding open source (disebut sebagai bahan jasa). Sumber: B2-#91.
@@ -822,3 +834,4 @@ Catatan risiko awal yang perlu diperhatikan:
 | "Tempel tautan ke Claude lalu install skill" | Pola pemasangan tanpa tinjau (14B) | Selalu baca + SkillSpector + ACC | IG ekstraksi 207, 209, 286, 301, 303 |
 | Panel deploy Dokploy, Coolify, EasyPanel | Halaman login yang menguasai server dan Docker; riwayat advisory Critical 2026 | Bersyarat: hanya bila syarat playbook AI.4 terpenuhi dan ACC User | playbook AI.4 |
 | BMAD Method, GSD, Task Observer | Tidak berbahaya, tetapi membuat alur kerja dan sumber status kedua di samping kit; repo asli GSD diarsipkan dan sebagian fork menjual token kripto | Tidak dipakai (keputusan User 16 Des 2026) | Riset 15 Des 2026 |
+| jcode (1jehuang/jcode) | Agen coding yang memakai login langganan Claude dari luar aplikasi resmi: mengirim identitas Claude Code sendiri ke API (OAUTH.md, dicek 2 Jan 2027). Akun berisiko dibatasi; pasang lewat `curl \| bash`; berjalan di luar pagar kit | Jangan dipakai dengan akun Claude | IG27-13 |
